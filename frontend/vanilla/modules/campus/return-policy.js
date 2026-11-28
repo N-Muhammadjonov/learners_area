@@ -2,6 +2,7 @@ import routes from '../../js/routes.js';
 import {compilePattern} from '../../js/router.js';
 import {canonicalPath} from '../../js/navigation.js';
 import {previousAppPath} from '../../js/return-navigation.js';
+import {isConversationBook} from '../grammar/practice-route.js';
 const tabbed=new Set(['listening','reading','writing','grammar','vocabulary']);
 const paths=routes.map(route=>({path:route.pattern,match:compilePattern(route.pattern),layout:route.layout}));
 const exists=path=>paths.some(route=>route.match.test(path));
@@ -14,7 +15,7 @@ export function returnPolicy(url,{previous=null}={}){
  if(path==='/app/plan/level-check')return {mode:'back',href:'/app/assignments#study-plan-30'};
  if(path==='/app/grammar/practice'){
   if(url.searchParams.get('from')==='plan')return {mode:'back',href:'/app/assignments#study-plan-30'};
-  const track=url.searchParams.get('track');
+  const track=url.searchParams.get('track')??(isConversationBook(url.searchParams.get('book'))?'speaking':null);
   return {mode:'back',href:track==='speaking'||track==='writing'?'/app/grammar?tab='+track:'/app/grammar/lessons'};
  }
  if(path==='/app/management'&&['mock-create','mock-grading'].includes(url.searchParams.get('view')))return {mode:'back',href:'/app/management?view=mocks'};

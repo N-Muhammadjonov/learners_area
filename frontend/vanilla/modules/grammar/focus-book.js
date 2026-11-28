@@ -2,7 +2,7 @@
 import {h} from '../../js/native.js';
 import {mountBookDetail} from './book.js';
 import {mountSkillBookDetail} from './book-skill.js';
-import {isValidPracticeBook, isValidPracticeTrack} from './practice-route.js';
+import {isConversationBook, isValidPracticeBook, isValidPracticeTrack} from './practice-route.js';
 
 export function mount(context) {
   const book = context.url.searchParams.get('book');
@@ -17,7 +17,10 @@ export function mount(context) {
       'Grammar lesson not found.':'Grammar darsi topilmadi.'));
     return;
   }
-  if (track) void mountSkillBookDetail(context,host,track,book);
-  else void mountBookDetail(context,host,book);
+  if (!track || (track === 'speaking' && isConversationBook(book))) {
+    void mountBookDetail(context,host,book);
+  } else {
+    void mountSkillBookDetail(context,host,track,book);
+  }
   context.signal.addEventListener('abort',()=>host.replaceChildren(),{once:true});
 }

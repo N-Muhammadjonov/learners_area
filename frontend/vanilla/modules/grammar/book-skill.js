@@ -2,13 +2,15 @@ import {h} from '../../js/native.js';
 import {BackLink} from '../shared/presentation.js';
 import {renderInteractiveBook} from './book-runtime.js';
 import {skillBookIndex} from './book-skill-index.js';
+import {bookIndex} from './book-index.js';
+import {storedBookProgress} from './book.js';
 import {adaptSkillUnit} from './book-skill-adapter.js';
 import {api} from '../../js/api-client.js';
 import {SEQUENCE_API} from '../study-plan/sequence-view.js';
-import {grammarPracticeHref} from './practice-route.js';
+import {grammarPracticeHref, isConversationBook} from './practice-route.js';
 
 const TRACKS={
- speaking:{title:'Grammar for Speaking',subtitle:'77 ta IELTS Speaking tuzilmasi va to‘rt bosqichli amaliy mashqlar.',groups:[['pre','Pre-intermediate'],['inter','Intermediate'],['upper','Upper-intermediate'],['advanced','Advanced']]},
+ speaking:{title:'Grammar for Speaking',subtitle:'79 ta Speaking grammatik darsi va to‘rt bosqichli amaliy mashqlar.',groups:[['pre','Pre-intermediate'],['inter','Intermediate'],['upper','Upper-intermediate'],['advanced','Advanced']]},
  writing:{title:'Grammar for Writing',subtitle:'120 ta Academic Task 1, General Task 1 va Task 2 grammatik darsi.',groups:[['academic','Academic Task 1'],['general','General Task 1'],['task2','Task 2'],['advanced','Advanced Task 2']]}
 };
 
@@ -86,7 +88,15 @@ export function mountSkillBookCatalog(context,host,track){
  ensureStyle();
  const config=TRACKS[track];if(!config)return;
  const progress=progressFor(context,track);
- const entries=skillBookIndex.filter(item=>item.track===track).map(meta=>({meta,node:courseCard(meta,progress,context,track)}));
+ const entries=skillBookIndex.filter(item=>item.track===track)
+  .map(meta=>({meta,node:courseCard(meta,progress,context,track)}));
+ if(track==='speaking'){
+  const saved=storedBookProgress(context);
+  for(const unit of bookIndex.filter(item=>isConversationBook(item.id))){
+   const meta={...unit,group:'advanced'};
+   entries.push({meta,node:courseCard(meta,saved,context,track)});
+  }
+ }
  const search=h('input',{type:'search',class:'grammar-book-search',placeholder:localized(context,'Mavzuni qidiring…','Search grammar…'),'aria-label':localized(context,'Qidiruv','Search'),'data-grammar-skill-search':track});
  const searchBox=h('label',{class:'grammar-book-search-box'},h('span',{class:'grammar-book-search-icon','aria-hidden':'true'},'⌕'),search);
  const buttons=config.groups.map(([key,label])=>h('button',{type:'button',class:'btn-secondary grammar-book-level','data-grammar-skill-group':key,'aria-pressed':String(key===config.groups[0][0])},label));
