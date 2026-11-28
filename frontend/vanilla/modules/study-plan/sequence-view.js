@@ -29,6 +29,15 @@ function ownerDayKinds(tasks) {
     (kinds.length===7||['article','video'].includes(kinds[7]));
 }
 const STATES = ['ready','locked','completed'];
+const WRITING_EXERCISES = {
+  typing:['Typing','Typing'],
+  sentences:['Beshta gap yozish','Write five sentences'],
+  note:['Qisqa shaxsiy qayd','Write a short personal note'],
+  draft:['Yozma mashq','Writing exercise'],
+  assignment:['IELTS Writing','IELTS Writing'],
+  'language-stealing':['Language Stealing','Language Stealing'],
+};
+const WRITING_ANSWERS = new Set(['sentences','note','draft']);
 const DAY_STATES = ['active','locked','completed'];
 const text = (ctx, uz, en) => ctx.locale === 'uz' ? uz : en;
 
@@ -91,6 +100,17 @@ export function validateSequence(value) {
           typeof task.title !== 'string' || !task.title.trim() ||
           !STATES.includes(task.status) || !Number.isInteger(task.minutes) ||
           task.minutes <= 0 || task.minutes > 90) throw Error('invalid_task');
+      if (task.exercises !== undefined) {
+        if (task.kind !== 'writing' || !Array.isArray(task.exercises) || !task.exercises.length ||
+            new Set(task.exercises.map(item=>item?.id)).size !== task.exercises.length ||
+            !task.exercises.every(item=>item && Object.hasOwn(WRITING_EXERCISES,item.id) &&
+              STATES.includes(item.status) &&
+              (item.id === 'language-stealing' ? item.minutes === undefined :
+                Number.isInteger(item.minutes) && item.minutes > 0 && item.minutes <= task.minutes) &&
+              (item.status === 'ready' ? day.status === 'active' && day.day === value.currentDay &&
+                (WRITING_ANSWERS.has(item.id) ? item.href == null : validRoute(item.href)) :
+                item.href == null))) throw Error('invalid_writing_exercises');
+      }
       total += task.minutes;
       if (task.status === 'ready') {
         if (day.status !== 'active' || day.day !== value.currentDay ||
@@ -180,39 +200,82 @@ function vocabularySrs(ctx, day) {
       'data-sequence-retention-games':''},uz?'So‘z o‘yinlari':'Vocabulary games'):null);
 }
 
-function taskList(ctx, day) {
+function writingExerciseList(ctx, day, task, saveWritingAnswer) {
+  return h('ul',{class:'sequence-writing-exercises','aria-label':text(ctx,'Yozma mashqlar','Writing exercises')},
+    task.exercises.map(item=>{
+      const label=text(ctx,...WRITING_EXERCISES[item.id]);
+      const duration=[
+        item.minutes ? item.minutes+' '+text(ctx,'daqiqa','min') : null,
+        item.optional ? text(ctx,'Ixtiyoriy','Optional') : null,
+      ].filter(Boolean).join(' · ');
+      const instruction=ctx.locale==='uz' && item.instructionUz ? item.instructionUz : item.instruction;
+      const actionLabel=statusLabel(ctx,'ready')+' — '+label;
+      const meta=h('span',{},h('strong',{},label),h('span',{class:'sequence-subtitle'},duration));
+      const row=h('li',{'data-writing-exercise':item.id,'data-writing-exercise-status':item.status});
+      const ready=item.status==='ready';
+      const savedAnswer=item.status==='completed' && typeof item.answer==='string';
+      if (WRITING_ANSWERS.has(item.id) && (ready || savedAnswer)) {
+        const detail=h('details',{},h('summary',{},meta,
+          h('span',{class:ready?'btn-secondary':'sequence-task-status'},statusLabel(ctx,item.status))));
+        if (savedAnswer) {
+          detail.append(h('p',{class:'sequence-writing-answer'},item.answer));
+        } else {
+          const input=h('textarea',{class:'input',rows:4,maxlength:4000,required:true,
+            'aria-label':text(ctx,'Javobingiz','Your answer')});
+          const notice=h('p',{class:'sequence-error',role:'alert'});
+          const submit=h('button',{type:'submit',class:'btn-primary'},text(ctx,'Javobni saqlash','Save answer'));
+          detail.append(h('form',{class:'sequence-writing-form',onSubmit:async event=>{
+            event.preventDefault();
+            if (submit.disabled || !input.value.trim()) return;
+            notice.textContent='';
+            submit.disabled=true;
+            try {
+              await saveWritingAnswer(day.day,item.id,input.value);
+            } catch {
+              notice.textContent=text(ctx,'Javob saqlanmadi. Qayta urining.','Could not save your answer. Please retry.');
+              submit.disabled=false;
+            }
+          }},h('p',{},instruction),input,submit,notice));
+        }
+        row.append(detail);
+        return row;
+      }
+      const action=ready ?
+        h('a',{href:item.href,class:'btn-secondary','aria-label':actionLabel},statusLabel(ctx,item.status)) :
+        h('span',{class:'sequence-task-status'},statusLabel(ctx,item.status));
+      row.append(h('div',{class:'sequence-writing-exercise-header'},meta,action));
+      if (instruction) row.append(h('p',{class:'sequence-subtitle'},instruction));
+      return row;
+    }));
+}
+
+function taskList(ctx, day, saveWritingAnswer) {
   return h('ul', {class:'sequence-task-list', 'data-sequence-day-tasks':day.day},
     day.tasks.map(task=>h('li', {
       class:'sequence-task', 'data-sequence-task-kind':task.kind,
+      'data-sequence-task-exercises':task.exercises?'':null,
       'data-sequence-task-status':task.status,
     },
     h('span', {class:'sequence-task-mark', 'aria-hidden':'true'},
       task.status === 'completed' ? '✓' : task.status === 'locked' ? '⌁' : '○'),
     h('div', {class:'sequence-task-description'},
-      h('strong', {}, task.title),
+      h('strong', {}, task.exercises?text(ctx,...KIND_LABELS[task.kind]):task.title),
       h('span', {class:'sequence-subtitle'},
-        text(ctx,...KIND_LABELS[task.kind])+' · '+task.minutes+' '+
+        (task.exercises?'':text(ctx,...KIND_LABELS[task.kind])+' · ')+task.minutes+' '+
         text(ctx,'daqiqa','min')),
+      task.exercises?writingExerciseList(ctx,day,task,saveWritingAnswer):null,
       task.kind==='vocabulary'?vocabularySrs(ctx,day):null,
-      task.kind==='writing'&&task.status==='ready'&&ctx.session?.user?.role==='owner'?
-        h('div',{class:'flex flex-wrap items-center gap-2'},
-          day.day>=10?h('a',{class:'btn-secondary',href:'/app/writing?tab=typing',
-            'data-owner-plan-typing':''},text(ctx,'Typing mashqi','Typing warm-up')):null,
-          h('a',{class:'btn-secondary',href:'/app/writing?tab=language-stealing'+
-            (day.day<10?'':'&task='+(day.day<20?'task1':'task2')),
-            'data-owner-plan-stealing':''},'Language Stealing'),
-          h('span',{class:'sequence-subtitle'},day.day<10?
-            text(ctx,'Avval Grammar, so‘ng Typing va o‘z gapingizda bitta yangi ibora.',
-              'Start with Grammar, then practise typing and use one source phrase in your own sentence.'):
-            text(ctx,'Javobni mustaqil yozing va saqlang. Tashqi AI’ga savol, javob va Task 1 bo‘lsa grafikni yuboring. Uch xatoni tuzatib, paragrafni qayta yozing.',
-              'Save your independent answer. Send the prompt, answer and any Task 1 visual to external AI. Correct three issues and rewrite your weakest paragraph.'))):null,
+      task.exercises?.some(item=>item.id==='assignment'&&item.status==='ready')?
+        h('p',{class:'sequence-subtitle'},text(ctx,
+          'Javobni mustaqil yozing va saqlang. Tashqi AI’ga savol, javob va Task 1 bo‘lsa grafikni yuboring. Uch xatoni tuzatib, paragrafni qayta yozing.',
+          'Save your independent answer. Send the prompt, answer and any Task 1 visual to external AI. Correct three issues and rewrite your weakest paragraph.')):null,
       task.kind==='speaking'&&task.status==='ready'&&ctx.session?.user?.role==='owner'&&[28,30].includes(day.day)?
         h('a',{class:'btn-secondary',href:'/app/speaking/ai'},
           text(ctx,'To‘liq Speaking mashqi','Full Speaking practice')):null,
       task.kind==='retention'?h('span',{class:'sequence-subtitle'},
         text(ctx,'Matnni o‘qing, yopib xotiradan yozing va natijani kamida 50 ballga yetkazing.',
           'Read, recall without the text and reach at least 50 points.')):null),
-    task.status === 'ready' ?
+    task.exercises ? null : task.status === 'ready' ?
       h('a', {href:task.href.startsWith('/app/grammar')?
           grammarPracticeHref(task.href,{fromPlan:true}):task.href,
         class:'btn-primary sequence-task-action',
@@ -221,7 +284,7 @@ function taskList(ctx, day) {
         statusLabel(ctx,task.status)))));
 }
 
-function calendar(ctx, data, state) {
+function calendar(ctx, data, state, saveWritingAnswer) {
   const selected = state.selectedDay ?? data.currentDay;
   const host = h('div', {class:'sequence-detail'});
   const buttons = [];
@@ -277,7 +340,7 @@ function calendar(ctx, data, state) {
               'Complete every task to unlock the next day.'))),
         h('strong',{},selectedDay.tasks.filter(task=>task.status==='completed').length+
           ' / '+selectedDay.tasks.length)),
-      taskList(ctx,selectedDay));
+      taskList(ctx,selectedDay,saveWritingAnswer));
   }
   drawSelected();
   const selector = h('div',{class:'sequence-calendar-scroll'},
@@ -423,9 +486,19 @@ export function mountSequenceAssignments(ctx, root) {
       toolbar,summary,readiness,confirm,sundayPanel,
       data.state==='completed'?h('p',{role:'status',class:'sequence-notice'},
         text(ctx,data.totalDays+' kunlik reja yakunlandi.',data.totalDays+'-day plan completed.')):null,
-      calendar(ctx,data,state),
+      calendar(ctx,data,state,saveWritingAnswer),
       state.error?h('p',{role:'alert',class:'sequence-error'},state.error):null,
     ].filter(Boolean));
+  }
+
+  async function saveWritingAnswer(day, exercise, answer) {
+    const next=validateSequence(await api.request(SEQUENCE_API+'/writing/answer',{
+      method:'POST',signal:ctx.signal,body:{day,exercise,answer},
+    }));
+    if (ctx.signal.aborted) return;
+    state.data=next;
+    state.selectedDay=day;
+    paint();
   }
 
   async function load() {

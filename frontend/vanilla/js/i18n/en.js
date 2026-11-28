@@ -3368,6 +3368,7 @@ export default {
             "m1": "1 minute",
             "m2": "2 minutes",
             "m3": "3 minutes",
+            "m5": "5 minutes",
             "presetFull": "Full",
             "next": "Next text",
             "repeat": "Repeat this text",
