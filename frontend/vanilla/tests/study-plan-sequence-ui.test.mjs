@@ -441,6 +441,7 @@ test('owner Day 1 Writing opens cumulative typing and saves the academic paragra
   assert.equal(activity('sentences'),null);
   const exercise=activity('note');
   assert(exercise.querySelector('summary'));
+  assert.match(exercise.textContent,/Develop an argument/);
   exercise.querySelector('textarea').value='Remote work can give staff more time to concentrate.';
   exercise.querySelector('form').dispatchEvent(new window.Event('submit',{cancelable:true}));
   await flush();
