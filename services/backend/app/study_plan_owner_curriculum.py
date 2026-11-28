@@ -13,7 +13,7 @@ from .study_plan_thirty import PlanTask, owner_total_minutes_step
 OWNER_TYPING_MINUTES = 5
 OWNER_TYPING_SECONDS = OWNER_TYPING_MINUTES * 60
 OWNER_TYPING_KEY = f"typing:{OWNER_TYPING_SECONDS}"
-OWNER_TYPING_HREF = f"/app/writing?tab=typing&preset={OWNER_TYPING_SECONDS}"
+OWNER_TYPING_HREF = "/app/writing?tab=typing"
 
 OWNER_FOUNDATION_WRITING = (
     "Articles and countability · write five accurate sentences and a short personal note",

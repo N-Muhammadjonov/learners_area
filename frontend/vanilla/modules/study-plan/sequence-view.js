@@ -205,7 +205,8 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer) {
     task.exercises.map(item=>{
       const label=text(ctx,...WRITING_EXERCISES[item.id]);
       const duration=[
-        item.minutes ? item.minutes+' '+text(ctx,'daqiqa','min') : null,
+        item.minutes ? (item.id==='typing' ? text(ctx,'Kamida ','At least ') : '') +
+          item.minutes+' '+text(ctx,'daqiqa','min') : null,
         item.optional ? text(ctx,'Ixtiyoriy','Optional') : null,
       ].filter(Boolean).join(' · ');
       const instruction=ctx.locale==='uz' && item.instructionUz ? item.instructionUz : item.instruction;

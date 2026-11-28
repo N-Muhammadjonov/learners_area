@@ -416,8 +416,8 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
     except Exception:
         LOG.exception("Listening plan catalogue unavailable")
     if adaptive:
-        pools["typing"] = [{"source_key": "typing:300", "title": "Writing — Typing (5 minutes)",
-                            "href": "/app/writing?tab=typing&preset=300"}]
+        pools["typing"] = [{"source_key": "typing:300", "title": "Writing — Typing (at least 5 minutes total)",
+                            "href": "/app/writing?tab=typing"}]
         try:
             listening = await listening_catalogue(con, user, "general_section", {})
             pools["listening_section"] = [

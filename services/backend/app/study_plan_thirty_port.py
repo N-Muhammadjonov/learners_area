@@ -120,6 +120,35 @@ def _score_skill_stage(source_key: str, answers: object) -> dict | None:
             "total": [len(group) for group in expected]}
 
 
+async def _typing_minimum_completed(con, uid, opened_at, now, evidence_zone):
+    """Credit distinct signed runs, using actual unpaused time, not the selected mode."""
+    return await con.fetchval("""SELECT MAX(verified_at) FROM (
+        SELECT r.id, MAX(e.created_at) AS verified_at,
+          MAX(LEAST(r.duration_ms::numeric, CASE
+            WHEN jsonb_typeof(e.payload->'startedAt')='number'
+              AND jsonb_typeof(e.payload->'finishedAt')='number'
+              AND jsonb_typeof(e.payload->'pausedMs')='number'
+            THEN GREATEST(0, (e.payload->>'finishedAt')::numeric
+              - (e.payload->>'startedAt')::numeric
+              - GREATEST(0, (e.payload->>'pausedMs')::numeric))
+            ELSE 0 END)) AS active_ms
+        FROM activity_events e
+        JOIN typing_runs r ON r.user_id=e.user_id
+          AND r.id::text=e.payload->>'runId'
+          AND r.run_token_id::text=e.payload->>'runTokenId'
+        WHERE e.user_id=$1 AND e.type='TYPING_RUN_COMPLETED'
+          AND e.created_at BETWEEN $2 AND $3
+          AND ($4::text IS NULL OR EXTRACT(ISODOW FROM e.created_at AT TIME ZONE $4) <> 7)
+          AND CASE WHEN jsonb_typeof(e.payload->'startedAt')='number'
+            THEN (e.payload->>'startedAt')::numeric >= EXTRACT(EPOCH FROM $2::timestamptz)*1000
+            ELSE false END
+          AND r.typed_chars > 0 AND r.duration_ms > 0
+        GROUP BY r.id
+      ) runs
+      HAVING COALESCE(SUM(active_ms), 0) >= $5""",
+        uid, opened_at, now, evidence_zone, OWNER_TYPING_SECONDS * 1000)
+
+
 async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict:
     if cycle["status"] != "active":
         return cycle
@@ -204,21 +233,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
             except (ValueError, IndexError):
                 seconds = 0
             if seconds == OWNER_TYPING_SECONDS:
-                # Current trainer records signed run timestamps in the event payload.
-                finished_at = await con.fetchval("""SELECT MAX(created_at) FROM activity_events
-                    WHERE user_id=$1 AND type='TYPING_RUN_COMPLETED'
-                    AND created_at BETWEEN $2 AND $3
-                    AND ($4::text IS NULL OR EXTRACT(ISODOW FROM created_at AT TIME ZONE $4) <> 7)
-                    AND payload @> $5::jsonb
-                    AND CASE WHEN jsonb_typeof(payload->'startedAt')='number'
-                        THEN (payload->>'startedAt')::numeric >= EXTRACT(EPOCH FROM $2::timestamptz)*1000
-                        ELSE false END
-                    AND CASE WHEN jsonb_typeof(payload->'typedChars')='number'
-                        THEN (payload->>'typedChars')::numeric >= 35 ELSE false END
-                    AND CASE WHEN jsonb_typeof(payload->'accuracy')='number'
-                        THEN (payload->>'accuracy')::numeric >= 75 ELSE false END""",
-                    uid, cycle["opened_at"], now, evidence_zone,
-                    {"presetSeconds": OWNER_TYPING_SECONDS})
+                finished_at = await _typing_minimum_completed(
+                    con, uid, cycle["opened_at"], now, evidence_zone)
                 proof = writing_task.get("proof") or {}
                 answers = proof.get("answers", {})
                 exercises = owner_foundation_exercises(day, writing_task["minutes"]) if owner else []
@@ -373,14 +389,18 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
 
     answers = proof.get("answers", {})
     typing_only = source_key == OWNER_TYPING_KEY and not foundation
+    typing_instruction = "Practise for at least 5 minutes in total, using any typing mode."
+    typing_instruction_uz = "Istalgan typing rejimida jami kamida 5 daqiqa mashq qiling."
     if typing_only:
         # Preparation when no published assessment prompt is available.
         exercises = [exercise("typing", href=OWNER_TYPING_HREF, done=completed,
-                              minutes=OWNER_TYPING_MINUTES, instruction=task["title"])]
+                              minutes=OWNER_TYPING_MINUTES, instruction=typing_instruction,
+                              instructionUz=typing_instruction_uz)]
     else:
         exercises = [exercise("typing", href=OWNER_TYPING_HREF,
                               done=bool(foundation) and (completed or proof.get("typingCompleted")),
-                              minutes=OWNER_TYPING_MINUTES, optional=not foundation)]
+                              minutes=OWNER_TYPING_MINUTES, optional=not foundation,
+                              instruction=typing_instruction, instructionUz=typing_instruction_uz)]
         for item in foundation:
             answer = answers.get(item["id"])
             exercises.append(exercise(**item, done=bool(answer), answer=answer))
@@ -634,6 +654,15 @@ async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
                 cycle["id"], OWNER_TYPING_HREF, OWNER_TYPING_KEY,
                 [f"Writing foundation · {focus}" for focus in OWNER_FOUNDATION_WRITING],
                 cycle["current_day"])
+        if cycle["status"] == "active":
+            # Repair stored links without replacing tasks, answers or completion history.
+            await con.execute("""UPDATE study_plan_30_tasks
+                SET href=$2, title=CASE WHEN title='Writing — Typing (5 minutes)'
+                    THEN 'Writing — Typing (at least 5 minutes total)' ELSE title END
+                WHERE cycle_id=$1 AND day_number >= $3 AND kind='writing'
+                  AND source_key=$4 AND completed_at IS NULL
+                  AND (href<>$2 OR title='Writing — Typing (5 minutes)')""",
+                cycle["id"], OWNER_TYPING_HREF, cycle["current_day"], OWNER_TYPING_KEY)
         state = await _sync(con, dict(cycle), now, owner=owner)
         if (not owner and state["status"] == "active"
                 and state["current_day"] != cycle["current_day"]

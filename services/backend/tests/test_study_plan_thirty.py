@@ -17,7 +17,7 @@ from app.study_plan_materials import assign_materials
 from app.study_plan_port import plan_participant
 from app.study_plan_thirty_port import (
     _event_kind, _present, _score_skill_stage, _skill_answer_bank, _sync,
-    writing_grammar_replacements,
+    writing_grammar_replacements, _typing_minimum_completed, _owner_writing_exercises,
 )
 
 START = date(2026, 11, 12)
@@ -635,3 +635,40 @@ def test_writing_grammar_replacements_keep_the_day_and_grading_route():
         assert replacement[4:6] == (f"skill-grammar:writing:{group}:{unit}:0", 0)
         assert len(replacement[-1]) == 3
         assert ("writing", group, unit) in _skill_answer_bank()
+
+
+
+def test_owner_typing_link_and_partial_completion():
+    from app.study_plan_owner_curriculum import OWNER_TYPING_HREF, OWNER_TYPING_KEY
+    assert OWNER_TYPING_HREF == "/app/writing?tab=typing"
+    task = {"day_number": 1, "minutes": 25, "source_key": OWNER_TYPING_KEY,
+            "title": "Writing foundation", "href": OWNER_TYPING_HREF,
+            "completed_at": None, "proof": {}}
+    typing = _owner_writing_exercises(task, True)[0]
+    assert typing["href"] == OWNER_TYPING_HREF
+    assert typing["minutes"] == 5
+    assert typing["status"] == "ready"
+    assert "in total" in typing["instruction"]
+    task["proof"] = {"typingCompleted": True}
+    assert _owner_writing_exercises(task, True)[0]["status"] == "completed"
+
+
+def test_typing_minimum_queries_all_signed_runs_in_the_open_day():
+    from uuid import uuid4
+    now = datetime(2026, 11, 28, 16, tzinfo=timezone.utc)
+    opened = now - timedelta(hours=1)
+    uid = uuid4()
+
+    class Connection:
+        async def fetchval(self, query, *args):
+            assert args == (uid, opened, now, "Asia/Tashkent", 300000)
+            assert "SUM(active_ms)" in query
+            assert "GROUP BY r.id" in query
+            assert "pausedMs" in query
+            assert "run_token_id" in query
+            assert "presetSeconds" not in query
+            assert "accuracy" not in query
+            return now
+
+    assert asyncio.run(_typing_minimum_completed(
+        Connection(), uid, opened, now, "Asia/Tashkent")) == now
