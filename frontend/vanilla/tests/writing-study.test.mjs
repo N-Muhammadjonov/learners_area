@@ -30,6 +30,42 @@ test('pattern Vocabulary addition waits for folder choice and uses canonical pat
 test('acknowledged pending draft matches JSONB key order and a recovered read hides Retry',async()=>{
  const h=setup({path:'/app/writing/language-stealing/'+ID(2),role:'student'});try{storage();let fail=true;const highlight={id:ID(4),start:0,end:5,color:'yellow'},pending={notes:'Same saved note',highlights:[highlight],sourceHash:'hash',revision:1};localStorage.setItem(`la-writing-study:${h.ctx.session.user.id}:${ID(3)}`,JSON.stringify(pending));h.stub({['/api/writing/stealing/sessions/'+ID(2)+'/study']:()=>{if(fail)throw Error('temporary');return {notes:pending.notes,highlights:[{id:ID(4),end:5,color:'yellow',start:0}],sourceHash:'hash',revision:2};}});const study=sourceStudy(h.ctx,{sessionId:ID(2),sourceId:ID(3),body:'Alpha beta'});h.ctx.root.append(study.node);await tick(4);assert(!h.q('[data-study-retry]').hidden);fail=false;h.click(h.q('[data-study-retry]'));await tick(4);assert(h.q('[data-study-retry]').hidden);assert.equal(h.q('[data-study-status]').textContent,'Saved');assert.equal(localStorage.length,0);assert.equal(h.qa('mark').length,1);study.stop();}finally{h.dispose();}
 });
+test('clicking outside Notes closes it and saves the edits immediately',async()=>{
+ const h=setup({path:'/app/writing/language-stealing/'+ID(2),role:'student'});
+ try {
+  storage();
+  const path='/api/writing/stealing/sessions/'+ID(2)+'/study';
+  let saved={notes:'',highlights:[],sourceHash:'hash',revision:0};
+  h.stub({[path]:(_path,options)=>{
+   if(options.method==='PUT'){
+    saved={...options.body,revision:saved.revision+1};
+    return {ok:true,revision:saved.revision};
+   }
+   return saved;
+  }});
+  const study=sourceStudy(h.ctx,{sessionId:ID(2),sourceId:ID(3),body:'Writing sample.'});
+  const outside=document.createElement('button');
+  h.ctx.root.append(study.node,outside);
+  await tick();
+  const toggle=document.querySelector('[data-study-notes-toggle]');
+  const notes=document.getElementById(toggle.getAttribute('aria-controls'));
+  const area=notes.querySelector('textarea');
+  h.click(toggle);
+  h.click(area);
+  assert(!notes.hidden);
+  assert(Number.parseFloat(notes.style.getPropertyValue('--notes-available-height'))>220);
+  h.input(area,'My latest notes');
+  outside.focus();
+  h.click(outside);
+  assert(notes.hidden);
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(document.activeElement,outside);
+  await tick();
+  assert.equal(saved.notes,'My latest notes');
+  h.click(toggle);
+  assert.equal(area.value,'My latest notes');
+ }finally{h.dispose();}
+});
 test('contextual palette has three unnamed circles above selection; notes live under profile and leave with route',async()=>{
  const h=setup({path:'/app/writing/language-stealing/'+ID(2),role:'student'});try{storage();document.body.insertAdjacentHTML('afterbegin','<header data-shell-topbar><button data-profile-menu-trigger>Profile</button></header>');document.querySelector('[data-shell-topbar]').getBoundingClientRect=()=>({bottom:64});document.querySelector('[data-profile-menu-trigger]').getBoundingClientRect=()=>({bottom:56,right:window.innerWidth-16});window.Range.prototype.getBoundingClientRect=()=>({top:220,bottom:240,left:20,right:160,width:140,height:20});h.stub({['/api/writing/stealing/sessions/'+ID(2)+'/study']:{notes:'Private note',highlights:[],sourceHash:'hash',revision:0}});
  const study=sourceStudy(h.ctx,{sessionId:ID(2),sourceId:ID(3),body:'Alpha beta gamma.'});h.ctx.root.append(study.node);await tick(4);const tools=document.querySelector('[data-study-tools]'),palette=document.querySelector('[data-study-palette]'),toggle=document.querySelector('[data-study-notes-toggle]');assert(palette.hidden);assert(!study.node.contains(toggle));assert(!toggle.textContent.includes('Notes'));assert.equal(tools.style.top,'72px');assert.equal(tools.style.right,'16px');h.click(toggle);assert(!document.querySelector('.stealing-notes').hidden);assert.equal(document.querySelector('[data-study-notes]').value,'Private note');const range=document.createRange(),node=h.q('[data-stealing-model-body]');range.setStart(node.firstChild,0);range.setEnd(node.firstChild,5);window.getSelection().removeAllRanges();window.getSelection().addRange(range);node.dispatchEvent(new window.MouseEvent('mouseup',{bubbles:true}));assert(!palette.hidden);assert(Number.parseFloat(palette.style.top)<220);assert.equal(palette.querySelectorAll('[data-study-color]').length,3);assert([...palette.querySelectorAll('button')].every(b=>b.textContent===''&&b.getAttribute('aria-label')));document.dispatchEvent(new window.MouseEvent('pointerdown',{bubbles:true}));assert(palette.hidden);study.stop();assert.equal(document.querySelector('[data-study-tools]'),null);assert.equal(document.querySelector('[data-study-palette]'),null);

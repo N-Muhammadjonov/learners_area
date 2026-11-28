@@ -25,8 +25,8 @@ test('My essays keeps task/date/word count, question, score and the active list 
  const h=env('/app/writing?tab=grade&view=essays');try{h.view({aiReady:true,essays:[{id:ID(2),taskType:'task2',createdAt:'2026-10-25T01:00:00Z',wordCount:280,questionText:'Discuss education.',status:'evaluated',overall:7.5}]});grade(h.ctx,h.ctx.root);await tick();assert.equal(h.q('[data-writing-grade] nav [aria-current=page]').getAttribute('href'),'/app/writing?tab=grade&view=essays');const row=h.q('[data-grade-essays] a');for(const text of ['280','2026','Discuss education.','7.5'])assert(row.textContent.includes(text));assert.equal(h.q('[data-grade-ai-unavailable]'),null);
  }finally{h.dispose();}
 });
-test('language stealing has seven responsive workflow steps and explicit empty source/library panels',async()=>{
- const h=env('/app/writing?tab=language-stealing');try{h.view({library:{patterns:[],topics:[],bands:[],savedCount:0},sources:[],sessions:[],aiReady:false});stealing(h.ctx,h.ctx.root);await tick();const steps=h.q('[data-stealing-steps] ol');assert.equal(steps.children.length,7);assert(steps.classList.contains('lg:grid-cols-7'));assert(h.q('[data-stealing-library-empty]').textContent);assert(h.q('[data-stealing-filters]').querySelector('a[href*="bank=1"]'));
+test('language stealing has four responsive workflow parts and explicit empty source/library panels',async()=>{
+ const h=env('/app/writing?tab=language-stealing');try{h.view({library:{patterns:[],topics:[],bands:[],savedCount:0},sources:[],sessions:[],aiReady:false});stealing(h.ctx,h.ctx.root);await tick();const steps=h.q('[data-stealing-steps] ol');assert.equal(steps.children.length,4);assert(steps.classList.contains('lg:grid-cols-4'));assert(h.q('[data-stealing-library-empty]').textContent);assert(h.q('[data-stealing-filters]').querySelector('a[href*="bank=1"]'));
  }finally{h.dispose();}
 });
 test('Vocabulary search rejects an old response as soon as a new query is typed and supports status, outside click and keyboard selection',async()=>{

@@ -4,23 +4,25 @@ const data=JSON.parse(readFileSync(new URL('../../../services/backend/app/writin
 const patterns=mid=>data.patterns.filter(p=>!mid||p.modelId===mid).map(p=>({...p,fn:p.function,saved:false}));
 const sources=data.models.map(m=>({...m,patternCount:10}));
 for(const locale of ['en','uz']){
- test(`All 15 sources, 150 chunks and original study method are available together (${locale})`,async()=>{
+ test(`All 15 sources, 150 chunks and the four-part method are available together (${locale})`,async()=>{
   const h=setup({path:'/app/writing?tab=language-stealing',role:'student',locale});try{
-   h.stub({'/api/frontend/view':{version:1,route:h.ctx.url.pathname+h.ctx.url.search,data:{sources,sourceCollection:{method:data.method,notice:data.notice},sessions:[],library:{patterns:patterns(),topics:[],bands:[],savedCount:0,hasMore:false},aiReady:false}}});
+   const methodSteps=Object.values(h.ctx.dict.writingWorkspace.stealing.steps);
+   h.stub({'/api/frontend/view':{version:1,route:h.ctx.url.pathname+h.ctx.url.search,data:{sources,sourceCollection:{method:methodSteps,notice:data.notice},sessions:[],library:{patterns:patterns(),topics:[],bands:[],savedCount:0,hasMore:false},aiReady:false}}});
    mountTab(h.ctx,h.ctx.root);await tick();assert.equal(h.qa('[data-stealing-pattern]').length,150);
    for(const m of data.models)assert(h.ctx.root.textContent.includes(m.title));
    assert(h.ctx.root.textContent.includes(locale==='uz'?'Taxminiy band 8.5':'Estimated band 8.5'));
-   const method=h.q('[data-stealing-collection-method]');assert(method);for(const text of data.method)assert(method.textContent.includes(text));
+   const method=h.q('[data-stealing-collection-method]');assert(method);assert.equal(method.querySelectorAll('li').length,4);for(const text of methodSteps)assert(method.textContent.includes(text));
    assert(method.textContent.includes(data.notice[locale]));assert(!h.ctx.root.textContent.includes('Band null'));
    assert(!h.qa('a').some(a=>a.textContent.includes(h.ctx.dict.writingWorkspace.stealing.morePatterns)));
   }finally{h.dispose();}
  });
- test(`Each original essay, prompt and estimated feedback stays paired (${locale})`,async()=>{
+ test(`Each essay's prompt appears first and the model with feedback appears only during comparison (${locale})`,async()=>{
   for(const m of data.models)for(const step of [1,4]){const id=ID(m.number),h=setup({path:'/app/writing/language-stealing/'+id,role:'student',locale});try{
-   const view={id,step,source:{...m},modelBody:m.body,modelFeedback:step===4?m.feedback:null,patterns:step===4?patterns(m.id):null,selectedPatternIds:[],memorisedPatternIds:[]};
+   const view={id,step,source:{...m},modelBody:step===4?m.body:null,modelFeedback:step===4?m.feedback:null,patterns:step===4?patterns(m.id):null,selectedPatternIds:[],memorisedPatternIds:[]};
    h.stub({'/api/frontend/view':{version:1,route:h.ctx.url.pathname,data:{view}}});mount(h.ctx);await tick();
-   assert.equal(h.q('[data-stealing-source-prompt]').textContent,m.prompt);assert.equal(h.q('[data-stealing-model-body]').textContent,m.body);
-   assert.equal(h.qa('[data-step-state]').length,7);assert.equal(h.q('[data-step-state=current]').textContent.startsWith(String(step)),true);
+   assert.equal(h.q('[data-stealing-source-prompt]').textContent,m.prompt);
+   assert.equal(h.q('[data-stealing-model-body]')?.textContent??null,step===4?m.body:null);
+   assert.equal(h.qa('[data-step-state]').length,4);assert.equal(h.q('[data-step-state=current]').textContent.startsWith(step===4?'2':'1'),true);
    if(step===4){assert(h.q('[data-stealing-model-feedback]').textContent.includes(m.feedback));for(const p of patterns(m.id))assert(h.ctx.root.textContent.includes(p.pattern));}
    else assert.equal(h.q('[data-stealing-model-feedback]'),null);
    assert(!h.qa('a').some(a=>a.getAttribute('href')===m.promptSourceUrl));
@@ -44,6 +46,68 @@ test('A learner can select 50 or 70 chunks; the next selection is blocked',async
   assert.equal(h.q('[data-stealing-selection-count]').textContent,'Selected: 50');
   for(const box of boxes.slice(50,70))h.click(box);assert.equal(h.q('[data-stealing-selection-count]').textContent,'Selected: 70');
   h.click(boxes[70]);assert.equal(boxes[70].checked,false);assert.equal(h.q('[data-stealing-selection-count]').textContent,'Selected: 70');
-  assert(!h.q('[data-stealing-step="4"] button').disabled);
+  const submit=h.q('[data-stealing-step="2"] button[type="submit"]');
+  assert(submit.disabled);
+  h.input(h.q('[data-stealing-text="compare"]'),'I will explain the main point directly and use the pattern in a paragraph about transport.');
+  assert(!submit.disabled);
  }finally{h.dispose();}
+});
+
+test('The four-part session submits combined answers and a wrong recall can be retried',async()=>{
+ const id=ID(1),pattern={id:ID(2),fn:'collocation',pattern:'',example:'An ___ for students.'};
+ const source=data.models[0],h=setup({path:'/app/writing/language-stealing/'+id,role:'student'}),originalFetch=globalThis.fetch;
+ try {
+  const attempts=[];
+  const base={id,source,step:3,brainstorm:'Existing notes with enough words for this test.',selectedPatternIds:[],memorisedPatternIds:[]};
+  h.stub({
+   '/api/frontend/view':{version:1,route:h.ctx.url.pathname,data:{view:base}},
+   ['/api/writing/stealing/sessions/'+id+'/study']:{notes:'',highlights:[],sourceHash:'hash',revision:0},
+  });
+  globalThis.fetch=async(path,options)=>{
+   assert.equal(path,'/api/writing/stealing/sessions/'+id);
+   const body=JSON.parse(options.body);
+   attempts.push(body);
+   let response;
+   if(body.action==='compose')response={view:{...base,step:4,draft:body.draft,modelBody:source.body,
+     patterns:[{...pattern,pattern:'an opportunity'}]}};
+   else if(body.action==='study')response={view:{...base,step:6,patterns:[pattern],selectedPatternIds:[pattern.id]}};
+   else if(body.attempt!=='an opportunity')response={recalled:false,view:{...base,step:6}};
+   else response={recalled:true,view:{...base,step:7,rewriteUnlocked:false,rewriteAvailableAt:'2026-12-01T12:00:00Z'}};
+   return new Response(JSON.stringify(response));
+  };
+  mount(h.ctx);
+  await tick();
+  const part=()=>h.q('[data-stealing-flow]').dataset.stealingStep;
+  assert.equal(part(),'1');
+  assert.equal(h.q('[data-stealing-text="brainstorm"]').value,base.brainstorm);
+  const draft='Schools should provide students with more time to read. '.repeat(5);
+  h.input(h.q('[data-stealing-text="draft"]'),draft);
+  h.submit(h.q('[data-stealing-flow] form'));
+  await tick();
+  assert.equal(part(),'2');
+  assert.equal(h.q('[data-stealing-model-body]').textContent,source.body);
+  h.click(h.q('[data-stealing-flow] input[type=checkbox]'));
+  const compare='I will explain the main idea first and develop it using a concrete example.';
+  h.input(h.q('[data-stealing-text="compare"]'),compare);
+  h.submit(h.q('[data-stealing-text="compare"]').closest('form'));
+  await tick();
+  assert.equal(part(),'3');
+  assert.equal(h.q('[data-stealing-model-body]'),null);
+  const recall=h.q('[data-stealing-recall]');
+  h.input(recall,'wrong');
+  h.submit(recall.form);
+  await tick();
+  assert(recall.form.textContent.includes(h.ctx.dict.writingWorkspace.stealing.recallWrong));
+  assert.equal(recall.value,'wrong');
+  assert(!recall.form.querySelector('button').disabled);
+  h.input(recall,'an opportunity');
+  h.submit(recall.form);
+  await tick();
+  assert.equal(part(),'4');
+  assert(h.q('[data-stealing-rewrite-locked]'));
+  assert.deepEqual(attempts.slice(0,2),[
+   {action:'compose',brainstorm:base.brainstorm,draft},
+   {action:'study',text:compare,patternIds:[pattern.id]},
+  ]);
+ }finally{globalThis.fetch=originalFetch;h.dispose();}
 });

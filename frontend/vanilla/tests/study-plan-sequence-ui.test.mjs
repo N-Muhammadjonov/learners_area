@@ -411,13 +411,12 @@ test('dashboard plan button has the same primary style and correct Uzbek label',
  assert.equal(action.getAttribute('href'),ASSIGNMENTS_PATH);
 });
 
-test('owner Day 1 Writing has separate start controls and saves one answer at a time',async()=>{
+test('owner Day 1 Writing opens cumulative typing and saves the academic paragraph',async()=>{
   const data=activePlan();
   const writing=data.days[0].tasks[3];
   writing.exercises=[
-    {id:'typing',status:'ready',minutes:5,href:'/app/writing?tab=typing&preset=300'},
-    {id:'sentences',status:'ready',minutes:5,href:null,instruction:'Write five sentences.'},
-    {id:'note',status:'ready',minutes:10,href:null,instruction:'Write a short note.'},
+    {id:'typing',status:'ready',minutes:5,href:'/app/writing?tab=typing'},
+    {id:'note',status:'ready',minutes:writing.minutes-5,href:null,instruction:'Support a point with a concrete example.'},
     {id:'language-stealing',status:'ready',optional:true,href:'/app/writing?tab=language-stealing'},
   ];
   const locked=structuredClone(data);
@@ -436,17 +435,16 @@ test('owner Day 1 Writing has separate start controls and saves one answer at a 
   const tasks=()=>host.querySelector('[data-sequence-task-kind="writing"]');
   const activity=id=>tasks().querySelector('[data-writing-exercise="'+id+'"]');
   assert.equal(tasks().querySelector('[data-sequence-task-open="writing"]'),null);
-  assert.equal(activity('typing').querySelector('a').getAttribute('href'),'/app/writing?tab=typing&preset=300');
+  assert.equal(activity('typing').querySelector('a').getAttribute('href'),'/app/writing?tab=typing');
   assert.match(activity('typing').textContent,/5 min/);
   assert.equal(activity('language-stealing').querySelector('a').getAttribute('href'),'/app/writing?tab=language-stealing');
-  assert(activity('note').querySelector('summary'));
-  const exercise=activity('sentences');
+  assert.equal(activity('sentences'),null);
+  const exercise=activity('note');
   assert(exercise.querySelector('summary'));
-  exercise.querySelector('textarea').value='I bought an orange.';
+  exercise.querySelector('textarea').value='Remote work can give staff more time to concentrate.';
   exercise.querySelector('form').dispatchEvent(new window.Event('submit',{cancelable:true}));
   await flush();
-  assert.deepEqual(requests,[{day:1,exercise:'sentences',answer:'I bought an orange.'}]);
-  assert.equal(activity('sentences').dataset.writingExerciseStatus,'completed');
-  assert.equal(activity('note').dataset.writingExerciseStatus,'ready');
+  assert.deepEqual(requests,[{day:1,exercise:'note',answer:'Remote work can give staff more time to concentrate.'}]);
+  assert.equal(activity('note').dataset.writingExerciseStatus,'completed');
   assert.equal(activity('typing').dataset.writingExerciseStatus,'ready');
 });

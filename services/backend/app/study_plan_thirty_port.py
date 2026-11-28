@@ -657,12 +657,17 @@ async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
         if cycle["status"] == "active":
             # Repair stored links without replacing tasks, answers or completion history.
             await con.execute("""UPDATE study_plan_30_tasks
-                SET href=$2, title=CASE WHEN title='Writing — Typing (5 minutes)'
+                SET href=$2, title=CASE
+                    WHEN day_number=1 AND title=$5 THEN $6
+                    WHEN title='Writing — Typing (5 minutes)'
                     THEN 'Writing — Typing (at least 5 minutes total)' ELSE title END
                 WHERE cycle_id=$1 AND day_number >= $3 AND kind='writing'
                   AND source_key=$4 AND completed_at IS NULL
-                  AND (href<>$2 OR title='Writing — Typing (5 minutes)')""",
-                cycle["id"], OWNER_TYPING_HREF, cycle["current_day"], OWNER_TYPING_KEY)
+                  AND (href<>$2 OR title='Writing — Typing (5 minutes)'
+                       OR (day_number=1 AND title=$5))""",
+                cycle["id"], OWNER_TYPING_HREF, cycle["current_day"], OWNER_TYPING_KEY,
+                "Writing foundation · Articles and countability · write five accurate sentences and a short personal note",
+                f"Writing foundation · {OWNER_FOUNDATION_WRITING[0]}")
         state = await _sync(con, dict(cycle), now, owner=owner)
         if (not owner and state["status"] == "active"
                 and state["current_day"] != cycle["current_day"]
