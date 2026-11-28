@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {bookIndex} from '../modules/grammar/book-index.js';
 import {mountBookCatalog, mountBookDetail} from '../modules/grammar/book.js';
+import {mountSkillBookCatalog} from '../modules/grammar/book-skill.js';
 import {mount as mountFocusedBook} from '../modules/grammar/focus-book.js';
 import {renderInteractiveBook} from '../modules/grammar/book-runtime.js';
 
@@ -147,6 +148,48 @@ test('focus page renders unchanged original book HTML inside its ShadowRoot',asy
     assert(shadow.querySelector('.grammar-book #units'));
     assert(shadow.querySelector('link[href="/modules/grammar/book-runtime.css"]'));
     assert(context.root.querySelector('[data-grammar-book-detail="a0-1"]'));
+  } finally {
+    controller.abort();
+    dom.window.close();
+  }
+});
+
+
+test('the two conversation lessons sit in Speaking Advanced with their existing progress', () => {
+  const {dom, controller, context} = setup('/app/grammar?tab=speaking');
+  try {
+    localStorage.setItem('la:grammar:interactive:v1:grammar-book-test',
+      JSON.stringify({'c1-3': {0: {0: true}}}));
+    mountBookCatalog(context, context.root);
+    for (const id of ['c1-3', 'c2-4']) {
+      assert.equal(context.root.querySelector(`[data-grammar-book-unit="${id}"]`), null);
+    }
+    context.root.replaceChildren();
+    mountSkillBookCatalog(context, context.root, 'speaking');
+    assert.equal(context.root.querySelectorAll('[data-grammar-skill-unit]').length, 79);
+    context.root.querySelector('[data-grammar-skill-group="advanced"]').click();
+    for (const id of ['c1-3', 'c2-4']) {
+      const card = context.root.querySelector(`[data-grammar-skill-unit="${id}"]`);
+      assert.equal(card.hidden, false);
+      const action = card.querySelector('a');
+      assert.equal(action.getAttribute('href'), `/app/grammar/practice?book=${id}&track=speaking`);
+      assert.equal(action.textContent, id === 'c1-3' ? 'Davom etish' : 'Boshlash');
+    }
+  } finally {
+    controller.abort();
+    dom.window.close();
+  }
+});
+
+test('a moved lesson opens its original interactive content from Speaking', async () => {
+  const {dom, controller, context} = setup('/app/grammar/practice?book=c2-4&track=speaking');
+  try {
+    mountFocusedBook(context);
+    await new Promise(resolve => setTimeout(resolve, 40));
+    const lesson = context.root.querySelector('[data-grammar-book-exercise="c2-4"]');
+    assert(lesson?.shadowRoot?.getElementById('u-c2-4'));
+    assert.equal(context.root.querySelector('[data-grammar-book-back]').getAttribute('href'),
+      '/app/grammar?tab=speaking');
   } finally {
     controller.abort();
     dom.window.close();

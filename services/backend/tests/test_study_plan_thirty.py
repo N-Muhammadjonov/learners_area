@@ -55,6 +55,13 @@ def test_b2_to_c1_grammar_is_interleaved_across_old_and_new_lessons():
     assert {"legacy","speaking","writing"} <= {unit["source"] for unit in chosen}
 
 
+@pytest.mark.parametrize("level", ("B2", "C1", "C2"))
+def test_conversation_lessons_are_not_scheduled_as_general_grammar(level):
+    for revision in (1, 2, 5):
+        days = make_thirty_day_schedule(level, START, revision=revision)
+        assert all(day["tasks"][0].href.split("book=")[-1] not in {"c1-3", "c2-4"} for day in days)
+
+
 def test_thirty_days_each_have_six_exercises_and_120_minute_budget():
     catalog = read_grammar_catalog()
     plan = make_thirty_day_schedule("B2", START, catalog)

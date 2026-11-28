@@ -116,6 +116,7 @@ PRACTICE = {
                    "/app/vocabulary?tab=revision", "vocab"),
 }
 CATALOG_PATH = Path(__file__).with_name("data") / "study_plan_30_grammar_catalog.json"
+CONVERSATION_GRAMMAR = frozenset(("c1-3", "c2-4"))
 
 
 @dataclass(frozen=True)
@@ -185,7 +186,7 @@ def eligible_grammar(level: str, catalog: list[dict]) -> list[dict]:
                for source in ("legacy", "speaking", "writing")}
     for unit in catalog:
         key = (unit["level"], unit["source"])
-        if key in buckets:
+        if key in buckets and unit["id"] not in CONVERSATION_GRAMMAR:
             buckets[key].append(unit)
     # Preserve the authored curriculum order within every CEFR/track bucket.
     result = []
