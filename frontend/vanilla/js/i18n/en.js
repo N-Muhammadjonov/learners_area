@@ -3544,15 +3544,12 @@ export default {
             "eyebrow": "Language Stealing",
             "title": "Steal the language, not the essay",
             "body": "Take short, high-value patterns from authorized Band 8–9 model texts and make them yours: adapt each one to a new topic. Copies of the example earn no credit.",
-            "stepsTitle": "The 7-step workflow",
+            "stepsTitle": "The 4-part workflow",
             "steps": {
-                "source": "Source task",
-                "brainstorm": "Brainstorm",
-                "draft": "Draft",
-                "analyse": "Analyse the model",
-                "compare": "Compare ideas",
-                "memorise": "Learn by heart",
-                "rewrite": "Rewrite (Day 3)"
+                "compose": "Plan and draft",
+                "study": "Study and compare",
+                "recall": "Recall the patterns",
+                "rewrite": "Rewrite after 3 days"
             },
             "sourcesTitle": "Model texts to steal from",
             "noSources": "No model texts with published patterns yet.",
@@ -3560,7 +3557,7 @@ export default {
             "start": "Start",
             "resume": "Continue",
             "done": "Completed",
-            "stepOf": "Step {n} of 7",
+            "stepOf": "Part {n} of 4",
             "mySessions": "My workflows",
             "libraryTitle": "Pattern library",
             "noPatterns": "No published patterns match these filters.",
@@ -3605,13 +3602,13 @@ export default {
             "aiUnavailable": "AI checking is not available right now, so adapted sentences cannot be judged. Nothing is graded without it.",
             "error": "Could not check. Your text is kept — try again.",
             "back": "Language Stealing",
-            "readTask": "Read the source essay for its structure and language. Next you will brainstorm and draft your own answer without it; it comes back for analysis in Step 4.",
-            "readDone": "I have read the source",
+            "ideasLabel": "Plan your response",
             "brainstormHint": "List your ideas, arguments and examples (at least {n} words).",
             "draftHint": "Write your own draft (at least {n} words). The model stays hidden until you finish.",
             "modelTitle": "Model text",
-            "analyseHint": "Select the patterns you want to steal (at least one).",
-            "compareHint": "Your draft and the model side by side. What did the model do differently? (at least {n} words)",
+            "analyseHint": "Read the model for meaning first. Read it again for useful phrases and choose at least one pattern you could use on a different topic.",
+            "comparisonLabel": "What will you change?",
+            "compareHint": "Compare the organisation and wording. Note one change you would make to your draft and where you could reuse a chosen pattern (at least {n} words).",
             "yourDraft": "Your draft",
             "memoriseHint": "Type each pattern from memory. The example below hides the pattern words.",
             "recall": "Check recall",
@@ -3624,7 +3621,7 @@ export default {
             "saving": "Saving…",
             "tooShort": "Write a little more before continuing.",
             "completedTitle": "Workflow completed",
-            "yourRewrite": "Your Day-3 rewrite"
+            "yourRewrite": "Your rewrite"
         }
     },
     "fullListeningHub": {

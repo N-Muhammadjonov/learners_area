@@ -32,7 +32,7 @@ const STATES = ['ready','locked','completed'];
 const WRITING_EXERCISES = {
   typing:['Typing','Typing'],
   sentences:['Artikllar — 5 ta gap','Articles — five sentences'],
-  note:['Qisqa shaxsiy qayd','Write a short personal note'],
+  note:['Fikrni asoslash','Develop an argument'],
   draft:['Yozma mashq','Writing exercise'],
   assignment:['IELTS Writing','IELTS Writing'],
   'language-stealing':['Language Stealing','Language Stealing'],

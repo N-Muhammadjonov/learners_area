@@ -3544,15 +3544,12 @@ export default {
             "eyebrow": "Til o'g'irlash",
             "title": "Inshoni emas, tilni o'g'irlang",
             "body": "Ruxsat etilgan Band 8–9 namunaviy matnlardan qisqa va qimmatli qoliplarni oling va o'zingizniki qiling: har birini yangi mavzuga moslang. Misolni ko'chirish ball bermaydi.",
-            "stepsTitle": "7 bosqichli ish jarayoni",
+            "stepsTitle": "4 qismli mashq",
             "steps": {
-                "source": "Manba topshiriq",
-                "brainstorm": "G'oyalar",
-                "draft": "Qoralama",
-                "analyse": "Namunani tahlil qilish",
-                "compare": "G'oyalarni solishtirish",
-                "memorise": "Yod olish",
-                "rewrite": "Qayta yozish (3-kun)"
+                "compose": "Reja va qoralama",
+                "study": "Namunani tahlil qilish",
+                "recall": "Qoliplarni yoddan yozish",
+                "rewrite": "3 kundan keyin qayta yozish"
             },
             "sourcesTitle": "O'g'irlash uchun namunaviy matnlar",
             "noSources": "Hali e'lon qilingan qoliplari bor namunaviy matnlar yo'q.",
@@ -3560,7 +3557,7 @@ export default {
             "start": "Boshlash",
             "resume": "Davom etish",
             "done": "Yakunlangan",
-            "stepOf": "7 tadan {n}-bosqich",
+            "stepOf": "4 qismdan {n}-qism",
             "mySessions": "Mening ish jarayonlarim",
             "libraryTitle": "Qoliplar kutubxonasi",
             "noPatterns": "Bu filtrlarga mos e'lon qilingan qolip yo'q.",
@@ -3605,13 +3602,13 @@ export default {
             "aiUnavailable": "AI tekshiruvi hozir mavjud emas, shuning uchun moslashtirilgan gaplarni baholab bo'lmaydi. Usiz hech narsa baholanmaydi.",
             "error": "Tekshirib bo'lmadi. Matningiz saqlanib turibdi — qayta urinib ko'ring.",
             "back": "Til o'g'irlash",
-            "readTask": "Manba inshoni tuzilishi va tili uchun o'qing. Keyin usiz o'z g'oyalaringiz va qoralamangizni yozasiz; u 4-bosqichda tahlil uchun qaytadi.",
-            "readDone": "Manbani o'qidim",
+            "ideasLabel": "Javobingizni rejalashtiring",
             "brainstormHint": "G'oyalar, dalillar va misollaringizni yozing (kamida {n} so'z).",
             "draftHint": "O'z qoralamangizni yozing (kamida {n} so'z). Tugatmaguningizcha namuna yashirin turadi.",
             "modelTitle": "Namunaviy matn",
-            "analyseHint": "O'g'irlamoqchi bo'lgan qoliplaringizni tanlang (kamida bittasini).",
-            "compareHint": "Qoralamangiz va namuna yonma-yon. Namuna nimani boshqacha qildi? (kamida {n} so'z)",
+            "analyseHint": "Avval namunani mazmuni uchun o‘qing. Qayta o‘qiganda foydali iboralarga e’tibor bering va boshqa mavzuda ishlata oladigan kamida bitta qolipni tanlang.",
+            "comparisonLabel": "Nimani o‘zgartirasiz?",
+            "compareHint": "Qoralama va namunaning tuzilishi hamda tilini solishtiring. Qoralamada nimani o‘zgartirishingizni va tanlangan qolipni qayerda qo‘llashingizni yozing (kamida {n} so‘z).",
             "yourDraft": "Qoralamangiz",
             "memoriseHint": "Har bir qolipni yoddan yozing. Pastdagi misolda qolip so'zlari yashirilgan.",
             "recall": "Eslashni tekshirish",
@@ -3624,7 +3621,7 @@ export default {
             "saving": "Saqlanmoqda…",
             "tooShort": "Davom etishdan oldin yana biroz yozing.",
             "completedTitle": "Ish jarayoni yakunlandi",
-            "yourRewrite": "3-kundagi qayta yozganingiz"
+            "yourRewrite": "Qayta yozgan matningiz"
         }
     },
     "fullListeningHub": {

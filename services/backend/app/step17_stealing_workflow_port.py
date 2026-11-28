@@ -1,4 +1,4 @@
-"""Language Stealing 7-stage server-side progression, learner-owned sessions."""
+"""Language Stealing progression for learner-owned sessions."""
 from __future__ import annotations
 import json
 import re
@@ -6,12 +6,14 @@ import unicodedata
 from datetime import datetime,timezone,timedelta
 from fastapi import APIRouter,Request
 from . import main as core
-from .db import row_to_dict
 from .writing_stealing_collection import metadata_for_model
 from .writing_study_data import personal_patterns,usage_uz
 router=APIRouter()
 LIVE="(publication_state='published' OR (publication_state='scheduled' AND publish_at<=now()))"
 STEPS={'read':1,'brainstorm':2,'draft':3,'analyse':4,'compare':5,'recall':6,'rewrite':7}
+# Keep saved checkpoints and the individual actions available to older clients.
+COMBINED_STEPS = {'compose': (1, 2, 3), 'study': (4,)}
+MIN_WORDS = {'brainstorm': 8, 'draft': 40, 'compare': 12, 'rewrite': 40}
 
 def words(s):
     norm=unicodedata.normalize('NFKC',s.lower())
@@ -78,7 +80,7 @@ async def session_view(con,s,now):
                 data['pattern']=''
                 data['example']=re.sub(r"[^\W_]+(?:'[^\W_]+)*",lambda m:('_'*max(3,len(m.group()))) if m.group().lower() in tokens else m.group(),p['example'])
         selected.append(data)
-    show=s['step']==1 or 4<=s['step']<7 or bool(s['completed_at'])
+    show=s['step'] in (4,5) or bool(s['completed_at'])
     dt=lambda x:x.astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z') if x else None
     view={'id':str(s['id']),'step':s['step'],'source':{'id':str(t['id']),'title':t['title'],'taskType':t['task_type'],'topic':t['topic'],'targetBand':float(t['target_band'])},
       'brainstorm':s['brainstorm'],'draft':s['draft'],'comparison':s['comparison'],'rewrite':s['rewrite'],
@@ -90,20 +92,32 @@ async def session_view(con,s,now):
     metadata=metadata_for_model(t)
     if metadata:
         view['source'].update({k:v for k,v in metadata.items() if k!='feedback'})
-        view['modelFeedback']=metadata['feedback'] if show and (s['step']>=4 or s['completed_at']) else None
+        view['modelFeedback']=metadata['feedback'] if show else None
         view['modelFeedbackUz']=metadata['feedbackUz'] if view['modelFeedback'] else None
     return view
 
 
 def validate(b):
-    if not isinstance(b,dict) or b.get('action') not in STEPS:return False
+    if not isinstance(b, dict) or not isinstance(b.get('action'), str):
+        return False
     a=b['action']
+    if a not in STEPS and a not in COMBINED_STEPS:
+        return False
+    def text_field(field):
+        return isinstance(b.get(field), str) and len(b[field]) <= 6000
     if a=='read':return set(b)=={'action'}
-    if a in ('brainstorm','draft','compare','rewrite'):
-        return set(b)=={'action','text'} and isinstance(b.get('text'),str) and len(b['text'])<=6000
-    if a=='analyse':
+    if a in MIN_WORDS:
+        return set(b)=={'action','text'} and text_field('text')
+    if a == 'compose':
+        return set(b) == {'action', 'brainstorm', 'draft'} and text_field('brainstorm') and text_field('draft')
+    if a in ('analyse', 'study'):
         ids=b.get('patternIds')
-        return set(b)=={'action','patternIds'} and isinstance(ids,list) and 1<=len(ids)<=70 and all(isinstance(x,str) and core.uuid_value(x) for x in ids)
+        fields = {'action','patternIds'}
+        if a == 'study':
+            fields.add('text')
+            if not text_field('text'):
+                return False
+        return set(b)==fields and isinstance(ids,list) and 1<=len(ids)<=70 and all(isinstance(x,str) and core.uuid_value(x) for x in ids)
     if a=='recall':
         return set(b)=={'action','patternId','attempt'} and isinstance(b.get('patternId'),str) and core.uuid_value(b['patternId']) and isinstance(b.get('attempt'),str) and len(b['attempt'])<=300
     return False
@@ -117,15 +131,19 @@ async def advance_session(req:Request,id:str):
     db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            s=await con.fetchrow('SELECT * FROM writing_stealing_sessions WHERE id=$1 AND user_id=$2',id,u['id'])
+            s=await con.fetchrow('SELECT * FROM writing_stealing_sessions WHERE id=$1 AND user_id=$2 FOR UPDATE',id,u['id'])
             if not s:return core.j({'error':{'code':'not_found','message':'Step not completed.'}},404)
-            action=b['action']; step=STEPS[action]
-            if s['completed_at'] or s['step']!=step:return core.j({'error':{'code':'wrong_step','message':'Step not completed.'}},409)
-            updated={'step':s['step']};recalled=None
+            action=b['action']; step=s['step']
+            allowed_steps = COMBINED_STEPS[action] if action in COMBINED_STEPS else (STEPS[action],)
+            if s['completed_at'] or step not in allowed_steps:return core.j({'error':{'code':'wrong_step','message':'Step not completed.'}},409)
+            updated={'step':step};recalled=None
             if action=='read':updated['step']=2
-            elif action in ('brainstorm','draft','compare','rewrite'):
-                limit={'brainstorm':8,'draft':40,'compare':12,'rewrite':40}[action]
-                if len(words(b['text']))<limit:return core.j({'error':{'code':'too_short','message':'Step not completed.'}},400)
+            elif action == 'compose':
+                if any(len(words(b[key])) < MIN_WORDS[key] for key in ('brainstorm', 'draft')):
+                    return core.j({'error':{'code':'too_short','message':'Step not completed.'}},400)
+                updated.update(brainstorm=b['brainstorm'].strip(), draft=b['draft'].strip(), step=4)
+            elif action in MIN_WORDS:
+                if len(words(b['text']))<MIN_WORDS[action]:return core.j({'error':{'code':'too_short','message':'Step not completed.'}},400)
                 if action=='rewrite':
                     if not s['rewrite_available_at'] or s['rewrite_available_at']>datetime.now(timezone.utc):return core.j({'error':{'code':'locked','message':'Step not completed.'}},400)
                     pats=await con.fetch('SELECT id,pattern FROM writing_language_patterns WHERE id=ANY($1::uuid[])',s['selected_pattern_ids'])
@@ -134,24 +152,29 @@ async def advance_session(req:Request,id:str):
                     updated['completed_at']=datetime.now(timezone.utc)
                 updated[{'brainstorm':'brainstorm','draft':'draft','compare':'comparison','rewrite':'rewrite'}[action]]=b['text'].strip()
                 if action!='rewrite':updated['step']=step+1
-            elif action=='analyse':
+            elif action in ('analyse', 'study'):
+                if action == 'study' and len(words(b['text'])) < MIN_WORDS['compare']:
+                    return core.j({'error':{'code':'too_short','message':'Step not completed.'}},400)
                 ps=await con.fetch('''SELECT id FROM writing_language_patterns WHERE source_ref=$1
                   AND (publication_state='published' OR (publication_state='scheduled' AND publish_at<=now()))''',str(s['model_text_id']))
                 allowed={str(p['id']) for p in ps}|{p['id'] for p in await personal_patterns(con,u['id'],s['model_text_id'])}
                 selected=list(dict.fromkeys(p for p in b['patternIds'] if p in allowed))
                 if not selected:return core.j({'error':{'code':'invalid','message':'Step not completed.'}},400)
                 updated.update(selected_pattern_ids=selected,step=5)
+                if action == 'study':
+                    updated.update(comparison=b['text'].strip(), step=6)
             elif action=='recall':
                 if b['patternId'] not in (s['selected_pattern_ids'] or []):return core.j({'error':{'code':'invalid','message':'Step not completed.'}},400)
                 p=await con.fetchrow('SELECT pattern FROM writing_language_patterns WHERE id=$1',b['patternId'])
                 if not p:p=next((x for x in await personal_patterns(con,u['id'],s['model_text_id']) if x['id']==b['patternId']),None)
                 recalled=bool(p) and match_key(b['attempt'])==match_key(p['pattern'])
-                if recalled:
-                    mem=list(dict.fromkeys([*(s['memorised_pattern_ids'] or []),b['patternId']]))
-                    updated['memorised_pattern_ids']=mem
-                    if all(k in mem for k in s['selected_pattern_ids']):
-                        updated['step']=7
-                        updated['rewrite_available_at']=datetime.now(timezone.utc)+timedelta(days=3)
+                if not recalled:
+                    return core.j({'ok':True,'recalled':False,'view':await session_view(con,s,datetime.now(timezone.utc))})
+                mem=list(dict.fromkeys([*(s['memorised_pattern_ids'] or []),b['patternId']]))
+                updated['memorised_pattern_ids']=mem
+                if all(k in mem for k in s['selected_pattern_ids']):
+                    updated['step']=7
+                    updated['rewrite_available_at']=datetime.now(timezone.utc)+timedelta(days=3)
             sets=[];vals=[id,step]
             names={ 'step':'step','brainstorm':'brainstorm','draft':'draft','comparison':'comparison',
                      'selected_pattern_ids':'selected_pattern_ids','memorised_pattern_ids':'memorised_pattern_ids',

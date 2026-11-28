@@ -1,6 +1,8 @@
 """Collection content validity, genuine stage projection and learner-owned writes."""
 import asyncio
-from datetime import datetime,timezone
+import json
+import re
+from datetime import datetime,timedelta,timezone
 from uuid import UUID,uuid4
 import pytest
 from fastapi.testclient import TestClient
@@ -43,7 +45,7 @@ def test_collection_all_original_chunks_fit_schema_and_have_source_examples():
 
 @pytest.mark.parametrize('m',collection.DATA['models'],ids=lambda m:str(m['number']))
 @pytest.mark.parametrize('step',range(1,8))
-def test_original_model_and_feedback_obey_existing_seven_stage_reveal(m,step):
+def test_original_model_and_feedback_only_appear_during_study(m,step):
     class Conn:
         async def fetchrow(self,sql,*args):assert args==(UUID(m['id']),);return model_row(m)
         async def fetch(self,sql,*args):
@@ -55,8 +57,8 @@ def test_original_model_and_feedback_obey_existing_seven_stage_reveal(m,step):
     view=asyncio.run(session_view(Conn(),session(m,step),NOW))
     assert view['source']['prompt']==m['prompt'] and view['source']['estimatedBand'] is True
     assert view['source']['targetBand']==m['targetBand'] and view['source']['promptSourceUrl']==m['promptSourceUrl']
-    assert view['modelBody']==(m['body'] if step in (1,4,5,6) else None)
-    assert view['modelFeedback']==(m['feedback'] if step in (4,5,6) else None)
+    assert view['modelBody']==(m['body'] if step in (4,5) else None)
+    assert view['modelFeedback']==(m['feedback'] if step in (4,5) else None)
     assert len(view['patterns'] or [])==(10 if step in (4,5) else 0)
 
 def test_metadata_does_not_attach_to_a_revised_or_unrelated_model():
@@ -93,7 +95,7 @@ def test_browser_catalogue_orders_all_fifteen_sources_and_keeps_chunks_in_langua
     assert [s['id'] for s in result['sources']]==[m['id'] for m in collection.DATA['models']]
     assert all(s['patternCount']==10 and s['estimatedBand'] for s in result['sources'])
     assert len(result['library']['patterns'])==150 and not result['library']['hasMore']
-    assert len(result['sourceCollection']['method'])==5
+    assert len(result['sourceCollection']['method'])==len(result['sourceCollection']['methodUz'])==4
     assert asyncio.run(writing.patterns(con,UID,{},False))==[]
 
 @pytest.mark.parametrize('uid',[UID,UUID('cccccccc-cccc-cccc-cccc-cccccccccccc')])
@@ -132,6 +134,83 @@ def test_analysis_accepts_fifty_and_seventy_chunks_but_rejects_seventy_one():
     assert validate({'action':'analyse','patternIds':ids[:50]})
     assert validate({'action':'analyse','patternIds':ids[:70]})
     assert not validate({'action':'analyse','patternIds':ids})
+
+
+@pytest.mark.parametrize('start',[1,2,3])
+def test_combined_flow_saves_each_part_and_enforces_recall_and_spacing(monkeypatch,start):
+    from app import coin_rewards
+
+    model=collection.DATA['models'][0]
+    row=session(model,start)
+    patterns=pattern_rows(model['id'])[:2]
+    ids=[str(p['id']) for p in patterns]
+    awards=[]
+
+    class Conn:
+        async def __aenter__(self):return self
+        async def __aexit__(self,*args):pass
+        def transaction(self):return self
+
+        async def fetchrow(self,sql,*args):
+            if 'SELECT * FROM writing_stealing_sessions' in sql:
+                assert args==(str(row['id']),UID) and 'FOR UPDATE' in sql
+                return row.copy()
+            if 'UPDATE writing_stealing_sessions' in sql:
+                assert args[:2]==(str(row['id']),row['step'])
+                for field,index in re.findall(r'(\w+)=\$(\d+)',sql.split(' WHERE',1)[0]):
+                    value=args[int(index)-1]
+                    row[field]=json.loads(value) if field.endswith('_ids') else value
+                return row.copy()
+            if 'FROM writing_model_texts' in sql:
+                return model_row(model)
+            if 'SELECT pattern FROM writing_language_patterns' in sql:
+                return next(p for p in patterns if str(p['id'])==args[0])
+            raise AssertionError(sql)
+
+        async def fetch(self,sql,*args):
+            if 'FROM writing_language_patterns' in sql:
+                return patterns
+            if 'FROM activity_events' in sql:
+                return []
+            raise AssertionError(sql)
+
+    async def current(req,active=False):return {'id':UID,'role':'student','account_status':'active'}
+    async def pool():return FakePool(Conn())
+    async def award(*args,**kwargs):awards.append(kwargs)
+    monkeypatch.setattr(core,'current_user',current)
+    monkeypatch.setattr(core,'pool',pool)
+    monkeypatch.setattr(coin_rewards,'award_coin',award)
+
+    def send(action,**payload):
+        return C.post('/api/writing/stealing/sessions/'+str(row['id']),json={'action':action,**payload})
+
+    ideas='Staff need quiet spaces, regular support and reliable internet.'
+    draft=('Flexible schedules help people take responsibility for their own work. '*4).strip()
+    comparison='I will explain which workers benefit and show the effect through one example.'
+    assert send('compose',brainstorm='Too short',draft=draft).json()['error']['code']=='too_short'
+    assert row['step']==start and row['draft'] is None
+    result=send('compose',brainstorm=ideas,draft=draft).json()['view']
+    assert result['step']==4 and result['brainstorm']==ideas and result['draft']==draft
+    assert result['modelBody']==model['body']
+    assert send('study',text='Too short',patternIds=ids).json()['error']['code']=='too_short'
+    assert send('study',text=comparison,patternIds=[str(uuid4())]).json()['error']['code']=='invalid'
+    assert row['step']==4 and row['comparison'] is None
+    result=send('study',text=comparison,patternIds=ids).json()['view']
+    assert result['step']==6 and result['comparison']==comparison
+    assert result['modelBody'] is None and all(not p['pattern'] for p in result['patterns'])
+    assert send('rewrite',text=draft).status_code==409
+    assert send('recall',patternId=ids[0],attempt='Unrelated').json()['recalled'] is False
+    assert row['memorised_pattern_ids']==[]
+    assert send('recall',patternId=ids[0],attempt=patterns[0]['pattern']).json()['view']['step']==6
+    assert row['memorised_pattern_ids']==ids[:1] and row['rewrite_available_at'] is None
+    assert send('recall',patternId=ids[1],attempt=patterns[1]['pattern']).json()['view']['step']==7
+    assert timedelta(days=2,hours=23)<row['rewrite_available_at']-datetime.now(timezone.utc)<=timedelta(days=3)
+    assert send('rewrite',text=draft).json()['error']['code']=='locked'
+    row['rewrite_available_at']=NOW-timedelta(days=1)
+    result=send('rewrite',text=draft+' '+patterns[0]['example']).json()['view']
+    assert result['completedAt'] and ids[0] in result['rewritePatternIds']
+    assert len(awards)==1
+    assert send('rewrite',text=draft).status_code==409 and len(awards)==1
 
 def test_admin_capacity_error_is_clear_and_does_not_write_audit(monkeypatch):
     from app import writing_admin_content_port as admin
