@@ -1,10 +1,10 @@
 {
   "version": "riwi-site-grammar-v1",
   "sourceHashes": {
-    "frontend/vanilla/modules/grammar/book-content-b1.js": "30e52efabdea3c935ba12514b9610fd8aee7d3a7ac5f26ade04cb1f27def7ff9",
-    "frontend/vanilla/modules/grammar/book-content-b2.js": "3c8a489e5a51c17fb964ff7c4d27c3d7788b665ea4a5bb07903576c6e27561e5",
-    "frontend/vanilla/modules/grammar/book-content-c1.js": "cbcf668e6ab3a245b06b0e1030e5c225e3deb0653af97937d43f9c1b796b0875",
-    "frontend/vanilla/modules/grammar/book-content-c2.js": "2a9c2c8ad8906f80ab242400969a72039e065e744e422dbb9877d43a3af04332",
+    "frontend/vanilla/modules/grammar/book-content-b1.js": "e1e0d5219e38eb57fc41fe4fadc435e0607220af18f36714f7452007422241ae",
+    "frontend/vanilla/modules/grammar/book-content-b2.js": "e9334b43b69b04ea5d850d7dec974e65f9af53a227a65b5ffd5f7e70d725b3f5",
+    "frontend/vanilla/modules/grammar/book-content-c1.js": "9d4cacd2b189cd970fcc6d3b4b22d9afaf7eb0e20c51d45d2957dc556efaab3b",
+    "frontend/vanilla/modules/grammar/book-content-c2.js": "709845508603461f3c1571b7f7db6b44d2cdf53614489a4155724c1d95783f9c",
     "frontend/vanilla/modules/grammar/book-skill-source-speaking-advanced.json": "0ca87679b90fdf352a717c67b06fff1c92f9cf7f7121357eddd9460dd0ea922d",
     "frontend/vanilla/modules/grammar/book-skill-source-speaking-inter.json": "e050be4fceb0d65aa7fe1b62ce106cccb5f7f2bc2335dd8882049e30f166b42e",
     "frontend/vanilla/modules/grammar/book-skill-source-speaking-pre.json": "6f87a70414135341f254756f4a3cfdc117d5f770922b0ac2e4768134bd355234",
