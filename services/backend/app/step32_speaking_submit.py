@@ -45,8 +45,10 @@ async def speaking_submit(req:Request,id:str):
     if not aid:return core.j({'error':'not_found'},404)
     user=await core.current_user(req,active=True)
     if not user:return core.j({'error':'unauthenticated'},401)
-    limited=await evaluation_limit(user['id'],lightweight=False)
-    if limited is not None:return limited
+    practice = req.query_params.get('mode') == 'practice'
+    if not practice:
+        limited=await evaluation_limit(user['id'],lightweight=False)
+        if limited is not None:return limited
     db=await core.pool()
     async with db.acquire() as con:
         attempt=await con.fetchrow('SELECT * FROM speaking_attempts WHERE id=$1',aid)
@@ -58,7 +60,17 @@ async def speaking_submit(req:Request,id:str):
     if b is None:b={}
     if not isinstance(b,dict) or set(b)-{'durationMs'} or ('durationMs' in b and (type(b['durationMs']) is not int or not 1<=b['durationMs']<=3600000)):
         return core.j({'error':'invalid_input'},400)
-    duration=b.get('durationMs');language=_language(req)
+    duration=b.get('durationMs')
+    if practice:
+        async with db.acquire() as con:
+            updated = await con.fetchrow(f'''UPDATE speaking_attempts
+                SET status='submitted',submitted_at=now()
+                WHERE id=$1 AND user_id=$2 AND status='recording' AND recording_object_key=$3
+                RETURNING {ATTEMPT_COLUMNS}''', aid, user['id'], attempt['recording_object_key'])
+        if not updated:
+            return core.j({'error':'attempt_already_submitted'},409)
+        return core.j({'ok':True,'attempt':row_to_dict(updated),'recordingSaved':True,'evaluated':False})
+    language=_language(req)
     speech=await transcribe(attempt['recording_object_key'],attempt['recording_mime_type'],duration or attempt['recording_duration_ms'],language,user_id=user['id'])
     transcript=speech['transcript'] if speech['ok'] else None
     origin='stt' if transcript else None

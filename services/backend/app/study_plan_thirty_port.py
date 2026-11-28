@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -15,8 +16,9 @@ from .study_plan_port import failure, response, plan_participant
 from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     make_thirty_day_schedule, normalize_level, owner_study_date)
+from .study_plan_personalization import adapt_owner_workload, adapt_workload, load_personalization
 from .study_plan_materials import (assign_materials, load_material_pools,
-    assign_owner_vocabulary, load_owner_pack_pool)
+    assign_intro_vocabulary, assign_owner_vocabulary, load_owner_pack_pool)
 from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
     enrich_owner_plan, load_owner_video_pool, owner_foundation_exercises, owner_retention_target)
@@ -199,12 +201,12 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                 seconds = int(writing_task["source_key"].split(":", 1)[1])
             except (ValueError, IndexError):
                 seconds = 0
-            if owner and seconds == OWNER_TYPING_SECONDS:
+            if seconds == OWNER_TYPING_SECONDS:
                 # Current trainer records signed run timestamps in the event payload.
                 finished_at = await con.fetchval("""SELECT MAX(created_at) FROM activity_events
                     WHERE user_id=$1 AND type='TYPING_RUN_COMPLETED'
                     AND created_at BETWEEN $2 AND $3
-                    AND EXTRACT(ISODOW FROM created_at AT TIME ZONE $4::text) <> 7
+                    AND ($4::text IS NULL OR EXTRACT(ISODOW FROM created_at AT TIME ZONE $4) <> 7)
                     AND payload @> $5::jsonb
                     AND CASE WHEN jsonb_typeof(payload->'startedAt')='number'
                         THEN (payload->>'startedAt')::numeric >= EXTRACT(EPOCH FROM $2::timestamptz)*1000
@@ -217,7 +219,7 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                     {"presetSeconds": OWNER_TYPING_SECONDS})
                 proof = writing_task.get("proof") or {}
                 answers = proof.get("answers", {})
-                exercises = owner_foundation_exercises(day, writing_task["minutes"])
+                exercises = owner_foundation_exercises(day, writing_task["minutes"]) if owner else []
                 if finished_at and all(item["id"] in answers for item in exercises):
                     verified["writing"] = (now if exercises else finished_at, OWNER_TYPING_KEY)
                 elif finished_at and not proof.get("typingCompleted"):
@@ -250,16 +252,17 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
             if finished_at is not None:
                 verified["writing"] = (finished_at, "writing-full")
 
+        mcq_task = pending.get("listening")
+        if mcq_task and mcq_task["source_key"].startswith("listening-mcq:"):
+            from .step17_mcq_port import programme_snapshot
+            ordinal = int(mcq_task["source_key"].split(":", 1)[1])
+            programme = await programme_snapshot(con, {"id": uid})
+            if (1 <= ordinal <= len(programme) and
+                    programme[ordinal - 1]["status"]["state"] == "completed"):
+                # The programme is sequential and verifies all question stages.
+                verified["listening"] = (now, mcq_task["source_key"])
+
         if owner:
-            mcq_task = pending.get("listening")
-            if mcq_task and mcq_task["source_key"].startswith("listening-mcq:"):
-                from .step17_mcq_port import programme_snapshot
-                ordinal = int(mcq_task["source_key"].split(":", 1)[1])
-                programme = await programme_snapshot(con, {"id": uid})
-                if (1 <= ordinal <= len(programme) and
-                        programme[ordinal - 1]["status"]["state"] == "completed"):
-                    # Completion is calculated from all server-owned question stages.
-                    verified["listening"] = (now, mcq_task["source_key"])
             retention_task = pending.get("retention")
             if retention_task and retention_task["source_key"] in (
                     'retention:A2', 'retention:B1', 'retention:B2', 'retention:C1'):
@@ -380,7 +383,7 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
             answer = answers.get(item["id"])
             exercises.append(exercise(**item, done=bool(answer), answer=answer))
         if not foundation:
-            exercises.append(exercise("assignment", href=task["href"], done=completed,
+            exercises.append(exercise("assignment", href=_practice_href(task["href"]), done=completed,
                                       minutes=minutes - OWNER_TYPING_MINUTES, instruction=task["title"]))
     filter_by_task = ""
     if source_key.startswith("writing:"):
@@ -388,6 +391,13 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
     exercises.append(exercise("language-stealing",
                               href="/app/writing?tab=language-stealing" + filter_by_task, optional=True))
     return exercises
+
+
+def _practice_href(href: str) -> str:
+    if href.startswith("/app/writing/prompts/") or href.split("?", 1)[0] == "/app/speaking/ai":
+        separator = "&" if "?" in href else "?"
+        return href + separator + "fromPlan=1"
+    return href
 
 
 async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict:
@@ -407,7 +417,7 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
         groups[number].append({
             "slot": task["slot"], "kind": task["kind"], "title": task["title"],
             "minutes": task["minutes"], "stage": task["stage_index"],
-            "href": task["href"] if can_open and not completed else None,
+            "href": _practice_href(task["href"]) if can_open and not completed else None,
             "status": "completed" if completed else "ready" if can_open else "locked",
             **({"exercises": exercises} if exercises else {}),
         })
@@ -526,6 +536,41 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
     }
 
 
+async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
+                      duration: int, revision: int = 1, after_day: int = 0, cycle_id=None):
+    owner = user["role"] == "owner"
+    schedule = make_thirty_day_schedule(level, start, days=duration,
+                                       revision=revision, intensive=owner)
+    profile = await load_personalization(con, user["id"], now, level)
+    pools = await load_material_pools(con, user, level, adaptive=not owner)
+    if owner and not pools["listening"]:
+        return None
+    if not owner:
+        if after_day:
+            reserved = await con.fetch("""SELECT DISTINCT source_key FROM study_plan_30_tasks
+                WHERE cycle_id=$1 AND day_number<=$2""", cycle_id, after_day)
+            profile = replace(profile, practiced=profile.practiced | {row["source_key"] for row in reserved})
+        short_days = duration if pools.get("listening_section") else sum(
+            item["source_key"] not in profile.practiced for item in pools.get("listening_mcq", []))
+        schedule = adapt_workload(schedule[after_day:], profile, level, short_listening_days=short_days)
+    plan = assign_materials(schedule, pools, revision=revision, intensive=owner,
+                            personalization=profile if not owner else None, level=level)
+    if not owner and not after_day and not any(key.startswith("vocab:") for key in profile.practiced):
+        plan = assign_intro_vocabulary(plan, await load_owner_pack_pool(con))
+    if owner:
+        plan = assign_owner_vocabulary(plan, await load_owner_pack_pool(con))
+        plan = enrich_owner_plan(plan, await load_owner_video_pool(con),
+                                 level=level, after_day=after_day)
+        plan = adapt_owner_workload(plan, profile, after_day=after_day)
+    return plan
+
+
+async def _replace_future(con, cycle_id, after_day: int, plan: list[dict]) -> None:
+    await con.execute("""DELETE FROM study_plan_30_tasks
+        WHERE cycle_id=$1 AND day_number>$2""", cycle_id, after_day)
+    await con.executemany(INSERT_TASK, _records(cycle_id, plan, after_day=after_day))
+
+
 async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE, uid)
     if cycle:
@@ -541,6 +586,18 @@ async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
                 [f"Writing foundation · {focus}" for focus in OWNER_FOUNDATION_WRITING],
                 cycle["current_day"])
         state = await _sync(con, dict(cycle), now, owner=owner)
+        if (not owner and state["status"] == "active"
+                and state["current_day"] != cycle["current_day"]
+                and state["current_day"] in (4, 11, 18, 25)
+                and state["current_day"] < state.get("duration_days", DAYS)):
+            # Recalibrate from completed work inside the existing cycle
+            # lock. Only days after the newly opened one are replaced.
+            uid = state["user_id"]
+            level = state["cefr_level"]
+            plan = await _build_plan(con, {"id": uid, "role": "student"}, level,
+                state["started_on"], now, duration=state.get("duration_days", DAYS),
+                revision=state["revision"], after_day=state["current_day"], cycle_id=state["id"])
+            await _replace_future(con, state["id"], state["current_day"], plan)
         if owner and state['status'] == 'active':
             days = list(range(state['current_day'], state.get('duration_days', DAYS) + 1))
             targets = [owner_retention_target(day) for day in days]
@@ -603,16 +660,9 @@ async def start_plan(req: Request) -> JSONResponse:
         today = now.astimezone(zone).date()
         if is_owner:
             today = owner_study_date(today, 0)
-        pools = await load_material_pools(con, user, level)
-        if is_owner and not pools["listening"]:
+        plan = await _build_plan(con, user, level, today, now, duration=days)
+        if plan is None:
             return failure("published_listening_tests_required", 409)
-        plan = assign_materials(
-            make_thirty_day_schedule(level, today, days=days, intensive=is_owner),
-            pools, intensive=is_owner)
-        if is_owner:
-            plan = assign_owner_vocabulary(plan, await load_owner_pack_pool(con))
-            plan = enrich_owner_plan(
-                plan, await load_owner_video_pool(con), level=level)
         cid = await con.fetchval("""INSERT INTO study_plan_30_cycles
            (user_id,started_on,timezone,cefr_level,opened_at,duration_days)
            VALUES($1,$2,$3,$4,$5,$6)
@@ -649,29 +699,12 @@ async def regenerate_plan(req: Request) -> JSONResponse:
         if level is None:
             return failure("level_required", 409)
         is_owner = user["role"] == "owner"
-        # Rebalance future workload according to its projected real weekday
-        # after missed days; completed/current assignments remain untouched.
-        local_today = now.astimezone(_timezone(row["timezone"])).date()
-        projected_start = row["started_on"]
-        pools = await load_material_pools(con, user, level)
-        if is_owner and not pools["listening"]:
+        plan = await _build_plan(con, user, level, row["started_on"], now,
+                                 duration=days, revision=row["revision"] + 1,
+                                 after_day=row["current_day"], cycle_id=row["id"])
+        if plan is None:
             return failure("published_listening_tests_required", 409)
-        plan = assign_materials(
-            make_thirty_day_schedule(
-                level, projected_start, revision=row["revision"] + 1,
-                days=days, intensive=is_owner),
-            pools, revision=row["revision"] + 1, intensive=is_owner)
-        if is_owner:
-            plan = assign_owner_vocabulary(plan, await load_owner_pack_pool(con))
-            plan = enrich_owner_plan(
-                plan, await load_owner_video_pool(con), level=level,
-                after_day=row["current_day"])
-        # Preserve today's attempts and all prior days. Only untouched future
-        # days are replaced. No student earns completion by regeneration.
-        await con.execute("""DELETE FROM study_plan_30_tasks
-            WHERE cycle_id=$1 AND day_number>$2""", row["id"], row["current_day"])
-        await con.executemany(INSERT_TASK, _records(row["id"], plan,
-                                                  after_day=row["current_day"]))
+        await _replace_future(con, row["id"], row["current_day"], plan)
         await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,
            revision=revision+1,updated_at=$3,duration_days=$4 WHERE id=$1""",
             row["id"], level, now, days)

@@ -22,20 +22,41 @@ function renderHistory(ctx,host,data){
  });
  host.replaceChildren(...head,...links);
 }
+const fromPlan=ctx=>ctx.url.searchParams.get('fromPlan')==='1';
+const writingPracticeCopy=ctx=>ctx.locale==='uz'?{
+ start:'Yozishni boshlash',save:'Mashqni topshirish',
+ confirm:'Javobni rejaga topshirasizmi?',saved:'Javob saqlandi',
+ note:'Bu mashq mustaqil tekshirish uchun. Sayt IELTS bandini chiqarmaydi.',
+ review:'Savolning barcha qismlariga javob berdingizmi? Dalil yoki misolingizni, imlo va grammatikani tekshiring.',
+ min:'Kamida {n} ta so‘z yozing.',
+}:{
+ start:'Start writing',save:'Submit practice',confirm:'Submit this response for your plan?',
+ saved:'Response saved',note:'Review this response yourself. The site does not assign an IELTS band.',
+ review:'Check that you covered the prompt. Review your evidence or example, spelling and grammar.',
+ min:'Write at least {n} words.',
+};
+
 function renderPrompt(ctx,host,data,id){const p=data.prompt??data.detail?.prompt??data;if(!p||p.id!==id){host.replaceChildren(missing(ctx));return;}
- const start=button(ctx.dict.writing.practiceTitle,async()=>{start.disabled=true;error.textContent='';try{const x=await post(ctx,'/api/writing/submissions',{promptId:id});if(!uuid(x.id))throw Error('Missing id');void ctx.navigate(`/app/writing/submissions/${x.id}`);}catch(e){error.textContent=errMessage(ctx,e);start.disabled=false;}},{signal:ctx.signal,cls:'btn-secondary'}),error=el('p',{role:'alert',class:'writing-error'});
- host.replaceChildren(navBack(ctx,'/app/writing?tab=exam'),card(el('p',{},p.taskType==='task1'?ctx.dict.writing.task1:ctx.dict.writing.task2, ' · ',p.category??''),el('h1',{class:'font-display text-xl'},p.prompt),el('p',{},ctx.dict.writing.target,': ',String(p.targetWordCount),' ',ctx.dict.common.words)),...practiceMaterials(ctx,p),start,error);}
+ const plan=fromPlan(ctx),copy=writingPracticeCopy(ctx);
+ const start=button(plan?copy.start:ctx.dict.writing.practiceTitle,async()=>{start.disabled=true;error.textContent='';try{const x=await post(ctx,'/api/writing/submissions',{promptId:id});if(!uuid(x.id))throw Error('Missing id');void ctx.navigate(`/app/writing/submissions/${x.id}${plan?'?fromPlan=1':''}`);}catch(e){error.textContent=errMessage(ctx,e);start.disabled=false;}},{signal:ctx.signal,cls:'btn-secondary'}),error=el('p',{role:'alert',class:'writing-error'});
+ host.replaceChildren(navBack(ctx,plan?'/app/assignments#study-plan-30':'/app/writing?tab=exam'),card(el('p',{},p.taskType==='task1'?ctx.dict.writing.task1:ctx.dict.writing.task2, ' · ',p.category??''),el('h1',{class:'font-display text-xl'},p.prompt),el('p',{},ctx.dict.writing.target,': ',String(p.targetWordCount),' ',ctx.dict.common.words)),...practiceMaterials(ctx,p),start,error);}
 function renderSubmission(ctx,host,data,id){const d=data.detail??data,s=d.submission,p=d.prompt,f=d.feedback,ev=d.evaluation;if(!s||s.id!==id||!p){host.replaceChildren(missing(ctx));return;}
- host.replaceChildren(navBack(ctx,'/app/writing/history'),el('header',{},el('span',{class:'badge'},p.taskType==='task1'?ctx.dict.writing.task1:ctx.dict.writing.task2),el('h1',{class:'font-display text-xl'},p.prompt)));
+ host.replaceChildren(navBack(ctx,fromPlan(ctx)?'/app/assignments#study-plan-30':'/app/writing/history'),el('header',{},el('span',{class:'badge'},p.taskType==='task1'?ctx.dict.writing.task1:ctx.dict.writing.task2),el('h1',{class:'font-display text-xl'},p.prompt)));
  host.append(...practiceMaterials(ctx,p));
  if(s.status==='draft'){editor(ctx,host,s,p);return;}
- if(ev){const overview=el('section',{class:'card p-5 flex flex-col gap-3','data-writing-evaluation':''},el('h2',{class:'font-display text-lg'},ctx.dict.coach.checkedBy+' RIWI'));if(ev.overallEstimate!=null)overview.append(el('strong',{class:'text-4xl'},Number(ev.overallEstimate).toFixed(1)));for(const c of safeArray(ev.criteria))overview.append(el('p',{},c.label??c.key,': ',c.limited?ctx.dict.coach.limited:String(c.band??'—')));host.append(overview);}else host.append(card(el('p',{},ctx.dict.coach.noEvaluationNoProvider)));
+ if(fromPlan(ctx)){
+  const copy=writingPracticeCopy(ctx);
+  host.append(card(el('h2',{class:'font-semibold'},copy.saved),
+   el('p',{},copy.review),el('p',{class:'whitespace-pre-wrap break-words'},s.content??'')));
+ }
+ if(ev){const overview=el('section',{class:'card p-5 flex flex-col gap-3','data-writing-evaluation':''},el('h2',{class:'font-display text-lg'},ctx.dict.coach.checkedBy+' RIWI'));if(ev.overallEstimate!=null)overview.append(el('strong',{class:'text-4xl'},Number(ev.overallEstimate).toFixed(1)));for(const c of safeArray(ev.criteria))overview.append(el('p',{},c.label??c.key,': ',c.limited?ctx.dict.coach.limited:String(c.band??'—')));host.append(overview);}else if(!fromPlan(ctx)) host.append(card(el('p',{},ctx.dict.coach.noEvaluationNoProvider)));
  if(f?.source==='teacher')host.append(card(el('h2',{class:'font-semibold'},ctx.dict.writing?.feedback??'Feedback'),el('p',{class:'whitespace-pre-line'},f.content??f.body??'')));
 }
-function editor(ctx,host,submission,prompt){const dict=ctx.dict;let content=submission.content??'',saveTimer=null,revision=0,queue=Promise.resolve(),busy=false,saveState='idle';const field=el('textarea',{class:'input writing-editor',spellcheck:'true','aria-label':dict.writing.wordCount});field.value=content;
+function editor(ctx,host,submission,prompt){const dict=ctx.dict,plan=fromPlan(ctx),copy=writingPracticeCopy(ctx);
+ const minimum=plan?(prompt.taskType==='task2'?250:150):20;let content=submission.content??'',saveTimer=null,revision=0,queue=Promise.resolve(),busy=false,saveState='idle';const field=el('textarea',{class:'input writing-editor',spellcheck:'true','aria-label':dict.writing.wordCount});field.value=content;
  const count=el('span',{class:'text-sm'},''),status=el('span',{role:'status',class:'text-sm text-ink-500'}),error=el('p',{class:'writing-error',role:'alert'});
- function update(){count.textContent=`${dict.writing.wordCount}: ${words(content)} / ${prompt.targetWordCount}`;status.textContent=saveState==='saving'?dict.common.saving:saveState==='saved'?dict.common.saved:'';submit.disabled=busy||words(content)<20;}
+ function update(){count.textContent=`${dict.writing.wordCount}: ${words(content)} / ${prompt.targetWordCount}`;status.textContent=saveState==='saving'?dict.common.saving:saveState==='saved'?dict.common.saved:'';submit.disabled=busy||words(content)<minimum;}
  function save(value){saveState='saving';update();const next=queue.then(()=>post(ctx,`/api/writing/submissions/${submission.id}`,{content:value},'PATCH'));queue=next.catch(()=>{});return next.then(()=>{if(content===value){saveState='saved';error.textContent='';}update();},e=>{saveState='idle';error.textContent=errMessage(ctx,e);update();throw e;});}
  field.addEventListener('input',()=>{content=field.value;revision++;saveState='idle';clearTimeout(saveTimer);saveTimer=setTimeout(()=>{void save(content).catch(()=>{});},900);update();},{signal:ctx.signal});
- const submit=button(dict.writing.submit,async()=>{if(busy||words(content)<20)return;if(!window.confirm(dict.writing.submitConfirm))return;busy=true;submit.disabled=true;error.textContent='';clearTimeout(saveTimer);try{await queue;await save(content);await post(ctx,`/api/writing/submissions/${submission.id}/submit`,{},'POST',60000);void ctx.refresh();}catch(e){error.textContent=e.code==='too_short'?dict.writing.tooShortSubmit:errMessage(ctx,e);}finally{busy=false;update();}},{signal:ctx.signal});
- ctx.signal.addEventListener('abort',()=>clearTimeout(saveTimer),{once:true});host.append(field,el('div',{class:'flex flex-wrap items-center justify-between gap-2'},count,status),error,submit);update();}
+ const submit=button(plan?copy.save:dict.writing.submit,async()=>{if(busy||words(content)<minimum)return;if(!window.confirm(plan?copy.confirm:dict.writing.submitConfirm))return;busy=true;submit.disabled=true;error.textContent='';clearTimeout(saveTimer);try{await queue;await save(content);await post(ctx,`/api/writing/submissions/${submission.id}/submit${plan?'?mode=practice':''}`,{},'POST',60000);void ctx.refresh();}catch(e){error.textContent=e.code==='too_short'?(plan?copy.min.replace('{n}',String(minimum)):dict.writing.tooShortSubmit):errMessage(ctx,e);}finally{busy=false;update();}},{signal:ctx.signal});
+ ctx.signal.addEventListener('abort',()=>clearTimeout(saveTimer),{once:true});if(plan)host.append(el('p',{class:'text-sm text-ink-500'},copy.note+' '+copy.min.replace('{n}',String(minimum))));host.append(field,el('div',{class:'flex flex-wrap items-center justify-between gap-2'},count,status),error,submit);update();}

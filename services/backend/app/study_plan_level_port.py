@@ -14,6 +14,7 @@ from .study_plan_level import (
 )
 from .study_plan_port import body_object, failure, response, plan_participant
 from .study_plan_thirty import normalize_level
+from .study_plan_personalization import PLACEMENT_EVENT
 from .step19_storage import head_object
 from .media_streaming import object_response
 
@@ -185,6 +186,11 @@ async def submit_level_check(req: Request) -> JSONResponse:
                SET submitted_at=$2,correct=$3,approved_level=$4
                WHERE user_id=$1""",
             user["id"], now, grade["correct"], approved)
+        await con.execute(
+            """INSERT INTO activity_events(id,user_id,type,payload,created_at)
+               VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING""",
+            row["attempt_id"], user["id"], PLACEMENT_EVENT,
+            {"level": level, "skills": grade["skills"]}, now)
         if approved is not None:
             await _save_level(con, user["id"], approved)
         details = interpretation(level, grade["correct"], grade["passed"])
