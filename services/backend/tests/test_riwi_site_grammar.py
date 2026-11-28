@@ -3,6 +3,7 @@ import runpy
 import pytest
 from app import riwi_site_grammar as g
 from app.riwi_capabilities import RiwiActor
+from app.study_plan_thirty import RETIRED_WRITING_GRAMMAR
 
 ACTOR = RiwiActor('11111111-1111-4111-8111-111111111111', 'student')
 
@@ -21,7 +22,7 @@ def test_all_current_grammar_sources_are_covered_without_exercise_keys():
     inspect(g.pack())
 
 
-@pytest.mark.parametrize('entry', g.pack()['entries'], ids=lambda e: e['id'])
+@pytest.mark.parametrize('entry', g.indexes()[0].values(), ids=lambda e: e['id'])
 def test_every_unit_can_teach_three_examples_and_how_to_do_all_stages(entry):
     assert g.select(entry['id'])['id'] == entry['id']
     for lang in ('uz', 'en'):
@@ -42,3 +43,10 @@ def test_spoken_contractions_are_common_not_mandatory_and_markup_is_readable():
     assert 'urg‘u yoki qarama-qarshilikda to‘liq shakl ham keladi' in reply['answer']
     assert 'Og\'zaki nutqda doim shunday' not in reply['answer']
     assert '**' not in reply['answer'] and '`' not in reply['answer']
+
+
+def test_retired_writing_grammar_is_excluded_from_tutoring():
+    for old, replacement in RETIRED_WRITING_GRAMMAR.items():
+        assert g.select(old) is None
+        assert g.select(replacement)["track"] == "writing"
+    assert g.select("spk-64")["track"] == "speaking"

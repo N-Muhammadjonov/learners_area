@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
+import {retiredWritingGrammar, skillBookIndex} from '../modules/grammar/book-skill-index.js';
+import {mountSkillBookDetail} from '../modules/grammar/book-skill.js';
 import {adaptSkillUnit} from '../modules/grammar/book-skill-adapter.js';
 import {renderInteractiveBook} from '../modules/grammar/book-runtime.js';
 
@@ -74,4 +76,27 @@ test('Grammar plan proof preserves actual incorrect choices and all three first-
    else globalThis[key]=old[key];
   }
  }
+});
+
+
+test('Writing index has no retired units and redirects old writing lesson links',async()=>{
+ const writing=skillBookIndex.filter(unit=>unit.track==='writing');
+ assert.equal(writing.length,104);
+ assert(skillBookIndex.some(unit=>unit.track==='speaking'&&unit.id==='spk-64'));
+ for(const [old,replacement] of Object.entries(retiredWritingGrammar)){
+  assert(!writing.some(unit=>unit.id===old));
+  assert(writing.some(unit=>unit.id===replacement));
+ }
+ const url=new URL('https://fixture.invalid/app/grammar/practice?track=writing&book=wr-098&from=plan');
+ const dom=new JSDOM('<div id="host"></div>',{url});
+ const previous=globalThis.document;
+ const routes=[];
+ try{
+  globalThis.document=dom.window.document;
+  const ctx={url,navigate:(route,options)=>routes.push({route,options})};
+  await mountSkillBookDetail(ctx,dom.window.document.querySelector('#host'),'writing','wr-098');
+  assert.deepEqual(routes,[{
+   route:'/app/grammar/practice?track=writing&book=wr-069&from=plan',options:{replace:true},
+  }]);
+ }finally{globalThis.document=previous;dom.window.close();}
 });

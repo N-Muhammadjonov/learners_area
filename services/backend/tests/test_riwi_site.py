@@ -149,7 +149,7 @@ async def test_site_gateway_returns_and_saves_clickable_navigation_metadata():
 
 def test_riwi_guide_knows_speaking_writing_books_and_leaderboard():
     grammar = s.site_response('student', 'Grammar bo‘limidagi darslar qanday ishlaydi?', 'uz')
-    assert grammar and '79 ta' in grammar['answer'] and '120 ta' in grammar['answer']
+    assert grammar and '79 ta' in grammar['answer'] and '104 ta' in grammar['answer']
     ranking = s.site_response('student', 'Reyting sahifasi qanday ishlaydi?', 'uz')
     assert ranking and 'podium' in ranking['answer'] and 'to‘rtinchi tab' in ranking['answer']
     assert {'href': '/app/study-plan/leaderboard', 'label': 'Reyting'} in ranking['navigationLinks']
