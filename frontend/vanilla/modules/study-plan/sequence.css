@@ -104,5 +104,18 @@
 @media(max-width:920px){.la-dashboard-top-grid{grid-template-columns:minmax(0,1fr)}.la-dashboard-top-grid>.sequence-dashboard-card{min-height:0}}
 @media(max-width:650px){.sequence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.la-dashboard-companion-link,.la-dashboard-companion{width:102px;height:102px}.sequence-task{grid-template-columns:1.3rem minmax(0,1fr)}.sequence-task-action,.sequence-task-status{grid-column:2;justify-self:start}}
 
+[data-sequence-task-exercises] .sequence-task-description{grid-column:2/-1}
+.sequence-writing-exercises{display:grid;gap:.55rem;list-style:none;margin:.6rem 0 0;padding:0}
+.sequence-writing-exercises>li{border:1px solid rgb(var(--workspace-line));border-radius:10px;padding:.6rem;background:rgb(var(--workspace-raised))}
+.sequence-writing-exercise-header,.sequence-writing-exercises summary{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.sequence-writing-exercises summary{list-style:none;cursor:pointer}
+.sequence-writing-exercises summary::-webkit-details-marker{display:none}
+.sequence-writing-exercises .sequence-subtitle{display:block}
+.sequence-writing-form{display:grid;gap:.55rem;margin-top:.5rem}
+.sequence-writing-form textarea{width:100%;resize:vertical}
+.sequence-writing-form button{justify-self:start}
+.sequence-writing-form p{margin:0}
+.sequence-writing-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+
 .sequence-day-shifted{display:inline-block;font-size:.9em;color:rgb(var(--workspace-accent-strong));font-weight:700}
 .sequence-day[data-sequence-rescheduled="true"]{border-style:dashed}

@@ -4,7 +4,7 @@ import {el,button,card,post,safeArray} from './shared.js';
 // Source: src/components/writing/TypingTrainer.tsx and typing-keystrokes.ts.
 // Only the server scores signed texts. These browser counters are for presentation.
 const BACKSPACE='\b',DELETE_WORD='\x17';
-const PRESETS=[{value:30,label:'30s',key:'s30'},{value:60,label:'1m',key:'m1'},{value:120,label:'2m',key:'m2'},{value:180,label:'3m',key:'m3'},{value:0,label:'Full',key:'presetFull'}];
+const PRESETS=[{value:30,label:'30s',key:'s30'},{value:60,label:'1m',key:'m1'},{value:120,label:'2m',key:'m2'},{value:180,label:'3m',key:'m3'},{value:300,label:'5m',key:'m5'},{value:0,label:'Full',key:'presetFull'}];
 const clock=s=>`${String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')}:${String(Math.max(0,Math.floor(s))%60).padStart(2,'0')}`;
 export function typingKeystroke(target,state,key){
  if(key===BACKSPACE||key===DELETE_WORD){if(state.buffer)state.buffer=key===BACKSPACE?state.buffer.slice(0,-1):'';else if(state.committed.length&&state.committed.at(-1)!==target[state.committed.length-1]){const previous=state.committed.pop();state.buffer=key===BACKSPACE?previous:'';}return null;}
@@ -16,7 +16,7 @@ export function typingKeystroke(target,state,key){
 }
 export function mountTab(ctx,root){const t=ctx.dict.writingWorkspace.typing,host=el('section',{class:'typing-trainer','data-typing-trainer':'','aria-label':t.title});root.append(host);
  const requestedPreset=Number(ctx.url?.searchParams?.get('preset')??30);
- let preset=[30,60,120,180].includes(requestedPreset)?requestedPreset:30,phase='loading',text=null,prepareToken=null,runToken=null,runStarted=null,runPromise=null,pausedAt=null,pausedTotal=0,starting=false,finishing=false,timer=null,requestGeneration=0,pendingFinish=null,pausing=false,lastInteractionAt=0;
+ let preset=PRESETS.some(({value})=>value>0&&value===requestedPreset)?requestedPreset:30,phase='loading',text=null,prepareToken=null,runToken=null,runStarted=null,runPromise=null,pausedAt=null,pausedTotal=0,starting=false,finishing=false,timer=null,requestGeneration=0,pendingFinish=null,pausing=false,lastInteractionAt=0;
  let typed={committed:[],buffer:''},keystrokes=[],samples=[],correctSamples=[],errorSeconds=[],graph=null,summary={count:0,bestWpm:null,bestAccuracy:null},history=[];
  let timeShown=preset;
  const tabs=el('div',{class:'typing-presets',role:'radiogroup','aria-label':t.duration});

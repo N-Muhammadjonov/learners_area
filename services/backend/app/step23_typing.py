@@ -11,7 +11,7 @@ from . import main as core
 from .security import secret
 router=APIRouter()
 PREP='learners-area:typing-prep';RUN='learners-area:typing-live';LEGACY='learners-area:typing-run'
-PRESETS=(0,30,60,120,180)
+PRESETS=(0,30,60,120,180,300)
 HEAD={'cache-control':'no-store'}
 CORPUS=json.loads(Path(__file__).with_name('typing_corpus_original.json').read_text())
 

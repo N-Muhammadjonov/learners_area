@@ -3368,6 +3368,7 @@ export default {
             "m1": "1 daqiqa",
             "m2": "2 daqiqa",
             "m3": "3 daqiqa",
+            "m5": "5 daqiqa",
             "presetFull": "To'liq",
             "next": "Keyingi matn",
             "repeat": "Shu matnni takrorlash",

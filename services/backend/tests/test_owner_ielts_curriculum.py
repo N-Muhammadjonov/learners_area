@@ -210,3 +210,62 @@ def test_owner_academic_passages_are_preferred_on_light_steps_regardless_of_week
     assert assigned[9]["tasks"][1].source_key == "reading:full-1"
     assert assigned[0]["tasks"][2].source_key == "listening-mcq:1"
     assert assigned[2]["tasks"][2].source_key == "listening-mcq:3"
+
+
+def test_owner_day_one_projects_distinct_writing_activities():
+    from app.study_plan_owner_curriculum import owner_writing_assignments
+    from app.study_plan_thirty_port import _owner_writing_exercises
+
+    title, href, key = owner_writing_assignments([])[1]
+    task = {"day_number": 1, "title": title, "href": href, "source_key": key,
+            "minutes": 40, "completed_at": None,
+            "proof": {"typingCompleted": True, "answers": {"sentences": "Five sentences."}}}
+    activities = _owner_writing_exercises(task, can_open=True)
+    assert [item["id"] for item in activities] == ["typing", "sentences", "note", "language-stealing"]
+    assert sum(item.get("minutes", 0) for item in activities) == 40
+    assert (activities[0]["minutes"], href, key) == (5, "/app/writing?tab=typing&preset=300", "typing:300")
+    assert [item["status"] for item in activities] == ["completed", "completed", "ready", "ready"]
+    assert activities[1]["answer"] == "Five sentences."
+    assert activities[-1]["href"] == "/app/writing?tab=language-stealing"
+    assert all(item["href"] is None for item in _owner_writing_exercises(task, can_open=False))
+
+
+@pytest.mark.parametrize(("answers", "qualifying_run", "completed"), [
+    ({}, True, False),
+    ({"sentences": "An answer."}, True, False),
+    ({"sentences": "An answer.", "note": "Another answer."}, False, False),
+    ({"sentences": "An answer.", "note": "Another answer."}, True, True),
+])
+def test_owner_foundation_requires_the_typing_run_and_both_answers(answers, qualifying_run, completed):
+    from app.study_plan_owner_curriculum import owner_writing_assignments
+
+    now = datetime(2026, 11, 28, 8, tzinfo=timezone.utc)
+    tasks = [asdict(task) for task in make_thirty_day_schedule("B2", START, intensive=True)[0]["tasks"]]
+    for task in tasks:
+        task["completed_at"] = now
+    tasks[3].update(source_key=owner_writing_assignments([])[1][2],
+                    completed_at=None, proof={"answers": answers})
+
+    class Connection:
+        def __init__(self):
+            self.writes = []
+
+        async def fetch(self, query, *args):
+            return tasks if "FROM study_plan_30_tasks" in query else []
+
+        async def fetchval(self, query, *args):
+            if "TYPING_RUN_COMPLETED" in query:
+                assert args[-1] == {"presetSeconds": 300}
+                return now if qualifying_run else None
+            return 1
+
+        async def execute(self, query, *args):
+            self.writes.append(query)
+
+    conn = Connection()
+    cycle = {"status": "active", "id": "cycle", "user_id": "owner",
+             "current_day": 1, "opened_at": now - timedelta(hours=1),
+             "started_on": START, "timezone": "Asia/Tashkent"}
+    asyncio.run(_sync(conn, cycle, now, owner=True))
+    assert any("SET completed_at" in query for query in conn.writes) is completed
+    assert any('"typingCompleted":true' in query for query in conn.writes) is (qualifying_run and not completed)

@@ -10,6 +10,11 @@ from dataclasses import replace
 
 from .study_plan_thirty import PlanTask, owner_total_minutes_step
 
+OWNER_TYPING_MINUTES = 5
+OWNER_TYPING_SECONDS = OWNER_TYPING_MINUTES * 60
+OWNER_TYPING_KEY = f"typing:{OWNER_TYPING_SECONDS}"
+OWNER_TYPING_HREF = f"/app/writing?tab=typing&preset={OWNER_TYPING_SECONDS}"
+
 OWNER_FOUNDATION_WRITING = (
     "Articles and countability · write five accurate sentences and a short personal note",
     "Subject–verb agreement · write a 60–80-word explanation and check the verb in each sentence",
@@ -58,11 +63,7 @@ def owner_writing_assignments(prompts: list[dict]) -> dict[int, tuple[str, str, 
         if task_type in by_type:
             by_type[task_type].append(prompt)
     for day, focus in enumerate(OWNER_FOUNDATION_WRITING, 1):
-        seconds = 30 if day == 1 else 60 if day < 5 else 120 if day < 8 else 180
-        assignments[day] = (
-            f"Writing foundation · {focus} · Typing {seconds}s",
-            f"/app/writing?tab=typing&preset={seconds}", f"typing:{seconds}",
-        )
+        assignments[day] = (f"Writing foundation · {focus}", OWNER_TYPING_HREF, OWNER_TYPING_KEY)
     for day, (task_type, category, focus) in enumerate(OWNER_WRITING_PRACTICE, 10):
         if task_type == "full":
             if all(by_type.values()):
@@ -70,7 +71,7 @@ def owner_writing_assignments(prompts: list[dict]) -> dict[int, tuple[str, str, 
                                     "/app/writing?tab=exam", "writing-full")
             else:
                 assignments[day] = ("Writing preparation · review your error log and practise typing",
-                                    "/app/writing?tab=typing&preset=180", "typing:180")
+                                    OWNER_TYPING_HREF, OWNER_TYPING_KEY)
             continue
         matching = by_type[task_type]
         fresh = [item for item in matching if item["source_key"] not in used]
@@ -86,9 +87,26 @@ def owner_writing_assignments(prompts: list[dict]) -> dict[int, tuple[str, str, 
             assignments[day] = (f"{label} · {prompt['title'].removeprefix('Writing — ')} · {focus} · {minimum}+ words",
                                 prompt["href"], prompt["source_key"])
         else:
-            assignments[day] = (f"{label} preparation · {focus} · Typing 180s",
-                                "/app/writing?tab=typing&preset=180", "typing:180")
+            assignments[day] = (f"{label} preparation · {focus}",
+                                OWNER_TYPING_HREF, OWNER_TYPING_KEY)
     return assignments
+
+
+def owner_foundation_exercises(day: int, minutes: int) -> list[dict]:
+    if not 1 <= day <= len(OWNER_FOUNDATION_WRITING):
+        return []
+    writing_minutes = minutes - OWNER_TYPING_MINUTES
+    if day == 1:
+        return [
+            {"id": "sentences", "minutes": 10,
+             "instruction": "Write five sentences using a, an, the and uncountable nouns.",
+             "instructionUz": "A, an, the artikllari va sanalmaydigan otlar bilan beshta gap yozing."},
+            {"id": "note", "minutes": writing_minutes - 10,
+             "instruction": "Write a short personal note about a recent experience. Review your articles and countable nouns.",
+             "instructionUz": "Yaqindagi bir voqea haqida qisqa shaxsiy qayd yozing. Artikl va otlarni tekshirib chiqing."},
+        ]
+    return [{"id": "draft", "minutes": writing_minutes,
+             "instruction": OWNER_FOUNDATION_WRITING[day - 1]}]
 
 
 def owner_speaking_part(day: int) -> str:

@@ -17,15 +17,16 @@ from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     make_thirty_day_schedule, normalize_level, owner_study_date)
 from .study_plan_materials import (assign_materials, load_material_pools,
     assign_owner_vocabulary, load_owner_pack_pool)
-from .study_plan_owner_curriculum import (OWNER_WRITING_PRACTICE, enrich_owner_plan,
-    load_owner_video_pool, owner_retention_target)
+from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
+    OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
+    enrich_owner_plan, load_owner_video_pool, owner_foundation_exercises, owner_retention_target)
 
 router = APIRouter(prefix="/api/study-plan/monthly/sequence")
 OWNER_BASELINE_BANDS = {"listening": 6.5, "reading": 7.0, "writing": 5.5, "speaking": 6.0}
 OWNER_TARGET_BAND = 8.0
 CYCLE = "SELECT * FROM study_plan_30_cycles WHERE user_id=$1 FOR UPDATE"
 CURRENT = """SELECT day_number,slot,kind,title,href,source_key,minutes,
-             stage_index,block_weights,completed_at FROM study_plan_30_tasks
+             stage_index,block_weights,completed_at,proof FROM study_plan_30_tasks
              WHERE cycle_id=$1 AND day_number=$2 ORDER BY slot"""
 INSERT_TASK = """INSERT INTO study_plan_30_tasks
     (cycle_id,day_number,slot,kind,title,href,source_key,minutes,stage_index,block_weights)
@@ -198,7 +199,32 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                 seconds = int(writing_task["source_key"].split(":", 1)[1])
             except (ValueError, IndexError):
                 seconds = 0
-            if seconds in (30, 60, 120, 180):
+            if owner and seconds == OWNER_TYPING_SECONDS:
+                # Current trainer records signed run timestamps in the event payload.
+                finished_at = await con.fetchval("""SELECT MAX(created_at) FROM activity_events
+                    WHERE user_id=$1 AND type='TYPING_RUN_COMPLETED'
+                    AND created_at BETWEEN $2 AND $3
+                    AND EXTRACT(ISODOW FROM created_at AT TIME ZONE $4::text) <> 7
+                    AND payload @> $5::jsonb
+                    AND CASE WHEN jsonb_typeof(payload->'startedAt')='number'
+                        THEN (payload->>'startedAt')::numeric >= EXTRACT(EPOCH FROM $2::timestamptz)*1000
+                        ELSE false END
+                    AND CASE WHEN jsonb_typeof(payload->'typedChars')='number'
+                        THEN (payload->>'typedChars')::numeric >= 35 ELSE false END
+                    AND CASE WHEN jsonb_typeof(payload->'accuracy')='number'
+                        THEN (payload->>'accuracy')::numeric >= 75 ELSE false END""",
+                    uid, cycle["opened_at"], now, evidence_zone,
+                    {"presetSeconds": OWNER_TYPING_SECONDS})
+                proof = writing_task.get("proof") or {}
+                answers = proof.get("answers", {})
+                exercises = owner_foundation_exercises(day, writing_task["minutes"])
+                if finished_at and all(item["id"] in answers for item in exercises):
+                    verified["writing"] = (now if exercises else finished_at, OWNER_TYPING_KEY)
+                elif finished_at and not proof.get("typingCompleted"):
+                    await con.execute("""UPDATE study_plan_30_tasks
+                        SET proof=COALESCE(proof, '{}'::jsonb) || '{"typingCompleted":true}'::jsonb
+                        WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""", cid, day)
+            elif seconds in (30, 60, 120, 180):
                 finished_at = await con.fetchval("""SELECT MAX(finished_at)
                     FROM typing_runs WHERE user_id=$1
                     AND started_at >= $2 AND finished_at <= $3
@@ -271,7 +297,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
 
         for kind, (completed_at, source) in verified.items():
             await con.execute("""UPDATE study_plan_30_tasks
-              SET completed_at=$4,proof=$5 WHERE cycle_id=$1 AND day_number=$2
+              SET completed_at=$4,proof=COALESCE(proof, '{}'::jsonb) || $5::jsonb
+              WHERE cycle_id=$1 AND day_number=$2
               AND kind=$3 AND completed_at IS NULL""",
               cid, day, kind, completed_at, {"source": source, "verified": True})
 
@@ -324,9 +351,48 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
     return cycle
 
 
+def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
+    completed = task["completed_at"] is not None
+    minutes = task["minutes"]
+    source_key = task["source_key"]
+    proof = task.get("proof") or {}
+    foundation = (owner_foundation_exercises(task["day_number"], minutes)
+                  if source_key == OWNER_TYPING_KEY else [])
+    if not foundation and source_key != OWNER_TYPING_KEY and not (
+            source_key == "writing-full" or source_key.startswith("writing:")):
+        return []
+
+    def exercise(id, *, href=None, done=False, **fields):
+        return {"id": id, **fields, "status": "completed" if done else
+                "ready" if can_open else "locked", "href": href if can_open and not done else None}
+
+    answers = proof.get("answers", {})
+    typing_only = source_key == OWNER_TYPING_KEY and not foundation
+    if typing_only:
+        # Preparation when no published assessment prompt is available.
+        exercises = [exercise("typing", href=OWNER_TYPING_HREF, done=completed,
+                              minutes=OWNER_TYPING_MINUTES, instruction=task["title"])]
+    else:
+        exercises = [exercise("typing", href=OWNER_TYPING_HREF,
+                              done=bool(foundation) and (completed or proof.get("typingCompleted")),
+                              minutes=OWNER_TYPING_MINUTES, optional=not foundation)]
+        for item in foundation:
+            answer = answers.get(item["id"])
+            exercises.append(exercise(**item, done=bool(answer), answer=answer))
+        if not foundation:
+            exercises.append(exercise("assignment", href=task["href"], done=completed,
+                                      minutes=minutes - OWNER_TYPING_MINUTES, instruction=task["title"]))
+    filter_by_task = ""
+    if source_key.startswith("writing:"):
+        filter_by_task = "&task=" + ("task1" if task["title"].startswith("Academic Task 1") else "task2")
+    exercises.append(exercise("language-stealing",
+                              href="/app/writing?tab=language-stealing" + filter_by_task, optional=True))
+    return exercises
+
+
 async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict:
     rows = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,
-      minutes,stage_index,completed_at FROM study_plan_30_tasks
+      minutes,stage_index,completed_at,proof FROM study_plan_30_tasks
       WHERE cycle_id=$1 ORDER BY day_number,slot""", cycle["id"])
     duration = cycle.get("duration_days", DAYS)
     if duration not in SUPPORTED_DURATIONS:
@@ -337,11 +403,13 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
         completed = task["completed_at"] is not None
         can_open = (cycle["status"] == "active" and cycle["current_day"] == number
                     and not (owner and now.astimezone(_timezone(cycle["timezone"])).weekday() == 6))
+        exercises = _owner_writing_exercises(task, can_open) if owner and task["kind"] == "writing" else []
         groups[number].append({
             "slot": task["slot"], "kind": task["kind"], "title": task["title"],
             "minutes": task["minutes"], "stage": task["stage_index"],
             "href": task["href"] if can_open and not completed else None,
             "status": "completed" if completed else "ready" if can_open else "locked",
+            **({"exercises": exercises} if exercises else {}),
         })
     allowed = VALID_DAILY_TOTALS if owner else {TARGET_MINUTES}
     if any((not _owner_slots_valid(tasks) if owner else
@@ -461,6 +529,17 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
 async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE, uid)
     if cycle:
+        if owner and cycle["status"] == "active":
+            await con.execute("""UPDATE study_plan_30_tasks
+                SET title=COALESCE(($4::text[])[day_number],
+                     regexp_replace(title, ' · Typing [0-9]+s$', '')),
+                    href=$2, source_key=$3
+                WHERE cycle_id=$1 AND day_number >= $5
+                    AND kind='writing' AND source_key ~ '^typing:(30|60|120|180)$'
+                    AND completed_at IS NULL""",
+                cycle["id"], OWNER_TYPING_HREF, OWNER_TYPING_KEY,
+                [f"Writing foundation · {focus}" for focus in OWNER_FOUNDATION_WRITING],
+                cycle["current_day"])
         state = await _sync(con, dict(cycle), now, owner=owner)
         if owner and state['status'] == 'active':
             days = list(range(state['current_day'], state.get('duration_days', DAYS) + 1))
@@ -597,6 +676,44 @@ async def regenerate_plan(req: Request) -> JSONResponse:
            revision=revision+1,updated_at=$3,duration_days=$4 WHERE id=$1""",
             row["id"], level, now, days)
         return response(await _current(con, user["id"], now, owner=is_owner))
+
+
+@router.post("/writing/answer")
+async def save_foundation_answer(req: Request) -> JSONResponse:
+    user, error = await plan_participant(req)
+    if error is not None:
+        return error
+    if user["role"] != "owner":
+        return failure("forbidden", 403)
+    body = await core.payload(req)
+    if not isinstance(body, dict) or set(body) != {"day", "exercise", "answer"}:
+        return failure("invalid_answer", 400)
+    day, exercise, answer = body["day"], body["exercise"], body["answer"]
+    if (type(day) is not int or not isinstance(answer, str) or not answer.strip()
+            or len(answer) > 4000):
+        return failure("invalid_answer", 400)
+
+    now = datetime.now(timezone.utc)
+    pool = await core.pool()
+    async with pool.acquire() as con, con.transaction():
+        cycle = await con.fetchrow(CYCLE, user["id"])
+        if (not cycle or cycle["status"] != "active" or cycle["current_day"] != day
+                or now.astimezone(_timezone(cycle["timezone"])).weekday() == 6):
+            return failure("day_locked", 409)
+        task = await con.fetchrow("""SELECT source_key,minutes,completed_at,proof
+            FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""",
+            cycle["id"], day)
+        if (not task or task["source_key"] != OWNER_TYPING_KEY or
+                not any(item["id"] == exercise for item in owner_foundation_exercises(day, task["minutes"]))):
+            return failure("invalid_answer", 400)
+        if not task["completed_at"]:
+            proof = task.get("proof") or {}
+            answers = proof.get("answers", {})
+            if exercise not in answers:
+                await con.execute("""UPDATE study_plan_30_tasks SET proof=$3
+                    WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""",
+                    cycle["id"], day, {**proof, "answers": {**answers, exercise: answer.strip()}})
+        return response(await _current(con, user["id"], now, owner=True))
 
 
 @router.post("/grammar/verify")

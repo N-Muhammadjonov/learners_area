@@ -63,7 +63,7 @@ def test_anonymous_rejected_without_db(monkeypatch,endpoint):
     monkeypatch.setattr(core,'pool',no_db)
     assert client.post(endpoint,json={}).status_code==401
 
-@pytest.mark.parametrize('preset',[0,30,60,120,180])
+@pytest.mark.parametrize('preset',[0,30,60,120,180,300])
 def test_timed_and_full_presets_pause_resume(monkeypatch,preset):
     async def signed_in(*args,**kwargs):return {'id':'owner'}
     monkeypatch.setattr(core,'current_user',signed_in)
