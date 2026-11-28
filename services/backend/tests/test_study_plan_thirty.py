@@ -9,13 +9,15 @@ from fastapi.testclient import TestClient
 
 from app import main as core
 from app.study_plan_thirty import (
-    DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES, eligible_grammar, level_range,
+    CONVERSATION_GRAMMAR, DAYS, RETIRED_WRITING_GRAMMAR, SUPPORTED_DURATIONS,
+    TARGET_MINUTES, eligible_grammar, level_range,
     make_thirty_day_schedule, normalize_level, read_grammar_catalog,
 )
 from app.study_plan_materials import assign_materials
 from app.study_plan_port import plan_participant
 from app.study_plan_thirty_port import (
     _event_kind, _present, _score_skill_stage, _skill_answer_bank, _sync,
+    writing_grammar_replacements,
 )
 
 START = date(2026, 11, 12)
@@ -52,7 +54,15 @@ def test_b2_to_c1_grammar_is_interleaved_across_old_and_new_lessons():
     chosen = eligible_grammar("B2", read_grammar_catalog())
     assert len(chosen) >= 30
     assert {unit["level"] for unit in chosen} == {"B2", "C1"}
-    assert {"legacy","speaking","writing"} <= {unit["source"] for unit in chosen}
+    assert {unit["source"] for unit in chosen} == {"legacy", "writing"}
+    assert all(unit["id"] not in RETIRED_WRITING_GRAMMAR for unit in chosen)
+
+
+@pytest.mark.parametrize("level", ("B2", "C1", "C2"))
+def test_conversation_lessons_are_not_scheduled_as_general_grammar(level):
+    for revision in (1, 2, 5):
+        days = make_thirty_day_schedule(level, START, revision=revision)
+        assert all(day["tasks"][0].href.split("book=")[-1] not in {"c1-3", "c2-4"} for day in days)
 
 
 def test_thirty_days_each_have_six_exercises_and_120_minute_budget():
@@ -599,3 +609,29 @@ def test_late_daily_completion_waits_until_the_following_real_calendar_day():
         following, cycle, datetime(2026, 11, 17, 8, tzinfo=timezone.utc)))
     assert opened["current_day"] == 2
     assert len(following.executed) == 1
+
+
+@pytest.mark.parametrize("level", ("A0", "A1", "A2", "B1", "B2", "C1", "C2"))
+def test_plan_grammar_uses_written_material_for_all_levels(level):
+    for revision in (1, 2, 5):
+        for day in make_thirty_day_schedule(level, START, revision=revision):
+            task = day["tasks"][0]
+            assert "tab=speaking" not in task.href
+            assert not any(task.href.endswith(unit) for unit in CONVERSATION_GRAMMAR)
+
+
+def test_writing_grammar_replacements_keep_the_day_and_grading_route():
+    cycle = {"cefr_level": "B2", "started_on": START, "revision": 1, "duration_days": 30}
+    rows = [
+        {"day_number": 15, "slot": 0, "kind": "grammar", "minutes": 25,
+         "href": "/app/grammar?tab=speaking&book=spk-58", "source_key": "skill-grammar:speaking:upper:spk-58:0"},
+        {"day_number": 18, "slot": 3, "kind": "writing", "minutes": 20,
+         "href": "/app/grammar?tab=writing&book=wr-098", "source_key": "skill-grammar:writing:advanced:wr-098:0"},
+    ]
+    planned = list(writing_grammar_replacements(cycle, rows, owner=True))
+    for replacement, (day, slot, group, unit) in zip(planned, ((15, 0, "task2", "wr-071"), (18, 3, "task2", "wr-069"))):
+        assert replacement[:2] == (day, slot)
+        assert replacement[3] == "/app/grammar?tab=writing&book=" + unit
+        assert replacement[4:6] == (f"skill-grammar:writing:{group}:{unit}:0", 0)
+        assert len(replacement[-1]) == 3
+        assert ("writing", group, unit) in _skill_answer_bank()

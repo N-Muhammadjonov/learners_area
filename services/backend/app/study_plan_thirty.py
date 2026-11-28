@@ -117,6 +117,18 @@ PRACTICE = {
 }
 CATALOG_PATH = Path(__file__).with_name("data") / "study_plan_30_grammar_catalog.json"
 
+# Previously published Writing lessons now covered by a more practical lesson.
+RETIRED_WRITING_GRAMMAR = {
+    "wr-089": "wr-057", "wr-090": "wr-062",
+    "wr-094": "wr-068", "wr-095": "wr-068", "wr-097": "wr-068",
+    "wr-098": "wr-069", "wr-099": "wr-057",
+    "wr-104": "wr-063", "wr-105": "wr-063", "wr-106": "wr-107",
+    "wr-109": "wr-069", "wr-110": "wr-069", "wr-111": "wr-057",
+    "wr-114": "wr-058", "wr-115": "wr-058", "wr-119": "wr-071",
+}
+CONVERSATION_GRAMMAR = ("c1-3", "c2-4")
+
+
 
 @dataclass(frozen=True)
 class PlanTask:
@@ -179,23 +191,38 @@ def read_grammar_catalog(path: Path = CATALOG_PATH) -> list[dict]:
 
 
 def eligible_grammar(level: str, catalog: list[dict]) -> list[dict]:
-    """Interleave legacy lessons, Speaking grammar and Writing grammar at CEFR levels."""
+    """Interleave levels and authored lessons suitable for written practice."""
     allowed = level_range(level)
-    buckets = {(difficulty, source): [] for difficulty in allowed
-               for source in ("legacy", "speaking", "writing")}
+    tracks = ("legacy", "writing")
+    excluded = {*CONVERSATION_GRAMMAR, *RETIRED_WRITING_GRAMMAR}
+    buckets = {(difficulty, source): [] for difficulty in allowed for source in tracks}
     for unit in catalog:
         key = (unit["level"], unit["source"])
-        if key in buckets:
+        if key in buckets and unit["id"] not in excluded:
             buckets[key].append(unit)
     # Preserve the authored curriculum order within every CEFR/track bucket.
     result = []
     while any(buckets.values()):
         for difficulty in allowed:
-            for source in ("legacy", "speaking", "writing"):
+            for source in tracks:
                 items = buckets[difficulty, source]
                 if items:
                     result.append(items.pop(0))
     return result
+
+
+def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
+                      *, stage: int = 0, focus: str | None = None) -> PlanTask:
+    stage_name = STAGE_NAMES[stage]
+    if unit["source"] == "legacy":
+        book = "b1" if unit["level"] in ("A0", "A1", "A2", "B1") else unit["level"].lower()
+        source = f"grammar-book:{book}:{unit['id']}:{stage}"
+    else:
+        source = f"skill-grammar:{unit['source']}:{unit['group']}:{unit['id']}:{stage}"
+    title = (f"IELTS 7+ Grammar — {unit['title']} · {focus} · {stage_name}" if focus else
+             f"{'Writing grammar' if kind == 'writing' else 'Grammar'} — {unit['title']} · {stage_name}")
+    return PlanTask(day, slot, kind, title[:350], unit["href"], source, minutes,
+                    stage, tuple(unit["weights"][stage]))
 
 
 def make_thirty_day_schedule(level: str, start: date,
@@ -247,17 +274,8 @@ def make_thirty_day_schedule(level: str, start: date,
             SUNDAY_WORKLOAD if calendar_day.weekday() == 6
             else WORKLOADS[offset % len(WORKLOADS)]
         )
-        grammar = PlanTask(
-            day=day_number, slot=0, kind="grammar",
-            title=(f"IELTS 7+ Grammar — {unit['title']} · {owner_focus} · {STAGE_NAMES[stage]}"[:350]
-                   if owner_focus else f"Grammar — {unit['title']} · {STAGE_NAMES[stage]}"),
-            href=unit["href"],
-            source_key=(f"grammar-book:{'b1' if unit['level'] in ('A0','A1','A2','B1') else unit['level'].lower()}:{unit['id']}:{stage}"
-                        if unit['source'] == 'legacy'
-                        else f"skill-grammar:{unit['source']}:{unit['group']}:{unit['id']}:{stage}"),
-            minutes=minutes["grammar"], stage=stage,
-            blocks=tuple(unit["weights"][stage]),
-        )
+        grammar = grammar_plan_task(unit, day_number, 0, "grammar", minutes["grammar"],
+                                    stage=stage, focus=owner_focus)
         tasks = [grammar]
         for slot, kind in enumerate(("reading", "listening", "writing", "speaking", "vocabulary"), 1):
             title, href, event_kind = PRACTICE[kind]

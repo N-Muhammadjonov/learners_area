@@ -4,6 +4,9 @@
 const ROOT = '/app/grammar/practice';
 const BOOK_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 const TRACKS = new Set(['speaking', 'writing']);
+const CONVERSATION_BOOKS = new Set(['c1-3', 'c2-4']);
+
+export const isConversationBook = book => CONVERSATION_BOOKS.has(book);
 
 export function grammarPracticeHref(href, {fromPlan = false} = {}) {
   if (typeof href !== 'string' || !href.startsWith('/app/grammar')) return href;
@@ -15,7 +18,8 @@ export function grammarPracticeHref(href, {fromPlan = false} = {}) {
   if ((!isLegacy && !isSkill) || !BOOK_ID.test(book ?? '')) return href;
   const target = new URL(ROOT, 'https://learners-area.invalid');
   target.searchParams.set('book', book);
-  if (isSkill) target.searchParams.set('track', track);
+  if (isLegacy && isConversationBook(book)) target.searchParams.set('track', 'speaking');
+  else if (isSkill) target.searchParams.set('track', track);
   if (fromPlan) target.searchParams.set('from', 'plan');
   return target.pathname + target.search;
 }

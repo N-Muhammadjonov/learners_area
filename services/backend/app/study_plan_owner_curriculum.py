@@ -143,9 +143,9 @@ OWNER_GRAMMAR_SEQUENCE: tuple[tuple[str, str], ...] = (
     ("b2-10", "Parallelism and academic nominalisation"),
     ("wr-067", "Nominalisation without awkward noun stacks"),
     ("wr-062", "Hedging: avoid unsupported absolute claims"),
-    ("spk-58", "Natural comparative and hypothetical spoken choices"),
-    ("spk-66", "Spoken second conditional without tense errors"),
-    ("spk-73", "Whether/if clauses in nuanced spoken answers"),
+    ("wr-071", "Compare like with like and qualify differences"),
+    ("wr-061", "Propose realistic solutions with precise modals"),
+    ("wr-076", "Keep references clear across essay sentences"),
     ("wr-060", "Cause-effect syntax and preposition control"),
     ("wr-066", "Impersonal passive with accurate agents and tense"),
     ("wr-070", "Noun clauses in arguments and reporting"),
@@ -154,8 +154,8 @@ OWNER_GRAMMAR_SEQUENCE: tuple[tuple[str, str], ...] = (
     ("c1-5", "Participle clauses with correct logical subjects"),
     ("wr-112", "Formal impersonal reporting passive"),
     ("wr-117", "Formal relative clauses and accurate prepositions"),
-    ("spk-47", "Taking evidence into account while speaking"),
-    ("spk-45", "Given that: state justified reasons succinctly"),
+    ("wr-080", "Distinguish correlation from causation in written claims"),
+    ("wr-118", "State recommendations precisely in formal prose"),
     ("c1-7", "Advanced concession and nuanced comparisons"),
     ("c1-11", "Commas, parentheticals and information flow"),
     ("c1-2", "Clefts and focus for precise emphasis"),
@@ -237,7 +237,8 @@ def select_owner_grammar(level: str, day: int, catalog: list[dict]) -> tuple[dic
         return None
     unit_id, focus = OWNER_GRAMMAR_SEQUENCE[day - 1]
     unit = next((candidate for candidate in catalog
-                 if candidate.get("id") == unit_id and candidate.get("level") in ("B2", "C1")), None)
+                 if candidate.get("id") == unit_id and candidate.get("level") in ("B2", "C1")
+                 and candidate.get("source") in ("legacy", "writing")), None)
     if not unit:
         raise ValueError(f"owner_grammar_missing:{unit_id}")
     return unit, focus

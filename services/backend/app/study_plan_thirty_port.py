@@ -5,6 +5,7 @@ import json
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
@@ -15,7 +16,8 @@ from .study_plan_evidence import EVENTS
 from .study_plan_port import failure, response, plan_participant
 from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
-    make_thirty_day_schedule, normalize_level, owner_study_date)
+    CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
+    make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog)
 from .study_plan_personalization import adapt_owner_workload, adapt_workload, load_personalization
 from .study_plan_materials import (assign_materials, load_material_pools,
     assign_intro_vocabulary, assign_owner_vocabulary, load_owner_pack_pool)
@@ -571,9 +573,56 @@ async def _replace_future(con, cycle_id, after_day: int, plan: list[dict]) -> No
     await con.executemany(INSERT_TASK, _records(cycle_id, plan, after_day=after_day))
 
 
+def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
+    """Replace pending writing-preparation tasks while retaining their time and day."""
+    catalog = read_grammar_catalog()
+    writing = {unit["id"]: unit for unit in catalog if unit["source"] == "writing"
+               and unit["id"] not in RETIRED_WRITING_GRAMMAR}
+    schedule = make_thirty_day_schedule(
+        cycle["cefr_level"], cycle["started_on"], catalog=catalog,
+        revision=cycle["revision"], days=cycle["duration_days"], intensive=owner)
+    for row in rows:
+        day, slot, kind = row["day_number"], row["slot"], row["kind"]
+        units = row["source_key"].split(":")
+        book = parse_qs(urlsplit(row["href"]).query).get("book", [""])[0]
+        old_id = units[-2] if len(units) >= 4 else book
+        replacement = RETIRED_WRITING_GRAMMAR.get(old_id) or RETIRED_WRITING_GRAMMAR.get(book)
+        if replacement:
+            task = grammar_plan_task(writing[replacement], day, slot, kind, row["minutes"])
+        elif kind == "writing":
+            fallback_id = "wr-032" if normalize_level(cycle["cefr_level"]) in ("A0", "A1", "A2", "B1") else "wr-082"
+            task = grammar_plan_task(writing[fallback_id], day, slot, kind, row["minutes"])
+        else:
+            task = replace(schedule[day - 1]["tasks"][0], minutes=row["minutes"])
+        yield (day, slot, task.title, task.href, task.source_key, task.stage, list(task.blocks))
+
+
+async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
+    rows = await con.fetch("""SELECT day_number,slot,kind,source_key,href,minutes
+        FROM study_plan_30_tasks
+        WHERE cycle_id=$1 AND day_number >= $2 AND kind IN ('grammar','writing')
+          AND completed_at IS NULL AND (
+            source_key LIKE 'skill-grammar:speaking:%'
+            OR split_part(source_key, ':', 4)=ANY($3::text[])
+            OR split_part(source_key, ':', 3)=ANY($4::text[])
+            OR substring(href from '[?&]book=([^&]+)')=ANY($3::text[])
+            OR substring(href from '[?&]book=([^&]+)') ~ '^spk-[0-9]+$'
+          ) ORDER BY day_number,slot""",
+        cycle["id"], cycle["current_day"], list(RETIRED_WRITING_GRAMMAR), list(CONVERSATION_GRAMMAR))
+    if not rows:
+        return
+    replacements = writing_grammar_replacements(cycle, rows, owner=owner)
+    await con.executemany("""UPDATE study_plan_30_tasks
+        SET title=$4,href=$5,source_key=$6,stage_index=$7,block_weights=$8
+        WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL""",
+        [(cycle["id"], *task) for task in replacements])
+
+
 async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE, uid)
     if cycle:
+        if cycle["status"] == "active":
+            await _repair_writing_grammar(con, cycle, owner=owner)
         if owner and cycle["status"] == "active":
             await con.execute("""UPDATE study_plan_30_tasks
                 SET title=COALESCE(($4::text[])[day_number],

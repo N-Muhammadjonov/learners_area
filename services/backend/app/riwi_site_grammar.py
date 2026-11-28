@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from .riwi_capabilities import authorize_capability
 from .riwi_uzbek import normalize_query
+from .study_plan_thirty import RETIRED_WRITING_GRAMMAR
 
 
 @lru_cache(maxsize=1)
@@ -17,7 +18,7 @@ def pack():
 
 @lru_cache(maxsize=1)
 def indexes():
-    entries = pack()['entries']
+    entries = [entry for entry in pack()['entries'] if entry['id'] not in RETIRED_WRITING_GRAMMAR]
     return {e['id']: e for e in entries}, [(e, [normalize_query(e['title']), normalize_query(e['pattern'])]) for e in entries]
 
 

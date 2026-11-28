@@ -2,7 +2,7 @@
 import {h} from '../../js/native.js';
 import {bookIndex} from './book-index.js';
 import {renderInteractiveBook} from './book-runtime.js';
-import {grammarPracticeHref} from './practice-route.js';
+import {grammarPracticeHref, isConversationBook} from './practice-route.js';
 import {BackLink} from '../shared/presentation.js';
 
 const LEVELS = ['B1', 'B2', 'C1', 'C2'];
@@ -40,7 +40,7 @@ function ensureStyle() {
     rel: 'stylesheet', href: '/modules/grammar/book.css', 'data-grammar-book-style': '',
   }));
 }
-function stored(ctx) {
+export function storedBookProgress(ctx) {
   try {
     const record = JSON.parse(localStorage.getItem(keyOf(ctx)) || '{}');
     return record && typeof record === 'object' && !Array.isArray(record) ? record : {};
@@ -76,7 +76,7 @@ function card(unit, progress, t) {
 }
 export function mountBookCatalog(ctx, host) {
   ensureStyle();
-  const t = translation(ctx), saved = stored(ctx);
+  const t = translation(ctx), saved = storedBookProgress(ctx);
   const search = h('input', {
     type: 'search', class: 'grammar-book-search',
     placeholder: t.searchHint, 'aria-label': t.search, 'data-grammar-book-search': '',
@@ -87,7 +87,8 @@ export function mountBookCatalog(ctx, host) {
     type: 'button', class: 'btn-secondary grammar-book-level',
     'data-grammar-book-level': level, 'aria-pressed': String(level === 'B1'),
   }, level));
-  const entries = bookIndex.map(unit => ({unit, node: card(unit, saved, t)}));
+  const entries = bookIndex.filter(unit => !isConversationBook(unit.id))
+    .map(unit => ({unit, node: card(unit, saved, t)}));
   const grid = h('div', {class: 'grammar-book-grid', 'data-grammar-book-grid': ''}, entries.map(x => x.node));
   const count = h('p', {class: 'grammar-book-count', role: 'status'});
   const empty = h('p', {class: 'grammar-book-empty', hidden: true}, t.empty);
@@ -127,7 +128,8 @@ export function mountBookCatalog(ctx, host) {
   refresh();
 }
 export async function mountBookDetail(ctx, host, id) {
-  const back = () => BackLink({fallbackHref: '/app/grammar/lessons', label: 'Back',
+  const catalogue = isConversationBook(id) ? '/app/grammar?tab=speaking' : '/app/grammar/lessons';
+  const back = () => BackLink({fallbackHref: catalogue, label: 'Back',
     className: 'btn-ghost grammar-book-back', 'data-grammar-book-back': ''});
   ensureStyle();
   const t = translation(ctx), meta = bookIndex.find(unit => unit.id === id);

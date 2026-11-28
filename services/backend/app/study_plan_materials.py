@@ -18,7 +18,7 @@ from .browser_reading import academic_catalogue
 from .study_plan_owner_curriculum import (owner_listening_mcq_ordinal,
     owner_speaking_part, owner_writing_assignments)
 from .study_plan_personalization import Personalization, essay_day
-from .study_plan_thirty import level_range, read_grammar_catalog
+from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog
 from .vocabulary_packs_port import available_topic_packs
 
 LOG = logging.getLogger(__name__)
@@ -482,7 +482,8 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
     try:
         allowed = level_range(level)
         for unit in read_grammar_catalog():
-            if unit["level"] not in allowed or unit["source"] not in ("writing", "speaking"):
+            if (unit["level"] not in allowed or unit["source"] not in ("writing", "speaking")
+                    or unit["source"] == "writing" and unit["id"] in RETIRED_WRITING_GRAMMAR):
                 continue
             kind = str(unit["source"]) + "_lesson"
             pools[kind].append({

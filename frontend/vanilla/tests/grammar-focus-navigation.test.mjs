@@ -15,6 +15,10 @@ test('Grammar book focus route has a Back-enabled focus layout',()=>{
   assert.equal(route.layout,'focus');
   assert.deepEqual(returnPolicy(url('/app/grammar/practice?book=b2-65&from=plan')),
     {mode:'back',href:'/app/assignments#study-plan-30'});
+  assert.deepEqual(returnPolicy(url('/app/grammar/practice?book=c2-4')),
+    {mode:'back',href:'/app/grammar?tab=speaking'});
+  assert.deepEqual(returnPolicy(url('/app/grammar/practice?book=c1-3&from=plan')),
+    {mode:'back',href:'/app/assignments#study-plan-30'});
   assert.deepEqual(returnPolicy(url('/app/grammar/practice?book=a0-1')),
     {mode:'back',href:'/app/grammar/lessons'});
   assert.deepEqual(returnPolicy(url('/app/grammar/practice?book=spk-01&track=speaking')),
@@ -26,6 +30,8 @@ test('Grammar book focus route has a Back-enabled focus layout',()=>{
 test('catalogue and study-plan book routes reuse existing immutable lesson identifiers',()=>{
   assert.equal(grammarPracticeHref('/app/grammar/lessons?book=a0-1'),
     '/app/grammar/practice?book=a0-1');
+  assert.equal(grammarPracticeHref('/app/grammar/lessons?book=c1-3',{fromPlan:true}),
+    '/app/grammar/practice?book=c1-3&track=speaking&from=plan');
   assert.equal(grammarPracticeHref('/app/grammar/lessons?book=a0-1',{fromPlan:true}),
     '/app/grammar/practice?book=a0-1&from=plan');
   assert.equal(grammarPracticeHref('/app/grammar?tab=speaking&book=spk-01',{fromPlan:true}),

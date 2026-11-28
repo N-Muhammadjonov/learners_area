@@ -2101,6 +2101,11 @@
   },
   {
     "method": "POST",
+    "path": "/api/study-plan/monthly/sequence/writing/answer",
+    "name": "save_foundation_answer"
+  },
+  {
+    "method": "POST",
     "path": "/api/study-plan/monthly/start",
     "name": "start_assessment"
   },
