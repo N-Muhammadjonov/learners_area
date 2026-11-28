@@ -17,6 +17,7 @@ from .browser_listening import catalogue as listening_catalogue
 from .browser_reading import academic_catalogue
 from .study_plan_owner_curriculum import (owner_listening_mcq_ordinal,
     owner_speaking_part, owner_writing_assignments)
+from .study_plan_personalization import Personalization, essay_day
 from .study_plan_thirty import level_range, read_grammar_catalog
 from .vocabulary_packs_port import available_topic_packs
 
@@ -86,7 +87,9 @@ def listening_plan_materials(cards: list[dict]) -> list[dict]:
 
 def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                      *, revision: int = 1,
-                     intensive: bool = False) -> list[dict]:
+                     intensive: bool = False,
+                     personalization: Personalization | None = None,
+                     level: str = "B1") -> list[dict]:
     """Owner IELTS Academic: build from passages and question types to full papers.
 
     Student schedules retain their existing Sunday full-test rule.
@@ -99,7 +102,17 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
         item for item in pools.get("writing_exam", []) if _usable(item)
     ]) if intensive else {}
     result: list[dict] = []
+    practiced = personalization.practiced if personalization else frozenset()
     general = sorted((pools.get("general_reading") or []), key=_general_order)
+    general_queue = sorted(general, key=lambda item: item["source_key"] in practiced)
+    short_listening = pools.get("listening_section") or []
+    mcq_listening = [item for item in pools.get("listening_mcq", [])
+                     if item["source_key"] not in practiced]
+    if personalization:
+        short_listening = sorted(short_listening, key=lambda item: (
+            item["source_key"] in practiced,
+            (item.get("section_no") or 1) if personalization.scores.get("listening", .5) < .75 else
+            abs((item.get("section_no") or 1) - 3)))
     general_tiers = [
         _stable_mix(general[(len(general) * tier) // 4:
                             (len(general) * (tier + 1)) // 4],
@@ -110,7 +123,8 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
         day_date = date.fromisoformat(day["date"])
         number = day["day"]
         owner_heavy = intensive and number % 2 == 0
-        full_reading = owner_heavy and number >= 10 if intensive else day_date.weekday() == 6
+        full_reading = (owner_heavy and number >= 10 if intensive else
+                        day["tasks"][1].minutes == 60 if personalization else day_date.weekday() == 6)
         offset = number - 1
         week = min(3, offset // 7)
         day_of_week = offset % 7
@@ -124,6 +138,26 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
             "speaking": ("speaking_" + owner_speaking_part(number) if intensive
                          else SPEAKING_PATTERN[week][day_of_week]),
         }
+        if personalization:
+            if not full_reading and pools.get("academic_passage") and (
+                    number > 3 and personalization.scores.get("reading", 0) >= .75):
+                choices["reading"] = "academic_passage"
+            if short_listening:
+                choices["listening"] = "listening_section"
+            elif cursors.get("listening_mcq", 0) < len(mcq_listening):
+                choices["listening"] = "listening_mcq"
+            foundation = number <= (2 if personalization.writing_samples >= 2 else 5)
+            if essay_day(level, number) and day["tasks"][3].minutes >= 40:
+                choices["writing"] = "writing_task2"
+            elif foundation or level in ("A0", "A1", "A2") or day["tasks"][3].minutes < 20:
+                choices["writing"] = "writing_lesson"
+            elif choices["writing"] != "writing_lesson":
+                choices["writing"] = "writing_task1"
+            if personalization.speaking_samples == 0 and number <= 3:
+                choices["speaking"] = "speaking_lesson" if number % 2 else "speaking_part1"
+            elif personalization.speaking_samples >= 2 and number >= 4:
+                choices["speaking"] = ("speaking_part3" if week >= 2 and number % 2
+                                       else "speaking_part2")
         tasks = list(day["tasks"])
         mcq_day = owner_listening_mcq_ordinal(number) if intensive else None
         for slot, task in enumerate(tasks):
@@ -140,7 +174,20 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
             kind = choices.get(task.kind)
             if kind is None:
                 continue
-            if kind == "general_reading":
+            if personalization and kind == "general_reading":
+                available = general_queue
+            elif personalization and kind == "listening_section":
+                available = short_listening
+            elif personalization and kind == "listening_mcq":
+                available = mcq_listening
+            elif personalization and kind in ("writing_task1", "writing_task2"):
+                task_type = kind.removeprefix("writing_")
+                available = [item for item in pools.get("writing_exam", [])
+                             if re.sub(r"[\s_-]", "", item.get("task_type", "").lower()) == task_type]
+                if not available and task_type == "task1":
+                    kind = "writing_lesson"
+                    available = pools.get(kind) or []
+            elif kind == "general_reading":
                 available = general_tiers[week]
                 if not available:
                     available = general
@@ -150,7 +197,10 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                              else academic_passages)
             else:
                 available = pools.get(kind) or []
-            if not available and kind in ("writing_lesson", "typing"):
+            if personalization and not available and task.kind == "writing":
+                kind = "typing"
+                available = pools.get(kind) or []
+            elif not available and kind in ("writing_lesson", "typing"):
                 available = pools.get("writing_exam") or []
                 kind = "writing_exam"
             if not available and kind == "speaking_lesson":
@@ -158,6 +208,9 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                 available = pools.get(kind) or []
             if not available and kind.startswith("speaking_part"):
                 available = pools.get("speaking_part1") or pools.get("speaking_part2") or pools.get("speaking_part3") or []
+            if personalization:
+                available = sorted((item for item in available if _usable(item)),
+                                   key=lambda item: item["source_key"] in practiced)
             index = cursors.get(kind, 0)
             if kind == "typing" and available:
                 # Typing drills repeat on separate days; only a fresh,
@@ -165,6 +218,9 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                 chosen = available[min(week, len(available) - 1)]
             elif index < len(available):
                 chosen = available[index]
+                cursors[kind] = index + 1
+            elif personalization and available:
+                chosen = available[index % len(available)]
                 cursors[kind] = index + 1
             elif intensive and available and kind in (
                 "listening", "reading", "general_reading", "academic_passage", "writing_exam",
@@ -197,6 +253,10 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                 if coaching:
                     intensity = "Course day" if course_day else "Intensive day"
                     title = f"{title} · {intensity}: {coaching}"
+            if personalization and kind in ("writing_task1", "writing_task2"):
+                title += " · Save your response and review it with the checklist"
+            if personalization and kind in ("listening_section", "listening_mcq"):
+                title += " · Submit your answers, then review two errors"
             tasks[slot] = replace(task, title=title[:350],
                                   href=chosen["href"], source_key=chosen["source_key"])
         if not full_reading and tasks[1].source_key == "reading":
@@ -205,6 +265,14 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
         elif full_reading and tasks[1].source_key == "reading":
             tasks[1] = replace(tasks[1], title="Academic Reading — full test",
                                href="/app/reading/academic")
+        if personalization and tasks[3].source_key == "typing:300":
+            # The typing prescriber gives a five-minute drill. Use the
+            # remaining block for the first priority that has an assignment.
+            extra = tasks[3].minutes - 5
+            tasks[3] = replace(tasks[3], minutes=5)
+            target = next((task for task in tasks if task.kind in personalization.priorities
+                           and task.kind not in ("reading", "writing")), tasks[0])
+            tasks[target.slot] = replace(target, minutes=target.minutes + extra)
         result.append({**day, "tasks": tasks})
     return result
 
@@ -217,6 +285,25 @@ async def load_owner_pack_pool(con) -> list[dict[str, str]]:
     return [{"slug": item["id"], "title": item["label"]} for item in available_topic_packs([
         {"id": row["slug"], "label": row["label_en"]} for row in rows
     ])]
+
+
+def assign_intro_vocabulary(schedule: list[dict], packs: list[dict[str, str]]) -> list[dict]:
+    """Give a learner with no review history an initial pack and a recall target."""
+    if not packs:
+        return schedule
+    result = []
+    for day in schedule:
+        number = day["day"]
+        if number > 3:
+            result.append(day)
+            continue
+        pack = packs[0]
+        tasks = [replace(task,
+                         title=f"Vocabulary — {pack['title']} · save and review 10 words",
+                         href="/app/vocabulary?" + urlencode({"pack": pack["slug"]}))
+                 if task.kind == "vocabulary" else task for task in day["tasks"]]
+        result.append({**day, "tasks": tasks})
+    return result
 
 
 def assign_owner_vocabulary(schedule: list[dict],
@@ -250,7 +337,7 @@ def assign_owner_vocabulary(schedule: list[dict],
     return result
 
 
-async def load_material_pools(con, user: dict, level: str = "B1") -> dict[str, list[dict]]:
+async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: bool = False) -> dict[str, list[dict]]:
     pools: dict[str, list[dict]] = {
         "reading": [], "academic_passage": [], "general_reading": [], "listening": [],
         "writing_exam": [], "writing_lesson": [], "typing": [
@@ -328,6 +415,31 @@ async def load_material_pools(con, user: dict, level: str = "B1") -> dict[str, l
         pools["listening"] = listening_plan_materials(listening.get("cards", []))
     except Exception:
         LOG.exception("Listening plan catalogue unavailable")
+    if adaptive:
+        pools["typing"] = [{"source_key": "typing:300", "title": "Writing — Typing (5 minutes)",
+                            "href": "/app/writing?tab=typing&preset=300"}]
+        try:
+            listening = await listening_catalogue(con, user, "general_section", {})
+            pools["listening_section"] = [
+                {"source_key": "listening:" + str(card["testId"]),
+                 "title": "Listening section — " + str(card["title"]),
+                 "href": "/app/listening/general/" + str(card["testId"]),
+                 "section_no": card.get("sectionNo")}
+                for card in listening.get("cards", []) if card.get("testId") and card.get("title")
+                and (card.get("questionCount") or 0) > 0 and 0 < (card.get("durationSec") or 0) <= 600
+            ]
+        except Exception:
+            LOG.exception("Listening section plan catalogue unavailable")
+        if not pools.get("listening_section"):
+            from .step17_mcq_port import programme_snapshot
+            programme = await programme_snapshot(con, user)
+            pools["listening_mcq"] = [
+                {"source_key": f"listening-mcq:{ordinal}",
+                 "title": f"Listening MCQ #{ordinal} — follow the question steps",
+                 "href": f"/app/listening/mcq/day/{ordinal}"}
+                for ordinal, row in enumerate(programme, 1)
+                if row["status"]["state"] != "completed" and row["status"]["total"]
+            ]
     try:
         writing = await con.fetch(f"""SELECT p.id,p.category,p.task_type
             FROM writing_prompts p WHERE {live('p')} AND p.is_active

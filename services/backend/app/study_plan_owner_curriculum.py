@@ -99,8 +99,10 @@ def owner_foundation_exercises(day: int, minutes: int) -> list[dict]:
     if day == 1:
         return [
             {"id": "sentences", "minutes": 10,
-             "instruction": "Write five sentences using a, an, the and uncountable nouns.",
-             "instructionUz": "A, an, the artikllari va sanalmaydigan otlar bilan beshta gap yozing."},
+             "instruction": "Write one original English sentence for each pattern: 1. a + singular noun; 2. an + singular noun; 3. the + a specific noun; 4. an uncountable noun with no article; 5. some + an uncountable noun.",
+             "instructionUz": "Har bir qolipga ingliz tilida bittadan yangi gap yozing: 1. a + birlikdagi ot; 2. an + birlikdagi ot; 3. the + aniq ot; 4. artiklsiz sanalmaydigan ot; 5. some + sanalmaydigan ot.",
+             "review": "Compare your choices with these examples: I bought a book. She ate an orange. The book is on my desk. Water freezes at zero degrees Celsius. We need some advice.",
+             "reviewUz": "Artikllaringizni ushbu namunalar bilan solishtiring: I bought a book. She ate an orange. The book is on my desk. Water freezes at zero degrees Celsius. We need some advice."},
             {"id": "note", "minutes": writing_minutes - 10,
              "instruction": "Write a short personal note about a recent experience. Review your articles and countable nouns.",
              "instructionUz": "Yaqindagi bir voqea haqida qisqa shaxsiy qayd yozing. Artikl va otlarni tekshirib chiqing."},

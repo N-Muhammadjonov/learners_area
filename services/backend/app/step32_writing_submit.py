@@ -10,12 +10,35 @@ from .rate_limit import evaluation_limit
 from .riwi_assessment_contracts import canonical_writing_subtype
 router=APIRouter()
 
+async def save_practice_submission(con, submission_id, user_id):
+    async with con.transaction():
+        row = await con.fetchrow("""SELECT s.status,s.content,p.task_type
+            FROM writing_submissions s JOIN writing_prompts p ON p.id=s.prompt_id
+            WHERE s.id=$1 AND s.user_id=$2 FOR UPDATE OF s""", submission_id, user_id)
+        if row is None:
+            return core.j({"error": "not_found"}, 404)
+        if row["status"] != "draft":
+            return core.j({"ok": True, "status": row["status"]})
+        minimum = 250 if row["task_type"] == "task2" else 150
+        count = len((row["content"] or "").split())
+        if count < minimum:
+            return core.j({"error": "too_short", "minimumWords": minimum}, 400)
+        await con.execute("""UPDATE writing_submissions
+            SET status='submitted',word_count=$3,submitted_at=now(),updated_at=now()
+            WHERE id=$1 AND user_id=$2""", submission_id, user_id, count)
+        return core.j({"ok": True, "status": "submitted", "evaluationId": None})
+
+
 @router.post('/api/writing/submissions/{id}/submit')
 async def writing_submit(req:Request,id:str):
     sid=core.uuid_value(id)
     if not sid:return core.j({'error':'not_found'},404)
     user=await core.current_user(req,active=True)
     if not user:return core.j({'error':'unauthenticated'},401)
+    if req.query_params.get("mode") == "practice":
+        db = await core.pool()
+        async with db.acquire() as con:
+            return await save_practice_submission(con, sid, user["id"])
     limited=await evaluation_limit(user['id'],lightweight=False)
     if limited is not None:return limited
     db=await core.pool()

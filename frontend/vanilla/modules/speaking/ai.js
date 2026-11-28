@@ -11,8 +11,12 @@ const MODES=['full','part1','part2','part3'];
 function action(label,fn,options={}){const b=el('button',{type:'button',class:options.class??'btn-primary',...(options.attrs??{})},label);b.addEventListener('click',fn);return b;}
 export function mount(context){
  const {dict,root,signal,url}=context,t=dict.speakingAi;
+ const plan=url.searchParams.get('fromPlan')==='1',uz=context.locale==='uz';
+ const planTitle=uz?'Speaking mashqi':'Speaking practice';
+ const planNote=uz?'Javobingizni yozib oling, tinglang va qayta takrorlang. Mashqqa AI bahosi qo‘yilmaydi.':
+  'Record your answer, listen back and try again. This practice does not receive an AI grade.';
  const host=el('div',{class:'mx-auto flex max-w-3xl flex-col gap-6','data-route-usable':'speaking-ai'}),state={phase:'choose',script:null,step:0,answered:{},waiting:false,failedMode:null,generation:0,recorder:null};
- host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('header',{},el('h1',{class:'font-display text-2xl text-ink-900'},dict.speakingHub.cards.ai.title),el('p',{class:'mt-1 text-base text-ink-500'},t.intro)));
+ host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('header',{},el('h1',{class:'font-display text-2xl text-ink-900'},plan?planTitle:dict.speakingHub.cards.ai.title),el('p',{class:'mt-1 text-base text-ink-500'},plan?planNote:t.intro)));
  const region=el('div',{class:'flex flex-col gap-5','data-ai-session':'choose'});host.append(region);root.append(host);
  signal.addEventListener('abort',()=>{state.generation++;state.recorder?.stop();},{once:true});
  let readiness={transcription:false,aiEvaluation:false},bankMatching=null;
@@ -28,7 +32,7 @@ export function mount(context){
  }
  function draw(){if(signal.aborted)return;state.recorder?.stop();state.recorder=null;region.dataset.aiSession=state.phase==='choose'?'choose':state.step>=(state.script?.length??0)?'finished':'running';region.replaceChildren();
   const ready=readiness.transcription&&readiness.aiEvaluation;
-  region.append(el('div',{role:'status','data-ai-readiness':ready?'ready':'unavailable',class:'rounded-md border p-4 text-sm '+(ready?'border-band-good/30 bg-band-good/5 text-ink-700':'border-amber-300 bg-amber-50 text-ink-700 dark:bg-amber-950/30')},
+  if(!plan)region.append(el('div',{role:'status','data-ai-readiness':ready?'ready':'unavailable',class:'rounded-md border p-4 text-sm '+(ready?'border-band-good/30 bg-band-good/5 text-ink-700':'border-amber-300 bg-amber-50 text-ink-700 dark:bg-amber-950/30')},
    ready?t.readyBody:el('div',{},el('p',{class:'font-medium text-ink-900'},t.unavailableTitle),el('p',{class:'mt-1'},t.unavailableBody),
     ['teacher','admin','owner'].includes(context.session.user.role)?el('p',{class:'mt-2 text-xs','data-ai-staff-setup':''},t.staffSetup,' ',el('a',{href:'/app/owner/integrations',class:'underline'},t.staffSetupLink)):null)));
   if(bankMatching===0){region.append(el('p',{class:'text-sm text-ink-500'},dict.speakingPractice.bankEmpty));return;}
@@ -51,14 +55,21 @@ export function mount(context){
   controls.append(next,finish);section.append(controls);region.append(section);
  }
  // The original server page provides a bounded bank count and readiness projection.
- async function entry(){try{const d=await viewData(url.pathname+url.search,signal);if(signal.aborted)return;if(d.kind!=='speaking_ai'||!Number.isFinite(d.matching)||!d.readiness)throw Error('invalid_ai_view');bankMatching=d.matching;readiness={transcription:d.readiness.transcription===true,aiEvaluation:d.readiness.aiEvaluation===true};draw();
+ async function entry(){try{
+  if(plan){
+   draw();
+   const part=url.searchParams.get('part');
+   if(url.searchParams.has('promptId')&&MODES.includes(part)&&part!=='full')void start(part);
+   return;
+  }
+  const d=await viewData(url.pathname+url.search,signal);if(signal.aborted)return;if(d.kind!=='speaking_ai'||!Number.isFinite(d.matching)||!d.readiness)throw Error('invalid_ai_view');bankMatching=d.matching;readiness={transcription:d.readiness.transcription===true,aiEvaluation:d.readiness.aiEvaluation===true};draw();
   const part=url.searchParams.get('part');if(url.searchParams.has('promptId')&&MODES.includes(part)&&part!=='full')void start(part);}catch{if(!signal.aborted)region.replaceChildren(RegionFailureNotice({region:'speaking-ai',message:dict.errors.unknown,retryLabel:dict.errorPage.retry,refresh:entry}));}}
  void entry();
 }
 /** Stateful original attempt recorder: create attempt, microphone, preflight,
  * upload intent/bytes/finalize, attach recording, submit. Server owns grading. */
 export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSubmitted=()=>{}}){
- const {dict,signal}=context,t=dict.speakingPractice,host=el('section',{class:'card flex flex-col gap-4','data-question-recorder':prompt.id});
+ const {dict,signal}=context,t=dict.speakingPractice,plan=context.url?.searchParams.get('fromPlan')==='1',host=el('section',{class:'card flex flex-col gap-4','data-question-recorder':prompt.id});
  const head=el('div',{class:'flex flex-col gap-2'},el('span',{class:'badge'},t.questionNumber.replace('{n}',String(index))),el('p',{class:'whitespace-pre-line text-base text-ink-900'},prompt.promptText));
  if(prompt.cueCard)head.append(el('div',{class:'rounded-sm bg-paper-sunken p-3','data-speak-cue-card':''},el('p',{class:'mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500'},t.cueCard),el('p',{class:'whitespace-pre-line text-sm text-ink-700'},prompt.cueCard)));
  const ctl=el('div',{class:'flex flex-wrap items-center gap-2'}),notice=el('p',{class:'text-sm text-band-bad',role:'alert'});host.append(head,ctl,notice);
@@ -97,7 +108,7 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
   try{phase='uploading';render();const file=new File([blob.blob],`speaking-${Date.now()}.${extensionForMime(blob.mimeType)}`,{type:blob.mimeType});
    const r=await uploadRecording(file,attempt,{signal:ctlr.signal});if(signal.aborted||key!==epoch)return;
    await api.request(`/api/speaking/attempts/${attempt}`,{method:'PATCH',body:{uploadId:r.uploadId,durationMs:blob.durationMs},signal:ctlr.signal});if(signal.aborted||key!==epoch)return;
-   phase='submitting';render();await api.request(`/api/speaking/attempts/${attempt}/submit`,{method:'POST',body:{durationMs:blob.durationMs},signal:ctlr.signal,timeoutMs:60000});
+   phase='submitting';render();await api.request(`/api/speaking/attempts/${attempt}/submit${plan?'?mode=practice':''}`,{method:'POST',body:{durationMs:blob.durationMs},signal:ctlr.signal,timeoutMs:60000});
    if(signal.aborted||key!==epoch)return;phase='done';onSubmitted(attempt);render();
   }catch(e){if(!signal.aborted&&key===epoch){phase='reviewing';notice.textContent=t.errors[e?.code]??t.uploadFailed;render();}}
   finally{pending=false;signal.removeEventListener('abort',stop);}

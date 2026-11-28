@@ -31,7 +31,7 @@ function ownerDayKinds(tasks) {
 const STATES = ['ready','locked','completed'];
 const WRITING_EXERCISES = {
   typing:['Typing','Typing'],
-  sentences:['Beshta gap yozish','Write five sentences'],
+  sentences:['Artikllar — 5 ta gap','Articles — five sentences'],
   note:['Qisqa shaxsiy qayd','Write a short personal note'],
   draft:['Yozma mashq','Writing exercise'],
   assignment:['IELTS Writing','IELTS Writing'],
@@ -218,7 +218,9 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer) {
         const detail=h('details',{},h('summary',{},meta,
           h('span',{class:ready?'btn-secondary':'sequence-task-status'},statusLabel(ctx,item.status))));
         if (savedAnswer) {
+          const review=ctx.locale==='uz'&&item.reviewUz ? item.reviewUz : item.review;
           detail.append(h('p',{class:'sequence-writing-answer'},item.answer));
+          if (review) detail.append(h('p',{class:'sequence-subtitle'},review));
         } else {
           const input=h('textarea',{class:'input',rows:4,maxlength:4000,required:true,
             'aria-label':text(ctx,'Javobingiz','Your answer')});
@@ -235,7 +237,10 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer) {
               notice.textContent=text(ctx,'Javob saqlanmadi. Qayta urining.','Could not save your answer. Please retry.');
               submit.disabled=false;
             }
-          }},h('p',{},instruction),input,submit,notice));
+          }},h('p',{},instruction),input,
+            h('p',{class:'sequence-subtitle'},text(ctx,
+              'Javobingiz saqlanadi. Yozganingizni o‘zingiz tekshirasiz.',
+              'Your answer is saved for self-review.')),submit,notice));
         }
         row.append(detail);
         return row;
@@ -267,10 +272,10 @@ function taskList(ctx, day, saveWritingAnswer) {
       task.kind==='vocabulary'?vocabularySrs(ctx,day):null,
       task.exercises?.some(item=>item.id==='assignment'&&item.status==='ready')?
         h('p',{class:'sequence-subtitle'},text(ctx,
-          'Javobni mustaqil yozing va saqlang. Tashqi AI’ga savol, javob va Task 1 bo‘lsa grafikni yuboring. Uch xatoni tuzatib, paragrafni qayta yozing.',
-          'Save your independent answer. Send the prompt, answer and any Task 1 visual to external AI. Correct three issues and rewrite your weakest paragraph.')):null,
+          'Javobni yozib saqlang. Savolni qamrab olganingizni, dalillarni va grammatikani tekshiring. Eng zaif paragrafni qayta yozing.',
+          'Save your answer. Check how well you covered the prompt, your evidence and your grammar. Rewrite your weakest paragraph.')):null,
       task.kind==='speaking'&&task.status==='ready'&&ctx.session?.user?.role==='owner'&&[28,30].includes(day.day)?
-        h('a',{class:'btn-secondary',href:'/app/speaking/ai'},
+        h('a',{class:'btn-secondary',href:'/app/speaking/ai?fromPlan=1'},
           text(ctx,'To‘liq Speaking mashqi','Full Speaking practice')):null,
       task.kind==='retention'?h('span',{class:'sequence-subtitle'},
         text(ctx,'Matnni o‘qing, yopib xotiradan yozing va natijani kamida 50 ballga yetkazing.',
@@ -426,7 +431,10 @@ export function mountSequenceAssignments(ctx, root) {
         durationPicker(ctx,state.selectedDuration,days=>{state.selectedDuration=days;paint();},1,state.pending),
         metric(text(ctx,'Kun','Days'),state.selectedDuration),metric(text(ctx,'Kunlik minimum ajratishingiz kerak bo‘lgan vaqt',
           'Minimum daily study time to allocate'),String(data.dailyMinutes)+' min'),
-        h('p',{},text(ctx,'Daraja: ','Level: ')+data.level),
+        h('p',{},text(ctx,'Boshlang‘ich daraja — ','Starting level — ')+data.level),
+        h('p',{},text(ctx,
+          'Reja darajangiz va saytda tekshirilgan mashqlar natijasiga qarab tuziladi.',
+          'Your plan uses your starting level and graded work on the site.')),
         launch),...(state.error?[h('p',{role:'alert'},state.error)]:[]));
       return;
     }
