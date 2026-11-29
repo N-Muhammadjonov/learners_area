@@ -68,12 +68,13 @@ class AccessAndReviewTests(unittest.TestCase):
         self.assertEqual(len(self.db.writes), 3)
         self.assertTrue(all('UPDATE mock_tests' in sql for sql, _ in self.db.writes))
 
-    def test_teacher_scope_and_student_admin_access(self):
+    def test_teacher_and_admin_can_manage_own_mock_only(self):
         self.assertEqual(self.call(author.set_mock_access, {'locked': False}, role='teacher').status_code, 200)
+        self.assertEqual(self.call(author.set_mock_access, {'locked': False}, role='admin').status_code, 200)
         for route in (author.set_mock_access, author.preview_mock_materials):
-            for role in ('student', 'admin'):
-                self.assertEqual(self.call(route, {'locked': False}, role=role).status_code, 403)
-            self.assertEqual(self.call(route, {'locked': False}, role='teacher', user_id=uuid.uuid4()).status_code, 403)
+            self.assertEqual(self.call(route, {'locked': False}, role='student').status_code, 403)
+            for role in ('teacher', 'admin'):
+                self.assertEqual(self.call(route, {'locked': False}, role=role, user_id=uuid.uuid4()).status_code, 403)
 
     def test_access_rejects_invalid_and_draft_updates(self):
         for body in ({'locked': 'false'}, {'locked': 0}, {}, []):
@@ -81,26 +82,68 @@ class AccessAndReviewTests(unittest.TestCase):
         self.db.mock_tests[self.db.mock_test_id]['publication_state'] = 'draft'
         self.assertEqual(self.call(author.set_mock_access, {'locked': False}).status_code, 409)
 
-    def test_publication_is_locked_by_default_in_the_same_update(self):
+    def test_admin_can_preview_only_own_uploaded_media(self):
+        from app.step20_media_port import allow_resource
+
+        key = f'mock/materials/{uuid.uuid4()}/recording.mp3'
+        con = AsyncMock()
+        con.fetchrow.return_value = {
+            'content_snapshot': {'mediaObjectKey': key}, 'created_by_user_id': self.db.owner_id}
+        own_admin = {'id': self.db.owner_id, 'role': 'admin'}
+        other_admin = {'id': uuid.uuid4(), 'role': 'admin'}
+        self.assertEqual(asyncio.run(allow_resource(con, own_admin, key)), 'allowed')
+        self.assertEqual(asyncio.run(allow_resource(con, other_admin, key)), 'forbidden')
+        con.fetchval.assert_not_awaited()
+
+    def test_publication_opens_the_test_to_students_in_the_same_update(self):
         rows = [{'id': uuid.uuid4(), 'title': slot, 'module': 'mock', 'track': 'academic',
                  'source_ref': slot, 'publication_state': 'published', 'created_by_user_id': self.db.owner_id,
                  'content_type': subtype or skill, 'content_snapshot': {'speakingMode': 'fixed'}}
                 for slot, skill, subtype, _, _ in author.SLOTS]
         body = {'title': 'Mock 1', 'track': 'academic', 'publish': True,
                 'sections': {slot: str(row['id']) for (slot, *_), row in zip(author.SLOTS, rows)}}
-        user = {'id': self.db.owner_id, 'role': 'owner'}
-        with patch.object(mock, '_auth_user', AsyncMock(return_value=user)), \
-             patch.object(mock.core, 'pool', AsyncMock(return_value=self.db)), \
-             patch.object(self.db, 'fetch', AsyncMock(return_value=rows)), \
-             patch.object(self.db, 'fetchval', AsyncMock(return_value=self.db.mock_test_id)), \
-             patch.object(mock, '_verify_section_material_integrity', AsyncMock(return_value=(True, None, None, None))):
-            response = asyncio.run(author.save_mock_draft(FakeRequest(body)))
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(json.loads(response.body)['locked'])
-        publications = [(sql, args) for sql, args in self.db.writes if "publication_state = 'published'" in sql]
-        self.assertEqual(len(publications), 1)
-        self.assertIn('accessLocked', publications[0][0])
-        self.assertIs(publications[0][1][1], True)
+        for role in ('owner', 'teacher', 'admin'):
+            user = {'id': self.db.owner_id, 'role': role}
+            self.db.writes.clear()
+            with patch.object(mock, '_auth_user', AsyncMock(return_value=user)), \
+                 patch.object(mock.core, 'pool', AsyncMock(return_value=self.db)), \
+                 patch.object(self.db, 'fetch', AsyncMock(return_value=rows)), \
+                 patch.object(self.db, 'fetchval', AsyncMock(return_value=self.db.mock_test_id)), \
+                 patch.object(mock, '_verify_section_material_integrity', AsyncMock(return_value=(True, None, None, None))):
+                response = asyncio.run(author.save_mock_draft(FakeRequest(body)))
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(json.loads(response.body)['locked'])
+            publications = [(sql, args) for sql, args in self.db.writes if "publication_state = 'published'" in sql]
+            self.assertEqual(len(publications), 1)
+            self.assertIn('accessLocked', publications[0][0])
+            self.assertIs(publications[0][1][1], False)
+
+    def test_public_mock_starts_on_monday_after_another_attempt_in_the_same_week(self):
+        other_test_id = uuid.uuid4()
+        self.db.attempts[self.db.attempt_id].update(mock_test_id=other_test_id, weekly_slot='2026-W49')
+        self.db.mock_sections = [
+            {'position':position, 'skill':skill, 'content_type':subtype or skill, 'source_ref':slot,
+             'content_version_id':uuid.uuid4(), 'question_count':count, 'seconds':seconds}
+            for position, (slot, skill, subtype, count, seconds) in enumerate(author.SLOTS, 1)
+        ]
+        original_fetchrow = self.db.fetchrow
+        async def existing(sql, *args):
+            if 'weekly_slot = $2' in sql:
+                return self.db.attempts[self.db.attempt_id]
+            return await original_fetchrow(sql, *args)
+        class Monday(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 11, 30, 10, tzinfo=timezone.utc)
+        with patch.object(mock, 'datetime', Monday), \
+             patch.object(mock, 'current_weekly_slot', return_value='2026-W49'), \
+             patch.object(self.db, 'fetchrow', side_effect=existing), \
+             patch.object(mock, '_verify_section_material_integrity', AsyncMock(return_value=(True, None, None, {}))), \
+             patch('app.mock_speaking_questions.available', AsyncMock(return_value=False)):
+            response = self.call(mock.start_or_resume_mock_attempt, role='student', user_id=self.db.student_id)
+        self.assertEqual(response.status_code, 200, response.body)
+        self.assertFalse(json.loads(response.body)['resumed'])
+        self.assertTrue(any('pg_advisory_xact_lock' in sql for sql, _ in self.db.writes))
 
     def test_review_is_withheld_until_every_skill_is_submitted(self):
         attempt = self.db.attempts[self.db.attempt_id]

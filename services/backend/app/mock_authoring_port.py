@@ -1,7 +1,7 @@
 """Role-gated, non-destructive Weekly IELTS Mock authoring.
 
 A mock binds existing published content versions, never fabricates assessments.
-Teacher can edit only own unpublished drafts; Owner can edit all drafts.
+Teachers and admins can edit their own drafts. Owners can edit all drafts.
 Publication is blocked until the existing runner's integrity validator accepts all five materials.
 """
 from __future__ import annotations
@@ -48,7 +48,11 @@ def _eligible_version(row: dict, skill: str, subtype: str | None, track: str) ->
 async def _session(req):
     from . import mock_system_port as mock
     user = await mock._auth_user(req)
-    return user, mock._require_teacher_or_owner(user)
+    if not user:
+        return None, mock._err('unauthenticated', 'Sign in again.', 401)
+    if user.get('role') not in ('teacher', 'admin', 'owner'):
+        return user, mock._err('forbidden', 'Only staff can author Mock tests.', 403)
+    return user, None
 
 
 @router.get('/api/staff/mocks/authoring')
@@ -427,7 +431,7 @@ async def save_mock_draft(req: Request):
     speaking_mode=body.get('speakingMode','fixed')
     if speaking_mode not in ('fixed','auto'):
         return mock._err('invalid_speaking_mode','Unknown Speaking assignment mode.',422)
-    locked = body.get('locked', True)
+    locked = body.get('locked', not publish)
     if not isinstance(locked, bool):
         return mock._err('invalid_access', 'locked must be a boolean.', 422)
     if publish and any(not selected.get(key) for key in SLOT_BY_KEY if key!='speaking'):

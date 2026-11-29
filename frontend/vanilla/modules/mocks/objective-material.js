@@ -1,20 +1,31 @@
 import {el, listen} from '../../js/dom.js';
 
 const CSS = `
-.mock-native{color:#17212d;background:#fff;border:1px solid #cad3dd;border-radius:10px;overflow:hidden;font:16px/1.55 Arial,sans-serif}
+.mock-native{color:#17212d;background:#fff;border:1px solid #cad3dd;border-radius:10px;overflow:hidden;font:16px/1.55 Arial,sans-serif;color-scheme:light}
 .mock-native *{box-sizing:border-box}.mock-native button,.mock-native input,.mock-native select{font:inherit;color:inherit}
 .mock-native-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#f5f7f9;border-bottom:1px solid #cad3dd}
 .mock-native-tabs,.mock-native-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mock-native button{background:white;border:1px solid #aab8c7;border-radius:5px;padding:6px 11px;cursor:pointer}
-.mock-native button[aria-selected=true]{background:#dfedfb;border-color:#155a9f;color:#124777}.mock-native-grid{display:grid;grid-template-columns:1fr 1fr;min-height:430px}
-.mock-native-pane{padding:24px;max-height:66vh;overflow:auto}.mock-native-pane:first-child{border-right:1px solid #cad3dd}.mock-native h3{font-size:21px;margin:0 0 18px}.mock-native h4{font-size:18px;margin:0 0 12px}
+.mock-native button[aria-selected=true]{background:#dfedfb;border-color:#155a9f;color:#124777}.mock-native-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:430px}
+.mock-native-pane{min-width:0;padding:clamp(12px,2.4vw,24px);max-height:66vh;overflow:auto}.mock-native-pane:first-child{border-right:1px solid #cad3dd}.mock-native h3{font-size:21px;margin:0 0 18px}.mock-native h4{font-size:18px;margin:0 0 12px}
+[data-mock-native="listening"] .mock-native-grid{grid-template-columns:minmax(0,1fr);min-height:0}
+[data-mock-native="listening"] .mock-native-pane{max-height:none;overflow:visible}
+[data-mock-native="listening"] .mock-native-pane:first-child{border-right:0;border-bottom:1px solid #cad3dd;background:#f5f7f9}
+[data-mock-native="listening"] .mock-native-pane>div,[data-mock-native="listening"] .mock-native-audio{width:min(100%,52rem);margin-inline:auto}
+.mock-native-audio audio{width:100%;display:block}
+.mock-native-audio p{margin:8px 0 0}
 .mock-native p{margin:0 0 14px;white-space:pre-wrap}.mock-native-group{margin-bottom:30px}.mock-native-question{padding:14px 0;border-bottom:1px solid #e1e7ed;scroll-margin-top:20px}
-.mock-native input[type=text],.mock-native select{border:1px solid #8c9eaf;border-radius:4px;background:#fff;min-width:110px;max-width:240px;padding:7px 9px;margin:3px 5px}
+.mock-native :is(input,select){color-scheme:light!important}
+.mock-native:is([data-mock-native]) :is(input[type=text],select){border:1px solid #8c9eaf!important;border-radius:4px;background:#fff!important;color:#17212d!important;min-width:0;max-width:100%;padding:7px 9px}
+.mock-native input[type=text]{width:min(100%,13rem)}
+.mock-native input::placeholder{color:#526378!important}
+.mock-native-gap{display:inline-flex;align-items:baseline;gap:.4rem;vertical-align:baseline;max-width:100%;margin:.2rem .3rem}
+.mock-native-gap input[type=text]{width:min(24vw,10rem);min-width:min(23vw,5.5rem)}
 .mock-native input:focus,.mock-native select:focus{outline:2px solid #287dbd;outline-offset:1px}.mock-native-choice{display:flex;align-items:flex-start;gap:10px;margin:7px 0;padding:8px;border:1px solid #d9e1ea;border-radius:5px;cursor:pointer}
 .mock-native-choice input{margin-top:5px;accent-color:#155a9f}.mock-native-stimulus{white-space:pre-wrap;background:#f7f9fb;border:1px solid #d4dee8;padding:16px;border-radius:6px}
 .mock-native-legend{padding:14px 18px;background:#f7f9fb;border:1px solid #d4dee8;border-radius:6px;margin:12px 0;list-style:none}.mock-native-legend li{padding:4px 0}
 .mock-native-nav{padding:12px 18px;border-top:1px solid #cad3dd;background:#f8fafc}.mock-native-nav button{padding:3px 7px;font-size:13px}.mock-native-nav button[data-answered=true]{background:#dff0e8;border-color:#63a687}
 .mock-review{grid-column:1/-1}.mock-review details{border:1px solid #cbd5e1;border-radius:7px;padding:12px;margin-top:10px}.mock-review summary{cursor:pointer}.mock-review blockquote{white-space:pre-wrap;border-left:3px solid #3278ac;padding:10px 16px;margin:12px 0;background:#f4f8fb}
-@media(max-width:760px){.mock-native-grid{grid-template-columns:1fr}.mock-native-pane{max-height:55vh;padding:18px}.mock-native-pane:first-child{border-right:0;border-bottom:1px solid #cad3dd}.mock-native-head{align-items:flex-start;flex-direction:column}.mock-native input[type=text]{max-width:180px}}
+@media(max-width:760px){.mock-native-grid{grid-template-columns:minmax(0,1fr);min-height:0}.mock-native-pane{max-height:55vh}.mock-native-pane:first-child{border-right:0;border-bottom:1px solid #cad3dd}.mock-native-head{align-items:flex-start;flex-direction:column;padding:12px}.mock-native-nav{padding:10px 12px}}
 `;
 
 export function renderObjectiveMaterial({material, skill, answers, onAnswer, signal, audioWidget=null}) {
@@ -23,7 +34,9 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     : questions.map(q=>({id:`question-${q.id}`,part:q.part||1,title:'',questionIds:[String(q.id)]}));
   const passages = Array.isArray(material.passages) ? material.passages : [];
   const parts = [...new Set(questions.map(q => Number(q.part || 1)))].sort((a,b) => a-b);
-  const left = el('section', {class:'mock-native-pane', 'aria-label':skill==='reading'?'Reading passage':'Listening audio'}, audioWidget);
+  const left = el('section', {class:'mock-native-pane', 'aria-label':skill==='reading'?'Reading passage':'Listening audio'},
+    skill==='listening'?el('div',{class:'mock-native-audio'},audioWidget,
+      el('p',{},'Answer the questions while listening.')):null);
   const right = el('section', {class:'mock-native-pane', 'aria-label':'Questions'});
   const tabs = el('div', {class:'mock-native-tabs', role:'tablist', 'aria-label':'Exam parts'});
   const navigation = el('nav', {class:'mock-native-nav', 'aria-label':'Question navigation'});
@@ -40,28 +53,31 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     onAnswer(qid,value);
   };
   const inputFor=(qid)=>{
-    const input=el('input',{type:'text',value:answers[qid]||'',placeholder:qid,
+    const input=el('input',{type:'text',value:answers[qid]||'',
       'aria-label':`Question ${qid}`,'data-native-question':qid,'data-mock-question-input':qid,
       'data-focus-key':`${skill}-q-${qid}`,autocomplete:'off',spellcheck:'false'});
     listen(input,'input',()=>save(qid,input.value),signal);
     return input;
   };
-  const tokens=(text,host)=>{
+  const tokens=(text,host,allowed)=>{
     const seen=new Set();
     for(const piece of String(text).split(/(\{\{\d+\}\})/g)){
       const hit=piece.match(/^\{\{(\d+)\}\}$/);
-      if(hit&&!seen.has(hit[1])){
-        seen.add(hit[1]);host.append(el('label',{},el('strong',{},hit[1]),inputFor(hit[1])));
+      if(hit&&allowed.has(hit[1])&&!seen.has(hit[1])){
+        seen.add(hit[1]);host.append(el('label',{class:'mock-native-gap'},el('strong',{},hit[1]),inputFor(hit[1])));
       }else host.append(document.createTextNode(hit?`[Question ${hit[1]}]`:piece));
     }
-    return host;
+    return seen;
   };
   const questionNode=(q,group)=>{
     const qid=String(q.id);const row=el('div',{class:'mock-native-question','data-native-row':qid});
     const text=String(q.questionText||q.question_text||'');
-    if(text.includes(`{{${qid}}}`))return tokens(text,row);
+    if(text.includes(`{{${qid}}}`)){
+      tokens(text,row,new Set([qid]));
+      return row;
+    }
     row.append(el('p',{},el('strong',{},`${q.order||qid}. `),text));
-    const options=q.options||group.sharedChoices||[];
+    const options=q.options?.length?q.options:group.sharedChoices||[];
     const type=q.type_code||q.type||'completion';
     if(['multiple_choice','true_false_not_given','yes_no_not_given'].includes(type)&&options.length){
       for(const option of options){
@@ -77,7 +93,11 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     }else if(type==='matching'&&options.length){
       const select=el('select',{'aria-label':`Question ${qid}`,'data-mock-question-input':qid,
         'data-native-question':qid,'data-focus-key':`${skill}-q-${qid}`},
-        el('option',{value:''},'Select…'),...options.map(o=>el('option',{value:String(o.label??o.value)},String(o.label??o.value))));
+        el('option',{value:''},'Select…'),...options.map(o=>{
+          const label=String(o.label??o.value??'');
+          const title=String(o.text||label);
+          return el('option',{value:label},title===label||group.sharedChoices?.length?label:`${label}. ${title}`);
+        }));
       select.value=answers[qid]||'';
       listen(select,'change',()=>save(qid,select.value),signal);row.append(select);
     }else row.append(inputFor(qid));
@@ -96,11 +116,16 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
       left.append(pane);panels.push({part,node:pane});
     }
     const pane=el('div',{'data-native-part':part});
+    const partQuestions=questions.filter(q=>Number(q.part||1)===part);
+    const remaining=new Map(partQuestions.map(q=>[String(q.id),q]));
     for(const group of groups.filter(g=>Number(g.part||1)===part)){
       const section=el('section',{class:'mock-native-group'},el('h4',{},group.title||'Questions'),
         group.instructions?el('p',{},group.instructions):null);
       if(group.sharedChoices?.length)section.append(el('ul',{class:'mock-native-legend'},...group.sharedChoices.map(o=>el('li',{},el('strong',{},`${o.label} `),o.text))));
-      const groupQuestions=(group.questionIds||[]).map(id=>questions.find(q=>String(q.id)===String(id))).filter(Boolean);
+      const groupQuestions=[...new Set((group.questionIds||[]).map(String))]
+        .map(id=>remaining.get(id)).filter(Boolean);
+      if(!groupQuestions.length)continue;
+      groupQuestions.forEach(q=>remaining.delete(String(q.id)));
       if(group.type==='multiple_choice_multi'){
         const selected=new Set(groupQuestions.map(q=>answers[String(q.id)]).filter(Boolean));
         const counter=el('p',{'aria-live':'polite'},`${selected.size} / ${group.selectionCount} selected`);
@@ -118,10 +143,18 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
           section.append(el('label',{class:'mock-native-choice'},input,`${value}. ${option.text||value}`));
         }
         section.append(counter);
-      }else if(group.stimulusText)section.append(tokens(group.stimulusText,el('div',{class:'mock-native-stimulus'})));
-      else groupQuestions.forEach(q=>section.append(questionNode(q,group)));
+      }else{
+        let inline=new Set();
+        if(group.stimulusText){
+          const stimulus=el('div',{class:'mock-native-stimulus'});
+          inline=tokens(group.stimulusText,stimulus,new Set(groupQuestions.map(q=>String(q.id))));
+          section.append(stimulus);
+        }
+        groupQuestions.filter(q=>!inline.has(String(q.id))).forEach(q=>section.append(questionNode(q,group)));
+      }
       pane.append(section);
     }
+    for(const q of remaining.values())pane.append(questionNode(q,{}));
     right.append(pane);panels.push({part,node:pane});
   }
   for(const q of questions){
@@ -134,7 +167,6 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
       target?.scrollIntoView({block:'center'});target?.focus();
     },signal);navigation.append(button);
   }
-  if(skill==='listening')left.append(el('p',{},'The recording plays once. Answer the questions while listening.'));
   activate(parts[0]);return root;
 }
 

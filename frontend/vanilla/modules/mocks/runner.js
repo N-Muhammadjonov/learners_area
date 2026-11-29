@@ -12,7 +12,7 @@ import {renderObjectiveMaterial,renderObjectiveReview} from './objective-materia
 
 const STRINGS = {
   en: {
-    weeklyBadge: 'Weekly IELTS Mock · Academic / General',
+    catalogueTitle: 'IELTS Mock Tests · Academic / General',
     available: 'Available',
     scheduled: 'Scheduled',
     locked: 'Locked',
@@ -26,7 +26,7 @@ const STRINGS = {
     published: 'Published',
     inProgress: 'In progress',
     completed: 'Completed',
-    weeklyLimitNotice: 'Weekly policy: 1 formal full mock per week (Asia/Tashkent). You can resume your active mock anytime before the deadline.',
+    startFailed: 'Could not start this Mock. Try again.',
     examConditions: 'Exam conditions: no transcript, official answer key or dictionary.',
     audioPlayer: 'Listening audio (Official single-play exam mode)',
     startListeningAudio: '▶ Start Listening audio (single play)',
@@ -78,7 +78,7 @@ const STRINGS = {
     partFeedbackHeading: 'Part-by-Part Speaking Observations',
   },
   uz: {
-    weeklyBadge: 'Haftalik IELTS Mock · Academic / General',
+    catalogueTitle: 'IELTS Mock testlari · Academic / General',
     available: 'Mavjud',
     scheduled: 'Rejalashtirilgan',
     locked: 'Qulflangan',
@@ -92,7 +92,7 @@ const STRINGS = {
     published: 'E’lon qilingan',
     inProgress: 'Jarayonda',
     completed: 'Yakunlangan',
-    weeklyLimitNotice: 'Haftalik qoida: haftasiga 1 ta to‘liq mock (Asia/Tashkent). Boshlangan urinishni muddat tugaguncha davom ettirish mumkin.',
+    startFailed: 'Mockni boshlab bo‘lmadi. Qayta urinib ko‘ring.',
     examConditions: 'Imtihon sharoiti: transkript, javoblar kaliti va lug‘at o‘chirilgan.',
     audioPlayer: 'Listening audio (1 marta eshitish rejimi)',
     startListeningAudio: '▶ Audioni boshlash (1 marta)',
@@ -1092,11 +1092,7 @@ export function renderEnhancedCatalogue(context, host, catalog) {
   const {signal} = context;
 
   const wrapper = el('div', {class: 'flex flex-col gap-4', 'data-mock-enhanced-catalogue': ''});
-  const headerBanner = el('div', {class: 'panel flex flex-wrap items-center justify-between gap-2 border-gold/40'},
-    el('span', {class: 'text-sm font-medium text-ink-900'}, L.weeklyBadge),
-    el('span', {class: 'badge badge-gold', 'data-mock-weekly-slot': catalog.weeklySlot || ''}, catalog.weeklySlot || 'Asia/Tashkent'),
-    el('p', {class: 'w-full text-xs text-ink-500'}, L.weeklyLimitNotice),
-  );
+  const headerBanner = el('h1', {class: 'panel font-display text-xl'}, L.catalogueTitle);
   wrapper.append(headerBanner);
 
   const errorBanner = el('div', {role: 'alert', class: 'panel hidden border-band-bad/40 text-sm text-band-bad', 'data-mock-start-error': ''});
@@ -1147,7 +1143,7 @@ export function renderEnhancedCatalogue(context, host, catalog) {
         } catch (err) {
           if (signal?.aborted) return;
           actionBtn.disabled = false;
-          errorBanner.textContent = err?.data?.error?.message || err?.message || L.weeklyLimitNotice;
+          errorBanner.textContent = err?.detail || L.startFailed;
           errorBanner.classList.remove('hidden');
         }
       }, signal);

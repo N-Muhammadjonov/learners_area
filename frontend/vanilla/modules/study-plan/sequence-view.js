@@ -461,7 +461,7 @@ export function mountSequenceAssignments(ctx, root) {
           h('a',{href:'/app/listening/academic',class:'underline'},'Listening'),' · ',
           h('a',{href:'/app/reading/academic',class:'underline'},'Academic Reading')),
         h('ul',{class:'sequence-task-list'},sunday.tasks.map(task=>
-          h('li',{class:'sequence-task'},h('div',{class:'sequence-task-description'},
+          h('li',{class:'sequence-task sequence-sunday-task'},h('div',{class:'sequence-task-description'},
             h('strong',{},task.title),h('span',{class:'sequence-subtitle'},task.minutes+' min')),
             h('a',{href:task.href,class:'btn-secondary sequence-task-action'},
               text(ctx,'Mashqni ochish','Open practice')))))):null;

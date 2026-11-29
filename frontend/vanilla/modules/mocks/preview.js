@@ -29,11 +29,12 @@ export function renderMockPreview(data,{signal,locale='uz',onClose}){
         el('textarea',{class:'input min-h-[400px]',placeholder:uz?'Javob yozish maydoni':'Answer area','aria-label':'Writing preview answer'})));
     }
   };
-  for(const [slot,title] of [['listening','Listening'],['reading','Reading'],['writingTask1','Writing Task 1'],['writingTask2','Writing Task 2']]){
+  const slots=[['listening','Listening'],['reading','Reading'],['writingTask1','Writing Task 1'],['writingTask2','Writing Task 2']];
+  for(const [slot,title] of slots){
     if(!data.materials[slot])continue;
     const button=el('button',{type:'button',class:'btn-secondary btn-sm','data-mock-preview-slot':slot},title);
     listen(button,'click',()=>show(slot),signal);tabs.append(button);
   }
-  show(data.materials.listening?'listening':'reading');
+  show(slots.find(([slot])=>data.materials[slot])?.[0]);
   return el('section',{class:'flex flex-col gap-4','data-mock-staff-preview':data.testId},heading,stage);
 }

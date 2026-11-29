@@ -39,7 +39,9 @@ export function managementAreas(dict,role,academyEnabled=true){
   add('/app/teacher/students',dict.nav.people,dict.management.studentsBody,IconPeople);
   if(role==='teacher')addGuardians();
   add('/app/teacher/homework',academic.homework,academic.homeworkBody,IconWriting);
-  add('/app/management?view=mocks',dict.people.name==='Ism'?'Mock testlar':'Mock Tests',dict.people.name==='Ism'?'Mock yaratish, materiallarni nashr qilish va natijalarni tekshirish.':'Create mocks, publish materials, review and grade results.',IconAudit);
+ }
+ if(staff){
+  add('/app/management?view=mocks',dict.people.name==='Ism'?'Mock testlar':'Mock Tests',dict.people.name==='Ism'?'Mock testlarni yaratish va o‘quvchilarga nashr qilish.':'Create mock tests and publish them for students.',IconAudit);
  }
  if(staff&&academyEnabled){
   add('/app/management/rescue',dict.people.name==='Ism'?'O‘quvchiga yordam':'Learner support',
@@ -101,7 +103,7 @@ export async function mount(ctx){
  }
 
  if(['mocks','mock-create','mock-grading'].includes(view)){
-  if(!['teacher','owner'].includes(role)){void navigate('/app/management',{replace:true});return;}
+  if(!['teacher','owner'].includes(role)&&(role!=='admin'||view==='mock-grading')){void navigate('/app/management',{replace:true});return;}
   const entry=view==='mocks'?await import('./mock-management.js'):
     view==='mock-create'?await import('./mock-create.js'):await import('./mock-grading.js');
   if(signal?.aborted)return;

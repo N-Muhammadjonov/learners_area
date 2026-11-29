@@ -544,11 +544,6 @@ async def get_mocks_catalog(req: Request):
             'submittedAt': _iso(s['submitted_at']),
         }
 
-    active_weekly_attempt = next(
-        (a for a in attempts if a['weekly_slot'] == slot and a['status'] != 'abandoned'),
-        None,
-    )
-
     catalog_items = []
     for t in tests:
         is_published = t['publication_state'] == 'published'
@@ -571,7 +566,7 @@ async def get_mocks_catalog(req: Request):
             'publishAt': _iso(t['publish_at']),
             'sectionCount': int(t['section_count'] or 0),
             'resumableAttemptId': str(resumable['id']) if resumable else None,
-            'canStart': bool(is_published and not access_locked and (resumable is not None or active_weekly_attempt is None or t['kind'] != 'full')),
+            'canStart': user.get('role') == 'student' and is_published and not access_locked,
         })
 
     attempt_items = []
@@ -607,8 +602,8 @@ async def get_mocks_catalog(req: Request):
         'ok': True,
         'weeklySlot': slot,
         'timezone': 'Asia/Tashkent',
-        'weeklyEligible': active_weekly_attempt is None,
-        'activeWeeklyAttemptId': str(active_weekly_attempt['id']) if active_weekly_attempt else None,
+        'weeklyEligible': True,
+        'activeWeeklyAttemptId': None,
         'tests': catalog_items,
         'attempts': attempt_items,
     }, headers=PRIVATE_HEADERS)
@@ -639,8 +634,11 @@ async def start_or_resume_mock_attempt(req: Request, testId: str):
             if _mock_access_locked(mock_row):
                 return _err('mock_locked', 'This mock test is locked by its author.', 403)
 
+            # Concurrent requests for the same student and test share one active attempt.
+            await con.execute('SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))',
+                              f"mock-attempt:{user['id']}:{tid}")
             existing_open = await con.fetchrow(
-                """SELECT id, mock_version, started_at, deadline_at, active_section_position, section_deadlines
+                """SELECT id, mock_version, started_at, deadline_at, active_section_position, section_deadlines, weekly_slot
                    FROM mock_attempts
                    WHERE user_id = $1 AND mock_test_id = $2 AND status = 'in_progress'
                    ORDER BY started_at DESC LIMIT 1 FOR UPDATE""",
@@ -652,29 +650,12 @@ async def start_or_resume_mock_attempt(req: Request, testId: str):
                     'ok': True,
                     'attemptId': str(existing_open['id']),
                     'resumed': True,
-                    'weeklySlot': slot,
+                    'weeklySlot': existing_open.get('weekly_slot') or slot,
                     'mockVersion': existing_open['mock_version'],
                     'startedAt': _iso(existing_open['started_at']),
                     'deadlineAt': _iso(existing_open['deadline_at']),
                     'activeSectionPosition': existing_open['active_section_position'],
                 }, headers=PRIVATE_HEADERS)
-
-            if mock_row['kind'] == 'full':
-                weekly_taken = await con.fetchrow(
-                    """SELECT id, mock_test_id, status FROM mock_attempts
-                       WHERE user_id = $1 AND weekly_slot = $2 AND status <> 'abandoned'
-                       LIMIT 1 FOR UPDATE""",
-                    user['id'],
-                    slot,
-                )
-                if weekly_taken:
-                    return _err(
-                        'weekly_limit_reached',
-                        'Only one full mock attempt is permitted per week (Asia/Tashkent). Resume or view your current weekly mock.',
-                        409,
-                        attemptId=str(weekly_taken['id']),
-                        weeklySlot=slot,
-                    )
 
             sec_rows = await con.fetch(
                 """SELECT position, skill, module, content_type, source_ref, content_version_id, question_count, seconds

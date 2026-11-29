@@ -129,8 +129,8 @@ async def allow_resource(con,user,key):
         if isinstance(payload,str):payload=json.loads(payload)
         if not isinstance(payload,dict) or payload.get('mediaObjectKey')!=key:return 'not_found'
         if user['role']=='owner':return 'allowed'
+        if user['role'] in ('teacher','admin') and row['created_by_user_id']==user['id']:return 'allowed'
         if user['role'] not in ('student','teacher'):return 'forbidden'
-        if user['role']=='teacher' and row['created_by_user_id']==user['id']:return 'allowed'
         linked=await con.fetchval("""SELECT EXISTS(
             SELECT 1 FROM mock_attempts a,
             LATERAL jsonb_array_elements(a.mock_snapshot->'sections') s

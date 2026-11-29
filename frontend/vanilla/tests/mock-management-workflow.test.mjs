@@ -3,18 +3,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {managementAreas} from '../modules/staff-final30/management-hub.js';
 import {returnPolicy} from '../modules/campus/return-policy.js';
+import {mockCreateMount} from '../modules/staff-final30/mock-create.js';
+import {setup,tick,ID} from './staff-final30/harness.mjs';
 import en from '../js/i18n/en.js';
 import uz from '../js/i18n/uz.js';
 const read=name=>fs.readFileSync(new URL('../modules/staff-final30/'+name,import.meta.url),'utf8');
 
-test('management shows Mock Tests landing, only for teacher and owner',()=>{
+test('management shows Mock Tests landing for teacher, admin and owner',()=>{
  for(const dict of [en,uz]){
-  for(const role of ['teacher','owner']){
+  for(const role of ['teacher','admin','owner']){
    const areas=managementAreas(dict,role);
    assert.equal(areas.some(a=>a.href==='/app/management?view=mocks'),true);
    assert.equal(areas.some(a=>a.href==='/app/management?view=mock-grading'),false);
   }
-  assert.equal(managementAreas(dict,'admin').some(a=>a.href.includes('view=mocks')),false);
+  assert.equal(managementAreas(dict,'student').some(a=>a.href.includes('view=mocks')),false);
  }
 });
 
@@ -24,6 +26,33 @@ test('Mock landing and two child workspaces are separately addressable',()=>{
  assert.match(hub,/mock-management\.js/);assert.match(hub,/mock-create\.js/);
  assert.match(author,/\/api\/staff\/mocks\/authoring/);
  assert.match(author,/data-mock-author-publish/);
+});
+
+test('an admin can publish a saved draft directly to students',async()=>{
+ const h=setup({path:'/app/management?view=mock-create',role:'admin'});
+ try{
+  const id=ID(22),path='/api/staff/mocks/authoring';
+  let published=false;
+  const draft={id,title:'Sample Mock',track:'academic',status:'draft',locked:true,
+    sections:{listening:ID(23)},speakingMode:'auto',speakingTopics:{}};
+  h.stub({[path]:(_path,{method,body})=>{
+   if(method==='POST'){
+    assert.deepEqual(body,{id,title:draft.title,track:draft.track,sections:draft.sections,
+      speakingMode:'auto',speakingTopics:{},publish:true,locked:false});
+    published=true;
+    return {testId:id,status:'published',locked:false};
+   }
+   return {tests:[{...draft,status:published?'published':'draft',locked:!published}],versions:[]};
+  }});
+  await mockCreateMount(h.ctx);
+  const action=h.q('[data-mock-author-publish-draft]');
+  assert.equal(action.textContent,'Publish to students');
+  h.click(action);
+  await tick();
+  assert(published);
+  assert.equal(h.q('[data-mock-author-publish-draft]'),null);
+  assert.equal(h.q('[data-mock-author-access]').textContent,'Lock');
+ }finally{h.dispose();}
 });
 
 test('new Mock pages use shared Back header only',()=>{
