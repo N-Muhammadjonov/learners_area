@@ -174,7 +174,9 @@ if(q.x.startsWith('/api/')){
  }
  if(!canTTS()){setAudioNote(note,'Brauzeringiz ovozni qo‘llamaydi.');return}
 if((S.pc[S.i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return}
-S.pc[S.i]=(S.pc[S.i]||0)+1;stop();speakAmerican(q.x);setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
+stop();
+if(!speakAmerican(q.x)){setAudioNote(note,'Bu qurilmada AQSH inglizcha ovozi mavjud emas.');return}
+S.pc[S.i]=(S.pc[S.i]||0)+1;setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
 save(){try{localStorage.setItem('la:level-check:v1',JSON.stringify(payload()));sessionStorage.setItem('la:public-plan-intent:v1',String(Date.now()))}catch(e){}void navigate(REGISTER)}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b)});

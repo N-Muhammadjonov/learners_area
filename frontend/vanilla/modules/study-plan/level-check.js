@@ -103,7 +103,10 @@ export function mount(ctx){
    state.error=text(ctx,'Brauzeringiz ovozli sinovni qo‘llamaydi.',
      'Speech playback is not available in this browser.');paint();return;
   }
-  speakAmerican(q.audio, {rate:.94});
+  if(!speakAmerican(q.audio, {rate:.94})){
+   state.error=text(ctx,'Bu qurilmada AQSH inglizcha ovozi mavjud emas.',
+     'An American English voice is unavailable on this device.');paint();
+  }
  }
  signal.addEventListener('abort',stopAudio,{once:true});
 
