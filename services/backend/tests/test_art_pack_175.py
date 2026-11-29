@@ -41,8 +41,8 @@ def test_every_art_entry_is_valid_for_games_and_translation():
         assert normalize(w["term"]) and normalize(w["example"])
     assert "art" in builtin_ids()
     args=["student"]
-    assert "uv.topic_pack=$2" in conditions("topic",None,"art",args)
-    assert args==["student","art"]
+    assert "m.pack_slug=$2" in conditions("topic",None,"art",args)
+    assert args[:2]==["student","art"] and "art" in args[2]
 
 def test_flashcard_groups_cover_all_175_without_loss():
     data=words()
@@ -91,7 +91,10 @@ def test_add_art_works_when_other_published_packs_exist():
             assert args==(actor,"Art")
             return folder
         async def execute(self,sql,*args):
-            assert args==(actor,"art",folder)
+            if 'INSERT INTO user_vocabulary_pack_memberships' in sql:
+                assert args[:3]==(actor,'art',folder) and len(args[3])==175
+            else:
+                assert args==(actor,"art",folder)
             return "UPDATE 0"
     class Pool:
         def acquire(self):return Con()
@@ -99,7 +102,7 @@ def test_add_art_works_when_other_published_packs_exist():
         with patch.object(port.core,"current_user",AsyncMock(return_value={"id":actor})),\
              patch.object(port.core,"payload",AsyncMock(return_value={"packId":"art"})),\
              patch.object(port.core,"pool",AsyncMock(return_value=Pool())),\
-             patch.object(port,"add_batch",AsyncMock(return_value={"ok":True,"added":175,"duplicates":0,"points":0})) as add:
+             patch.object(port,"add_batch",AsyncMock(return_value={"ok":True,"added":175,"duplicates":0,"points":0,"ids":[str(uuid.UUID(int=1000+i)) for i in range(175)]})) as add:
             req=Request({"type":"http","method":"POST","path":"/api/vocabulary/packs",
                          "query_string":b"","headers":[],"scheme":"https","server":("test.invalid",443)})
             result=await port.add_pack(req)

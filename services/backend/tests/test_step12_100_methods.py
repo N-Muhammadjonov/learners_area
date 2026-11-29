@@ -21,6 +21,7 @@ class DB:
         self.calls=[];self.rows={};self.many={};self.values={}
     async def __aenter__(self):return self
     async def __aexit__(self,*args):return False
+    def transaction(self):return self
     def _find(self,table,q,default):
         for key,value in sorted(table.items(),key=lambda p:-len(p[0])):
             if key in q:return value
@@ -173,11 +174,12 @@ def test_directory_last_owner_guard_and_notification(monkeypatch):
     db=setup(monkeypatch)
     db.rows["SELECT id FROM users WHERE role='owner'"]={'id':V}
     db.rows['SELECT id,telegram_id,role,account_status FROM users']={'id':U,'telegram_id':None,'role':'owner','account_status':'active'}
-    db.values["SELECT count(*)::int FROM users WHERE role='owner'"]=0
+    db.rows['SELECT role,account_status FROM users']={'role':'owner','account_status':'active'}
     r=C.post('/api/internal/telegram/directory/'+str(U)+'/status',headers=H,json={'actorTelegramId':'100','status':'suspended'})
     assert r.status_code==409 and r.json()['error']=='last_owner'
     assert not any('UPDATE users SET account_status' in q for _,q,_ in db.calls)
-    db.values["SELECT count(*)::int FROM users WHERE role='owner'"]=1
+    db.rows['SELECT id,telegram_id,role,account_status FROM users']['role']='student'
+    db.rows['SELECT role,account_status FROM users']['role']='student'
     r=C.post('/api/internal/telegram/directory/'+str(U)+'/status',headers=H,json={'actorTelegramId':'100','status':'suspended','reason':'Paused'})
     assert r.status_code==200 and r.json()['status']=='suspended'
     assert any('INSERT INTO notifications' in q for _,q,_ in db.calls)

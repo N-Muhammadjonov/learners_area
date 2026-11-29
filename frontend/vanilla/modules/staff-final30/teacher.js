@@ -122,7 +122,7 @@ function weaknessPanel(ctx,w){
 }
 /** Source: teacher/students/[id]/page.tsx + TeacherFeedbackForm + NewAssignmentForm + StudentResults. Roster authority is server-side (404 for others). */
 export const studentMount=mountStaff({name:'management-student',roles:STAFF,notFoundBack:null,
- load:ctx=>{const id=ctx.url.pathname.split('/').filter(Boolean).at(-1);return studentDetail(id,ctx.signal,ctx.url.searchParams.get('submission')||undefined);},
+ load:ctx=>{const id=ctx.url.pathname.split('/').filter(Boolean).at(-1);return studentDetail(id,ctx.signal,ctx.url.searchParams.get('submission')||undefined,pageParam(ctx.url,'writingPage'));},
  render(ctx,d,view){const {dict}=ctx,a=dict.writingWorkspace.activation,t=academicText(ctx);
   const submissionCards=d.submissions.map(s=>el('div',{id:`submission-${s.id}`,class:'card flex flex-col gap-2 p-5','data-submission':s.id},
     el('div',{class:'flex items-center justify-between'},el('p',{class:'text-sm font-medium text-ink-900'},s.category),el('span',{class:'text-xs text-ink-300'},dict.writing.status[s.status]??s.status)),el('p',{class:'line-clamp-2 text-sm text-ink-500'},s.content||'—'),

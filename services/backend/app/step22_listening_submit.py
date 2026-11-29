@@ -10,6 +10,7 @@ from . import main as core
 from .step17_listening_start_port import test_detail
 from .step17_listening_work_port import graded
 from .listening_revision import revision_package,revision_rows
+from .listening_exam_clock import deadline_reached,exam_deadline,source_exam_duration
 
 router=APIRouter()
 
@@ -63,15 +64,25 @@ async def submit(req:Request,id:str):
         async with con.transaction():
             attempt=await con.fetchrow('SELECT * FROM listening_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',aid,user['id'])
             if not attempt:return core.j({'error':'not_found'},404)
+            if attempt['status']=='completed':
+                return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True})
             if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)
             questions=await assigned_questions(con,attempt)
             allowed={str(q['id']) for q in questions}
             by={entry['questionId']:entry['answer'] for entry in submitted}
             if len(by)!=len(submitted) or not by.keys()<=allowed:return core.j({'error':'invalid_input'},400)
-            pkg=await con.fetchrow('SELECT payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
+            pkg=await con.fetchrow('SELECT source_id,audio_object_key,payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
             package=pkg['payload'] if pkg else None
             if isinstance(package,str):package=json.loads(package)
             package=await revision_package(con,attempt,package)
+            duration=source_exam_duration(pkg.get('source_id'),pkg.get('audio_object_key'),package) if pkg else None
+            if duration is not None:
+                draft=await con.fetchrow('SELECT answers,audio_started_at FROM listening_drafts WHERE attempt_id=$1',aid)
+                deadline=exam_deadline(draft['audio_started_at'],duration) if draft else None
+                if deadline_reached(deadline):
+                    saved=draft['answers']
+                    if isinstance(saved,str):saved=json.loads(saved)
+                    by={key:value for key,value in (saved or {}).items() if key in allowed}
             full=graded(package,{str(q['order']):by.get(str(q['id']),'') for q in questions}) if isinstance(package,dict) and isinstance(package.get('questions'),list) else None
             result={r['number']:r['correct'] for r in full} if full is not None else {}
             question_ids,submitted_answers,verdicts=[],[],[]

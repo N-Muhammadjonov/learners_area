@@ -42,13 +42,22 @@ async def writing_submit(req:Request,id:str):
     limited=await evaluation_limit(user['id'],lightweight=False)
     if limited is not None:return limited
     db=await core.pool()
-    async with db.acquire() as con:
-        submission=await con.fetchrow('SELECT * FROM writing_submissions WHERE id=$1 AND user_id=$2',sid,user['id'])
+    async with db.acquire() as con, con.transaction():
+        submission=await con.fetchrow('SELECT * FROM writing_submissions WHERE id=$1 AND user_id=$2 FOR UPDATE',sid,user['id'])
         if not submission:return core.j({'error':'not_found'},404)
-        if submission['status']!='draft':return core.j({'error':'already_submitted'},409)
+        if submission['status']=='evaluated':
+            receipt=await con.fetchrow("""SELECT id,fallback_used FROM evaluations WHERE user_id=$1
+                AND source_type='writing_submission' AND source_id=$2""",user['id'],sid)
+            if receipt:
+                return core.j({'ok':True,'evaluationId':str(receipt['id']),'checkedBy':'RIWI','fallbackUsed':receipt['fallback_used']})
+            return core.j({'error':'already_submitted'},409)
+        if submission['status'] not in ('draft','submitted'):return core.j({'error':'already_submitted'},409)
         if len((submission['content'] or '').split())<20:return core.j({'error':'too_short'},400)
         prompt=await con.fetchrow('SELECT * FROM writing_prompts WHERE id=$1',submission['prompt_id'])
         if not prompt:return core.j({'error':'prompt_missing'},500)
+        if submission['status']=='draft':
+            await con.execute("""UPDATE writing_submissions SET status='submitted',submitted_at=NOW(),updated_at=NOW()
+                WHERE id=$1 AND user_id=$2""",sid,user['id'])
     result=await coach.evaluate(user['id'],'writing','writing_submission',sid,
            {'taskType':prompt['task_type'],'prompt':prompt['prompt'],'content':submission['content'],
             'targetWordCount':prompt['target_word_count'],'writingSubtype':canonical_writing_subtype(prompt)},_language(req))
@@ -56,8 +65,8 @@ async def writing_submit(req:Request,id:str):
     ev=result['evaluation']
     async with db.acquire() as con:
         async with con.transaction():
-            transitioned=await con.fetchrow('''UPDATE writing_submissions SET status='evaluated',submitted_at=NOW(),updated_at=NOW()
-                WHERE id=$1 AND user_id=$2 AND status='draft' RETURNING id''',sid,user['id'])
+            transitioned=await con.fetchrow('''UPDATE writing_submissions SET status='evaluated',updated_at=NOW()
+                WHERE id=$1 AND user_id=$2 AND status='submitted' AND content=$3 RETURNING id''',sid,user['id'],submission['content'])
             if transitioned:
                 await con.execute('''INSERT INTO activity_events(user_id,type,payload)
                                  VALUES($1,'WRITING_SUBMITTED',$2::jsonb)''',user['id'],json.dumps({'submissionId':str(sid),'overallBand':ev['overallEstimate'],'evaluatedBy':ev['providerId']}))

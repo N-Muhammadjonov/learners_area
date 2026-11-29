@@ -40,7 +40,7 @@ test('guardian academic pages remain GET-only with only the scoped payments entr
 
 test('owner page never sends without an explicit confirm and a stable idempotency key', () => {
   const code = read('guardians.js');
-  assert.match(code, /confirm: true, idempotencyKey: S\.key/);
+  assert.match(code, /confirm:true,idempotencyKey:preview\.key,previewToken:preview\.previewToken/);
   assert.equal((code.match(/guardian-messages\/send/g) || []).length, 1);
   assert.equal(/setInterval|setTimeout\([^)]*runSend/.test(code), false);
 });

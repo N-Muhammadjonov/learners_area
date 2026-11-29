@@ -322,6 +322,9 @@ export async function mount(ctx) {
      el('p', {}, data.teachers.map(person => person.name || person.id).join(', ')),
      canManage && group.status !== 'archived' ? groupForm(ctx, data) : null,
      canManage && group.status === 'active' ? enrolForm(ctx, group) : null,
+     canManage?el('p',{class:'text-sm text-ink-600'},ctx.locale==='uz'
+      ?'Guruh o‘qituvchisi dars va davomatni yuritadi. Talaba profili, individual topshiriq va fikr-mulohaza uchun o‘qituvchini akademik ro‘yxatda ham biriktiring.'
+      :'Group teachers manage classes and attendance. Assign the teacher in the academic roster for individual profiles, assignments, and feedback.'):null,
      roster(ctx, data, page, query, canManage),sessionPanel(ctx,group,data.teachers,canManage));
     return;
    }

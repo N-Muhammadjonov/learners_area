@@ -98,7 +98,7 @@ export function publicationControl(ctx,{type,id,state,publishAt,issueLabels,onSa
   listen(sel,'change',()=>{S.next=sel.value;S.message=null;paint();},signal);
   const when=S.next==='scheduled'?el('input',{type:'datetime-local',class:'input max-w-[12rem] py-1 text-xs','aria-label':t.publishAt,disabled:S.busy}):null;if(when){when.value=S.moment;listen(when,'input',()=>{S.moment=when.value;},signal);}
   const save=el('button',{type:'button',class:'btn-secondary px-3 py-1 text-xs','data-publication-save':'',disabled:S.busy},S.busy?t.saving:t.save);listen(save,'click',()=>void doSave(),signal);
-  host.replaceChildren(el('span',{class:`badge ${tone[state]}`,'data-publication-state':state},t.states[state]),sel,when,save,
+  setChildren(host,el('span',{class:`badge ${tone[state]}`,'data-publication-state':state},t.states[state]),sel,when,save,
    S.message==='saved'?el('span',{class:'text-xs text-band-good','data-publication-result':'saved'},t.saved):null,S.message==='error'?el('span',{class:'text-xs text-band-bad','data-publication-result':'error'},t.failed):null,
    S.issues.length?el('ul',{class:'w-full list-disc pl-5 text-xs text-band-bad','data-publication-issues':''},S.issues.map(i=>el('li',{},i))):null);
  };

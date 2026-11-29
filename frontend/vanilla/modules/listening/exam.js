@@ -11,6 +11,14 @@ import {examDTO,answerRecord} from '../../js/adapters/listening-v7.js';
 export function listeningExam(context,input,composition={}){
  const p=examDTO(input),{dict,signal}=context,t=dict.fullListeningHub.examScreen,host=document.createElement('div'),keys=listeningAttemptLocalKeys(p.attemptId),ids=new Set(p.questions.map(q=>q.id));
  let answers={...p.initial},notes='',section=1,mediaDuration=p.duration??0,started=!!p.audioStartedAt,position=p.audioPosition,error='',saved='',busy=false,notesOpen=false,confirm=false,dirty=false,saving=false,submitted=false;
+ let reviewEndsAt=0,clockOffset=0;
+ function syncClock(value){
+  const deadline=Date.parse(value.reviewEndsAt),serverNow=Date.parse(value.serverNow);
+  if(Number.isFinite(deadline)&&Number.isFinite(serverNow)){reviewEndsAt=deadline;clockOffset=serverNow-Date.now();}
+ }
+ syncClock(p);
+ const reviewRemaining=()=>reviewEndsAt?(reviewEndsAt-(Date.now()+clockOffset))/1000:null;
+ const examExpired=()=>reviewEndsAt>0&&reviewRemaining()<=0;
  const writer=listeningDraftWriter(p.attemptId,p.draftHash);let conflict=false,reconciling=false,savedAnswers=p.initial;
  let playing=false,startPersisted=started,saveRequested=false,saveTimeout=null,lastSavedPosition=position,forceSavePosition=false;const SAVE_INTERVAL=15000;
  const audio={current:null},container={current:null},pos={current:position};
@@ -42,7 +50,7 @@ export function listeningExam(context,input,composition={}){
  function saveNotes(value){notes=value;try{localStorage.setItem(keys.notes,value);}catch{}}
  function paintCd(){
   cd.update({answers,position,duration:mediaDuration,started,entered,preparing,playing,loading:!!playFlight,
-   busy,conflict,error,saved,audio:audio.current,change,play,submit});
+   busy,conflict,error,saved,reviewRemaining,audio:audio.current,change,play,submit});
  }
  function persist(){try{localStorage.setItem(keys.draft,JSON.stringify({answers,draftHash:writer.hash}));}catch{saved=t.deviceUnavailable;paintSaved();}}
  function paintSaved(){if(cd){cd.saveStatus(saved);return;}const n=host.querySelector('[data-listening-save-status]');if(n)n.textContent=saved;}
@@ -96,23 +104,24 @@ export function listeningExam(context,input,composition={}){
   if(conflict){const box=h('div',{role:'alert','data-listening-draft-conflict':'',className:'card p-4'},context.locale==='uz'?'Boshqa tabda yoki qurilmada boshqa javob saqlangan. Bu qurilmadagi nusxa saqlanib turibdi.':'Another tab or device saved different answers. This device copy is retained.',h('button',{type:'button',className:'btn-secondary',disabled:reconciling,onClick:()=>void reconcile(false)},context.locale==='uz'?'Server javoblarini olish':'Use server answers'),h('button',{type:'button',className:'btn-secondary',disabled:reconciling,onClick:()=>void reconcile(true)},context.locale==='uz'?'Bu qurilma nusxasini saqlash':'Keep this device copy'));viewHost.prepend(box);}
   if(focus&&!cd)restoreWhenAttached(focus.id?[...host.querySelectorAll('[id]')].find(n=>n.id===focus.id):host.querySelectorAll('input,select,textarea,button,a')[focus.index],signal,focus);
  }
- function requestSave(delay=1800,force=false){
-  if(signal.aborted||submitted||busy)return;
+ function requestSave(delay=cd?300:1800,force=false){
+  if(signal.aborted||submitted||busy||examExpired())return;
   if(force)forceSavePosition=true;
-  clearTimeout(saveTimeout);saveTimeout=setTimeout(()=>void save(),delay);
+  if(saveTimeout!==null&&delay>0)return;
+  clearTimeout(saveTimeout);saveTimeout=setTimeout(()=>{saveTimeout=null;void save();},delay);
  }
- function change(id,value){if(!ids.has(id)||value.length>500||busy||submitted)return;answers={...answers,[id]:value};dirty=true;saved=t.saving;persist();paintAnswers();paintSaved();requestSave();}
+ function change(id,value){if(!ids.has(id)||value.length>500||busy||submitted||examExpired())return;answers={...answers,[id]:value};dirty=true;saved=t.saving;persist();paintAnswers();paintSaved();requestSave();}
  // Source multi controls must use CURRENT checked state, not a stale render closure.
  host.addEventListener('change',e=>{const field=e.target.closest?.('[data-listening-answer-control=multi]');if(!field)return;e.stopImmediatePropagation();const q=p.questions.find(q=>'answer-'+q.id===field.id);if(q)change(q.id,[...field.querySelectorAll('input')].flatMap((n,i)=>n.checked?[(/^[A-Z](?:\s|$)/.test(q.options[i])?q.options[i][0]:String.fromCharCode(65+i))]:[]).join(','));},{capture:true,signal});
  async function readDraft(){
   const data=await api.request('/api/frontend/view?'+new URLSearchParams({route:'/app/listening/attempts/'+p.attemptId}),{signal,fresh:true});
   return examDTO(data.data.exam);
  }
- async function reconcile(keepLocal){if(reconciling)return;reconciling=true;draw();try{const latest=await readDraft();writer.reconcile(latest.draftHash);savedAnswers=latest.initial;if(!keepLocal){answers={...latest.initial};position=latest.audioPosition;pos.current=position;if(recording?.select(position)){
+ async function reconcile(keepLocal){if(reconciling)return;reconciling=true;draw();try{const latest=await readDraft();writer.reconcile(latest.draftHash);savedAnswers=latest.initial;syncClock(latest);if(!keepLocal){answers={...latest.initial};position=latest.audioPosition;pos.current=position;if(recording?.select(position)){
    audio.current.pause();await prepareRecording();
   }else try{if(audio.current)audio.current.currentTime=Math.max(0,position-(recording?.offset??0));}catch{}}conflict=false;dirty=keepLocal;persist();}catch{saved=t.deviceOnly;}finally{reconciling=false;if(!signal.aborted){draw();if(!conflict&&dirty)requestSave(0);}}}
  async function save(){
-  if(signal.aborted||submitted||busy||conflict)return;
+  if(signal.aborted||submitted||busy||conflict||examExpired())return;
   if(saving){saveRequested=true;return;}
   const positionNow=pos.current;
   const startNow=started&&!startPersisted;
@@ -121,13 +130,18 @@ export function listeningExam(context,input,composition={}){
   const snapshot={...answers};
   let succeeded=false;
   try{
-   await writer.write({answers:snapshot,audioPosition:positionNow,startAudio:startNow});
+   const receipt=await writer.write({answers:snapshot,audioPosition:positionNow,startAudio:startNow});
+   syncClock(receipt);
    if(signal.aborted||submitted)return;
    saved=t.saved;savedAnswers=snapshot;dirty=!sameListeningAnswers(answers,snapshot);
    lastSavedPosition=positionNow;if(startNow)startPersisted=true;succeeded=true;persist();
   }catch(cause){
    if(!signal.aborted){
     saved=t.deviceOnly;
+    if(cause?.code==='exam_expired'){
+     const latest=await readDraft().catch(()=>null);
+     if(latest)syncClock(latest);
+    }
     if(cause?.code==='draft_conflict'){
      const latest=await readDraft().catch(()=>null);
      if(signal.aborted)return;
@@ -222,7 +236,23 @@ export function listeningExam(context,input,composition={}){
    cd?.beginReview();requestSave(0,true);paintPlayback();
   },{capture:true,signal});
  }
- async function submit(){if(busy||submitted||signal.aborted||conflict)return;busy=true;error='';draw();try{await api.request(`/api/listening/attempts/${p.attemptId}/submit`,{method:'POST',timeoutMs:12000,body:{answers:p.questions.map(q=>({questionId:q.id,answer:answers[q.id]??''}))},signal});if(signal.aborted)return;submitted=true;clearListeningAttemptLocalState(p.attemptId);await context.navigate(p.sectionMode?`/app/listening/general/${p.testId}`:`/app/listening/tests/${p.testId}/2`);}catch(e){if(signal.aborted)return;if(e.status===409){context.refresh();return;}error=t.submitFailed;busy=false;draw();}}
+ async function submit(automatic=false){
+  if(busy||submitted||signal.aborted||(conflict&&!examExpired())||(automatic&&saving))return false;
+  busy=true;error='';draw();
+  try{
+   await api.request(`/api/listening/attempts/${p.attemptId}/submit`,{method:'POST',timeoutMs:12000,
+    body:{answers:examExpired()?[]:p.questions.map(q=>({questionId:q.id,answer:answers[q.id]??''}))},signal});
+   if(signal.aborted)return true;
+   submitted=true;clearListeningAttemptLocalState(p.attemptId);
+   await context.navigate(p.sectionMode?`/app/listening/general/${p.testId}`:`/app/listening/tests/${p.testId}/2`);
+   return true;
+  }catch(e){
+   if(signal.aborted)return false;
+   if(e.code==='already_submitted')void context.refresh();
+   else error=t.submitFailed;
+   return false;
+  }finally{busy=false;if(!submitted&&!signal.aborted)draw();}
+ }
  const timer=setInterval(()=>{if(dirty||started&&!startPersisted||playing&&Math.abs(pos.current-lastSavedPosition)>=12)void save();},SAVE_INTERVAL);
  const flush=()=>{if(document.visibilityState==='hidden'&&(dirty||playing||started)){forceSavePosition=true;void save();}};
  document.addEventListener('visibilitychange',flush,{signal});

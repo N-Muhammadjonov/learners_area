@@ -994,7 +994,7 @@ export default {
             "title": "Listening Tests",
             "subtitle": "The centre's published Listening Tests. Open a test to see the activities it genuinely supports.",
             "emptyTitle": "No Listening Tests have been published yet.",
-            "emptyHint": "Nothing is shown here until the centre authors and publishes a canonical Listening test — there are no sample tests on this page.",
+            "emptyHint": "No Listening tests have been published yet.",
             "catalogueCount": "{n} published tests",
             "openTest": "Open the test",
             "minutes": "min",

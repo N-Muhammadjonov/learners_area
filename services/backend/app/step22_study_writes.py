@@ -5,6 +5,8 @@ from fastapi import APIRouter, Request
 from . import main as core
 from .step17_listening_start_port import test_detail
 from .listening_draft import listening_draft_hash
+from .listening_revision import revision_package
+from .listening_exam_clock import clock_payload, deadline_reached, exam_deadline, source_exam_duration
 import re
 
 router=APIRouter()
@@ -39,11 +41,15 @@ async def save_listening_draft(req:Request,id:str):
         if detail=='sequence_locked':return core.j({'error':'sequence_locked'},403,PRIVATE)
         if not detail:return core.j({'error':'not_found'},404,PRIVATE)
         # JSONB path projection avoids sending/parsing the full package payload.
-        raw_duration=await con.fetchval(
-            "SELECT payload #>> '{audio,durationSec}' FROM listening_packages WHERE test_id=$1",
+        package=await con.fetchrow(
+            "SELECT source_id,audio_object_key,payload #>> '{audio,durationSec}' AS duration FROM listening_packages WHERE test_id=$1",
             attempt['test_id'])
+        raw_duration=package['duration'] if package else None
         try: duration=float(raw_duration) if raw_duration is not None else None
         except (ValueError,TypeError,OverflowError):duration=None
+        exam_duration=source_exam_duration(package['source_id'],package['audio_object_key'],
+            await revision_package(con,attempt,{'audio':{'durationSec':duration}})) if package and package['source_id'] else None
+        if exam_duration is not None:duration=exam_duration
         if duration is not None and math.isfinite(duration) and b['audioPosition']>duration:
             return core.j({'error':'invalid_input'},400,PRIVATE)
         if b['answers']:
@@ -77,14 +83,16 @@ async def save_listening_draft(req:Request,id:str):
                 ident,u['id'])
             if not locked:return core.j({'error':'not_found'},404,PRIVATE)
             if locked['status']!='in_progress':return core.j({'error':'already_submitted'},409,PRIVATE)
+            prior=await con.fetchrow('SELECT answers,audio_position,audio_started_at FROM listening_drafts WHERE attempt_id=$1',ident)
+            deadline=exam_deadline(prior['audio_started_at'],exam_duration) if prior else None
+            if deadline_reached(deadline):return core.j({'error':'exam_expired',**clock_payload(deadline)},410,PRIVATE)
             if expected is not None:
-                prior=await con.fetchrow('SELECT answers,audio_position FROM listening_drafts WHERE attempt_id=$1',ident)
                 answers=prior['answers'] if prior else {}
                 if isinstance(answers,str):answers=json.loads(answers)
                 current=listening_draft_hash(answers,prior['audio_position'] if prior else 0)
                 if expected!=current and listening_draft_hash(b['answers'],b['audioPosition'])!=current:
                     return core.j({'error':'draft_conflict'},409,PRIVATE)
-            await con.execute('''INSERT INTO listening_drafts(
+            started_at=await con.fetchval('''INSERT INTO listening_drafts(
                   attempt_id,answers,audio_position,audio_started_at)
                 VALUES($1,$2::jsonb,$3,CASE WHEN $4 THEN NOW() ELSE NULL END)
                 ON CONFLICT(attempt_id) DO UPDATE SET
@@ -92,8 +100,8 @@ async def save_listening_draft(req:Request,id:str):
                   audio_position=excluded.audio_position,
                   audio_started_at=COALESCE(
                     listening_drafts.audio_started_at,excluded.audio_started_at),
-                  updated_at=NOW()''',
+                  updated_at=NOW() RETURNING audio_started_at''',
                   ident,json.dumps(b['answers']),b['audioPosition'],b.get('startAudio') is True)
-    return core.j({'ok':True,**({'draftHash':listening_draft_hash(b['answers'],b['audioPosition'])} if expected is not None else {})},headers=PRIVATE)
+    return core.j({'ok':True,**clock_payload(exam_deadline(started_at,exam_duration)),**({'draftHash':listening_draft_hash(b['answers'],b['audioPosition'])} if expected is not None else {})},headers=PRIVATE)
 
 def install():core.app.include_router(router)

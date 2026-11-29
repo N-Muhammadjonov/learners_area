@@ -120,6 +120,14 @@ async def general_progress(req:Request):
  if not u:return core.auth_error()
  b=await core.payload(req)
  if not isinstance(b,dict) or not core.uuid_value(b.get('passageId')) or not isinstance(b.get('answers'),dict) or len(b['answers'])>60 or any(not core.uuid_value(k) or not isinstance(v,str) or len(v)>500 for k,v in b['answers'].items()) or ('check' in b and type(b['check'])!=bool) or ('start' in b and type(b['start'])!=bool):return core.j({'error':'invalid_input'},400)
+ if b.get('expectedUserId') is not None and b['expectedUserId']!=str(u['id']):
+  return core.j({'error':'draft_owner_changed'},409,PRIVATE)
+ expected=None
+ if b.get('expectedDraftVersion') is not None:
+  try:
+   expected=datetime.fromisoformat(b['expectedDraftVersion'])
+   if expected.tzinfo is None:raise ValueError()
+  except (TypeError,ValueError):return core.j({'error':'invalid_input'},400,PRIVATE)
  db=await core.pool()
  async with db.acquire() as con:
   record=await con.fetchrow('''SELECT g.set_id,g.reading_mode,s.* FROM general_reading_passages g
@@ -132,12 +140,14 @@ async def general_progress(req:Request):
    await con.execute('''INSERT INTO general_reading_progress(user_id,set_id,passage_id,answers)
       VALUES($1,$2,$3,'{}'::jsonb) ON CONFLICT(user_id,passage_id) DO NOTHING''',u['id'],record['set_id'],passage['id'])
    row=await con.fetchrow('SELECT * FROM general_reading_progress WHERE user_id=$1 AND passage_id=$2',u['id'],passage['id'])
-   return core.j({'ok':True,'updatedAt':row_to_dict({'updatedAt':row['updated_at']})['updatedAt'], 'score':row['score'],'total':row['total'],'result':None})
+   return core.j({'ok':True,'updatedAt':row_to_dict({'updatedAt':row['updated_at']})['updatedAt'], 'draftVersion':row['updated_at'].isoformat(),'score':row['score'],'total':row['total'],'result':None})
   answers={k:v[:500] for k,v in b['answers'].items() if k in allowed}
   result=None;score=None;checked=bool(b.get('check'))
   if checked:
    answers=align_source_choices(qs,answers)
-   result=[{'questionId':str(q['id']),'isCorrect':correct(q,answers.get(str(q['id']),'')),
+   groups={g['id']:g['shared_choices'] for g in await con.fetch(
+       'SELECT id,shared_choices FROM reading_question_groups WHERE passage_id=$1',passage['id'])}
+   result=[{'questionId':str(q['id']),'isCorrect':correct(q,answers.get(str(q['id']),''),groups.get(q.get('group_id'))),
            'correctAnswer':q['correct_answer'],'acceptedAnswers':q['accepted_answers'] or [],
            'evidenceQuote':q['evidence_quote'],'explanation':q['explanation'].strip() if q['explanation'] and q['explanation'].strip() else None} for q in qs]
    score=sum(r['isCorrect'] for r in result)
@@ -152,14 +162,16 @@ async def general_progress(req:Request):
   save_progress='''INSERT INTO general_reading_progress(user_id,set_id,passage_id,answers,score,total,checked_at,updated_at)
       VALUES($1,$2,$3,$4::jsonb,$5,$6,CASE WHEN $7 THEN NOW() ELSE NULL END,NOW())
       ON CONFLICT(user_id,passage_id) DO UPDATE SET answers=excluded.answers,score=excluded.score,total=excluded.total,
-      checked_at=excluded.checked_at,updated_at=excluded.updated_at RETURNING updated_at,score,total'''
-  values=(u['id'],record['set_id'],passage['id'],json.dumps(answers),score,len(qs) if checked else None,checked)
+      checked_at=excluded.checked_at,updated_at=excluded.updated_at
+      WHERE ($8::timestamptz IS NULL OR general_reading_progress.updated_at=$8)
+      RETURNING updated_at,score,total'''
+  values=(u['id'],record['set_id'],passage['id'],json.dumps(answers),score,len(qs) if checked else None,checked,expected)
   saved=None
   if evidence:
    try:
     saved=await con.fetchrow(f'''WITH saved AS ({save_progress}), evidence AS (
       INSERT INTO study_reading_practice_evidence(user_id,passage_id,scores,checked_at)
-      SELECT $1,$3,$8::jsonb,updated_at FROM saved
+      SELECT $1,$3,$9::jsonb,updated_at FROM saved
       ON CONFLICT(user_id,passage_id) DO UPDATE SET scores=excluded.scores,checked_at=excluded.checked_at
     ) SELECT * FROM saved''',*values,json.dumps(evidence))
    except Exception as exc:
@@ -168,7 +180,8 @@ async def general_progress(req:Request):
      raise
   if saved is None:
    saved=await con.fetchrow(save_progress,*values)
-  return core.j({'ok':True,'updatedAt':row_to_dict({'updatedAt':saved['updated_at']})['updatedAt'],
+  if not saved:return core.j({'error':'draft_conflict'},409,PRIVATE)
+  return core.j({'ok':True,'draftVersion':saved['updated_at'].isoformat(),'updatedAt':row_to_dict({'updatedAt':saved['updated_at']})['updatedAt'],
      'score':saved['score'],'total':saved['total'],'result':result})
 
 @router.post('/api/reading/attempts/{id}/submit')

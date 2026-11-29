@@ -421,6 +421,10 @@ async def save_mock_draft(req: Request):
     publish = body.get('publish') is True
     selected = body.get('sections')
     test_id = _uuid(body.get('id'))
+    expected=body.get('expectedVersion')
+    if expected is not None and (type(expected) is not int or expected<1):
+        return mock._err('invalid_version','Invalid Mock draft version.',422)
+    saved_version=1
     if body.get('id') and test_id is None:
         return mock._err('invalid_test_id', 'Invalid mock test ID.', 422)
     if not 3 <= len(title) <= 160 or track not in ('academic', 'general') or not isinstance(selected, dict):
@@ -453,12 +457,15 @@ async def save_mock_draft(req: Request):
     async with db.acquire() as con:
         async with con.transaction():
             if test_id:
-                existing=await con.fetchrow('SELECT created_by_user_id, publication_state FROM mock_tests WHERE id=$1 FOR UPDATE',test_id)
+                existing=await con.fetchrow('SELECT created_by_user_id, publication_state,version FROM mock_tests WHERE id=$1 FOR UPDATE',test_id)
                 if not existing: return mock._err('not_found','Mock draft not found.',404)
                 if user['role']!='owner' and existing['created_by_user_id']!=user['id']:
                     return mock._err('forbidden','Only your own Mock drafts can be edited.',403)
                 if existing['publication_state']!='draft':
                     return mock._err('published_immutable','Published mocks cannot be edited.',409)
+                if expected is not None and existing['version']!=expected:
+                    return mock._err('draft_conflict','The draft opened in this editor has changed. Reopen it before saving.',409)
+                saved_version=existing['version']+1
             source_rows = await con.fetch(
                 """SELECT id, title, module, content_type, track, source_ref,
                           publication_state, content_snapshot, created_by_user_id
@@ -552,7 +559,7 @@ async def save_mock_draft(req: Request):
                     """UPDATE mock_tests SET publication_state = 'published',
                            provenance = COALESCE(provenance, '{}'::jsonb) || jsonb_build_object('accessLocked', $2::bool),
                            updated_at = NOW() WHERE id = $1""", test_id, locked)
-    return core.j({'ok': True, 'testId': str(test_id),
+    return core.j({'ok': True, 'testId': str(test_id),'version':saved_version,
                    'speakingMode': speaking_mode,
                    'speakingVersionId': str(bindings.get('speaking')) if bindings.get('speaking') else None,
                    'status': 'published' if publish else 'draft', 'locked': locked}, headers=mock.PRIVATE_HEADERS)

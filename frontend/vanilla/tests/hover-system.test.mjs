@@ -119,7 +119,7 @@ test('shared interaction travel and timing are independent of screen width',()=>
  assert(!css.includes('will-change'));assert(!css.includes('transition-delay'));
 });
 
-test('first-party source never branches on system reduced-motion preference',()=>{
+test('only the public gallery has a reduced-motion override',()=>{
  const base=new URL('../',import.meta.url);
  const assets=['index.html'];
  for(const folder of ['css','js','modules','campus/v2/src']){
@@ -129,6 +129,10 @@ test('first-party source never branches on system reduced-motion preference',()=
  }
  for(const name of assets){
   const source=readFileSync(new URL(name,base),'utf8');
+  if(name==='modules/landing-stage.css'){
+   assert.match(source,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.rw>div[\s\S]*?animation:none/);
+   continue;
+  }
   assert.doesNotMatch(source,/prefers-reduced-motion|motion-(?:reduce|safe):/i,`OS motion branch in ${name}`);
  }
 });

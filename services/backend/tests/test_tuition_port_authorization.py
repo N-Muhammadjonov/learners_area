@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
@@ -51,6 +51,8 @@ class Conn:
         yield
 
     async def fetchval(self, sql, *args):
+        if 'SELECT transaction_timestamp()' in sql:
+            return datetime(2026,11,29,tzinfo=timezone.utc)
         if 'teacher_student_links' in sql:
             return 1 if args[1] == LINKED else None
         if "FROM users WHERE id=$1 AND role='student'" in sql:
@@ -60,6 +62,10 @@ class Conn:
     async def fetchrow(self, sql, *args):
         # An aggregate account read returns one zero-valued row even without
         # transactions; authorization remains the subject of this stub fixture.
+        if 'WITH by_charge AS' in sql:
+            return {'due':0,'overdue':0,'advance':0}
+        if 'count(*) FROM issues' in sql:
+            return {'detail':None,'transactions':0,'currencies':None,'issue_count':0}
         if 'WITH charges AS MATERIALIZED' in sql:
             return {key: 0 for key in ('charged', 'allocated', 'credited', 'collected', 'refunded', 'overdue')}
         return None

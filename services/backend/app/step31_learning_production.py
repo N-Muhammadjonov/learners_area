@@ -109,16 +109,24 @@ async def speaking_transcript(req:Request,id:str):
     body=await core.payload(req)
     transcript=body.get('manualTranscript') if isinstance(body,dict) else None
     if not isinstance(transcript,str) or not 10<=len(transcript)<=8000:return core.j({'error':'invalid_input'},400)
-    prompt=await _query('SELECT prompt_text FROM speaking_prompts WHERE id=$1',attempt['prompt_id']) if attempt['prompt_id'] else None
-    outcome=await coach.evaluate(user['id'],'speaking','speaking_attempt',aid,
-       {'part':attempt['part'],'promptText':prompt['prompt_text'] if prompt else None,
-        'transcript':transcript,'transcriptOrigin':'manual','durationMs':attempt['recording_duration_ms'],
-        'pronunciationAvailable':False},_language(req))
-    if not outcome['ok']:return core.j({'error':outcome['error']},502)
     db=await core.pool()
-    async with db.acquire() as con:
-        await con.execute('''UPDATE speaking_attempts SET transcript=$2,transcript_origin='manual',
-                             transcript_provider=NULL WHERE id=$1''',aid,transcript)
+    async with db.acquire() as con, con.transaction():
+        locked=await con.fetchrow('SELECT * FROM speaking_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',aid,user['id'])
+        if not locked:return core.j({'error':'not_found'},404)
+        supplied=locked['transcript']
+        if supplied is not None and supplied!=transcript:
+            return core.j({'error':'transcript_locked'},409)
+        if supplied is None:
+            prior=await con.fetchval("SELECT id FROM evaluations WHERE source_type='speaking_attempt' AND source_id=$1",aid)
+            if prior:return core.j({'error':'transcript_locked'},409)
+            locked=await con.fetchrow("""UPDATE speaking_attempts SET transcript=$2,transcript_origin='manual',
+                transcript_provider=NULL WHERE id=$1 RETURNING *""",aid,transcript)
+        prompt=await con.fetchrow('SELECT prompt_text FROM speaking_prompts WHERE id=$1',locked['prompt_id']) if locked['prompt_id'] else None
+    outcome=await coach.evaluate(user['id'],'speaking','speaking_attempt',aid,
+       {'part':locked['part'],'promptText':prompt['prompt_text'] if prompt else None,
+        'transcript':locked['transcript'],'transcriptOrigin':locked['transcript_origin'],
+        'durationMs':locked['recording_duration_ms'],'pronunciationAvailable':False},_language(req))
+    if not outcome['ok']:return core.j({'error':outcome['error']},502)
     return core.j({'ok':True,'evaluationId':outcome['evaluation']['id'],'checkedBy':'RIWI','reused':outcome['reused']})
 
 

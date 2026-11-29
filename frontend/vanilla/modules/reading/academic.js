@@ -17,16 +17,16 @@ export function mountAcademicCatalogue(context){
   host.replaceChildren(el('div',{role:'status','aria-busy':'true','aria-label':dict.common.loading,'data-async-loading':'reading-academic-sets',class:'h-32 animate-pulse rounded-xl bg-ink-50'}));
   try{
    const raw=await viewData(url.pathname+url.search,signal);if(signal.aborted)return;
-   const {sets}=readingAcademicCatalogueDTO(raw);const page=Math.max(1,Math.min(10000,parseInt(url.searchParams.get('page')??'1',10)||1));
+   const {sets}=readingAcademicCatalogueDTO(raw);const page=Math.floor(Math.max(1,Math.min(Math.max(1,Math.ceil(sets.length/24)),Number(url.searchParams.get('page'))||1)));
    host.replaceChildren(el('div',{class:'mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5','data-route-usable':'reading-academic'},
     el('p',{class:'body-text'},dict.readingHub.academicExamHint),
     sets.length===0?EmptyState({icon:'▤',title:dict.readingHub.academicEmpty,body:dict.readingHub.academicExamHint}):null,
-    el('div',{class:'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'},sets.slice(0,24).map(set=>el('article',{class:'card flex flex-col gap-3 p-5','data-academic-set':set.id,'data-academic-locked':String(set.locked)},
+    el('div',{class:'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'},sets.slice((page-1)*24,page*24).map(set=>el('article',{class:'card flex flex-col gap-3 p-5','data-academic-set':set.id,'data-academic-locked':String(set.locked)},
      el('h2',{class:'card-title'},set.title),
      rewardBadge(context,'reading'),
      set.locked?null:el('ol',{},set.passages.map(p=>el('li',{},`${dict.generalReading.passageN.replace('{n}',String(p.passageNo))}: ${p.title}`))),
      answerProgress({state:set.assessmentStatus,done:set.answeredCount,total:set.totalQuestions,label:set.assessmentStatus==='completed'?dict.readingHub.stateCompleted:set.assessmentStatus==='in_progress'?dict.readingHub.stateInProgress:dict.readingHub.stateNotStarted,attrs:{'data-academic-state':set.assessmentStatus}}),
-     set.locked?el('p',{'data-academic-locked-hint':true},`🔒 ${dict.readingHub.lockedHint}`):el('a',{class:'btn-primary self-start',href:set.attemptId?`/app/reading/attempts/${set.attemptId}`:`/app/reading/academic/${set.id}`},set.assessmentStatus==='completed'?dict.readingV4.review:set.attemptId?dict.readingHub.actionResume:dict.readingV4.open))))));const nav=el('nav',{class:'flex gap-3','aria-label':dict.readingHub.page});if(page>1)nav.append(el('a',{class:'btn-secondary',href:`?page=${page-1}`,rel:'prev'},dict.readingHub.prevPage));if(sets.length>24)nav.append(el('a',{class:'btn-secondary',href:`?page=${page+1}`,rel:'next'},dict.readingHub.nextPage));host.append(nav);
+     set.locked?el('p',{'data-academic-locked-hint':true},`🔒 ${dict.readingHub.lockedHint}`):el('a',{class:'btn-primary self-start',href:set.attemptId?`/app/reading/attempts/${set.attemptId}`:`/app/reading/academic/${set.id}`},set.assessmentStatus==='completed'?dict.readingV4.review:set.attemptId?dict.readingHub.actionResume:dict.readingV4.open))))));const nav=el('nav',{class:'flex gap-3','aria-label':dict.readingHub.page});if(page>1)nav.append(el('a',{class:'btn-secondary',href:`?page=${page-1}`,rel:'prev'},dict.readingHub.prevPage));if(sets.length>page*24)nav.append(el('a',{class:'btn-secondary',href:`?page=${page+1}`,rel:'next'},dict.readingHub.nextPage));host.append(nav);
   }catch(e){
    if(signal.aborted)return;
    if(e.status===404){host.replaceChildren(missing(dict));return;}

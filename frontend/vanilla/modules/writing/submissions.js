@@ -1,3 +1,4 @@
+import {writeDraft} from '../../js/draft-writes.js';
 import {el,button,card,navBack,link,viewRegion,post,state,safeArray,txt,label,words,uuid,missing,errMessage} from './shared.js';
 import {resourceBlocks} from '../live-classes/resources.js';
 function practiceMaterials(ctx,p){const nodes=[],blocks=resourceBlocks(ctx,p.materials);if(blocks)nodes.push(blocks);if(p.practice?.title)nodes.push(el('section',{class:'card flex flex-col gap-3 p-5','data-writing-practice-guide':''},el('h2',{class:'font-display text-lg'},p.practice.title),el('ul',{class:'flex flex-col gap-2'},safeArray(p.practice.instructions).map(text=>el('li',{class:'whitespace-pre-line break-words'},text)))));return nodes;}
@@ -53,10 +54,32 @@ function renderSubmission(ctx,host,data,id){const d=data.detail??data,s=d.submis
  if(f?.source==='teacher')host.append(card(el('h2',{class:'font-semibold'},ctx.dict.writing?.feedback??'Feedback'),el('p',{class:'whitespace-pre-line'},f.content??f.body??'')));
 }
 function editor(ctx,host,submission,prompt){const dict=ctx.dict,plan=fromPlan(ctx),copy=writingPracticeCopy(ctx);
- const minimum=plan?(prompt.taskType==='task2'?250:150):20;let content=submission.content??'',saveTimer=null,revision=0,queue=Promise.resolve(),busy=false,saveState='idle';const field=el('textarea',{class:'input writing-editor',spellcheck:'true','aria-label':dict.writing.wordCount});field.value=content;
+ const minimum=plan?(prompt.taskType==='task2'?250:150):20;let content=submission.content??'',saveTimer=null,lastSaved=content,busy=false,saveState='idle';const field=el('textarea',{class:'input writing-editor',spellcheck:'true','aria-label':dict.writing.wordCount});field.value=content;
  const count=el('span',{class:'text-sm'},''),status=el('span',{role:'status',class:'text-sm text-ink-500'}),error=el('p',{class:'writing-error',role:'alert'});
  function update(){count.textContent=`${dict.writing.wordCount}: ${words(content)} / ${prompt.targetWordCount}`;status.textContent=saveState==='saving'?dict.common.saving:saveState==='saved'?dict.common.saved:'';submit.disabled=busy||words(content)<minimum;}
- function save(value){saveState='saving';update();const next=queue.then(()=>post(ctx,`/api/writing/submissions/${submission.id}`,{content:value},'PATCH'));queue=next.catch(()=>{});return next.then(()=>{if(content===value){saveState='saved';error.textContent='';}update();},e=>{saveState='idle';error.textContent=errMessage(ctx,e);update();throw e;});}
- field.addEventListener('input',()=>{content=field.value;revision++;saveState='idle';clearTimeout(saveTimer);saveTimer=setTimeout(()=>{void save(content).catch(()=>{});},900);update();},{signal:ctx.signal});
- const submit=button(plan?copy.save:dict.writing.submit,async()=>{if(busy||words(content)<minimum)return;if(!window.confirm(plan?copy.confirm:dict.writing.submitConfirm))return;busy=true;submit.disabled=true;error.textContent='';clearTimeout(saveTimer);try{await queue;await save(content);await post(ctx,`/api/writing/submissions/${submission.id}/submit${plan?'?mode=practice':''}`,{},'POST',60000);void ctx.refresh();}catch(e){error.textContent=e.code==='too_short'?(plan?copy.min.replace('{n}',String(minimum)):dict.writing.tooShortSubmit):errMessage(ctx,e);}finally{busy=false;update();}},{signal:ctx.signal});
- ctx.signal.addEventListener('abort',()=>clearTimeout(saveTimer),{once:true});if(plan)host.append(el('p',{class:'text-sm text-ink-500'},copy.note+' '+copy.min.replace('{n}',String(minimum))));host.append(field,el('div',{class:'flex flex-wrap items-center justify-between gap-2'},count,status),error,submit);update();}
+ const draftPath=`/api/writing/submissions/${submission.id}`;
+ function save(value){
+  if(!ctx.signal.aborted){saveState='saving';update();}
+  return writeDraft(draftPath,async()=>{
+   if(value===lastSaved)return;
+   const body={content:value};
+   await post({},draftPath,body,'PATCH',12000,{
+     keepalive:new TextEncoder().encode(JSON.stringify(body)).byteLength<=60000});
+   lastSaved=value;
+  }).then(()=>{
+   if(!ctx.signal.aborted&&content===value){saveState='saved';error.textContent='';update();}
+  },e=>{
+   if(!ctx.signal.aborted&&content===value){saveState='idle';error.textContent=errMessage(ctx,e);update();}
+   throw e;
+  });
+ }
+ field.addEventListener('input',()=>{
+  if(busy)return;
+  content=field.value;saveState='idle';clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>void save(content).catch(()=>{}),300);
+  update();
+ },{signal:ctx.signal});
+ const submit=button(plan?copy.save:dict.writing.submit,async()=>{if(busy||words(content)<minimum)return;if(!window.confirm(plan?copy.confirm:dict.writing.submitConfirm))return;busy=true;submit.disabled=true;field.readOnly=true;error.textContent='';clearTimeout(saveTimer);try{await save(content);await post(ctx,`/api/writing/submissions/${submission.id}/submit${plan?'?mode=practice':''}`,{},'POST',60000);void ctx.refresh();}catch(e){error.textContent=e.code==='too_short'?(plan?copy.min.replace('{n}',String(minimum)):dict.writing.tooShortSubmit):errMessage(ctx,e);}finally{busy=false;field.readOnly=false;update();}},{signal:ctx.signal});
+ const flush=()=>{clearTimeout(saveTimer);if(!busy)void save(content).catch(()=>{});};
+ window.addEventListener('pagehide',flush,{signal:ctx.signal});
+ ctx.signal.addEventListener('abort',flush,{once:true});if(plan)host.append(el('p',{class:'text-sm text-ink-500'},copy.note+' '+copy.min.replace('{n}',String(minimum))));host.append(field,el('div',{class:'flex flex-wrap items-center justify-between gap-2'},count,status),error,submit);update();}

@@ -994,7 +994,7 @@ export default {
             "title": "Listening Tests",
             "subtitle": "Markazning e'lon qilingan Listening Tests testlari. Testni ochib, u haqiqatan qo'llab-quvvatlaydigan faoliyatlarni ko'ring.",
             "emptyTitle": "Hozircha birorta Listening Tests testi chop etilmagan.",
-            "emptyHint": "Markaz kanonik Listening testini tayyorlab, e'lon qilmaguncha bu sahifada hech narsa ko'rinmaydi — bu yerda namunaviy testlar yo'q.",
+            "emptyHint": "Hozircha Listening testi e’lon qilinmagan.",
             "catalogueCount": "{n} ta e'lon qilingan test",
             "openTest": "Testni ochish",
             "minutes": "daq.",

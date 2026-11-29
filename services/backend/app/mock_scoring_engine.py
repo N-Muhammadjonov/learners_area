@@ -215,6 +215,14 @@ def _canonical_question_kind(raw_kind: str | None) -> str:
     return 'completion'
 
 
+ANSWER_KEY_FIELDS = ('correct_answer', 'correctAnswer', 'key', 'answer_key', 'answerKey')
+
+
+def question_answer_key(question):
+    return next((question[key] for key in ANSWER_KEY_FIELDS
+                 if question.get(key) is not None and str(question[key]).strip()), None)
+
+
 def grade_mock_question(
     question: dict[str, Any],
     student_answer: Any,
@@ -245,11 +253,7 @@ def grade_mock_question(
     raw_type = question.get('type_code') or question.get('typeCode') or question.get('type') or question.get('kind') or 'completion'
     kind = _canonical_question_kind(str(raw_type))
 
-    primary_key = question.get('correct_answer')
-    if primary_key is None:
-        primary_key = question.get('correctAnswer')
-    if primary_key is None:
-        primary_key = question.get('key')
+    primary_key = question_answer_key(question)
     primary_key_str = '' if primary_key is None else str(primary_key)
 
     accepted = (
@@ -271,11 +275,7 @@ def grade_mock_question(
     if pair_numbers and all_questions_by_number and isinstance(q_number, int):
         for partner_no in pair_numbers:
             if partner_no in all_questions_by_number:
-                partner_key = (
-                    all_questions_by_number[partner_no].get('key')
-                    or all_questions_by_number[partner_no].get('correct_answer')
-                    or all_questions_by_number[partner_no].get('correctAnswer')
-                )
+                partner_key = question_answer_key(all_questions_by_number[partner_no])
                 if partner_key:
                     accepted = [*accepted, str(partner_key)]
         if all_answers_by_number:
@@ -356,6 +356,12 @@ def grade_mock_section(
     if skill not in ('listening', 'reading'):
         raise ValueError(f'Unsupported deterministic grading skill: {skill}')
 
+    source_questions = [q for q in questions if q.get('sourceScoring')=='academic-reading-v1']
+    source_answers = {}
+    if skill=='reading' and source_questions:
+        from .step21_reading_port import align_source_choices
+        source_answers=align_source_choices(source_questions,answers_by_id)
+
     by_number: dict[int, dict[str, Any]] = {}
     answers_by_number: dict[int, str] = {}
     for idx, q in enumerate(questions, 1):
@@ -377,13 +383,13 @@ def grade_mock_section(
         shared_choices = None
         if groups_by_id and group_id in groups_by_id:
             shared_choices = groups_by_id[group_id].get('shared_choices') or groups_by_id[group_id].get('sharedChoices')
-        is_correct = grade_mock_question(
-            q,
-            ans,
-            shared_choices=shared_choices,
-            all_questions_by_number=by_number,
-            all_answers_by_number=answers_by_number,
-        )
+        if skill=='reading' and q.get('sourceScoring')=='academic-reading-v1':
+            from .step21_reading_port import correct
+            is_correct=correct(q,source_answers.get(qid,''),shared_choices)
+        else:
+            is_correct = grade_mock_question(
+                q,ans,shared_choices=shared_choices,
+                all_questions_by_number=by_number,all_answers_by_number=answers_by_number)
         if is_correct:
             raw_score += 1
         graded_items.append({

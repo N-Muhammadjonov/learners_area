@@ -296,7 +296,7 @@ async def read(req, user, path, q):
                         result = [{'questionId':str(question['id']),'isCorrect':correct(question,(saved['answers'] or {}).get(str(question['id']),''),(group_map.get(str(question['group_id'])) or {}).get('sharedChoices')),'correctAnswer':question['correct_answer'],'acceptedAnswers':question['accepted_answers'] or [],'evidenceQuote':question['evidence_quote'],'explanation':question['explanation']} for question in qs]
                         if saved['total']!=len(qs) or sum(r['isCorrect'] for r in result)!=saved['score']:
                             result = None
-                    progress[pid] = {'answers':saved['answers'],'score':saved['score'],'total':saved['total'],'checked':bool(saved['checked_at']),'result':result}
+                    progress[pid] = {'draftVersion':saved['updated_at'].isoformat() if saved.get('updated_at') else None,'answers':saved['answers'],'score':saved['score'],'total':saved['total'],'checked':bool(saved['checked_at']),'result':result}
                 passages.append({'passageNo':slot['passage_no'],'passageId':pid,'title':p['title'],'body':p['bodyText'],'sourceHtml':p.get('sourceHtml'),'paragraphs':s['paragraphs'],'questions':s['questions'],'groups':s['groups'],'occurrences':s['occurrences']})
             return {'set':camel({k:row[k] for k in ('id','title','description')}),'passages':passages,'initialProgress':progress}
         if path == '/app/reading': return {}

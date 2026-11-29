@@ -47,30 +47,58 @@ export async function mount(ctx) {
       }, host: trendsHost},
       progressMocks: {parse: progressMocksDTO, ready: d => mocksHost.replaceChildren(mockOverview(d, ctx.locale === 'uz', failureNode({region: 'mock-overview', message: dict.errors.unknown, retry: dict.errorPage.retry, refresh: () => load('progressMocks')}))), host: mocksHost},
     };
-    async function load(region) {
+    let lastRefresh=0;
+    const refresh=h('button',{type:'button',class:'btn-secondary'},tr(ctx,'Yangilash','Refresh'));
+    const asOf=h('span',{class:'pc-muted','aria-live':'polite'});
+    const pending=new Map();
+    function load(region){
+      if(pending.has(region))return pending.get(region);
+      const request=read(region).finally(()=>pending.delete(region));
+      pending.set(region,request);
+      return request;
+    }
+    async function read(region) {
       const k = kinds[region];
       try {
         const body = await api(`/api/guardian/children/${encodeURIComponent(child.studentId)}/progress?region=${region}`, {signal: childSignal});
         if (childSignal.aborted) return;
         k.ready(k.parse(body.data[region]));
+        return true;
       } catch (error) {
         if (childSignal.aborted) return;
         if (region === 'progressStreak') { state.streak = {state: 'error'}; renderStats(); return; }
         k.host.replaceChildren(failureNode({region, message: failureText(ctx, error), retry: dict.errorPage.retry, refresh: () => load(region)}));
       }
     }
+    async function reload(){
+      if(refresh.disabled||childSignal.aborted)return;
+      refresh.disabled=true;
+      lastRefresh=Date.now();
+      try{
+        const results=await Promise.all(Object.keys(kinds).map(load));
+        if(!childSignal.aborted&&results.every(Boolean)){
+          const time=new Intl.DateTimeFormat(ctx.locale,{hour:'2-digit',minute:'2-digit'}).format(new Date());
+          asOf.textContent=tr(ctx,`Yangilandi ${time}`,`Updated ${time}`);
+        }
+      }finally{refresh.disabled=false;}
+    }
+    const onFocus=()=>{if(document.visibilityState!=='hidden'&&Date.now()-lastRefresh>=30000)void reload();};
+    refresh.addEventListener('click',reload,{signal:childSignal});
+    window.addEventListener('focus',onFocus,{signal:childSignal});
+    document.addEventListener('visibilitychange',onFocus,{signal:childSignal});
     replaceOptionalChildren(page,
       h('div', {class: 'flex flex-wrap items-center justify-between gap-2'},
         h('div', {},
           h('h1', {class: 'font-display text-2xl text-ink-900'}, `${child.name} — ${dict.nav.progress}`),
           h('p', {class: 'pc-muted'}, tr(ctx, 'Faqat tasdiqlangan farzandingizning natijalari', 'Results of your approved child only'))),
-        marker(ctx)),
+        h('div',{class:'flex flex-wrap items-center gap-2'},marker(ctx),refresh,asOf)),
       paymentsNavigationVisible(ctx.session)?h('a',{href:'/app/payments?child='+encodeURIComponent(child.studentId),class:'btn-primary'},tr(ctx,'Farzandimning to‘lovlari','My child’s payments')):null,
       childPicker(ctx, kids.children, child, c => { const u = new URL(location.href); u.searchParams.set('child', c.studentId); history.replaceState(null, '', u); draw(c); }),
       studentAttendance(ctx,'/api/guardian/children/'+encodeURIComponent(child.studentId)+'/attendance',childSignal),
       learnerJourney(ctx,'/api/guardian/children/'+encodeURIComponent(child.studentId)+'/journey',childSignal),
       bandsHost, mocksHost, h('div', {class: 'flex flex-col gap-4'}, modulesHost, trendsHost, statsHost, vocabHost, courseHost));
-    for (const region of Object.keys(kinds)) { kinds[region].host.replaceChildren(loadingNode(dict, region)); void load(region); }
+    for (const region of Object.keys(kinds)) kinds[region].host.replaceChildren(loadingNode(dict, region));
+    void reload();
   };
   if (!kids.selected) { page.replaceChildren(emptyState(ctx)); return; }
   draw(kids.selected);

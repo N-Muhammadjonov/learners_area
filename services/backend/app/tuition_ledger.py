@@ -278,19 +278,24 @@ async def _post_journal(conn, *, source_type: str, source_id, student_user_id=No
         _require(direction in ('debit', 'credit'), 'unknown_direction', direction=direction)
         _require(amount > 0, 'journal_line_must_be_positive', amount=amount)
     transaction_id = uuid4()
-    entry = await conn.fetchrow(
-        '''INSERT INTO finance_journal_entries
-             (transaction_id, source_type, source_id, student_user_id, actor_user_id,
-              memo, period_key, occurred_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,coalesce($8, now())) RETURNING id''',
-        transaction_id, source_type, source_id, student_user_id, actor_user_id, memo, period,
-        occurred_at)
-    for code, direction, amount in rows:
-        await conn.execute(
-            '''INSERT INTO finance_journal_lines
-                 (transaction_id, entry_id, account_id, direction, amount_minor, currency_code)
-               VALUES ($1,$2,$3,$4,$5,$6)''',
-            transaction_id, entry['id'], await account_id(conn, code), direction, amount, CURRENCY)
+    try:
+        entry = await conn.fetchrow(
+            '''INSERT INTO finance_journal_entries
+                 (transaction_id, source_type, source_id, student_user_id, actor_user_id,
+                  memo, period_key, occurred_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,coalesce($8, now())) RETURNING id''',
+            transaction_id, source_type, source_id, student_user_id, actor_user_id, memo, period,
+            occurred_at)
+        for code, direction, amount in rows:
+            await conn.execute(
+                '''INSERT INTO finance_journal_lines
+                     (transaction_id, entry_id, account_id, direction, amount_minor, currency_code)
+                   VALUES ($1,$2,$3,$4,$5,$6)''',
+                transaction_id, entry['id'], await account_id(conn, code), direction, amount, CURRENCY)
+    except Exception as exc:
+        if getattr(exc,'constraint_name',None)=='academy_branch_finance_closed':
+            raise LedgerError('branch_finance_closed',409) from exc
+        raise
     return transaction_id
 
 

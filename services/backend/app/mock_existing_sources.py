@@ -11,6 +11,7 @@ from .browser_listening import NOT_DELETED, PRODUCT_SQL
 from .browser_reading import academic_question_count
 from .step17_mcq_port import available_set
 from .step21_academic_start_port import eligible
+from .step21_reading_port import TYPE_IDS
 from .writing_exam_bank import catalogue as writing_exam_catalogue
 
 
@@ -22,6 +23,12 @@ def _payload(value):
     if isinstance(value, str):
         return json.loads(value)
     return value if isinstance(value, dict) else {}
+
+
+def _payload_list(value):
+    if isinstance(value,str):
+        value=json.loads(value)
+    return value if isinstance(value,list) else []
 
 
 def _has_audio(row, package):
@@ -145,23 +152,60 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
         if len(passage_data)!=3 or any(not p['bodyText'] for p in passage_data):
             return None
         qrows = await con.fetch("""
-            SELECT id,"order",passage_id,question_text,type,type_code,options,correct_answer,
-                   explanation FROM reading_questions WHERE id=ANY($1::uuid[])
+            SELECT id,passage_id,question_text,type,type_code,options,correct_answer,
+                   explanation,accepted_answers,answer_constraint,group_id,question_no
+            FROM reading_questions WHERE id=ANY($1::uuid[])
         """, [q['id'] for q in selected])
         q_by_id = {q['id']:q for q in qrows}
+        passage_numbers = {slot['passage_id']:slot['passage_no'] for slot in slots}
+        group_ids = {q['group_id'] for q in qrows if q['group_id']}
+        group_rows = await con.fetch("""SELECT id,passage_id,display_title,instructions_text,shared_choices
+            FROM reading_question_groups WHERE id=ANY($1::uuid[]) ORDER BY position,id""",list(group_ids)) if group_ids else []
+        groups = {str(g['id']):{'id':str(g['id']),'part':passage_numbers[g['passage_id']],
+            'title':g['display_title'],'instructions':g['instructions_text'],'sharedChoices':_payload_list(g['shared_choices']),'questionIds':[]}
+            for g in group_rows if g['passage_id'] in passage_numbers}
         questions = []
-        for m in selected:
+        pairs = {}
+        for number, m in enumerate(selected,1):
             q = q_by_id.get(m['id'])
             if not q:
                 return None
-            questions.append({'id':str(q['id']), 'order':q['order'],
-                'passageId':str(q['passage_id']), 'questionText':q['question_text'],
-                'type':q['type'], 'typeCode':q['type_code'], 'options':q['options'],
-                'correctAnswer':q['correct_answer'], 'explanation':q['explanation']})
+            qid=str(q['id'])
+            part=passage_numbers[q['passage_id']]
+            parent_id=str(q['group_id']) if q['group_id'] else 'question-'+qid
+            parent=groups.setdefault(parent_id,{'id':parent_id,'part':part,'questionIds':[]})
+            constraints=_payload(q['answer_constraint'])
+            multi=constraints.get('source_multi_group')
+            options=_payload_list(q['options'])
+            if multi and options:
+                key=(part,multi)
+                group=pairs.get(key)
+                if not group:
+                    group={**parent,'id':'pair-'+qid,'questionIds':[],'type':'multiple_choice_multi',
+                           'options':options,'prompt':q['question_text']}
+                    pairs[key]=group
+                    groups[group['id']]=group
+            else:
+                group=parent
+            group['questionIds'].append(qid)
+            code=q['type_code'] or q['type']
+            questions.append({'id':qid,'order':number,'question_no':q['question_no'] or number,
+                'part':part,'groupId':group['id'],'passageId':str(q['passage_id']),
+                'questionText':q['question_text'],'type':q['type'],'type_code':TYPE_IDS.get(code.lower(),code),
+                'options':options,'correct_answer':q['correct_answer'],
+                'accepted_answers':_payload_list(q['accepted_answers']),'answer_constraint':constraints,
+                'explanation':q['explanation'],'sourceScoring':'academic-reading-v1'})
+        by_id={q['id']:q for q in questions}
+        for pair in pairs.values():
+            pair['selectionCount']=len(pair['questionIds'])
+            for qid in pair['questionIds']:
+                by_id[qid]['pair']=pair['questionIds']
+        group_data=sorted((g for g in groups.values() if g['questionIds']),
+                          key=lambda g:by_id[g['questionIds'][0]]['order'])
         if len(questions)!=40 or any(not q['questionText'] or not mock._question_has_answer_key(q) for q in questions):
             return None
-        return _plain({'title':row['title'], 'passages':passage_data,
-            'questions':questions, 'mockMaterialSlot':slot})
+        return _plain({'title':row['title'], 'layout':'ielts-native-v1','passages':passage_data,
+            'questions':questions,'groups':group_data,'mockMaterialSlot':slot})
 
     if slot in ('writingTask1','writingTask2'):
         task = 'task1' if slot=='writingTask1' else 'task2'

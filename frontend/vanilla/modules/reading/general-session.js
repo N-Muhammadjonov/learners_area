@@ -1,3 +1,4 @@
+import {writeDraft} from '../../js/draft-writes.js';
 import {sourceDocument} from './source-layout.js';
 import {el} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
@@ -57,22 +58,28 @@ function mountSession(context,{setId,userId,passage,initialProgress,mode,root}){
  // The learner's own answers, checks and status for this one passage.
  const saved=initialProgress[passageId];
  const state={answers:saved?.answers??{},status:'idle',error:null,leaving:false,checkPending:false,retry:null,pane:'passage',split:58,fontSize:16,check:saved?.checked&&saved.result?{rows:saved.result,score:saved.score,total:saved.total}:null,revision:0};
- let timer=null,queue=Promise.resolve(),pendingDraft=null,lastOk=true;
+ let timer=null,queue=Promise.resolve(),pendingDraft=null,lastOk=true,draftVersion=saved?.draftVersion;
+ const queueKey=`general-reading:${userId}:${passageId}`;
  // Open a session: create the progress row once (the original start request). Nothing is rebuilt for it.
- if(!hasSaved)api.request('/api/reading/general/progress',{method:'POST',body:{passageId,answers:{},check:false,start:true},signal})
- .catch(e=>{if(signal.aborted)return;
-  // A failed start is shown with the mapped message; it is never reported as a started session. The learner's next save still sends the answers.
-  state.error=failure(e,dict);draw();});
+ if(!hasSaved)queue=writeDraft(queueKey,async()=>{
+  try{
+   const ack=await api.request('/api/reading/general/progress',{method:'POST',
+     body:{passageId,answers:{},check:false,start:true,expectedUserId:userId},timeoutMs:8000});
+   draftVersion=ack.draftVersion;
+  }catch(e){if(!signal.aborted){state.error=failure(e,dict);draw();}}
+ });
  function persist(nextAnswers,check){
   clearTimeout(timer);pendingDraft=null;
   const revision=state.revision;
   const run=async()=>{
-   if(signal.aborted)return false;
-   state.status=check?'checking':'saving';state.error=null;state.retry=null;draw();
+   if(check&&signal.aborted)return false;
+   if(!signal.aborted){state.status=check?'checking':'saving';state.error=null;state.retry=null;draw();}
    try{
-    const result=await api.request('/api/reading/general/progress',{method:'POST',body:{passageId,answers:nextAnswers,check},signal});
+    const result=await api.request('/api/reading/general/progress',{method:'POST',body:{passageId,answers:nextAnswers,check,expectedUserId:userId,expectedDraftVersion:draftVersion},
+     ...(check?{signal}:{keepalive:JSON.stringify(nextAnswers).length<14000}),timeoutMs:8000});
+    draftVersion=result?.draftVersion??draftVersion;
     // An answer typed while this save was in flight owns the screen now: its own save reports back.
-    if(revision!==state.revision)return false;
+    if(signal.aborted||revision!==state.revision)return false;
     state.error=null;state.retry=null;lastOk=true;state.status='saved';
     if(check&&result?.result)state.check={rows:result.result,score:result.score,total:result.total};
     draw();
@@ -84,12 +91,14 @@ function mountSession(context,{setId,userId,passage,initialProgress,mode,root}){
     state.status='error';
     const canRetry=e?.status==null||e.status===0||e.status>=500;
     state.retry=canRetry?(check?'check':'save'):null;
-    state.error=canRetry?(check?t.checkUnavailable:t.draftUnsaved):failure(e,dict);
+    state.error=e?.code==='draft_conflict'
+      ?(context.locale==='uz'?'Javoblar boshqa oynada yangilangan. Ushbu javoblarni nusxalab, sahifani qayta oching.':'Another tab saved newer answers. Copy these answers before reopening the page.')
+      :canRetry?(check?t.checkUnavailable:t.draftUnsaved):failure(e,dict);
     draw();
     return false;
    }
   };
-  queue=queue.then(run,run);
+  queue=writeDraft(queueKey,run);
   return queue;
  }
  function setAnswer(questionId,value){
@@ -113,8 +122,9 @@ function mountSession(context,{setId,userId,passage,initialProgress,mode,root}){
   if((draft||!lastOk)&&!(await persist(draft??state.answers,false))){state.leaving=false;draw();return;}
   void navigate('/app/reading/general');
  }
- const flush=()=>{clearTimeout(timer);if(!pendingDraft)return;try{void fetch('/api/reading/general/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passageId,answers:pendingDraft,check:false}),keepalive:true}).catch(()=>{});}catch{}pendingDraft=null;};
- window.addEventListener('pagehide',flush);signal.addEventListener('abort',()=>{window.removeEventListener('pagehide',flush);clearTimeout(timer);},{once:true});
+ const flush=()=>{clearTimeout(timer);if(pendingDraft)void persist(pendingDraft,false);};
+ window.addEventListener('pagehide',flush);
+ signal.addEventListener('abort',()=>{window.removeEventListener('pagehide',flush);flush();},{once:true});
 
  const highlightScope=`${userId}:${setId}`;
  const first=passage.questions[0]?.questionNo??1,last=passage.questions.at(-1)?.questionNo??first;

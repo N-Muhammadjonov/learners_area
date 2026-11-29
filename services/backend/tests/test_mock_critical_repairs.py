@@ -196,7 +196,19 @@ class InMemoryMockDB:
         if 'INSERT INTO mock_attempts' in s:
             new_id = uuid.uuid4()
             return new_id
+        if 'AND skill::text=ANY' in s:
+            attempt_id,skills=args
+            return sum(self.section_submissions[attempt_id,skill]['submitted_at'] is not None for skill in skills)
         return 0
+
+    def enter_section(self,skill):
+        sections=self.attempts[self.attempt_id]['mock_snapshot']['sections']
+        position=next(section['position'] for section in sections if section['skill']==skill)
+        self.attempts[self.attempt_id]['active_section_position']=position
+        for section in sections[:position-1]:
+            sub=self.section_submissions[self.attempt_id,section['skill']]
+            sub.update(status='auto_graded' if section['skill'] in ('reading','listening') else 'awaiting_grading',
+                       submitted_at=datetime.now(timezone.utc))
 
     async def execute(self, sql: str, *args):
         s = ' '.join(sql.split())
@@ -516,6 +528,10 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
         self.assertEqual(r_Overwrite.status_code, 409)
         self.assertEqual(json.loads(r_Overwrite.body)['error']['code'], 'part_already_finalized')
 
+        not_active=asyncio.run(msp.submit_mock_section(FakeRequest({}),str(self.attempt_id),'speaking'))
+        self.assertEqual(json.loads(not_active.body)['error']['code'],'section_not_active')
+        self.db.enter_section('speaking')
+
         # 11. Submitting speaking section before P2 and P3 are finalized & stored fails with 409
         r_sub_incomplete = asyncio.run(msp.submit_mock_section(
             FakeRequest({}),
@@ -648,11 +664,40 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
         finally:
             msp._load_section_questions_from_version = orig_load
 
+    def test_full_mock_combines_writing_tasks_into_one_ordered_submission(self):
+        attempt=self.db.attempts[self.attempt_id]
+        sections=attempt['mock_snapshot']['sections']
+        sections.insert(3,{**sections[2],'contentType':'task2'})
+        attempt['active_section_position']=4
+        self.assertTrue(msp.active_mock_section(attempt,'speaking'))
+        self.assertEqual(msp.mock_section_order(attempt),['listening','reading','writing','speaking'])
+
+    def test_expired_section_only_grades_the_saved_draft(self):
+        self.db.enter_section('reading')
+        sub=self.db.section_submissions[self.attempt_id,'reading']
+        sub['answers_json']={'q1':'A'}
+        sub['deadline_at']=datetime.now(timezone.utc)-timedelta(seconds=1)
+
+        async def material(*args,**kwargs):
+            return {'passages':[{'bodyText':'Published reading passage'}],
+                    'questions':[{'id':f'q{i}','order':i,'questionText':f'Question {i}',
+                                  'type':'multiple_choice','answerKey':'A'} for i in range(1,41)]}
+        from unittest.mock import patch
+        with patch.object(msp,'_load_section_questions_from_version',material):
+            response=asyncio.run(msp.submit_mock_section(FakeRequest({'answers':{'q1':'B','q2':'A'}}),
+                                                        str(self.attempt_id),'reading'))
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(json.loads(response.body)['rawScore'],1)
+        self.assertEqual(sub['answers_json']['q1'],'A')
+        self.assertEqual(sub['answers_json'].get('q2',''),'')
+
     def test_task6_revision_safe_autosave_backend(self):
         """TASK 6: Verify server draft save enforces monotonic revisions, never overwrites newer
         answers with stale revisions, and blocks cross-user draft saves.
         """
         aid_str = str(self.attempt_id)
+
+        self.db.enter_section('reading')
 
         # Save revision 2
         r_rev2 = asyncio.run(msp.save_mock_section_draft(
@@ -744,6 +789,8 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
                 aid_str,
             ))
             self.assertEqual(r_fin.status_code, 200)
+
+        self.db.enter_section('speaking')
 
         # 2. Submit Speaking section -> succeeds now that all 3 parts exist in storage and match SHA-256
         r_sub_spk = asyncio.run(msp.submit_mock_section(FakeRequest({}), aid_str, 'speaking'))

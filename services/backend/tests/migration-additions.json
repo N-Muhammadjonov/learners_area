@@ -67,5 +67,7 @@
  "20261123091500_owner_curriculum_task_slots.sql": "401b8f8bbba44c7b7885079b66e1b1264b573de77cb3fb800445b48177342b8c",
  "20261124084000_owner_presence_samples.sql": "6f3c4667b9a0e8e37acc6e4f45d6e2826e841dca1c368d966c21787be821bc57",
  "20261128162000_allow_pending_writing_exercise_proof.sql": "adf1d575030156f2f9645c983ba1faf73b61e8e7c0a56dcde36ef79fc78b9192",
- "20261129042000_allow_on_demand_mock_attempts.sql": "ae5d6dc20d1511fa0d68403bb8253c93d2f99f01ad3e3abf918c0e54a3a1dbf4"
+ "20261129042000_allow_on_demand_mock_attempts.sql": "ae5d6dc20d1511fa0d68403bb8253c93d2f99f01ad3e3abf918c0e54a3a1dbf4",
+ "20261129151500_single_pending_admission.sql": "e40f4cca4c1d27245824e67918673ac6450fe1f6847cce8943a79b5bfa6dac48",
+ "20261129153000_vocabulary_pack_memberships.sql": "a8e32a3d110f3a0267fbebc589e74a6c3bd98931702321739153ddfa2baad6b7"
 }

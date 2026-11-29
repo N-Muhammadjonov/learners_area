@@ -84,7 +84,10 @@ export function createDirectPlayer({src,captions,title,labels,onTime,onPulse,sig
  seek.addEventListener('input',()=>{video.currentTime=Number(seek.value);},{signal});
  speed.addEventListener('change',()=>{video.playbackRate=Number(speed.value);},{signal});
  ccButton?.addEventListener('click',()=>{ccOn=!ccOn;paintCc();},{signal});
+ container.tabIndex=0;
+ container.setAttribute('aria-label',title||labels.play);
  container.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||event.target!==container)return;
   if(event.key===' '||event.key==='k'){event.preventDefault();toggle();}
   else if(event.key==='ArrowRight'){event.preventDefault();video.currentTime=Math.min(video.duration||Infinity,video.currentTime+5);}
   else if(event.key==='ArrowLeft'){event.preventDefault();video.currentTime=Math.max(0,video.currentTime-5);}

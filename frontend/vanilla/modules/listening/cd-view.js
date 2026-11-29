@@ -35,11 +35,10 @@ function readWorkspace(raw){
     notes:Object.fromEntries(Object.entries(saved.notes??{}).filter(([q,value])=>/^([1-9]|[1-3]\d|40)$/.test(q)&&typeof value==='string')),
     flags:Array.isArray(saved.flags)?saved.flags.filter(q=>Number.isInteger(q)&&q>=1&&q<=40):[],
     question:Number.isInteger(saved.question)&&saved.question>=1&&saved.question<=40?saved.question:1,
-    reviewUntil:Number.isFinite(saved.reviewUntil)&&saved.reviewUntil<=Date.now()+120000?saved.reviewUntil:0,
    };
   }
  }catch{}
- return {notes:raw?{'1':raw}:{},flags:[],question:1,reviewUntil:0};
+ return {notes:raw?{'1':raw}:{},flags:[],question:1};
 }
 
 export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,signal}){
@@ -69,10 +68,10 @@ export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,sign
  const modal=el('div',{class:'modal hidden',role:'dialog','aria-modal':'true'},modalCard);
  root.append(modal);
  let scope,question=workspace.question,part=0,returnFocus,activeModal;
- let previousAnswers,needsPaper=true,reviewUntil=workspace.reviewUntil,reviewSent=false;
+ let previousAnswers,needsPaper=true,localReviewUntil=0,nextSubmit=0,finalized=false;
  const highlights=new Map();
  const partOf=q=>Math.ceil(q/10);
- const persist=()=>saveWorkspace(JSON.stringify({notes:workspace.notes,flags:[...flags],question,reviewUntil}));
+ const persist=()=>saveWorkspace(JSON.stringify({notes:workspace.notes,flags:[...flags],question}));
  function bind(id,event,handler){get(id).addEventListener(event,handler,{signal});}
  function focusModal(node,trigger){
   activeModal=node;
@@ -241,21 +240,32 @@ export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,sign
   if(event.shiftKey&&shadow.activeElement===first){event.preventDefault();last?.focus();}
   if(!event.shiftKey&&shadow.activeElement===last){event.preventDefault();first?.focus();}
  },{signal});
+ function reviewTime(){
+  const server=scope?.reviewRemaining?.();
+  if(server!==null&&server!==undefined&&(server<=120||localReviewUntil))return server;
+  return localReviewUntil?(localReviewUntil-Date.now())/1000:null;
+ }
  function paintTime(position,duration){
   if(!scope)return;
-  const seconds=reviewUntil?(reviewUntil-Date.now())/1000:duration-position;
-  get('timerDisplay').textContent=formatTime(seconds);
-  if(reviewUntil){
+  const remaining=reviewTime();
+  get('timerDisplay').textContent=formatTime(remaining??duration-position);
+  if(remaining!==null){
    if(!status.firstElementChild)status.replaceChildren(el('span',{class:'review-phase'},'Final review'));
-   if(seconds<=0&&!reviewSent&&!scope.busy&&!scope.conflict){reviewSent=true;void scope.submit();}
+   if(remaining<=0){
+    paper.inert=true;
+    if(!finalized&&!scope.busy&&Date.now()>=nextSubmit){
+     nextSubmit=Date.now()+5000;
+     void scope.submit(true).then(ok=>{finalized=ok;});
+    }
+   }
   }
  }
  function beginReview(){
-  if(!scope||reviewUntil)return;
-  reviewUntil=Date.now()+120000;
-  persist();paintTime(scope.position,scope.duration);
+  if(!scope||localReviewUntil)return;
+  localReviewUntil=Date.now()+120000;
+  paintTime(scope.position,scope.duration);
  }
- const timer=setInterval(()=>{if(reviewUntil)paintTime(scope.position,scope.duration);},1000);
+ const timer=setInterval(()=>{if(scope)paintTime(scope.position,scope.duration);},1000);
  signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
  return {
   surface,paintAnswers,paintTime,beginReview,
@@ -275,8 +285,8 @@ export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,sign
    get('submitTest').disabled=next.busy||next.conflict;
    alert.replaceChildren(next.error);
    startAlert.textContent=next.error;
-   if(!reviewUntil)status.textContent=next.playing?'Audio plays once':next.loading?'Loading audio…':'Audio ready';
-   if(next.entered&&!next.playing&&!next.loading&&next.error&&!reviewUntil){
+   if(reviewTime()===null)status.textContent=next.playing?'Audio plays once':next.loading?'Loading audio…':'Audio ready';
+   if(next.entered&&!next.playing&&!next.loading&&next.error&&reviewTime()===null){
     alert.append(' ',el('button',{class:'exam-icon action-label',type:'button',onclick:()=>void scope.play()},'Retry audio'));
    }
    saveStatus.textContent=next.saved;

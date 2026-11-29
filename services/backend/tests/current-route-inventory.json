@@ -1565,6 +1565,11 @@
     "name": "branch_finance"
   },
   {
+    "method": "POST",
+    "path": "/api/staff/academy/branches/{branch_id}/finance/closes",
+    "name": "close_branch_finance"
+  },
+  {
     "method": "PUT",
     "path": "/api/staff/academy/branches/{branch_id}/members/{member_id}",
     "name": "assign_branch"

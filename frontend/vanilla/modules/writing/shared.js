@@ -25,11 +25,11 @@ export function viewRegion(ctx,host,region,render){let busy=false;async function
  * Mutations are never auto-retried; a 200 {ok:false,id} grade result is a
  * persisted, navigable request and is returned as data (not as an exception).
  */
-export async function post(ctx,path,body,method='POST',timeoutMs=25000){
+export async function post(ctx,path,body,method='POST',timeoutMs=25000,{keepalive=false}={}){
  if(typeof path!=='string'||!path.startsWith('/api/')||/[\\\u0000-\u001f]/.test(path))throw new TypeError('Only same-origin API requests are permitted');
  const timeout=AbortSignal.timeout(timeoutMs);
  const signal=ctx.signal?anySignal([ctx.signal,timeout]):timeout;
- const res=await fetch(path,{method,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal});
+ const res=await fetch(path,{method,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal,...keepalive?{keepalive:true}:{}});
  const data=await res.json().catch(()=>null);
  if(!res.ok){
   const code=typeof data?.error==='string'?data.error:(typeof data?.error?.code==='string'?data.error.code:'request_failed');

@@ -1,3 +1,4 @@
+import {anySignal} from './signals.js';
 const HEARTBEAT_MS=30000;
 const IDLE_MS=300000;
 const RETRY_MS=5000;
@@ -20,7 +21,7 @@ export function watchPresence({signal,session}){
   let interval=HEARTBEAT_MS;
   try{
    const response=await fetch('/api/presence',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-    signal:AbortSignal.any([signal,AbortSignal.timeout(10000)]),
+    signal:anySignal([signal,AbortSignal.timeout(10000)]),
     headers:{'Content-Type':'application/json'},body:JSON.stringify({path:window.location.pathname})});
    if(!response.ok&&response.status>=500)throw new Error('Presence temporarily unavailable');
   }catch{interval=RETRY_MS;}

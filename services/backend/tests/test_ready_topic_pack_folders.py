@@ -38,8 +38,11 @@ class Connection:
             'example_sentence':'The authored example.','collocations':None}]
     async def execute(self,sql,*args):
         self.calls.append((sql,args))
-        assert args==(self.actor,'food',self.folder)
-        assert 'folder_id IS NULL' in sql and 'user_id=$1' in sql
+        if 'INSERT INTO user_vocabulary_pack_memberships' in sql:
+            assert args==(self.actor,'food',self.folder,[str(LEXEME)]) and 'user_id=$1' in sql
+        else:
+            assert args==(self.actor,'food',self.folder)
+            assert 'folder_id IS NULL' in sql and 'user_id=$1' in sql
         return 'UPDATE 0'
     async def fetchval(self,sql,*args):
         self.calls.append((sql,args))
@@ -63,7 +66,7 @@ def test_ready_pack_add_uses_an_owned_named_folder_and_canonical_ids():
         folders={}
         for actor in (A,B):
             con=Connection(actor)
-            add=AsyncMock(return_value={'ok':True,'added':1,'duplicates':0,'points':0})
+            add=AsyncMock(return_value={'ok':True,'added':1,'duplicates':0,'points':0,'ids':[str(LEXEME)]})
             with patch.object(port.core,'current_user',AsyncMock(return_value={'id':actor})), \
                  patch.object(port.core,'payload',AsyncMock(return_value={'packId':'food'})), \
                  patch.object(port.core,'pool',AsyncMock(return_value=Pool(con))), \

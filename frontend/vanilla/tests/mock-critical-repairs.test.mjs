@@ -407,22 +407,26 @@ test('REGRESSION: missing or wrong revision is not a valid successful server ack
   }
 });
 
-test('REGRESSION: late stale response cannot reverse a newer confirmed save', async () => {
-  const mod = await import('../modules/mocks/runner.js');
-  const resolvers = new Map();
-  const statuses = [];
-  const manager = mod.createRevisionSafeAutosaveManager({
-    attemptId: 'out-of-order-regression',
-    onStatusChange: st => statuses.push(st.status),
-    apiRequest: (_path, opts) => new Promise(resolve => resolvers.set(opts.body.revision, resolve)),
+test('REGRESSION: a different tab cannot discard the edited text or acknowledge it', async () => {
+  const mod=await import('../modules/mocks/runner.js');
+  const requests=[];
+  let resolveSave;
+  const manager=mod.createRevisionSafeAutosaveManager({
+    attemptId:'two-editor-regression',
+    apiRequest:(_path,opts)=>{requests.push(opts.body);return new Promise(resolve=>{resolveSave=resolve;});},
   });
-  const oldRequest = manager.queueChange('reading', {answers:{q1:'older'}});
-  const newRequest = manager.queueChange('reading', {answers:{q1:'newer'}});
-  resolvers.get(2)({ok:true, revision:2, stale:false});
-  assert.equal(await newRequest, true);
-  assert.equal(manager.getState('reading').status,'saved');
-  resolvers.get(1)({ok:true, revision:2, stale:true});
-  assert.equal(await oldRequest,true);
-  assert.equal(manager.getState('reading').status,'saved');
-  assert.equal(manager.hasUnsavedChanges(),false);
+  const pending=manager.queueChange('task1',{taskType:'task1',content:'First draft in this tab'});
+  manager.queueChange('task1',{taskType:'task1',content:'Latest draft in this tab'});
+  assert.equal(requests.length,1);
+  manager.applyRemoteUpdate('task1',1,{content:'Another tab'});
+  resolveSave({ok:true,revision:1,stale:true,content:'Another tab'});
+  assert.equal(await pending,false);
+  assert.equal(manager.getState('task1').status,'failed');
+  await assert.rejects(manager.flushAll(['task1']),error=>error.code==='autosave_flush_failed');
+  const retry=manager.retry('task1');
+  assert.equal(requests[1].content,'Latest draft in this tab');
+  assert.ok(requests[1].revision>1);
+  resolveSave({ok:true,revision:requests[1].revision,stale:false});
+  assert.equal(await retry,true);
+  assert.equal(manager.getState('task1').status,'saved');
 });

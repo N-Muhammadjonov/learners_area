@@ -82,7 +82,7 @@ test('typing F in standard, rich-text and ShadowRoot editors never toggles Focus
  }finally{h.dispose();}
 });
 
-test('topbar and menu display names stay black after profile updates',()=>{
+test('the menu keeps theme-aware text after profile updates',()=>{
  const h=setup({path:'/app/profile',role:'student'});
  try{
   const profile=profileMenu(h.ctx);
@@ -93,11 +93,13 @@ test('topbar and menu display names stay black after profile updates',()=>{
   trigger.click();
   const menu=profile.node.querySelector('[data-profile-menu]');
   assert(menu);
-  assert.equal(menu.firstElementChild.querySelector('p').style.color,'rgb(0, 0, 0)');
+  assert.equal(menu.firstElementChild.querySelector('p').style.color,'');
+  assert(menu.firstElementChild.querySelector('p').classList.contains('text-ink-900'));
   profile.update({...h.ctx.session.user,name:'Renamed Learner'});
   assert.equal(name.textContent,'Renamed Learner');
   assert.equal(name.style.color,'rgb(0, 0, 0)');
   assert.equal(menu.firstElementChild.querySelector('p').textContent,'Renamed Learner');
-  assert.equal(menu.firstElementChild.querySelector('p').style.color,'rgb(0, 0, 0)');
+  assert.equal(menu.firstElementChild.querySelector('p').style.color,'');
+  assert(menu.firstElementChild.querySelector('p').classList.contains('text-ink-900'));
  }finally{h.dispose();}
 });

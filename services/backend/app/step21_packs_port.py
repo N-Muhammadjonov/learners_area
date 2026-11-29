@@ -38,8 +38,11 @@ async def add_pack(req:Request):
                 ON CONFLICT(user_id,name) DO UPDATE SET name=vocab_folders.name RETURNING id''',u['id'],folder_name)
             r=await add_batch(con,u['id'],pack_words,topic_pack=pack_id,source_type='topic_pack',folder_id=folder_id)
             if r['ok']:
-                # Re-adding an unfiled pack restores its folder, never moves words
-                # from another chosen folder and never resets learning progress.
+                # The batch returns saved and deduplicated IDs, each backed by one SRS record.
+                await con.execute('''INSERT INTO user_vocabulary_pack_memberships(vocabulary_id,pack_slug,folder_id)
+                    SELECT id,$2,$3 FROM user_vocabulary WHERE user_id=$1 AND id=ANY($4::uuid[])
+                    ON CONFLICT(vocabulary_id,pack_slug) DO UPDATE SET folder_id=excluded.folder_id''',
+                    u['id'],pack_id,folder_id,r['ids'])
                 await con.execute('''UPDATE user_vocabulary SET folder_id=$3
                     WHERE user_id=$1 AND topic_pack=$2 AND folder_id IS NULL''',u['id'],pack_id,folder_id)
     if not r['ok']:return core.j({'error':r['error']},400)
@@ -55,14 +58,26 @@ async def remove_pack(req:Request,pack_id:str):
     async with pool.acquire() as con:
         async with con.transaction():
             await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',u['id'])
-            folders=await con.fetch('''SELECT DISTINCT folder_id FROM user_vocabulary
-                WHERE user_id=$1 AND topic_pack=$2 AND folder_id IS NOT NULL''',u['id'],pack_id)
-            removed=await con.execute('''DELETE FROM user_vocabulary
-                WHERE user_id=$1 AND topic_pack=$2''',u['id'],pack_id)
-            # Only empty owned folders are removed; unrelated words keep their folder.
-            for row in folders:
+            memberships=await con.fetch('''DELETE FROM user_vocabulary_pack_memberships m USING user_vocabulary v
+                WHERE v.user_id=$1 AND v.id=m.vocabulary_id AND m.pack_slug=$2
+                RETURNING m.vocabulary_id,m.folder_id''',u['id'],pack_id)
+            ids=[row['vocabulary_id'] for row in memberships]
+            folders={row['folder_id'] for row in memberships if row['folder_id']}
+            removed=await con.execute('''DELETE FROM user_vocabulary v WHERE v.user_id=$1 AND v.id=ANY($2::uuid[])
+                AND v.topic_pack=$3 AND v.source_type='topic_pack'
+                AND NOT EXISTS(SELECT 1 FROM user_vocabulary_pack_memberships m WHERE m.vocabulary_id=v.id)''',u['id'],ids,pack_id)
+            await con.execute('''UPDATE user_vocabulary v SET
+                topic_pack=(SELECT m.pack_slug FROM user_vocabulary_pack_memberships m
+                    WHERE m.vocabulary_id=v.id ORDER BY m.pack_slug LIMIT 1),
+                folder_id=CASE WHEN v.folder_id=ANY($4::uuid[]) THEN
+                    (SELECT m.folder_id FROM user_vocabulary_pack_memberships m
+                     WHERE m.vocabulary_id=v.id AND m.folder_id IS NOT NULL ORDER BY m.pack_slug LIMIT 1)
+                    ELSE v.folder_id END
+                WHERE v.user_id=$1 AND v.id=ANY($2::uuid[]) AND v.topic_pack=$3''',u['id'],ids,pack_id,list(folders))
+            for folder in folders:
                 await con.execute('''DELETE FROM vocab_folders f WHERE f.id=$1 AND f.user_id=$2
-                    AND NOT EXISTS(SELECT 1 FROM user_vocabulary v WHERE v.folder_id=f.id)''',row['folder_id'],u['id'])
+                    AND NOT EXISTS(SELECT 1 FROM user_vocabulary v WHERE v.folder_id=f.id)
+                    AND NOT EXISTS(SELECT 1 FROM user_vocabulary_pack_memberships m WHERE m.folder_id=f.id)''',folder,u['id'])
     return core.j({'ok':True,'deletedWords':int(removed.rsplit(' ',1)[-1])},headers={'Cache-Control':'private, no-store'})
 
 def install():core.app.include_router(router)
