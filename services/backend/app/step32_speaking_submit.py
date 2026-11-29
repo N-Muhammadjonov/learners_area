@@ -77,11 +77,13 @@ async def speaking_submit(req:Request,id:str):
     failure=None if speech['ok'] else speech['failure']
     async with db.acquire() as con:
         updated=await con.fetchrow(f'''UPDATE speaking_attempts SET status='submitted', submitted_at=now(),
-           recording_duration_ms=COALESCE($2,recording_duration_ms), transcript=COALESCE($3,transcript),
-           transcript_origin=COALESCE($4,transcript_origin),transcript_provider=COALESCE($5,transcript_provider)
+           recording_duration_ms=COALESCE($2,recording_duration_ms), transcript=COALESCE(transcript,$3),
+           transcript_origin=COALESCE(transcript_origin,$4),
+           transcript_provider=CASE WHEN transcript IS NULL THEN $5 ELSE transcript_provider END
            WHERE id=$1 AND user_id=$6 AND status='recording' AND recording_object_key=$7
            RETURNING {ATTEMPT_COLUMNS}''',aid,duration,transcript,origin,speech.get('providerId'),user['id'],attempt['recording_object_key'])
     if not updated:return core.j({'error':'attempt_already_submitted'},409)
+    transcript=updated['transcript'];origin=updated['transcript_origin']
     evaluation=None;error=None
     if transcript:
         async with db.acquire() as con:

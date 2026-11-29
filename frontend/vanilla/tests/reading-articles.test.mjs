@@ -51,9 +51,9 @@ test('article completion is saved only when every question is answered and check
  const article=originalArticles[0],context=setup(`/app/reading/articles/${article.id}`),calls=[];
  api.request=async(path,options)=>{calls.push({path,options});return {ok:true};};mountArticle(context);
  const frame=context.root.querySelector('iframe'),doc=frame.contentDocument;
- doc.open();doc.write(`<!doctype html><html><body><div><button id="im-check-btn">Check</button></div>${Array.from({length:article.questionCount},(_,i)=>`<button data-im-question="${i+1}" class="im-answered"></button>`).join('')}</body></html>`);doc.close();frame.dispatchEvent(new dom.window.Event('load'));
- const questions=doc.querySelectorAll('[data-im-question]');questions[0].classList.remove('im-answered');doc.getElementById('im-check-btn').click();await tick();assert.equal(calls.length,0);
- questions[0].classList.add('im-answered');doc.getElementById('im-check-btn').click();await tick();assert.equal(calls[0].path,`/api/reading/articles/${article.id}/complete`);assert.equal(calls[0].options.method,'POST');
+ doc.open();doc.write(`<!doctype html><html><body><div><button id="im-check-btn">Check</button></div>${Array.from({length:article.questionCount},(_,i)=>`<input name="q${i+1}" value="answer" />`).join('')}</body></html>`);doc.close();frame.dispatchEvent(new dom.window.Event('load'));
+ const questions=doc.querySelectorAll('input');questions[0].value='';doc.getElementById('im-check-btn').click();await tick();assert.equal(calls.length,0);
+ questions[0].value='answer';doc.getElementById('im-check-btn').click();await tick();assert.equal(calls[0].path,`/api/reading/articles/${article.id}/complete`);assert.equal(calls[0].options.method,'POST');
  assert.equal(calls[0].options.keepalive,true);assert.equal(calls[0].options.signal,undefined);
  doc.getElementById('im-check-btn').click();await tick();assert.equal(calls.length,1);
 });
@@ -62,7 +62,7 @@ test('completion retries failed saves and survives returning to the catalogue',a
  let calls=0,finish;
  api.request=async()=>{calls++;if(calls===1)throw Error('offline');return new Promise(resolve=>{finish=resolve;});};mountArticle(context);
  const frame=context.root.querySelector('iframe'),doc=frame.contentDocument;
- doc.open();doc.write(`<!doctype html><html><body><div><button id="im-check-btn">Check</button></div><p id="im-score"></p>${Array.from({length:article.questionCount},(_,i)=>`<button data-im-question="${i+1}" class="im-answered"></button>`).join('')}</body></html>`);doc.close();frame.dispatchEvent(new dom.window.Event('load'));
+ doc.open();doc.write(`<!doctype html><html><body><div><button id="im-check-btn">Check</button></div><p id="im-score"></p>${Array.from({length:article.questionCount},(_,i)=>`<input name="q${i+1}" value="answer" />`).join('')}</body></html>`);doc.close();frame.dispatchEvent(new dom.window.Event('load'));
  const check=doc.getElementById('im-check-btn');check.click();await tick();assert.match(doc.getElementById('im-score').nextElementSibling.textContent,/Could not save/);
  check.click();check.click();assert.equal(calls,2);controller.abort();finish({ok:true});await tick();assert.equal(calls,2);
 });

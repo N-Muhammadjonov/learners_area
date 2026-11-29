@@ -47,6 +47,8 @@ class Connection:
         self.calls.append((sql, args))
         if "SELECT id,user_id,status FROM access_requests" in sql:
             return {"id": REQUEST_ID, "user_id": USER_ID, "status": "pending"}
+        if "SELECT id,account_status FROM users" in sql:
+            return {"id": USER_ID, "account_status": "pending"}
         if "UPDATE access_requests SET status=" in sql:
             return {"id": REQUEST_ID}
         raise AssertionError(f"Unexpected query: {sql}")

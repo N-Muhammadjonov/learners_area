@@ -51,7 +51,7 @@ export function createApi(fetcher=globalThis.fetch.bind(globalThis),onUnauthoriz
    }else data=await response.json();
   }catch(e){if(signal?.aborted)throw signal.reason??e;if(e instanceof ApiError)throw e;throw new ApiError(response.status,'invalid_response');}
   if(!response.ok){
-   const error=new ApiError(response.status,typeof data?.error==='string'?data.error:'request_failed');
+   const error=new ApiError(response.status,typeof data?.error==='string'?data.error:typeof data?.error?.code==='string'?data.error.code:'request_failed');
    if(typeof data?.error?.message==='string')error.detail=data.error.message;
    throw error;
   }

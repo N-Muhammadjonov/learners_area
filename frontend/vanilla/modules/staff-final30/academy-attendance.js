@@ -101,8 +101,11 @@ export function attendanceRoster(ctx, groupId, sessionId) {
 export function studentAttendance(ctx, endpoint, signal=ctx.signal) {
  if(ctx.session?.academyEnabled===false)return null;
  const t=translations(ctx), body=el('div',{class:'space-y-2'}), panel=card(t.title,body);
+ const refresh=btn(t.refresh);
+ let loading=false,lastLoad=0;
  async function load() {
-  if(signal.aborted)return;
+  if(signal.aborted||loading)return;
+  loading=true;refresh.disabled=true;lastLoad=Date.now();
   body.replaceChildren(el('p',{role:'status'},ctx.dict.common.loading));
   try {
    const data=await api.request(endpoint,{signal});
@@ -110,15 +113,17 @@ export function studentAttendance(ctx, endpoint, signal=ctx.signal) {
    const {counts,history}=data;
    body.replaceChildren(el('p',{},t.eligible+' '+counts.eligible+' · '+t.attended+' '+counts.attended),
     history.length?el('ul',{class:'space-y-2'},history.map(row=>el('li',{},
-     [paymentDate(row.starts_at,ctx.locale,'—'),row.group_name,t[row.status]].join(' · ')))):el('p',{},t.empty));
+     [paymentDate(row.starts_at,ctx.locale,'—'),row.group_name,t[row.status]].join(' · ')))):el('p',{},t.empty),refresh);
   }catch{
    if(signal.aborted)return;
-   const retry=btn(t.refresh);
-   listen(retry,'click',load,signal);
-   body.replaceChildren(el('p',{role:'alert'},ctx.dict.common.error),retry);
-  }
+   body.replaceChildren(el('p',{role:'alert'},ctx.dict.common.error),refresh);
+  }finally{loading=false;refresh.disabled=false;}
  }
- listen(panel,'toggle',()=>{if(panel.open&&!body.childNodes.length)void load();},signal);
+ listen(refresh,'click',load,signal);
+ listen(panel,'toggle',()=>{if(panel.open)void load();},signal);
+ const onFocus=()=>{if(panel.open&&document.visibilityState!=='hidden'&&Date.now()-lastLoad>=30000)void load();};
+ listen(window,'focus',onFocus,signal);
+ listen(document,'visibilitychange',onFocus,signal);
  return panel;
 }
 

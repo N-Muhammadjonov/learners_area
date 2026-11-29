@@ -69,6 +69,11 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     }
     return seen;
   };
+  const choicesFor=items=>Array.from(items??[],(item,index)=>{
+    if(typeof item!=='string')return item;
+    const match=item.match(/^([A-Z]|[ivx]+)\s*[)—–.:\-]\s*(.+)$/i);
+    return match?{label:match[1],text:match[2]}:{label:String.fromCharCode(65+index),text:item};
+  });
   const questionNode=(q,group)=>{
     const qid=String(q.id);const row=el('div',{class:'mock-native-question','data-native-row':qid});
     const text=String(q.questionText||q.question_text||'');
@@ -77,9 +82,13 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
       return row;
     }
     row.append(el('p',{},el('strong',{},`${q.order||qid}. `),text));
-    const options=q.options?.length?q.options:group.sharedChoices||[];
     const type=q.type_code||q.type||'completion';
-    if(['multiple_choice','true_false_not_given','yes_no_not_given'].includes(type)&&options.length){
+    const allowed=q.answer_constraint?.allowed_values;
+    const binary=['true_false_not_given','yes_no_not_given','tfng','ynng'].includes(type);
+    const binaryOptions=binary?Array.from(allowed??(type.startsWith('yes')||type==='ynng'?['YES','NO','NOT GIVEN']:['TRUE','FALSE','NOT GIVEN']),
+      value=>({label:String(value).replaceAll('_',' '),text:String(value).replaceAll('_',' ')})):[];
+    const options=binary?binaryOptions:choicesFor(q.options?.length?q.options:group.sharedChoices);
+    if((binary||['multiple_choice','multiple_choice_single','mcq_single','mcq'].includes(type))&&options.length){
       for(const option of options){
         const label=String(option.label??option.value??'');
         const input=el('input',{type:'radio',name:`${skill}-q${qid}`,value:label,
@@ -90,7 +99,7 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
         const title=String(option.text||label);
         row.append(el('label',{class:'mock-native-choice'},input,el('span',{},title===label?label:`${label}. ${title}`)));
       }
-    }else if(type==='matching'&&options.length){
+    }else if(type.startsWith('matching')&&options.length){
       const select=el('select',{'aria-label':`Question ${qid}`,'data-mock-question-input':qid,
         'data-native-question':qid,'data-focus-key':`${skill}-q-${qid}`},
         el('option',{value:''},'Select…'),...options.map(o=>{
@@ -121,15 +130,16 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     for(const group of groups.filter(g=>Number(g.part||1)===part)){
       const section=el('section',{class:'mock-native-group'},el('h4',{},group.title||'Questions'),
         group.instructions?el('p',{},group.instructions):null);
-      if(group.sharedChoices?.length)section.append(el('ul',{class:'mock-native-legend'},...group.sharedChoices.map(o=>el('li',{},el('strong',{},`${o.label} `),o.text))));
+      if(group.sharedChoices?.length)section.append(el('ul',{class:'mock-native-legend'},...choicesFor(group.sharedChoices).map(o=>el('li',{},el('strong',{},`${o.label} `),o.text))));
       const groupQuestions=[...new Set((group.questionIds||[]).map(String))]
         .map(id=>remaining.get(id)).filter(Boolean);
       if(!groupQuestions.length)continue;
       groupQuestions.forEach(q=>remaining.delete(String(q.id)));
       if(group.type==='multiple_choice_multi'){
+        if(group.prompt)section.append(el('p',{},group.prompt));
         const selected=new Set(groupQuestions.map(q=>answers[String(q.id)]).filter(Boolean));
         const counter=el('p',{'aria-live':'polite'},`${selected.size} / ${group.selectionCount} selected`);
-        for(const option of group.options||[]){
+        for(const option of choicesFor(group.options)){
           const value=String(option.label??option.value);const input=el('input',{type:'checkbox',value,
             'aria-label':`${group.title}: ${value}`,'data-native-question':String(groupQuestions[0]?.id||''),
             'data-focus-key':`${skill}-${group.id}-${value}`});

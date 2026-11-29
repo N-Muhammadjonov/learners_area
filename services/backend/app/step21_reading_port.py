@@ -137,7 +137,9 @@ async def general_progress(req:Request):
   result=None;score=None;checked=bool(b.get('check'))
   if checked:
    answers=align_source_choices(qs,answers)
-   result=[{'questionId':str(q['id']),'isCorrect':correct(q,answers.get(str(q['id']),'')),
+   groups={g['id']:g['shared_choices'] for g in await con.fetch(
+       'SELECT id,shared_choices FROM reading_question_groups WHERE passage_id=$1',passage['id'])}
+   result=[{'questionId':str(q['id']),'isCorrect':correct(q,answers.get(str(q['id']),''),groups.get(q.get('group_id'))),
            'correctAnswer':q['correct_answer'],'acceptedAnswers':q['accepted_answers'] or [],
            'evidenceQuote':q['evidence_quote'],'explanation':q['explanation'].strip() if q['explanation'] and q['explanation'].strip() else None} for q in qs]
    score=sum(r['isCorrect'] for r in result)

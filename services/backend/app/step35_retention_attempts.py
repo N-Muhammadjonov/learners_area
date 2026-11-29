@@ -7,7 +7,7 @@ import json,secrets
 from datetime import datetime,timezone,timedelta
 from fastapi import APIRouter,Request
 from . import main as core
-from .step20_retention_transitions_port import RECALL_SECONDS, RETENTION_LEVELS, learner_payload,phase,problem
+from .step20_retention_transitions_port import RECALL_SECONDS, RETENTION_LEVELS, draft_version, learner_payload,phase,problem
 from .step35_retention_scoring import evaluate_recall,StructureError,VERSION
 router=APIRouter()
 class RetentionFault(Exception):
@@ -107,6 +107,7 @@ async def submit(req:Request,id:str):
     if not user:return core.auth_error()
     body=await core.payload(req)
     recall=body.get('recallText') if isinstance(body,dict) else None
+    expected=body.get('expectedDraftVersion') if isinstance(body,dict) else None
     if recall is not None and (not isinstance(recall,str) or utf16len(recall)>6000):return problem('retention_invalid_input')
     identifier=core.uuid_value(id)
     if not identifier:return problem('retention_attempt_not_found')
@@ -125,6 +126,7 @@ async def submit(req:Request,id:str):
                     else:
                         submitted=recall if recall is not None else row['recall_text']
                         if submitted!=row['recall_text']:
+                            if expected is not None and expected!=draft_version(row):raise RetentionFault('retention_draft_conflict')
                             row=await con.fetchrow('UPDATE retention_attempts SET recall_text=$2,updated_at=$3 WHERE id=$1 RETURNING *',row['id'],submitted,timestamp)
                         try:
                             async with con.transaction():row=await finalize(con,row,timestamp,'completed')

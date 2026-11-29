@@ -7,7 +7,7 @@ def normalize(value):
 def sentence_for(word):
     return str(word.get('exampleSentence') or '').strip() or str(word.get('definitionEn') or '').strip()
 
-def gap_prompt(word):
+def gap_item(word):
     term=str(word.get('term') or '').strip();sentence=sentence_for(word)
     if not term or not sentence:return None
     for variant in re.split(r'\s+/\s+',term):
@@ -15,9 +15,14 @@ def gap_prompt(word):
         for candidate in (variant,re.sub(r'^(?:a|an|the)\s+','',variant,flags=re.I)):
             if not candidate.strip():continue
             pattern=r'(?<!\w)'+r'\s+'.join(re.escape(part) for part in candidate.split())+r'(?!\w)'
-            replaced=re.sub(pattern,'______',sentence,flags=re.I)
-            if replaced!=sentence:return replaced
+            matches=list(re.finditer(pattern,sentence,flags=re.I))
+            if matches:
+                return re.sub(pattern,'______',sentence,flags=re.I), matches[0].group()
     return None
+
+def gap_prompt(word):
+    item=gap_item(word)
+    return item[0] if item else None
 
 def eligible_words(words,game):
     result=[];ids=set();terms=set();meanings=set()

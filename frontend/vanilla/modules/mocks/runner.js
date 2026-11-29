@@ -690,7 +690,7 @@ export function createListeningPlaybackController({
 
   const notify = () => onStateChange?.({...state});
 
-  async function syncServer(action, positionMs = state.positionMs) {
+  async function syncServer(action, positionMs = state.positionMs, keepalive = false) {
     const resp = await apiRequest(`/api/mocks/attempts/${encodeURIComponent(attemptId)}/listening/playback`, {
       method: 'POST',
       body: {
@@ -698,7 +698,7 @@ export function createListeningPlaybackController({
         tabId: effectiveTabId,
         positionMs: Math.max(0, Math.floor(Number(positionMs) || 0)),
       },
-      signal,
+      ...(keepalive ? {keepalive: true} : {signal}),
     });
     if (resp?.playback) {
       state = {
@@ -748,13 +748,13 @@ export function createListeningPlaybackController({
       await syncServer('heartbeat', state.positionMs);
       return {...state};
     },
-    async reportNetworkInterruption(positionMs = state.positionMs) {
+    async reportNetworkInterruption(positionMs = state.positionMs, keepalive = false) {
       if (state.status === 'completed') return {...state};
       state.positionMs = Math.max(state.positionMs, Math.floor(Number(positionMs) || 0));
       state.status = 'interrupted';
       notify();
       try {
-        await syncServer('interrupt', state.positionMs);
+        await syncServer('interrupt', state.positionMs, keepalive);
       } catch {
         // Keep local interrupted state so student can resume when connection returns
       }
@@ -1217,7 +1217,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
   const serverOffsetMs = snapResp.serverNow ? (new Date(snapResp.serverNow).getTime() - Date.now()) : 0;
 
   const sections = attempt.sections || [];
-  let activeIdx = sections.findIndex(s => s.status === 'in_progress');
+  let activeIdx = sections.findIndex(s => s.position === attempt.activeSectionPosition && s.status === 'in_progress');
+  if(activeIdx<0)activeIdx=sections.findIndex(s=>s.status==='in_progress');
   if(activeIdx<0){await navigateMockRoute(context,host,buildMockRouteUrl(attemptId,true));return;}
 
   let activeWritingTab = 'task1';
@@ -1339,6 +1340,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     }, signal);
   }
 
+  let nextExpiredSubmit=0;
   const updateClock = () => {
     const currentSec = sections[activeIdx];
     if (!currentSec || currentSec.submittedAt) {
@@ -1349,6 +1351,14 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     const dl = currentSec.deadlineAt ? new Date(currentSec.deadlineAt).getTime() : (nowServer + (currentSec.remainingSeconds || 0) * 1000);
     const rem = Math.max(0, Math.floor((dl - nowServer) / 1000));
     timerNode.textContent = formatClock(rem);
+    if(nowServer>=dl&&currentSec.skill!=='speaking'){
+      stageHost.querySelectorAll('input,textarea,select').forEach(input=>{input.disabled=true;});
+      const submit=stageHost.querySelector('[data-mock-submit-section]');
+      if(submit&&!submit.disabled&&Date.now()>=nextExpiredSubmit){
+        nextExpiredSubmit=Date.now()+5000;
+        submit.click();
+      }
+    }
   };
   updateClock();
   const clockInterval = setInterval(() => {
@@ -1385,21 +1395,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         const btn = el('button', {
           type: 'button',
           class: `chip ${isCurrent ? 'chip-active' : isDone ? 'chip-done' : ''}`,
-          disabled: isDone && idx !== activeIdx,
+          disabled: !isCurrent,
           'data-mock-section-tab': s.skill,
         }, `${s.position}. ${s.skill.toUpperCase()}`);
-        listen(btn, 'click', async () => {
-          if (!isDone && idx !== activeIdx) {
-            try {
-              await autosave.flushAll();
-            } catch {
-              return;
-            }
-            activeIdx = idx;
-            updateClock();
-            renderStage();
-          }
-        }, signal);
         return btn;
       }),
     );
@@ -1445,7 +1443,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           class: 'hidden',
           'data-mock-audio-player': '',
         });
-        let authorizedSec = Math.floor((pbState.positionMs || 0) / 1000);
+        let authorizedSec = ((pbState.positionMs || 0) / 1000);
         const statusLine = el('p', {
           class: 'text-xs font-medium text-ink-700',
           'data-mock-listening-status': pbState.status,
@@ -1462,7 +1460,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         const playBtn = el('button', {
           type: 'button',
           class: 'btn-primary btn-sm self-start',
-          disabled: pbState.status === 'completed' || pbState.status === 'playing',
+          disabled: pbState.status === 'completed',
           'data-mock-listening-play': '',
         }, pbState.status === 'completed'
           ? L.listeningCompleted
@@ -1481,9 +1479,30 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           }
         }, signal);
 
+        let lastHeartbeat=0, heartbeatPending=false;
         listen(audioEl, 'timeupdate', () => {
           authorizedSec = Math.max(authorizedSec, Math.floor(audioEl.currentTime || 0));
+          if(audioEl.paused||heartbeatPending||Date.now()-lastHeartbeat<10000)return;
+          lastHeartbeat=Date.now();
+          heartbeatPending=true;
+          void listeningController.reportProgress(Math.floor(audioEl.currentTime*1000)).catch(err=>{
+            const code=err?.data?.error?.code||err?.code;
+            if(code==='listening_already_playing_in_other_tab'){
+              audioEl.pause();
+              playBtn.disabled=false;
+              playBtn.textContent=L.resumeListeningAudio;
+              statusLine.textContent=L.listeningOtherTab;
+            }
+          }).finally(()=>{heartbeatPending=false;});
         }, signal);
+        const leave=()=>{
+          if(!audioEl.ended&&!audioEl.paused){
+            audioEl.pause();
+            void listeningController.reportNetworkInterruption(Math.floor(audioEl.currentTime*1000),true);
+          }
+        };
+        if(typeof window!=='undefined')listen(window,'pagehide',leave,signal);
+        signal?.addEventListener('abort',leave,{once:true});
 
         listen(audioEl, 'stalled', () => {
           void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
@@ -1501,19 +1520,30 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           playBtn.textContent = L.resumeListeningAudio;
         }, signal);
 
-        listen(audioEl, 'ended', async () => {
-          await listeningController.markCompleted(Math.floor((audioEl. duration || authorizedSec) * 1000));
-          statusLine.setAttribute('data-mock-listening-status', 'completed');
-          statusLine.textContent = L.listeningCompleted;
-          playBtn.disabled = true;
-          playBtn.textContent = L.listeningCompleted;
-        }, signal);
+        async function completePlayback(){
+          playBtn.disabled=true;
+          try {
+            await listeningController.markCompleted(Math.floor((audioEl.duration || authorizedSec)*1000));
+            statusLine.setAttribute('data-mock-listening-status','completed');
+            statusLine.textContent=playBtn.textContent=L.listeningCompleted;
+          } catch (error) {
+            if(error.code==='listening_replay_forbidden'){
+              statusLine.textContent=playBtn.textContent=L.listeningCompleted;
+              return;
+            }
+            statusLine.textContent=L.listeningNetRecovery;
+            playBtn.disabled=false;
+            playBtn.textContent=L.resumeListeningAudio;
+          }
+        }
+        listen(audioEl,'ended',completePlayback,signal);
 
         listen(playBtn, 'click', async () => {
+          if(audioEl.ended){await completePlayback();return;}
           playBtn.disabled = true;
           try {
             const nextState = await listeningController.requestStartOrResume();
-            authorizedSec = Math.floor((nextState.positionMs || 0) / 1000);
+            authorizedSec = ((nextState.positionMs || 0) / 1000);
             try {
               if (authorizedSec > 0) {
                 audioEl.currentTime = authorizedSec;
@@ -1851,10 +1881,10 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
       submitBtn.disabled = true;
       submitBtn.textContent = L.submitting;
       try {
-        // TASK 6: Flush and verify all pending autosaves before final section submission
-        if (sec.skill === 'listening' || sec.skill === 'reading') {
+        const closed=sec.deadlineAt&&Date.now()+serverOffsetMs>=new Date(sec.deadlineAt).getTime();
+        if (!closed&&(sec.skill === 'listening' || sec.skill === 'reading')) {
           await autosave.flushAll([sec.skill]);
-        } else if (sec.skill === 'writing') {
+        } else if (!closed&&sec.skill === 'writing') {
           await autosave.flushAll(['task1', 'task2']);
         } else if (sec.skill === 'speaking') {
           const requiredRecordings=attempt.speakingCaptureMode==='question'?sec.material.parts.map(p=>p.part+':'+p.questionId):['P1','P2','P3'];
@@ -1864,7 +1894,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           }
         }
 
-        const submitBody = (sec.skill === 'listening' || sec.skill === 'reading')
+        const submitBody = closed ? {} : (sec.skill === 'listening' || sec.skill === 'reading')
           ? {answers: answersState[sec.skill]}
           : sec.skill === 'writing'
             ? {tasks: {task1: answersState.task1, task2: answersState.task2}}
@@ -1882,8 +1912,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           return;
         }
         activeIdx += 1;
-        updateClock();
+        nextExpiredSubmit=0;
         renderStage();
+        updateClock();
       } catch (err) {
         if (!signal?.aborted) {
           submitBtn.disabled = false;

@@ -138,10 +138,15 @@ async def bot_admission_decide(req:Request):
         if not request:return core.j({'error':'not_found'},404)
         status='approved' if decision=='approve' else 'rejected'
         async with conn.transaction():
+            status_now=await conn.fetchval('SELECT account_status FROM users WHERE id=$1 FOR UPDATE',request['user_id'])
+            if status_now!='pending':return core.j({'error':'already_decided'},409)
             claimed=await conn.fetchval('''UPDATE access_requests SET status=$2,decided_by_user_id=$3,
               decided_at=NOW(),decision_note=$4 WHERE id=$1 AND status='pending' RETURNING id''',
               request['id'],status,actor['auditUserId'],clip(b.get('note'),500))
             if not claimed:return core.j({'error':'already_decided'},409)
+            await conn.execute("""UPDATE access_requests SET status='rejected',decided_at=NOW(),
+                decision_note='Superseded by the recorded decision'
+                WHERE user_id=$1 AND status='pending' AND id<>$2""",request['user_id'],request['id'])
             await conn.execute('''UPDATE users SET account_status=$2,status_updated_at=NOW(),status_reason=$3
                 WHERE id=$1''',request['user_id'],'active' if decision=='approve' else 'rejected',
                 None if decision=='approve' else clip(b.get('note'),500))

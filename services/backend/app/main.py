@@ -303,7 +303,14 @@ async def recovery_login(req: Request):
 async def create_access_request(user_id, message=None):
     """The access-request side effects: audit + owner/admin notification."""
     conn_pool = await pool()
-    async with conn_pool.acquire() as conn:
+    async with conn_pool.acquire() as conn, conn.transaction():
+        applicant=await conn.fetchrow('SELECT account_status FROM users WHERE id=$1 FOR UPDATE',user_id)
+        if not applicant or applicant['account_status'] not in ('pending','rejected'):
+            return None,False,applicant['account_status'] if applicant else None
+        existing=await conn.fetchval("""SELECT id FROM access_requests WHERE user_id=$1
+            AND status='pending' ORDER BY created_at DESC,id DESC LIMIT 1""",user_id)
+        if existing:
+            return existing,True,applicant['account_status']
         row = await conn.fetchrow("""INSERT INTO access_requests(user_id,message,status)
                                       VALUES($1,$2,'pending') RETURNING id""", user_id, message)
         await conn.execute("""UPDATE users SET account_status='pending',status_updated_at=NOW(),status_reason=NULL
@@ -315,7 +322,7 @@ async def create_access_request(user_id, message=None):
                    'An applicant is waiting for approval.','/app/admin/admissions',
                    jsonb_build_object('requestId',$1::text)
             FROM users WHERE role IN ('admin','owner') AND account_status='active'""", str(row['id']))
-        return row['id']
+        return row['id'],False,'pending'
 
 
 @app.post('/api/auth/register')
@@ -410,18 +417,12 @@ async def admission_request(req: Request):
     if delay: return too_many(delay)
     user = await current_user(req)
     if not user: return auth_error()
-    if user['account_status'] not in ('pending', 'rejected'):
-        return j({'error': 'not_eligible', 'status': user['account_status']}, 409)
-    conn_pool = await pool()
-    async with conn_pool.acquire() as conn:
-        existing = await conn.fetchval('''SELECT id FROM access_requests WHERE user_id=$1 AND status='pending'
-                                          ORDER BY created_at DESC LIMIT 1''', user['id'])
-    if existing: return j({'ok': True, 'requestId': str(existing), 'alreadyOpen': True})
     body = await payload(req)
     message = body.get('message') if isinstance(body, dict) else None
     message = message.strip() if isinstance(message, str) and len(message.strip()) <= 1000 else None
-    created = await create_access_request(user['id'], message)
-    return j({'ok': True, 'requestId': str(created) if created else None})
+    ident,already,status=await create_access_request(user['id'],message)
+    if not ident:return j({'error':'not_eligible','status':status},409)
+    return j({'ok':True,'requestId':str(ident),**({'alreadyOpen':True} if already else {})})
 
 
 @app.get('/api/notifications')

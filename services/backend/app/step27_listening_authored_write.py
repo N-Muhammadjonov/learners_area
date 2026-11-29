@@ -13,6 +13,7 @@ from .step17_listening_course_port import COURSE_KEY,SPEC,state_key,runtime_sour
 from .step17_listening_start_port import begin
 from .step22_listening_submit import assigned_questions,graded,matches
 from .listening_revision import revision_package
+from .listening_exam_clock import deadline_reached,exam_deadline,source_exam_duration
 
 router=APIRouter()
 RULES.setdefault('listening_authored_state',(240,60))
@@ -48,9 +49,14 @@ async def persist_submit(con,u,attempt_id,questions,answers):
     if not attempt:raise ValueError('attempt_not_found')
     if attempt['status']!='in_progress':return
     if not questions:questions=await assigned_questions(con,attempt)
-    pkg=await con.fetchrow('SELECT payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
+    pkg=await con.fetchrow('SELECT source_id,audio_object_key,payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
     p=_decode(pkg['payload']) if pkg and pkg['payload'] else None
     p=await revision_package(con,attempt,p)
+    duration=source_exam_duration(pkg.get('source_id'),pkg.get('audio_object_key'),p) if pkg else None
+    if duration is not None:
+        draft=await con.fetchrow('SELECT answers,audio_started_at FROM listening_drafts WHERE attempt_id=$1',attempt['id'])
+        if draft and deadline_reached(exam_deadline(draft['audio_started_at'],duration)):
+            answers=_decode(draft['answers'])
     full=graded(p,{str(q['order']):answers.get(str(q['id']),'') for q in questions}) if p and isinstance(p.get('questions'),list) else None
     correct={str(q['number']):q['correct'] for q in full} if full else {}
     score=0
@@ -89,17 +95,28 @@ async def save(con,u,test_id,values,pkg):
     if status in ('in_progress','submitted','exited') and (not attempt_id or status=='in_progress' and previous.get('attemptStatus')!='in_progress'):
         attempt_id=await begin(con,u,test_id) or ''
     if status in ('in_progress','submitted','exited') and attempt_id:
-        attempt=await con.fetchrow('SELECT * FROM listening_attempts WHERE id=$1 AND user_id=$2 AND test_id=$3',core.uuid_value(attempt_id),u['id'],core.uuid_value(test_id))
+        attempt=await con.fetchrow('SELECT * FROM listening_attempts WHERE id=$1 AND user_id=$2 AND test_id=$3 FOR UPDATE',core.uuid_value(attempt_id),u['id'],core.uuid_value(test_id))
         if not attempt:raise ValueError('attempt_not_found')
         if attempt['status']=='in_progress':
             questions=await assigned_questions(con,attempt)
             answers={str(q['id']):incoming.get(str(q['order']),'') for q in questions}
             if status=='in_progress':
-                length=(pkg['payload'].get('audio') or {}).get('durationSec',0)
+                key_at=pkg.get('audio_object_key')
+                package=await revision_package(con,attempt,pkg['payload'])
+                duration=source_exam_duration(source,key_at,package)
+                if duration is not None:
+                    started_at=await con.fetchval('SELECT audio_started_at FROM listening_drafts WHERE attempt_id=$1',attempt['id'])
+                    if deadline_reached(exam_deadline(started_at,duration)):
+                        await persist_submit(con,u,attempt_id,questions,answers)
+                        raw['attemptStatus']=status='submitted'
+                length=duration if duration is not None else (pkg['payload'].get('audio') or {}).get('durationSec',0)
                 pos=max(0,min(length,raw.get('audioPosition',0))) if isinstance(length,(int,float)) else 0
-                await con.execute('''INSERT INTO listening_drafts(attempt_id,answers,audio_position,audio_started_at)
-                VALUES($1,$2::jsonb,$3,NOW()) ON CONFLICT(attempt_id) DO UPDATE SET answers=excluded.answers,
-                audio_position=excluded.audio_position,updated_at=NOW()''',attempt['id'],json.dumps(answers),pos)
+                if status=='in_progress':
+                    await con.execute('''INSERT INTO listening_drafts(attempt_id,answers,audio_position,audio_started_at)
+                    VALUES($1,$2::jsonb,$3,NOW()) ON CONFLICT(attempt_id) DO UPDATE SET answers=excluded.answers,
+                    audio_position=excluded.audio_position,
+                    audio_started_at=COALESCE(listening_drafts.audio_started_at,excluded.audio_started_at),
+                    updated_at=NOW()''',attempt['id'],json.dumps(answers),pos)
             elif status=='submitted':await persist_submit(con,u,attempt_id,questions,answers)
             # 'exited' only saves an unfinished checkpoint. Leaving without
             # submitting must never generate a completed Listening attempt.

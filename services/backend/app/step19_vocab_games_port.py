@@ -9,7 +9,7 @@ from . import main as core
 from .db import row_to_dict
 from .step19_vocab_srs_port import record_due_review
 from .vocabulary_packs_port import built_in_packs
-from .vocabulary_game_content import eligible_words
+from .vocabulary_game_content import eligible_words, gap_item
 router=APIRouter()
 SETS=('all','due','weak','reading','listening','topic','folder','assigned')
 GAMES=('cards','choice','match','gap','race','translation','builder')
@@ -29,9 +29,13 @@ def conditions(key,folder,topic,args):
         if not folder:return 'FALSE'
         args.append(folder);where.append(f'uv.folder_id=${len(args)}')
     if key=='topic':
+        membership="m.vocabulary_id=uv.id"
         if topic:
-            args.append(topic);where.append(f'uv.topic_pack=${len(args)}')
-        else:where.append('uv.topic_pack IS NOT NULL')
+            args.append(topic);membership+=f' AND m.pack_slug=${len(args)}'
+        args.append(sorted(builtin_ids()))
+        licensed=f'''(m.pack_slug=ANY(${len(args)}::text[]) OR EXISTS(
+            SELECT 1 FROM vocabulary_topic_packs p WHERE p.slug=m.pack_slug AND p.publication_state='published'))'''
+        where.append(f'EXISTS(SELECT 1 FROM user_vocabulary_pack_memberships m WHERE {membership} AND {licensed})')
     if key in ('reading','listening','assigned'):
         args.append('assignment' if key=='assigned' else key);where.append(f'uv.source_type=${len(args)}')
     if key=='due':where.append('uv.next_review_at<=NOW()')
@@ -157,7 +161,12 @@ async def in_set(con,entry,key,folder,topic,user_id,now):
     if key=='folder' and folder:
         folder_found=await con.fetchval('SELECT id FROM vocab_folders WHERE id=$1 AND user_id=$2',folder,user_id)
         return bool(folder_found and entry['folder_id']==folder_found)
-    if key=='topic':return entry['topic_pack']==topic and topic in builtin_ids() if topic else entry['topic_pack'] in builtin_ids()
+    if key=='topic':
+        args=[user_id]
+        predicate=conditions(key,folder,topic,args)
+        args.append(entry['id'])
+        return bool(await con.fetchval(
+            f'SELECT 1 FROM user_vocabulary uv WHERE {predicate} AND uv.id=${len(args)}',*args))
     return False
 
 async def round_deck(con,user_id,attempt_id,game,key,folder,topic):
@@ -204,7 +213,10 @@ async def answer_game(req:Request):
         verified=kind!='self' and MODES[b['gameId']]==kind
         correct=False
         if verified and kind=='spelling':
-            answer=normalize(sub['text']);allowed={normalize(a) for a in [lexeme['term'],*(lexeme['accepted_translations'] or [])]}
+            answer=normalize(sub['text'])
+            gap=gap_item(authored) if b['gameId']=='gap' else None
+            primary=gap[1] if gap else lexeme['term']
+            allowed={normalize(a) for a in [primary,*(lexeme['accepted_translations'] or [])]}
             correct=bool(answer) and answer in allowed
         elif verified and kind=='sentence':
             actual=normalize(sub['text']);correct=bool(actual) and actual==normalize(lexeme['example_sentence'] or lexeme['definition_en'])

@@ -25,8 +25,11 @@ async def decide(req:Request,id:str):
     async with db.acquire() as conn:
         async with conn.transaction():
             request=await conn.fetchrow('SELECT id,user_id,status FROM access_requests WHERE id=$1',id)
+            candidate=request['user_id'] if request else core.uuid_value(id)
+            user=await conn.fetchrow('SELECT id,account_status FROM users WHERE id=$1 FOR UPDATE',candidate)
+            if request and (not user or user['account_status']!='pending'):
+                return core.j({'error':'already_decided'},409)
             if not request:
-                user=await conn.fetchrow('SELECT id,account_status FROM users WHERE id=$1',id)
                 open_request=await conn.fetchrow('''SELECT id,user_id,status FROM access_requests WHERE user_id=$1
                        AND status='pending' ORDER BY created_at DESC LIMIT 1''',id)
                 if user and user['account_status']=='pending':
@@ -41,12 +44,15 @@ async def decide(req:Request,id:str):
                             await conn.execute('''INSERT INTO notifications(user_id,type,title,body,href,payload)
                              VALUES($1,'ACCESS_REQUESTED','New access request','An applicant is waiting for approval.',
                               '/app/admin/admissions',$2::jsonb)''',reviewer['id'],json.dumps({'requestId':str(request['id'])}))
-                else:request=open_request
+                else:return core.j({'error':'already_decided' if open_request else 'not_found'},409 if open_request else 404)
                 if not request:return core.j({'error':'not_found'},404)
             status='approved' if b['decision']=='approve' else 'rejected'
             claimed=await conn.fetchrow('''UPDATE access_requests SET status=$2,decided_by_user_id=$3,
               decided_at=NOW(),decision_note=$4 WHERE id=$1 AND status='pending' RETURNING id''',request['id'],status,u['id'],note)
             if not claimed:return core.j({'error':'already_decided'},409)
+            await conn.execute("""UPDATE access_requests SET status='rejected',decided_at=NOW(),
+                decision_note='Superseded by the recorded decision'
+                WHERE user_id=$1 AND status='pending' AND id<>$2""",request['user_id'],request['id'])
             account='active' if status=='approved' else 'rejected'
             await conn.execute('''UPDATE users SET account_status=$2,status_updated_at=NOW(),status_reason=$3
              WHERE id=$1''',request['user_id'],account,None if status=='approved' else note)

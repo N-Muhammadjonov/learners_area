@@ -58,14 +58,15 @@ async def summary_sequential(con, uid):
     writing=await read.read('progress-writing-submissions',lambda:con.fetchrow('SELECT count(*)::int submissions,max(submitted_at) last_submitted_at FROM writing_submissions WHERE user_id=$1',uid))
     ev=await read.read('progress-writing-evaluation',lambda:con.fetchrow("SELECT overall_estimate,created_at FROM evaluations WHERE user_id=$1 AND source_type='writing_submission' ORDER BY created_at DESC LIMIT 1",uid))
     result['writing']={'submissions':writing['submissions'] if writing else None,'lastSubmittedAt':writing['last_submitted_at'] if writing else None,'latestBand':ev['overall_estimate'] if ev else None,'latestEvaluationAt':ev['created_at'] if ev else None,'evaluationUnavailable':'progress-writing-evaluation' in read.failed}
-    vocab=await read.read('progress-vocabulary',lambda:con.fetch('SELECT state,count(*)::int n FROM user_vocabulary WHERE user_id=$1 GROUP BY state',uid))
-    due=await read.read('progress-vocabulary-due',lambda:con.fetchval("SELECT count(*)::int FROM user_vocabulary WHERE user_id=$1 AND next_review_at<=now() AND state<>'mastered'",uid))
+    from .browser_summary import ASSIGNMENT_PROGRESS, VOCAB_PROGRESS_STATE
+    vocab=await read.read('progress-vocabulary',lambda:con.fetch(f'SELECT {VOCAB_PROGRESS_STATE} AS state,count(*)::int n FROM user_vocabulary WHERE user_id=$1 GROUP BY 1',uid))
+    due=await read.read('progress-vocabulary-due',lambda:con.fetchval(f"SELECT count(*)::int FROM user_vocabulary WHERE user_id=$1 AND next_review_at<=now() AND ({VOCAB_PROGRESS_STATE})<>'mastered'",uid))
     states={r['state']:r['n'] for r in vocab or []}
     result['vocabulary']={'total':sum(states.values()),'due':due,'byState':{k:states.get(k,0) for k in ('new','learning','review','known','mastered','activated')}} if vocab is not None else None
     totals=await read.read('progress-lesson-catalogue',lambda:con.fetchrow("SELECT count(*)::int total,count(*) FILTER(WHERE default_state<>'locked')::int open FROM lessons"))
     states=await read.read('progress-lesson-state',lambda:con.fetchrow("SELECT count(*) FILTER(WHERE state='in_progress')::int in_progress,count(*) FILTER(WHERE state='completed')::int completed FROM lesson_progress WHERE user_id=$1",uid))
     result['lessons']={'total':totals['total'] if totals else None,'open':totals['open'] if totals else None,'inProgress':states['in_progress'] if states else None,'completed':states['completed'] if states else None}
-    assignments=await read.read('progress-assignments',lambda:con.fetchrow("SELECT count(*)::int total,count(*) FILTER(WHERE status<>'completed')::int open,count(*) FILTER(WHERE status='completed')::int completed FROM assignments WHERE target_user_id=$1",uid))
+    assignments=await read.read('progress-assignments',lambda:con.fetchrow(f"SELECT count(*)::int total,count(*) FILTER(WHERE status<>'completed')::int open,count(*) FILTER(WHERE status='completed')::int completed FROM ({ASSIGNMENT_PROGRESS}) a",uid))
     result['assignments']=dict(assignments) if assignments else None
     mock=await read.read('progress-mocks',lambda:con.fetch('SELECT finished_at,estimated_band FROM mock_attempts WHERE user_id=$1 ORDER BY started_at DESC LIMIT 20',uid))
     bands=[float(r['estimated_band']) for r in mock or [] if r['finished_at'] and r['estimated_band'] is not None]
@@ -345,11 +346,13 @@ async def read(req, user, path, q, region):
                 return {region: await trends(con, uid)}
             raise HTTPException(400, 'invalid_region')
         if path == '/app/assignments' and region == 'assignmentDetails':
-            rows = await con.fetch('''SELECT a.id,r.content,e.verdict FROM assignment_targets t
-              JOIN assignments a ON a.id=t.assignment_id
-              LEFT JOIN assignment_responses r ON r.assignment_id=a.id AND r.user_id=t.student_user_id
-              LEFT JOIN evaluations e ON e.source_type='assignment' AND e.source_id=a.id AND e.user_id=t.student_user_id
-              WHERE t.student_user_id=$1 ORDER BY a.created_at DESC LIMIT 500''', uid)
+            from .browser_staff_academic import ASSIGNMENT_RESPONSE_JOIN, ASSIGNMENT_EVALUATION_JOIN
+            rows = await con.fetch(f"""SELECT a.id,r.content,e.verdict FROM assignments a
+              LEFT JOIN assignment_targets t ON t.assignment_id=a.id AND t.student_user_id=$1
+              {ASSIGNMENT_RESPONSE_JOIN} {ASSIGNMENT_EVALUATION_JOIN}
+              WHERE t.assignment_id IS NOT NULL OR (a.target_user_id=$1 AND NOT EXISTS(
+                SELECT 1 FROM assignment_targets tx WHERE tx.assignment_id=a.id))
+              ORDER BY a.created_at DESC,a.id DESC LIMIT 500""", uid)
             return {region: [{'assignmentId': str(r['id']), 'response': r['content'], 'evaluation': {'checkedByName': 'RIWI', 'verdict': r['verdict']} if r['verdict'] is not None else None, 'materials': await material_blocks(con, 'assignment', r['id'])} for r in rows]}
         if path == '/app/coach' and region == 'coach':
             from .browser_coach import coach

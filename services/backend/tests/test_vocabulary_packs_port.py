@@ -77,15 +77,18 @@ def test_remove_pack_deletes_only_its_words_and_empty_owned_folders(monkeypatch)
             self.calls.append((sql,args));assert args==('aaa',) and 'FOR UPDATE' in sql
         async def fetch(self,sql,*args):
             self.calls.append((sql,args));assert args==('aaa','food') and 'user_id=$1' in sql
-            return [{'folder_id':'owned-folder'}]
+            return [{'folder_id':'owned-folder','vocabulary_id':'owned-sense'}]
         async def execute(self,sql,*args):self.calls.append((sql,args));return 'DELETE 144'
     db=RemoveConn();setup(monkeypatch,db)
     r=client.delete('/api/vocabulary/packs/food')
     assert r.status_code==200 and r.json()=={'ok':True,'deletedWords':144}
     writes=[(sql,args) for sql,args in db.calls if sql.startswith(('UPDATE','DELETE'))]
-    assert len(writes)==2
-    assert writes[0][1]==('aaa','food') and 'DELETE FROM user_vocabulary' in writes[0][0] and 'topic_pack=$2' in writes[0][0]
-    assert writes[1][1]==('owned-folder','aaa') and 'NOT EXISTS' in writes[1][0] and 'f.user_id=$2' in writes[1][0]
+    assert len(writes)==4
+    assert writes[0][1]==('aaa','food') and 'DELETE FROM user_vocabulary_pack_memberships' in writes[0][0]
+    assert writes[1][1]==('aaa',['owned-sense'],'food')
+    assert "v.source_type='topic_pack'" in writes[1][0] and 'NOT EXISTS' in writes[1][0]
+    assert 'UPDATE user_vocabulary' in writes[2][0] and 'SELECT m.pack_slug' in writes[2][0]
+    assert writes[3][1]==('owned-folder','aaa') and 'NOT EXISTS' in writes[3][0] and 'f.user_id=$2' in writes[3][0]
     assert all('SET folder_id=NULL' not in sql and 'DELETE FROM lexemes' not in sql for sql,_ in writes)
 
 

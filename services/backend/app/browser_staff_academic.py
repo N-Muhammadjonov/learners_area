@@ -197,6 +197,27 @@ async def _homework(con,user,q):
       'assignments':[camel(r) for r in tasks],'assignmentPage':assignment_page,'assignmentPages':task_pages,'totalAssignments':int(task_total or 0)}
 
 
+# Both readers use the same response revision and its evaluation. The parent
+# assignment can still have a historic evaluation from the legacy dispatch.
+ASSIGNMENT_RESPONSE_JOIN = """LEFT JOIN LATERAL (
+  SELECT ar.id,ar.content,ar.created_at,ar.updated_at FROM assignment_responses ar
+  WHERE ar.assignment_id=a.id AND ar.user_id=COALESCE(t.student_user_id,a.target_user_id)
+  ORDER BY ar.created_at DESC,ar.id DESC LIMIT 1
+) r ON TRUE"""
+
+ASSIGNMENT_EVALUATION_JOIN = """LEFT JOIN LATERAL (
+  SELECT ev.verdict,ev.overall_estimate,ev.weaknesses,ev.strengths,ev.created_at
+  FROM evaluations ev WHERE ev.user_id=COALESCE(t.student_user_id,a.target_user_id) AND (
+    (ev.source_type='assignment_response' AND ev.source_id=r.id) OR
+    (r.id IS NULL AND ev.source_type='assignment' AND ev.source_id=a.id) OR
+    (r.id IS NULL AND ev.source_type='writing_submission' AND ev.source_id=(
+      SELECT ws.id FROM writing_submissions ws
+      WHERE ws.user_id=ev.user_id AND ws.prompt_id=a.related_writing_prompt_id AND ws.status<>'draft'
+      ORDER BY ws.updated_at DESC,ws.id DESC LIMIT 1)))
+  ORDER BY ev.created_at DESC,ev.id DESC LIMIT 1
+) e ON TRUE"""
+
+
 async def _assignment_detail(con,user,q):
     sid=identifier(q.get('student'));aid=identifier(q.get('id'))
     person=await student(con,user,sid)
@@ -210,10 +231,16 @@ async def _assignment_detail(con,user,q):
         SELECT 1 FROM assignment_targets tx WHERE tx.assignment_id=a.id)))""",aid,sid)
     if not row: raise HTTPException(404,'not_found')
     state=_state(row['status'],row['due_at'],row['completed_at'])
-    response=await con.fetchrow('''SELECT content,created_at,updated_at FROM assignment_responses
-      WHERE assignment_id=$1 AND user_id=$2 ORDER BY updated_at DESC,id DESC LIMIT 1''',aid,sid)
-    evaluation=await con.fetchrow("""SELECT verdict,overall_estimate,weaknesses,strengths,created_at FROM evaluations
-      WHERE source_type='assignment' AND source_id=$1 AND user_id=$2 ORDER BY created_at DESC,id DESC LIMIT 1""",aid,sid)
+    feedback=await con.fetchrow(f"""SELECT r.id AS response_id,r.content,r.created_at AS response_created_at,
+      r.updated_at AS response_updated_at,e.*
+      FROM assignments a
+      LEFT JOIN assignment_targets t ON t.assignment_id=a.id AND t.student_user_id=$2
+      {ASSIGNMENT_RESPONSE_JOIN} {ASSIGNMENT_EVALUATION_JOIN}
+      WHERE a.id=$1""",aid,sid)
+    response=({'content':feedback['content'],'created_at':feedback['response_created_at'],
+      'updated_at':feedback['response_updated_at']} if feedback and feedback['response_id'] else None)
+    evaluation=({key:feedback[key] for key in ('verdict','overall_estimate','weaknesses','strengths','created_at')}
+      if feedback and feedback['created_at'] is not None else None)
     return {'student':person,'assignment':{**camel(row),'status':state,
       'response':camel(response) if response else None,'evaluation':camel(evaluation) if evaluation else None}}
 

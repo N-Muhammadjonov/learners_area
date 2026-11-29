@@ -75,11 +75,12 @@ def internal(kind,data):
         from .riwi_evaluation.independent import evaluate_vocabulary
         return evaluate_vocabulary(target_word=data['targetWord'], definition=data['definition'],
                                    sentence=data['studentSentence'])['evaluation']
-    if os.getenv('RIWI_EVALUATION_MODE') == 'independent-v1' and kind in ('writing', 'speaking'):
-        from .riwi_evaluation.independent import evaluate_writing, evaluate_speaking
-        if kind == 'writing':
-            return evaluate_writing(task_type=data['taskType'], prompt=data['prompt'], content=data['content'],
-                                    target_words=data['targetWordCount'])['evaluation']
+    if kind == 'writing':
+        from .riwi_evaluation.independent import evaluate_writing
+        return evaluate_writing(task_type=data['taskType'], prompt=data['prompt'], content=data['content'],
+                                target_words=data['targetWordCount'])['evaluation']
+    if os.getenv('RIWI_EVALUATION_MODE') == 'independent-v1' and kind == 'speaking':
+        from .riwi_evaluation.independent import evaluate_speaking
         return evaluate_speaking(transcript=data['transcript'], part=data['part'], duration_ms=data.get('durationMs'),
                                  prompt=data.get('promptText') or '', origin=data.get('transcriptOrigin') or 'manual')['evaluation']
     if kind=='grammar':return gval(**data)
@@ -87,9 +88,6 @@ def internal(kind,data):
     if kind=='assignment':
         from .step33_assignment import aval
         return aval(**data)
-    if kind=='writing':
-        from .step32_writing_riwi import wval
-        return wval(**data)
     if kind=='speaking':return sval(data['transcript'],data['part'],data.get('durationMs'),data.get('promptText'),data.get('transcriptOrigin'),data.get('pronunciationAvailable',False))
     raise ValueError('not_supported')
 
