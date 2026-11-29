@@ -15,7 +15,7 @@ const LANG = {
   uz:{title:'Mock yaratish',sub:'Listening, Reading va Writing uchun yangi Mock materiallarini yuklang. Speaking savollarini mavjud bankdan tanlang.',
     testName:'Imtihon nomi',track:'Yo‘nalish',academic:'Academic',general:'General Training',
     blank:'Mock materiali tanlanmagan',noVersions:'Hali Mock uchun yuklangan material yo‘q.',
-    save:'Draft saqlash',publish:'Tekshirish va qulflab saqlash',drafts:'Mock testlar',
+    save:'Qoralamani saqlash',publish:'O‘quvchilarga nashr qilish',drafts:'Mock testlar',
     locked:'Qulflangan',open:'Ochiq',lock:'Qulflash',unlock:'Qulfni ochish',preview:'Ko‘rish',accessSaved:'Kirish holati saqlandi.',
     noMocks:'Hozircha Mock test yaratilmagan.',edit:'Tahrirlash',newMock:'Yangi Mock',
     draft:'Qoralama',published:'Nashr qilingan',saved:'Draft saqlandi.',publishedNotice:'Mock nashr qilindi.',
@@ -29,7 +29,7 @@ const LANG = {
   en:{title:'Create Mock',sub:'Upload new Mock-only Listening, Reading and Writing material. Select Speaking topics from the existing bank.',
     testName:'Exam title',track:'Track',academic:'Academic',general:'General Training',
     blank:'No Mock material selected',noVersions:'No dedicated Mock material uploaded yet.',
-    save:'Save draft',publish:'Validate & save locked',drafts:'Mock tests',
+    save:'Save draft',publish:'Publish to students',drafts:'Mock tests',
     locked:'Locked',open:'Open',lock:'Lock',unlock:'Unlock',preview:'Preview',accessSaved:'Access updated.',
     noMocks:'No Mock tests created yet.',edit:'Edit',newMock:'New Mock',
     draft:'Draft',published:'Published',saved:'Draft saved.',publishedNotice:'Mock published.',
@@ -43,7 +43,7 @@ const LANG = {
 };
 
 export const mockCreateMount=mountStaff({
-  name:'mock-create',roles:['teacher','owner'],
+  name:'mock-create',roles:['teacher','admin','owner'],
   load:ctx=>api.request('/api/staff/mocks/authoring',{signal:ctx.signal,fresh:true}),
   render(ctx,data,view){
     const L=LANG[ctx.locale==='uz'?'uz':'en'];
@@ -140,24 +140,32 @@ export const mockCreateMount=mountStaff({
         ?el('p',{class:'text-sm text-ink-500','data-mock-speaking-auto-hint':''},L.autoHint)
         :el('div',{class:'grid grid-cols-1 gap-3 lg:grid-cols-3'},...speakingFields));
 
-    const button=(label,publish,attr)=>{
-      const b=el('button',{type:'button',class:publish?'btn-primary':'btn-secondary',disabled:state.busy,[attr]:''},label);
+    const saveButton=(source,publish,attr,value='')=>{
+      const b=el('button',{type:'button',class:publish?'btn-primary':'btn-secondary',disabled:state.busy,[attr]:value},publish?L.publish:L.save);
       listen(b,'click',async()=>{
         if(state.busy||signal.aborted)return;
-        if(state.title.trim().length<3){notify(L.testName,true);return;}
+        if(source.title.trim().length<3){notify(L.testName,true);return;}
         state.busy=true;b.disabled=true;
         try{
           const result=await api.request('/api/staff/mocks/authoring',{
-            method:'POST',signal,body:{id:state.id,title:state.title.trim(),track:state.track,
-              sections:state.sections,speakingTopics:state.speakingTopics,speakingMode:state.speakingMode,publish,locked:true},
+            method:'POST',signal,body:{id:source.id,title:source.title.trim(),track:source.track,
+              sections:source.sections,speakingTopics:source.speakingTopics,speakingMode:source.speakingMode,
+              publish,locked:!publish},
           });
           if(signal.aborted)return;
-          state.id=publish?null:result.testId;
-          if(result.speakingVersionId)state.sections.speaking=result.speakingVersionId;
-          if(publish){state.title='';state.sections={};state.speakingTopics={};state.speakingMode='fixed';}
+          if(source===state||state.id===source.id){
+            state.id=publish?null:result.testId;
+            if(publish)Object.assign(state,{title:'',sections:{},speakingTopics:{},speakingMode:'fixed'});
+            else if(result.speakingVersionId)state.sections.speaking=result.speakingVersionId;
+          }
           state.message=publish?L.publishedNotice:L.saved;
-          state.error=false;await view.reload();
-        }catch(err){if(!signal.aborted)notify(`${L.error} (${err.code||'request_failed'})`,true);}
+          state.error=false;
+          state.busy=false;
+          await view.reload();
+        }catch(err){
+          state.busy=false;
+          if(!signal.aborted)notify(`${L.error} ${err.detail||err.code||''}`.trim(),true);
+        }
         finally{state.busy=false;b.disabled=false;}
       },signal);return b;
     };
@@ -165,6 +173,7 @@ export const mockCreateMount=mountStaff({
       el('div',{class:'flex flex-col gap-1'},el('strong',{class:'text-sm text-ink-900'},test.title),
         el('span',{class:'text-xs text-ink-500'},`${test.track} · ${test.status==='published'?L.published:L.draft} · ${test.status==='published'?(test.locked?L.locked:L.open):L.locked}`)),
       el('div',{class:'flex flex-wrap gap-2'},
+        test.status==='draft'?saveButton(test,true,'data-mock-author-publish-draft',test.id):null,
         (()=>{const b=el('button',{type:'button',class:'btn-secondary btn-sm','data-mock-author-preview':test.id},L.preview);
           listen(b,'click',async()=>{if(state.busy||signal.aborted)return;state.busy=true;b.disabled=true;
             try{const result=await api.request(`/api/staff/mocks/${encodeURIComponent(test.id)}/preview`,{signal,fresh:true});
@@ -186,7 +195,7 @@ export const mockCreateMount=mountStaff({
       el('label',{class:'flex flex-col gap-2'},el('span',{class:'text-sm font-medium'},L.testName),titleInput),
       el('label',{class:'flex flex-col gap-2'},el('span',{class:'text-sm font-medium'},L.track),trackSelect),
       el('div',{class:'grid grid-cols-1 gap-4 lg:grid-cols-2'},...fields),speaking,
-      el('div',{class:'flex flex-wrap gap-3'},button(L.save,false,'data-mock-author-save'),button(L.publish,true,'data-mock-author-publish')));
+      el('div',{class:'flex flex-wrap gap-3'},saveButton(state,false,'data-mock-author-save'),saveButton(state,true,'data-mock-author-publish')));
     return el('div',{class:'flex flex-col gap-6','data-mock-create-workspace':''},
       el('div',{class:'flex flex-wrap items-center justify-between gap-3'},heading(L.title,L.sub),newButton),
       state.message?el('p',{class:`panel text-sm ${state.error?'text-band-bad':'text-band-good'}`,

@@ -50,7 +50,11 @@ export function createApi(fetcher=globalThis.fetch.bind(globalThis),onUnauthoriz
     else{const text=await response.text();if(text.length*2>maxBytes)throw new ApiError(413,'prefetch_limit');data=JSON.parse(text);}
    }else data=await response.json();
   }catch(e){if(signal?.aborted)throw signal.reason??e;if(e instanceof ApiError)throw e;throw new ApiError(response.status,'invalid_response');}
-  if(!response.ok)throw new ApiError(response.status,typeof data?.error==='string'?data.error:'request_failed');
+  if(!response.ok){
+   const error=new ApiError(response.status,typeof data?.error==='string'?data.error:'request_failed');
+   if(typeof data?.error?.message==='string')error.detail=data.error.message;
+   throw error;
+  }
   return data;
  }
  // Only identical concurrent GETs share a transport. Every consumer can cancel

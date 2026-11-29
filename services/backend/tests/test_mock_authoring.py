@@ -42,8 +42,8 @@ class Tests(unittest.TestCase):
   r=self.post({'title':'Weekly Mock','track':'academic','sections':{},'publish':True})
   self.assertEqual(r.status_code,422)
   self.assertIn(b'missing_sections',r.body)
- def test_admin_rejected(self):
-  self.assertEqual(self.post({'title':'Weekly Mock','track':'academic','sections':{}},'admin').status_code,403)
+ def test_student_rejected(self):
+  self.assertEqual(self.post({'title':'Mock','track':'academic','sections':{}},'student').status_code,403)
  def test_invalid_binding_uuid(self):
   self.assertEqual(self.post({'title':'Weekly Mock','track':'academic','sections':{'reading':'nonsense'}}).status_code,422)
 if __name__=='__main__':unittest.main()

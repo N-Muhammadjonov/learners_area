@@ -65,6 +65,23 @@ test('native controls restore saved selections without firing autosave',()=>{
   assert.equal(changes,0);
 });
 
+test('uploaded groups keep all answer controls when a stimulus contains only some questions',()=>{
+  setup();
+  const questions=[
+    {id:'1',part:1,type:'completion'},
+    {id:'2',part:1,type:'matching',questionText:'Choose a location.',options},
+    {id:'3',part:1,type:'completion',questionText:'Write the final value.'},
+  ];
+  const root=renderObjectiveMaterial({
+    skill:'listening',answers:{},onAnswer:()=>{},
+    material:{questions,groups:[{part:1,questionIds:['1','2'],stimulusText:'Price {{1}}\nReference {{1}}'}]},
+  });
+  assert.equal(root.querySelectorAll('[data-native-question="1"]').length,1);
+  const matching=root.querySelector('select[data-native-question="2"]');
+  assert.equal(matching.options[1].textContent,'A. Option A');
+  assert(root.querySelector('input[data-native-question="3"]'));
+});
+
 test('review renders rationale as text and staff preview does not invent a grade',()=>{
   setup();
   const item={questionId:'1',number:1,correctAnswer:'A',studentAnswer:'B',questionText:'Question',

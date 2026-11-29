@@ -9,7 +9,7 @@ test('Manual single question set and per-student auto mode both exist',()=>{
   assert.match(ui,/value:'fixed'/);
   assert.match(ui,/value:'auto'/);
   assert.match(ui,/data-mock-speaking-auto-hint/);
-  assert.match(ui,/speakingMode:state\.speakingMode/);
+  assert.match(ui,/speakingMode:source\.speakingMode/);
 });
 test('Mode switch resets old speaking content version and restores draft mode',()=>{
   assert.match(ui,/speakingMode\.value;state\.sections\.speaking=''/);
