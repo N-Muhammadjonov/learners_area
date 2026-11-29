@@ -2030,6 +2030,11 @@
     "name": "get_staff_mock_queue"
   },
   {
+    "method": "DELETE",
+    "path": "/api/staff/mocks/{testId}",
+    "name": "delete_mock"
+  },
+  {
     "method": "PATCH",
     "path": "/api/staff/mocks/{testId}/access",
     "name": "set_mock_access"
