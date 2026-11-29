@@ -9,6 +9,28 @@ function harness(id,words=[word('one')]){const h=setup({path:'/app/vocabulary/ga
 test('flashcards keep both faces on one card, keyboard flips, expose authored extras, and replay Not yet without an API reload',async()=>{
  const h=harness('cards');try{flashcards(h.ctx,h.ctx.root,{words:h.words,source:'My words',answer:h.answer});const card=h.q('[data-flashcard]');assert(h.q('[data-card-queue-item]'));assert.equal(card.dataset.flipped,'false');assert.equal(h.q('[data-flashcard-face=answer]').getAttribute('aria-hidden'),'true');card.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));assert.equal(h.q('[data-flashcard]'),card);assert.equal(card.dataset.flipped,'true');assert(h.q('.flashcard-chips').textContent.includes('run a business'));assert(h.q('[data-flashcard-pronounce]'));h.click(h.q('[data-mark=notYet]'));assert(h.q('[data-mark=known]').disabled);assert.deepEqual(h.submissions[0],{entryId:'one',submission:{kind:'self',known:false}});await tick();h.advance(520);assert.equal(card.dataset.flipped,'false');h.advance(560);assert(h.q('[data-flashcard-complete]'));h.click(h.button(h.ctx.dict.vocabulary.games.reviewNotYet.replace('{count}','1')));assert(h.q('[data-card-queue-item]'));assert(h.q('[data-flashcard-progress]').textContent.includes('2'));}finally{h.dispose();}
 });
+test('review this section repeats its cards without restarting the set or moving to another section',()=>{
+ const h=harness('cards',[word('one'),word('two','walk')]);
+ try{
+  const saves=[];let restarts=0,nextGroup=null;
+  flashcards(h.ctx,h.ctx.root,{words:h.words,source:'Travel',answer:h.answer,
+   marks:{one:'known',two:'known'},batchIndex:1,
+   batches:[{index:0,count:3,known:3,complete:true},{index:1,count:2,known:2,complete:true},{index:2,count:5,known:0,complete:false}],
+   progress:{deck:['one','two'],index:2,pass:1,_handoff:{completed:['one']}},
+   onRetry:()=>restarts++,onBatch:index=>nextGroup=index,save:async state=>{saves.push(state);return true;}});
+  assert(h.q('[data-flashcard-complete]'));
+  h.click(h.q('[data-flashcard-repeat-section]'));
+  assert.equal(h.q('[data-flashcard-batch="1"]').getAttribute('aria-current'),'step');
+  assert.deepEqual(h.qa('[data-card-queue-item]').map(item=>item.dataset.cardQueueItem).sort(),['one','two']);
+  assert.equal(restarts,0);
+  assert.equal(nextGroup,null);
+  assert.equal(saves[0].index,0);
+  assert.equal(saves[0].pass,2);
+  assert.deepEqual(saves[0]._handoff.completed,[]);
+  h.click(h.q('[data-flashcard-flip]'));
+  assert.equal(h.q('[data-mark=known]').textContent,'I learned');
+ }finally{h.dispose();}
+});
 test('flashcard text selection stays on the active face and one click flips immediately',()=>{
  const h=harness('cards');
  try{
