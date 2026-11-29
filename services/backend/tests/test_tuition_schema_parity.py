@@ -102,7 +102,8 @@ async def test_every_finance_table_and_column_is_declared(journey, declarations)
         database.setdefault(row['table_name'], set()).add(row['column_name'])
 
     for table in (*FINANCE_TABLES,'tuition_service_policies','tuition_service_consumptions',
-                  'tuition_service_events','tuition_service_pauses'):
+                  'tuition_service_events','tuition_service_pauses','academy_branches',
+                  'academy_branch_finance_closes'):
         assert table in database, f'{table} was not created by the migration chain'
         assert table in declarations, f'{table} is missing from src/db/schema.ts'
         declared = set(declarations[table])

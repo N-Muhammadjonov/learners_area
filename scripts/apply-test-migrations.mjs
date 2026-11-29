@@ -43,6 +43,9 @@ export async function applyTestMigrations(db,root,options={}){
     applied++;
   }
   const additional=JSON.parse(readFileSync(join(root,'services/backend/tests/platform-migrations.json'),'utf8'));
+  if(options.academyAudit){
+    additional.push(...JSON.parse(readFileSync(join(root,'services/backend/tests/academy-platform-migrations.json'),'utf8')));
+  }
   // Standalone PostgreSQL lacks the login roles that Supabase creates.
   if(additional.length)await db.exec(`DO $roles$ BEGIN
     IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;

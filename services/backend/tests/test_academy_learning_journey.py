@@ -30,12 +30,7 @@ API = '/api/staff/academy'
 BOT_API = '/api/internal/telegram/guardians'
 BOT_SECRET = 'isolated-guardian-worker-test'
 PLATFORM_MIGRATIONS = json.loads((BACKEND/'tests/platform-migrations.json').read_text())
-ACADEMY_PLATFORM_MIGRATIONS = (
-    'supabase/migrations/20261129143700_audit_backend_integrity.sql',
-    'supabase/migrations/20261129143800_website_owner_invariant.sql',
-    'supabase/migrations/20261129143900_academy_branch_scopes.sql',
-    'supabase/migrations/20261129154000_academy_branch_finance_closes.sql',
-)
+ACADEMY_PLATFORM_MIGRATIONS = json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text())
 
 
 async def apply_platform_migrations(conn, files):

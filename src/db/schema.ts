@@ -54,7 +54,7 @@ export type AssessmentOwnerOverlay = Partial<{
  * role. `users.isOwner` is kept only as a historical column — authorization
  * never reads it.
  */
-export const roleEnum = pgEnum("role", ["student", "teacher", "admin", "owner"]);
+export const roleEnum = pgEnum("role", ["student", "teacher", "admin", "owner", "guardian", "branch_admin"]);
 
 /**
  * Private learning centre admission state. Every private page, API route and
@@ -260,6 +260,16 @@ export const liveClassStatusEnum = pgEnum("live_class_status", [
 // Identity & onboarding — WIRED (real auth + onboarding flow in Phase 1)
 // ---------------------------------------------------------------------------
 
+export const academyBranches = pgTable("academy_branches", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  check("academy_branches_name_check", sql`length(btrim(${table.name})) between 1 and 120`),
+  check("academy_branches_slug_check", sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(${table.slug}) <= 64`),
+]).enableRLS();
+
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: varchar("email", { length: 320 }).unique(),
@@ -270,6 +280,7 @@ export const users = pgTable("users", {
   name: varchar("name", { length: 200 }).notNull(),
   gender: genderEnum("gender"),
   role: roleEnum("role").notNull().default("student"),
+  academyBranchId: uuid("academy_branch_id").references(() => academyBranches.id),
   /** Monotonic server-owned authority epoch. Never supplied by a client. */
   authVersion: integer("auth_version").notNull().default(0),
   /** Historical column. Authorization reads `role`, never this flag. */
@@ -293,6 +304,7 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   statusIdx: index("users_account_status_idx").on(table.accountStatus),
+  academyBranchIdx: index("users_academy_branch_idx").on(table.academyBranchId, table.role).where(sql`${table.academyBranchId} is not null`),
 }));
 
 /** Only a SHA-256 digest is stored; one logout cannot revoke another device. */
@@ -3936,6 +3948,7 @@ export const financeJournalEntries = pgTable("finance_journal_entries", {
   transactionId: uuid("transaction_id").notNull(),
   sourceType: varchar("source_type", { length: 30 }).notNull(),
   sourceId: uuid("source_id").notNull(),
+  academyBranchId: uuid("academy_branch_id").references(() => academyBranches.id),
   studentUserId: uuid("student_user_id").references(() => users.id, { onDelete: "set null" }),
   actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
   memo: varchar("memo", { length: 200 }),
@@ -3946,7 +3959,32 @@ export const financeJournalEntries = pgTable("finance_journal_entries", {
   uniqueIndex("finance_journal_entries_transaction_idx").on(table.transactionId),
   index("finance_journal_entries_source_idx").on(table.sourceType, table.sourceId),
   index("finance_journal_entries_period_idx").on(table.periodKey, table.occurredAt),
+  index("finance_journal_entries_branch_occurred_idx").on(table.academyBranchId, table.occurredAt).where(sql`${table.academyBranchId} is not null`),
 ]);
+
+export const academyBranchFinanceCloses = pgTable("academy_branch_finance_closes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  branchId: uuid("branch_id").notNull().references(() => academyBranches.id, { onDelete: "restrict" }),
+  kind: text("kind").notNull(),
+  scopeKey: text("scope_key").notNull(),
+  openingMinor: bigint("opening_minor", { mode: "bigint" }),
+  expectedMinor: bigint("expected_minor", { mode: "bigint" }),
+  countedMinor: bigint("counted_minor", { mode: "bigint" }),
+  closedBy: uuid("closed_by").references(() => users.id, { onDelete: "set null" }),
+  closedAt: timestamp("closed_at", { withTimezone: true }).defaultNow().notNull(),
+  reason: text("reason"),
+}, table => [
+  unique("academy_branch_finance_closes_branch_id_kind_scope_key_key").on(table.branchId, table.kind, table.scopeKey),
+  check("academy_branch_finance_closes_kind_check", sql`${table.kind} in ('cash_day','period')`),
+  check("academy_branch_finance_closes_check", sql`(
+    ${table.kind} = 'cash_day' and ${table.scopeKey} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      and ${table.openingMinor} is not null and ${table.openingMinor} >= 0
+      and ${table.expectedMinor} is not null and ${table.countedMinor} is not null and ${table.countedMinor} >= 0
+    ) or (
+    ${table.kind} = 'period' and ${table.scopeKey} ~ '^[0-9]{4}-[0-9]{2}$'
+      and ${table.openingMinor} is null and ${table.expectedMinor} is null and ${table.countedMinor} is null
+  )`),
+]).enableRLS();
 
 export const financeJournalLines = pgTable("finance_journal_lines", {
   id: uuid("id").defaultRandom().primaryKey(),
