@@ -16,6 +16,7 @@ const requestSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('search'),release:z.string().regex(releasePattern),directory:indexDescriptorSchema,query:z.string().max(80),direction:z.enum(['EN','UZ'])}).strict(),
  z.object({action:z.literal('entry'),release:z.string().regex(releasePattern),lexemeId:z.string().uuid(),shard:shardDescriptorSchema,range:entryRangeSchema.optional(),contentSha:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict(),
 ]);
+class RetrievalBusy extends Error {}
 type IndexValue={value:unknown;bytes:number;expires:number};
 class Runtime {
  private values=new Map<string,IndexValue>();private pending=new Map<string,Promise<unknown>>();private bytes=0;private loadingBytes=0;
@@ -24,7 +25,7 @@ class Runtime {
  private deadline(work:Promise<unknown>){return Promise.race([work,new Promise<never>((_,reject)=>{const timer=setTimeout(()=>reject(Error('dictionary_storage_timeout')),8000);void work.finally(()=>clearTimeout(timer)).catch(()=>{});})]);}
  private async load(key:string,d:{sha256:string;compressed_bytes:number;raw_bytes:number},decode:(body:Buffer)=>unknown,retrieve?:()=>Promise<BucketObject|null>){
   const cacheId=key+':'+d.sha256,found=this.values.get(cacheId);if(found){this.values.delete(cacheId);if(found.expires>Date.now()){this.values.set(cacheId,found);return found.value;}this.bytes-=found.bytes;}
-  const existing=this.pending.get(cacheId);if(existing)return this.deadline(existing);const loadingBytes=d.raw_bytes*8+d.compressed_bytes*2;if(this.pending.size>=4||this.loadingBytes+loadingBytes>48*1024*1024)throw Error('dictionary_retrieval_busy');this.loadingBytes+=loadingBytes;
+  const existing=this.pending.get(cacheId);if(existing)return this.deadline(existing);const loadingBytes=d.raw_bytes*8+d.compressed_bytes*2;if(this.pending.size>=4||this.loadingBytes+loadingBytes>48*1024*1024)throw new RetrievalBusy('dictionary_retrieval_busy');this.loadingBytes+=loadingBytes;
   const work=(async()=>{
    const cacheUrl=new URL('https://dictionary-private-cache.invalid/'+key);cacheUrl.searchParams.set('sha',d.sha256);const cacheKey=new Request(cacheUrl);
    const cached=await this.edge?.match(cacheKey);let body:Buffer;
@@ -72,5 +73,5 @@ export async function serveDictionary(request:Request,env:DictionaryEnvironment,
    const entry=await runtime.entry(input.release,input.lexemeId,input.shard,input.range,input.contentSha);if(!entry)return response({error:'entry_not_found'},404);body={entry};
   }
   const result=response(body);result.headers.set('Server-Timing',`dictionary;dur=${(performance.now()-start).toFixed(2)}`);return result;
- }catch(error){console.error('dictionary_storage_failure',error instanceof z.ZodError?error.issues.map(i=>i.path.join('.')+':'+i.code).join(',').slice(0,300):error instanceof Error?error.message.slice(0,120):'unknown');return response({error:'dictionary_storage_unavailable'},503);}
+ }catch(error){if(error instanceof RetrievalBusy){const busy=response({error:'dictionary_retrieval_busy'},503);busy.headers.set('Retry-After','1');return busy;}console.error('dictionary_storage_failure',error instanceof z.ZodError?error.issues.map(i=>i.path.join('.')+':'+i.code).join(',').slice(0,300):error instanceof Error?error.message.slice(0,120):'unknown');return response({error:'dictionary_storage_unavailable'},503);}
 }

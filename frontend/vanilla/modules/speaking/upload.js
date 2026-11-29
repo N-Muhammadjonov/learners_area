@@ -20,7 +20,7 @@ export async function uploadRecording(file,attemptId,{signal,onProgress=()=>{}}=
   xhr.addEventListener('error',()=>end(reject,Error('network_error')));
   xhr.addEventListener('abort',()=>end(reject,Error('cancelled')));
   xhr.open(intent.mode==='direct'?'PUT':'POST',url,true);
-  if(intent.mode==='direct'){xhr.setRequestHeader('Content-Type',intent.contentType);xhr.send(file);}
+  if(intent.mode==='direct'){xhr.setRequestHeader('Content-Type',intent.contentType);for(const [header,value] of Object.entries(intent.uploadHeaders||{}))xhr.setRequestHeader(header,value);xhr.send(file);}
   else {const form=new FormData();form.append('uploadId',intent.uploadId);form.append('file',file);xhr.send(form);}
  });
  try{await send();}catch(error){if(signal?.aborted){void fetch(`/api/uploads/${encodeURIComponent(intent.uploadId)}`,{method:'DELETE',credentials:'same-origin',signal:AbortSignal.timeout(5000)}).catch(()=>{});}throw error;}

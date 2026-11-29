@@ -303,7 +303,7 @@ def test_inactive_speaking_file_read_follows_original_content_ownership(env,monk
     monkeypatch.setattr(media_port,'head_object',local_head)
     monkeypatch.setattr(media_port,'object_response',local_stream)
     env.data['material_block']={'material_id':RID}
-    env.data['material']={'id':RID,'is_active':False,'created_by_user_id':creator}
+    env.data['material']={'id':RID,'title':'Lecture','is_active':False,'created_by_user_id':creator}
     response=C.get('/api/resources/speaking/lecture.mp3')
     assert response.status_code==expected
     if expected==200:

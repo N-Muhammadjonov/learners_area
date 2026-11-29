@@ -13,6 +13,8 @@ import jwt
 AUDIENCE='learners-area-live-signal'
 ISSUER='learners-area'
 MAX_MESSAGE=16*1024
+IDLE_TIMEOUT=180
+SESSION_TIMEOUT=30*60
 RELAY_TYPES={'offer','answer','candidate','bye','restart'}
 
 
@@ -82,8 +84,18 @@ def create_app(*,secret,allowed_origins,now=time.time):
             for user,other in list(room['members'].items()):
                 if user!=identity['userId']: await other.send_json({'type':'peer-joined'})
             tokens=60.;last=now()
+            deadline=asyncio.get_running_loop().time()+SESSION_TIMEOUT
             while True:
-                message=await receive()
+                remaining=deadline-asyncio.get_running_loop().time()
+                if remaining<=0:
+                    await socket.close(code=4001,reason='session_timeout')
+                    return
+                try:
+                    message=await receive(min(IDLE_TIMEOUT,remaining))
+                except asyncio.TimeoutError:
+                    reason='session_timeout' if remaining<=IDLE_TIMEOUT else 'idle_timeout'
+                    await socket.close(code=4001,reason=reason)
+                    return
                 if message is None:return
                 current=now();tokens=min(60,tokens+max(0,current-last)*6);last=current
                 if tokens<1: await reject('rate_limited');return
@@ -97,6 +109,9 @@ def create_app(*,secret,allowed_origins,now=time.time):
                     await reject('bad_sdp');return
                 for user,other in list(room['members'].items()):
                     if user!=identity['userId']: await other.send_json({'type':'signal','kind':kind,'data':data})
+                if kind=='bye':
+                    await socket.close(code=1000)
+                    return
         except (WebSocketDisconnect,RuntimeError,KeyError):
             pass
         finally:

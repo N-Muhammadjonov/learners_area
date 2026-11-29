@@ -123,7 +123,7 @@ function uploadFile(file,{blockKind,onState,onProgress,messages,track}){
    request.addEventListener('error',()=>resolve(fail(direct?'storage_rejected':'network_error')));
    request.addEventListener('abort',()=>resolve(fail('cancelled')));
    request.addEventListener('timeout',()=>resolve(fail('upload_timeout')));
-   if(direct){request.open('PUT',in_.uploadUrl);request.setRequestHeader('Content-Type',in_.contentType);request.send(f);}
+   if(direct){request.open('PUT',in_.uploadUrl);request.setRequestHeader('Content-Type',in_.contentType);for(const [header,value] of Object.entries(in_.uploadHeaders||{}))request.setRequestHeader(header,value);request.send(f);}
    else{const form=new FormData();form.append('uploadId',in_.uploadId);form.append('file',f);request.open('POST','/api/uploads');request.send(form);}
   });
  }

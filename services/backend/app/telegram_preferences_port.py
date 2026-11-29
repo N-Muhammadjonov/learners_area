@@ -12,7 +12,7 @@ from . import main as core
 from .internal_bot_ready_port import verify_bot
 
 router = APIRouter()
-TG_ID = re.compile(r'^[0-9]{1,20}$')
+TG_ID = re.compile(r'^[1-9][0-9]{0,19}$')
 
 
 def jsonb(value):
@@ -86,13 +86,14 @@ async def post_contacts(req: Request):
     body = body if isinstance(body, dict) else {}
     actor = body.get('telegramUserId')
     if not valid_actor(actor): return core.j({'error': 'invalid_actor'}, 400)
+    chat_id = body.get('chatId', actor)
+    if chat_id != actor: return core.j({'error': 'private_chat_required'}, 400)
     db = await core.pool()
     async with db.acquire() as conn:
         if type(body.get('blocked')) is bool and body.get('sync') is False:
             await conn.execute('''UPDATE telegram_contacts SET bot_blocked_at=(CASE WHEN $2 THEN NOW() ELSE NULL END),
                                   updated_at=NOW(),last_seen_at=NOW() WHERE telegram_user_id=$1''', actor, body['blocked'])
             return core.j({'ok': True})
-        chat_id = clip(body.get('chatId'), 64) or actor
         raw_username = body.get('username')
         username = clip(raw_username[1:] if isinstance(raw_username, str) and raw_username.startswith('@') else raw_username, 120)
         row = await conn.fetchrow('''INSERT INTO telegram_contacts

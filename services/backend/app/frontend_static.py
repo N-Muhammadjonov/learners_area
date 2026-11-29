@@ -12,6 +12,7 @@ from urllib.parse import quote
 from urllib.parse import urlencode, parse_qsl
 from fastapi import Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
 from . import main as core
 from .security import add_security_headers, build_csp, verify_token
 from .seo import robots_document, sitemap_document, public_document, private_document
@@ -29,6 +30,14 @@ def entry_destination(user: dict | None) -> str | None:
     if user['account_status'] != 'active':
         return '/pending'
     return '/app/progress' if user['role'] == 'guardian' else '/app'
+
+
+def checked_asset(root, name):
+    target = root / name
+    resolved = target.resolve()
+    if resolved.is_relative_to(root) and resolved.is_file() and not target.is_symlink():
+        return resolved
+    return None
 
 
 class StaticFrontend:
@@ -72,9 +81,8 @@ class StaticFrontend:
                     await con.fetchval('SELECT 1')
                     from .rate_limit import ready as rate_ready
                     await rate_ready(con)
-                response = core.j({'ok': True, 'frontend': self.build() is not None}, headers=core.PRIVATE)
-                if not self.build():
-                    response.status_code = 503
+                ready = await run_in_threadpool(self.build) is not None
+                response = core.j({'ok': True, 'frontend': ready}, 200 if ready else 503, core.PRIVATE)
             except Exception as exc:
                 response = core.db_failure(exc)
         elif any(path == p or path.startswith(p + '/') for p in PREFIXES):
@@ -83,7 +91,7 @@ class StaticFrontend:
               or any(part.startswith('.') for part in path.split('/') if part)):
             response = core.j({'error': 'not_found'}, 404)
         else:
-            built = self.build()
+            built = await run_in_threadpool(self.build)
             if not built:
                 response = core.j({'error': 'frontend_build_missing'}, 503, core.PRIVATE)
             else:
@@ -124,15 +132,15 @@ class StaticFrontend:
                 if response is not None:
                     pass
                 elif name in manifest['files'] and name != 'index.html':
-                    target = (root / name).resolve()
-                    if target.is_relative_to(root) and target.is_file() and not target.is_symlink():
+                    target = await run_in_threadpool(checked_asset, root, name)
+                    if target:
                         row=manifest['files'][name]
                         cache='public, max-age=31536000, immutable' if versioned else 'public, max-age=0, must-revalidate'
                         accepts={part.split(';',1)[0].strip():part for part in req.headers.get('accept-encoding','').lower().split(',')}
                         gzip_allowed='gzip' in accepts and not re.search(r'q\s*=\s*0(?:\.0*)?\s*(?:;|$)',accepts['gzip'])
-                        compressed=root/row['gzip'] if row.get('gzip') and gzip_allowed and 'range' not in req.headers else None
-                        if compressed and (not compressed.resolve().is_relative_to(root) or not compressed.is_file() or compressed.is_symlink()):
-                            compressed=None
+                        compressed = None
+                        if row.get('gzip') and gzip_allowed and 'range' not in req.headers:
+                            compressed = await run_in_threadpool(checked_asset, root, row['gzip'])
                         etag='"'+(row.get('gzipSha256',row['sha256']+'-gzip') if compressed else row['sha256'])+'"'
                         headers={'Cache-Control':cache,'ETag':etag,'Vary':'Accept-Encoding','X-Learners-Asset-Version':manifest.get('revision','')}
                         media_type=mimetypes.guess_type(name)[0] or 'application/octet-stream'
@@ -141,7 +149,7 @@ class StaticFrontend:
                             # Trusted standalone pages use the same strict nonce
                             # policy as the app, without a cacheable per-request nonce.
                             nonce=secrets.token_hex(16)
-                            html=re.sub(r'<script\b',f'<script nonce="{nonce}"',target.read_text())
+                            html=re.sub(r'<script\b',f'<script nonce="{nonce}"',await run_in_threadpool(target.read_text))
                             response=Response(html,media_type='text/html',headers={
                                 **core.PRIVATE,'Content-Security-Policy':build_csp(req,nonce)})
                         elif etag in [value.strip() for value in req.headers.get('if-none-match','').split(',')]:
@@ -190,7 +198,7 @@ class StaticFrontend:
                                     response = RedirectResponse('/app', 303)
                         if response is None:
                             nonce = secrets.token_hex(16)
-                            html = (root / 'index.html').read_text()
+                            html = await run_in_threadpool((root / 'index.html').read_text)
                             try:
                                 html = public_document(html) if path == '/' else private_document(html)
                                 html = re.sub(r'<script\b', f'<script nonce="{nonce}"', html)

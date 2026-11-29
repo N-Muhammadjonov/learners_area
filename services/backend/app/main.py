@@ -134,13 +134,17 @@ async def _load_authority(req: Request):
               WHERE r.token_hash = $3 AND r.user_id = $1 AND r.expires_at > NOW())
           LIMIT 1''', identifier, token['authVersion'], token['sessionKey'])
     if not row: return None
+    from fastapi import HTTPException
     user = dict(row)
     if user['role'] == 'guardian':
         # Parent Connect: a guardian may reach ONLY the guardian allow-list. Enforced here, once, for every
         # route that resolves the session, so no student/staff endpoint can ever serve a guardian.
         from .guardian_port import guardian_path_allowed
-        from fastapi import HTTPException
         if req.url.path.startswith('/api/') and not guardian_path_allowed(req.url.path):
+            raise HTTPException(403, 'forbidden')
+    if user['role'] == 'branch_admin' and req.url.path.startswith('/api/'):
+        from .academy_branches_port import branch_path_allowed
+        if not branch_path_allowed(req.url.path):
             raise HTTPException(403, 'forbidden')
     return {'user': user, 'expiresAt': token['expiresAt'], 'sessionKey': token['sessionKey'], 'authVersion': token['authVersion']}
 
@@ -864,6 +868,8 @@ _install_step25_speaking_material_create()
 
 from .step26_owner_handover import install as _install_owner_handover
 _install_owner_handover()
+from .academy_branches_port import install as _install_academy_branches
+_install_academy_branches()
 from .step26_owner_transfer import install as _install_owner_transfer
 _install_owner_transfer()
 from .step26_listening_convert import install as _install_listening_convert

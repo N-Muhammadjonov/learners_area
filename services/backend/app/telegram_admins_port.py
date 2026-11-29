@@ -24,6 +24,7 @@ async def actor_for(conn, telegram_id, permission, audit_required=False):
     if not valid_actor(telegram_id): return None,'invalid_actor'
     owner_audit,denied = await bot_owner(conn, telegram_id)
     linked = await conn.fetchrow('''SELECT id,role,account_status FROM users WHERE telegram_id=$1 LIMIT 1''',telegram_id)
+    if linked and linked['role']=='branch_admin':return None,'forbidden'
     if not denied:
         audit = linked['id'] if linked else owner_audit
         if audit_required and not audit:return None,'actor_not_linked'

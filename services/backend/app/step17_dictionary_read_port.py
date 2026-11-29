@@ -4,6 +4,7 @@ Uses the same release channel and optional HMAC-signed Dictionary Worker gateway
 """
 from __future__ import annotations
 from .runtime_config import development
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -58,6 +59,8 @@ async def pinned(con,requested=None):
 
 def error_response(exc):
     code=str(exc)
+    if code=='dictionary_retrieval_busy':
+        return core.j({'error':code},503,{**PRIVATE,'Retry-After':'1'})
     return core.j({'error':code if code in ERRORS else 'temporarily_unavailable'},409 if code in ERRORS else 503,PRIVATE)
 
 async def worker(input):
@@ -77,7 +80,14 @@ async def worker(input):
     sig=base64.urlsafe_b64encode(digest).decode().rstrip('=')
     try:
         async with httpx.AsyncClient(timeout=10,follow_redirects=False) as client:
-            resp=await client.post(target.rstrip('/')+'/v1/dictionary',content=content.encode(),headers={'Content-Type':'application/json','X-LA-Dictionary-Proof':f'{now}:{sig}'})
+            for attempt in range(2):
+                resp=await client.post(target.rstrip('/')+'/v1/dictionary',content=content.encode(),headers={
+                    'Content-Type':'application/json','X-LA-Dictionary-Proof':f'{now}:{sig}'})
+                if resp.status_code!=503 or resp.headers.get('Retry-After')!='1':
+                    break
+                if attempt:
+                    raise ValueError('dictionary_retrieval_busy')
+                await asyncio.sleep(1)
     except httpx.RequestError as exc:
         LOG.warning('Dictionary worker transport failed (%s)',type(exc).__name__)
         raise ValueError('dictionary_worker_unavailable') from exc

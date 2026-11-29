@@ -58,10 +58,10 @@ async def database():
         await con.close()
 
 
-async def approved_contract(con, people, *, monthly=800_000):
+async def approved_contract(con, people, *, monthly=800_000, term_months=1):
     contract = await ledger.create_contract(
         con, actor_user_id=people['owner'], student_user_id=people['student'],
-        monthly_amount_minor=monthly, starts_on=TODAY)
+        monthly_amount_minor=monthly, starts_on=TODAY, term_months=term_months)
     contract = await ledger.approve_contract(con, actor_user_id=people['owner'],
                                              contract_id=contract['id'])
     return await ledger.activate_contract(con, actor_user_id=people['owner'],
@@ -726,7 +726,7 @@ async def test_one_installment_per_contract_and_period(database):
 async def test_concurrent_monthly_charge_generation_creates_one_charge(database):
     """Two schedulers running the same monthly job at the same instant cannot double-bill."""
     con, schema, people = database
-    contract = await approved_contract(con, people, monthly=800_000)
+    contract = await approved_contract(con, people, monthly=800_000, term_months=2)
     next_period = ledger.period_key(TODAY.replace(day=1) + timedelta(days=32))
 
     async def generate():
@@ -736,7 +736,7 @@ async def test_concurrent_monthly_charge_generation_creates_one_charge(database)
             async with other.transaction():
                 charge, created = await ledger.generate_installment(
                     other, actor_user_id=people['admin'], contract_id=contract['id'],
-                    period=next_period, due_date=TODAY.replace(day=1))
+                    period=next_period, due_date=date.fromisoformat(next_period+'-01'))
                 return charge['id'], created
         finally:
             await other.close()
@@ -1900,3 +1900,65 @@ async def test_provider_collection_is_reported_on_confirmation_day(database):
     assert old['collectedProviderMinor'] == 0
     assert current['collectedProviderMinor'] == 100_000
     assert (await ledger.reconcile_summary(con, start=TODAY, end=TODAY))['ok']
+
+
+@pytest.mark.asyncio
+async def test_draft_charge_applies_late_discount_and_existing_advance(database):
+    con, _, people = database
+    contract = await approved_contract(con, people)
+    charge = await ledger.create_charge(
+        con, actor_user_id=people['admin'], student_user_id=people['student'],
+        period=PERIOD, due_date=TODAY, gross_amount_minor=800_000,
+        contract_id=contract['id'])
+    await ledger.record_payment(con, actor_user_id=people['admin'],
+                                student_user_id=people['student'], amount_minor=300_000)
+    await ledger.add_discount(con, actor_user_id=people['owner'], contract_id=contract['id'],
+                              period=PERIOD, amount_minor=200_000, reason='Scholarship')
+    approved = await ledger.approve_charge(con, actor_user_id=people['owner'], charge_id=charge['id'])
+    assert approved['net_amount_minor'] == 600_000
+    await ledger.post_charge(con, actor_user_id=people['admin'], charge_id=charge['id'])
+    position = await ledger.student_position(con, people['student'])
+    assert position['advanceMinor'] == 0
+    assert position['balanceDueMinor'] == 300_000
+    assert (await ledger.journal_is_balanced(con))['balanced']
+
+
+@pytest.mark.asyncio
+async def test_invoice_approval_prevents_the_discount_from_changing(database):
+    con, _, people = database
+    contract = await approved_contract(con, people)
+    charge = await ledger.create_charge(
+        con, actor_user_id=people['admin'], student_user_id=people['student'],
+        period=PERIOD, due_date=TODAY, gross_amount_minor=800_000,
+        contract_id=contract['id'])
+    await ledger.approve_charge(con, actor_user_id=people['owner'], charge_id=charge['id'])
+    with pytest.raises(LedgerError, match='charge_already_approved'):
+        await ledger.add_discount(con, actor_user_id=people['owner'],
+                                  contract_id=contract['id'], period=PERIOD,
+                                  amount_minor=200_000, reason='Scholarship')
+
+
+@pytest.mark.asyncio
+async def test_period_close_serializes_with_pending_postings(database):
+    con, schema, people = database
+    other = await asyncpg.connect(DSN)
+    try:
+        await other.execute(f'SET search_path TO "{schema}", public')
+        releasing = asyncio.Event()
+        async with con.transaction():
+            await ledger._assert_period_open(con, PERIOD)
+
+            async def close():
+                releasing.set()
+                await ledger.close_period(other, actor_user_id=people['owner'], period=PERIOD)
+
+            pending = asyncio.create_task(close())
+            await releasing.wait()
+            await asyncio.sleep(.04)
+            assert not pending.done()
+        await asyncio.wait_for(pending, 2)
+        async with con.transaction():
+            with pytest.raises(LedgerError, match='period_closed'):
+                await ledger._assert_period_open(con, PERIOD)
+    finally:
+        await other.close()

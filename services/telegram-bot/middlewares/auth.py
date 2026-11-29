@@ -50,12 +50,18 @@ class AuthMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        message = event if isinstance(event, Message) else getattr(event, "message", None)
+        from_user = getattr(event, "from_user", None)
+        if (not isinstance(message, Message) or not from_user or
+                message.chat.type != "private" or message.chat.id != from_user.id):
+            if isinstance(event, CallbackQuery):
+                await event.answer()
+            return None
         user = None
         bot_access = {"isPrimaryOwner": False, "permissions": [], "active": False}
         contact = None
         backend_error = False
-        from_user = getattr(event, "from_user", None)
-        if isinstance(event, (Message, CallbackQuery)) and from_user:
+        if isinstance(event, (Message, CallbackQuery)):
             telegram_user_id = str(from_user.id)
             try:
                 payload = await api_client.get_user(telegram_user_id)

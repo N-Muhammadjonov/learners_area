@@ -195,7 +195,6 @@ async def assign_revenue(conn: Connection, actor: UUID, command: RevenueSource) 
             GROUP BY s.id""", session, teacher, txn)
     ledger._require(eligible is not None, 'payroll_revenue_ineligible', 422)
     day, amount = eligible['day'], eligible['amount']
-    await ledger._lock_period(conn, ledger.period_key(day))
     await ledger._assert_period_open(conn, ledger.period_key(day))
     await forbid_finalized(conn, teacher, day, day)
     ledger._require(any(rule['revenue_bps'] and rule['starts_on'] <= day
@@ -277,7 +276,6 @@ async def finalize(conn: Connection, actor: UUID, command: Finalize) -> dict:
         return await position(conn, existing)
     today = ledger.business_date(datetime.now(timezone.utc))
     ledger._require(month(command.periodKey)[1] < today, 'payroll_month_not_ended', 409)
-    await ledger._lock_period(conn, command.periodKey)
     await ledger._assert_period_open(conn, command.periodKey)
     estimate = await calculate(conn, command.teacherUserId, command.periodKey)
     ledger._require(not estimate['pendingSessionIds'], 'payroll_attendance_incomplete', 409)
@@ -394,7 +392,6 @@ async def post_event(conn: Connection, actor: UUID, run_id: UUID, command: Event
         return await position(conn, run)
     current = await position(conn, run)
     booking_period = ledger.period_key(datetime.now(timezone.utc))
-    await ledger._lock_period(conn, booking_period)
     await ledger._assert_period_open(conn, booking_period)
     if command.kind == 'payout':
         ledger._require(amount <= current['balanceMinor'], 'payout_exceeds_payable', 409)

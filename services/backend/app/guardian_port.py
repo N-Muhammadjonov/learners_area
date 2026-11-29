@@ -400,7 +400,7 @@ async def bot_decide(req: Request):
         if data:
             guardian_chat = await con.fetchrow('''SELECT t.chat_id,p.language FROM guardian_links l
                 JOIN guardian_profiles p ON p.id=l.guardian_profile_id
-                LEFT JOIN telegram_contacts t ON t.telegram_user_id=p.telegram_user_id WHERE l.id=$1''', data['linkId'])
+                LEFT JOIN telegram_contacts t ON t.telegram_user_id=p.telegram_user_id AND t.chat_id=t.telegram_user_id WHERE l.id=$1''', data['linkId'])
     if error:
         return err(error, status)
     return core.j({'ok': True, 'link': data, 'studentName': student['name'],
@@ -509,7 +509,7 @@ async def advance(con, link_id):
     await con.execute("UPDATE guardian_links SET status='awaiting_student',guardian_ready_at=now(),updated_at=now() WHERE id=$1", row['id'])
     await audit(con, 'guardian.link.ready', actor_telegram_id=row['telegram_user_id'], link_id=row['id'], student_id=row['student_id'])
     student = await con.fetchrow('''SELECT u.locale,t.chat_id,t.username FROM users u
-        LEFT JOIN telegram_contacts t ON t.telegram_user_id=u.telegram_id WHERE u.id=$1''', row['student_id'])
+        LEFT JOIN telegram_contacts t ON t.telegram_user_id=u.telegram_id AND t.chat_id=t.telegram_user_id WHERE u.id=$1''', row['student_id'])
     guardian_tg = await con.fetchval('SELECT username FROM telegram_contacts WHERE telegram_user_id=$1', row['telegram_user_id'])
     return {'chatId': student['chat_id'] if student else None, 'locale': student['locale'] if student else 'uz',
             'linkId': str(row['id']), 'guardianName': row['display_name'], 'guardianUsername': guardian_tg,
@@ -857,7 +857,7 @@ ELIGIBLE = '''SELECT l.id AS link_id,l.relationship,s.id AS student_id,s.name AS
   JOIN telegram_contacts t ON t.telegram_user_id=p.telegram_user_id
  WHERE l.id = ANY($1::uuid[]) AND l.status='linked' AND s.role='student' AND s.account_status='active'
    AND g.role='guardian' AND g.account_status='active' AND t.bot_blocked_at IS NULL AND t.removed_at IS NULL
-   AND t.chat_id IS NOT NULL AND p.channel_verified_at IS NOT NULL'''
+   AND t.chat_id=t.telegram_user_id AND p.channel_verified_at IS NOT NULL'''
 
 
 def scoped_eligible_query(user: dict, link_ids: list[str], *, lock: bool = False) -> tuple[str, tuple]:
@@ -1026,6 +1026,7 @@ async def bot_claim_deliveries(req: Request):
                       AND guardian.role='guardian' AND guardian.account_status='active'
                       AND p.channel_verified_at IS NOT NULL
                       AND t.bot_blocked_at IS NULL AND t.removed_at IS NULL
+                      AND t.chat_id=t.telegram_user_id
                       AND (sender.role IN ('owner','admin') OR EXISTS (
                         SELECT 1 FROM teacher_student_links assigned
                         WHERE assigned.teacher_user_id=sender.id
@@ -1055,8 +1056,8 @@ async def conversation_context(con, delivery_id):
       JOIN guardian_profiles p ON p.id=d.guardian_profile_id
       JOIN users gu ON gu.id=p.user_id AND gu.role='guardian'
       JOIN users su ON su.id=b.sender_user_id
-      LEFT JOIN telegram_contacts gc ON gc.telegram_user_id=d.telegram_user_id
-      LEFT JOIN telegram_contacts sc ON sc.telegram_user_id=su.telegram_id
+      LEFT JOIN telegram_contacts gc ON gc.telegram_user_id=d.telegram_user_id AND gc.chat_id=gc.telegram_user_id
+      LEFT JOIN telegram_contacts sc ON sc.telegram_user_id=su.telegram_id AND sc.chat_id=sc.telegram_user_id
       WHERE d.id=$1''', delivery_id)
 
 

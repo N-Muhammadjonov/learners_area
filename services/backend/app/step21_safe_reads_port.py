@@ -3,33 +3,61 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
-from .step17_mcq_port import staff,live
+from .step17_mcq_port import staff,live,sequence
 
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
-OWNER={'lesson':('lessons','title',None), 'reading':('reading_passages','title',None),
+OWNER={'lesson':('lessons','title','created_by_user_id'), 'reading':('reading_passages','title',None),
        'listening':('listening_tests','title','created_by_user_id'),
        'writing':('writing_prompts','prompt',None), 'speaking':('speaking_materials','title','created_by_user_id'),
        'grammar':('grammar_topics','title',None), 'assignment':('assignments','title','created_by_user_id'),
        'live_class':('live_classes','title','teacher_user_id')}
 
-async def get_owner(con, kind, id):
+async def get_owner(con, kind, id, *, lock=False):
     if kind not in OWNER:return None
     table,title,creator=OWNER[kind]
     # Whitelisted table mapping, never client-controlled SQL identifiers.
     sql=f'''SELECT * FROM {table} x WHERE x.id=$1'''
     if kind in ('reading','listening','writing','speaking'):
         sql+=" AND NOT EXISTS(SELECT 1 FROM activity_events a WHERE a.id=md5('deleted-content:' || x.id::text)::uuid AND a.type='CONTENT_DELETED')"
+    if lock:sql+=" FOR UPDATE OF x"
     record=await con.fetchrow(sql,core.uuid_value(id))
     if not record:return None
     if kind=='speaking':student=bool(record['is_active']) and live(record)
-    elif kind in ('reading','listening','writing'):student=live(record)
+    elif kind in ('lesson','reading','listening','writing'):student=live(record)
     else:student=True
-    return {'id':id,'creatorId':record[creator] if creator else None,'studentVisible':student,
+    return {'id':id,'record':record,'creatorId':record.get(creator) if creator else None,'studentVisible':student,
             'label':{'lesson':'lesson','reading':'reading_passage','listening':'listening_test','writing':'writing_prompt',
                      'speaking':'speaking_material','grammar':'grammar_topic','assignment':'assignment','live_class':'live_class'}[kind],
-            'title':str(record[title] or {'lesson':'Lesson','reading':'Reading','listening':'Listening','writing':'Writing',
+            'title':str(record.get(title) or {'lesson':'Lesson','reading':'Reading','listening':'Listening','writing':'Writing',
              'speaking':'Speaking','grammar':'Grammar','assignment':'Assignment','live_class':'Live class'}[kind]).strip()[:120]}
+
+async def can_read_owner(con, user, kind, owner):
+    record = owner['record']
+    if kind == 'live_class':
+        from .live_classes_port import can_user_access_class
+        return await can_user_access_class(con, user, dict(record))
+    if kind == 'speaking' and not owner['studentVisible']:
+        return user['role'] in ('owner','admin') or (
+            user['role']=='teacher' and owner['creatorId']==user['id'])
+    if staff(user):
+        if kind in ('assignment', 'lesson') and user['role'] == 'teacher':
+            return owner['creatorId'] == user['id'] or (kind == 'lesson' and owner['studentVisible'])
+        return True
+    if user['role'] != 'student' or not owner['studentVisible']:
+        return False
+    if kind == 'listening':
+        return await sequence(con, user, record)
+    if kind == 'assignment':
+        return bool(await con.fetchval("""
+            SELECT EXISTS (
+                SELECT 1 FROM assignment_targets t
+                WHERE t.assignment_id=$1 AND t.student_user_id=$2
+            ) OR ($3::uuid = $2 AND NOT EXISTS (
+                SELECT 1 FROM assignment_targets t WHERE t.assignment_id=$1
+            ))""", record['id'], user['id'], record['target_user_id']))
+    return True
+
 
 @router.get('/api/materials/{type}/{id}')
 async def get_materials(req:Request,type:str,id:str):
@@ -40,7 +68,7 @@ async def get_materials(req:Request,type:str,id:str):
     async with db.acquire() as con:
         owner=await get_owner(con,type,id)
         if not owner:return core.j({'error':'not_found'},404)
-        if not staff(user) and not owner['studentVisible']:return core.j({'error':'forbidden'},403)
+        if not await can_read_owner(con,user,type,owner):return core.j({'error':'forbidden'},403)
         rows=await con.fetch('''SELECT id,type,position,text_content AS "textContent",link_url AS "linkUrl",
            object_key AS "objectKey",original_name AS "originalName",mime_type AS "mimeType",size
            FROM resource_blocks WHERE owner_type=$1 AND owner_id=$2 ORDER BY position''',type,core.uuid_value(id))

@@ -3,6 +3,7 @@ Source: validation/uploads.ts, data/uploads.ts, uploads/{intent,route}.ts.
 """
 from __future__ import annotations
 import os,re,uuid,math
+from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import APIRouter,Request
 from . import main as core
@@ -62,7 +63,7 @@ async def upload_intent(req:Request):
     if not isinstance(b,dict) or not all(isinstance(b.get(x),str) for x in ('purpose','filename','contentType')):return friendly_error('invalid_input',400)
     purpose=b['purpose'];kind=b.get('blockKind');size=b.get('size')
     if purpose not in ('material_primary','material_block','speaking_recording'):return friendly_error('invalid_purpose',400)
-    if type(size) not in (int,float) or not math.isfinite(size) or size<=0:return friendly_error('invalid_size',400)
+    if type(size) is not int or size<=0:return friendly_error('invalid_size',400)
     if purpose=='material_block' and kind not in ('image','audio','video','file'):return friendly_error('invalid_block_kind',400)
     material=b.get('materialId') if isinstance(b.get('materialId'),str) else None
     attempt=b.get('speakingAttemptId') if isinstance(b.get('speakingAttemptId'),str) else None
@@ -91,25 +92,27 @@ async def upload_intent(req:Request):
         if direct:
             def signed_url():
                 s3,bucket=_client()
-                return s3.generate_presigned_url('put_object',Params={'Bucket':bucket,'Key':obj_key,'ContentType':canonical},ExpiresIn=300)
+                return s3.generate_presigned_url('put_object',Params={'Bucket':bucket,'Key':obj_key,'ContentType':canonical,
+                    'ContentLength':size,'IfNoneMatch':'*'},ExpiresIn=300)
             url=await run_io(signed_url)
         await con.execute('''INSERT INTO upload_intents(id,user_id,material_id,speaking_attempt_id,purpose,block_kind,object_key,original_name,mime_type,size,status,direct_to_storage,expires_at)
             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',$11,NOW()+INTERVAL '15 minutes')''',new_id,u['id'],core.uuid_value(material),core.uuid_value(attempt),purpose,kind,obj_key,b['filename'][:255],canonical[:120],int(size),direct)
-    return core.j({'ok':True,'uploadId':str(new_id),'objectKey':obj_key,'mode':'direct' if direct else 'proxy','uploadUrl':url,'contentType':canonical,'expiresInSeconds':300 if direct else 900})
+    return core.j({'ok':True,'uploadId':str(new_id),'objectKey':obj_key,'mode':'direct' if direct else 'proxy','uploadUrl':url,'contentType':canonical,'uploadHeaders':{'If-None-Match':'*'} if direct else {},'expiresInSeconds':300 if direct else 900})
 
 @router.post('/api/uploads')
 async def upload_bytes(req:Request):
     u=await core.current_user(req,active=True)
     if not u:return core.auth_error()
-    try:form=await req.form()
+    try:form=await req.form(max_files=1,max_fields=2)
     except Exception:return core.j({'error':'invalid_input'},400)
     upload=form.get('uploadId');file=form.get('file')
     if not isinstance(upload,str) or not hasattr(file,'read') or not hasattr(file,'size'):return core.j({'error':'invalid_input'},400)
     db=await core.pool()
-    async with db.acquire() as con:
-        intent=await con.fetchrow('SELECT * FROM upload_intents WHERE id=$1',core.uuid_value(upload)) if core.uuid_value(upload) else None
+    async with db.acquire() as con, con.transaction():
+        intent=await con.fetchrow('SELECT * FROM upload_intents WHERE id=$1 FOR UPDATE',core.uuid_value(upload)) if core.uuid_value(upload) else None
         if not intent or intent['user_id']!=u['id']:return core.j({'error':'upload_not_found'},404)
-        if intent['status'] not in ('pending','finalized'):return core.j({'error':'upload_not_active'},409)
+        if intent['status']!='pending':return core.j({'error':'upload_not_active'},409)
+        if intent['expires_at']<=datetime.now(timezone.utc):return problem('upload_expired',410)
         if intent['direct_to_storage']:return core.j({'error':'use_direct_upload'},409)
         if isinstance(file.size,int) and file.size>60*MIB:return core.j({'error':'file_too_large'},413)
         category_=category(intent['purpose'],intent['block_kind'])
@@ -119,12 +122,21 @@ async def upload_bytes(req:Request):
         if not path.is_relative_to(root):return core.j({'error':'storage_unavailable'},503)
         data=await file.read(60*MIB+1)
         if len(data)>60*MIB:return core.j({'error':'file_too_large'},413)
+        if len(data)!=intent['size']:return problem('upload_size_mismatch',409)
         error=policy(intent['original_name'],intent['mime_type'],len(data),category_)
         if error:return core.j({'error':error},413 if error=='file_too_large' else 400)
         def write():
             path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(data)
-        await run_io(write)
+            temporary=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
+            try:
+                temporary.write_bytes(data)
+                os.link(temporary,path)
+            finally:
+                temporary.unlink(missing_ok=True)
+        try:
+            await run_io(write)
+        except FileExistsError:
+            return core.j({'error':'upload_already_received'},409)
     return core.j({'ok':True,'uploadId':str(intent['id']),'objectKey':intent['object_key']})
 
 def install():core.app.include_router(router)

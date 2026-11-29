@@ -6,7 +6,6 @@ actual user/session authority and a resource-owner DB lookup.
 from __future__ import annotations
 import base64,hashlib,hmac,json,logging,os,re,time
 import httpx
-from datetime import datetime,timezone
 from urllib.parse import urlencode,quote,urlparse
 from fastapi import APIRouter,Request
 from fastapi.responses import Response,RedirectResponse
@@ -19,7 +18,6 @@ from .media_streaming import upstream_response,object_response,if_range_matches
 router=APIRouter()
 LOG=logging.getLogger('uvicorn.error')
 PRIVATE={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
-STAFF={'owner','admin','teacher'}
 ORIGIN='https://learnersarea-media.owneruchunla.workers.dev'
 TTL=120
 
@@ -93,30 +91,15 @@ def media_range(header,size):
     start=int(left);end=int(right) if right else size-1
     return (start,min(size-1,end)) if start<size and end>=start and start<2**53 and end<2**53 else None
 
-def published(row):
-    if row.get('publication_state')=='published':return True
-    return row.get('publication_state')=='scheduled' and row.get('publish_at') and row['publish_at']<=datetime.now(timezone.utc)
-
-async def owner_access(con,user,typ,id):
-    if typ not in ('lesson','reading','listening','writing','speaking','grammar','assignment','live_class'):return None
-    table={'lesson':'lessons','reading':'reading_passages','listening':'listening_tests','writing':'writing_prompts',
-           'speaking':'speaking_materials','grammar':'grammar_topics','assignment':'assignments','live_class':'live_classes'}[typ]
-    row=await con.fetchrow(f'SELECT * FROM {table} WHERE id=$1',id)
-    if not row:return None
-    rd=dict(row)
-    if typ in ('reading','listening','writing','speaking'):
-        # This parameter is PostgreSQL text, while resource owner IDs are decoded UUIDs.
-        deleted=await con.fetchval("SELECT EXISTS(SELECT 1 FROM activity_events WHERE id=md5('deleted-content:' || $1::text)::uuid AND type='CONTENT_DELETED')",str(id))
-        if deleted:return None
-    can= True if typ in ('lesson','grammar','assignment','live_class') else bool(published(rd))
-    if typ=='speaking':can=can and bool(rd.get('is_active'))
-    if user['role'] not in STAFF and not can:return 'forbidden'
-    if typ=='listening' and user['role'] not in STAFF:
-        from .step17_mcq_port import sequence
-        if not await sequence(con,user,row):return 'forbidden'
-    return 'allowed'
+async def owner_access(con, user, typ, id):
+    from .step21_safe_reads_port import can_read_owner, get_owner
+    owner = await get_owner(con, typ, id)
+    if not owner:
+        return None
+    return 'allowed' if await can_read_owner(con, user, typ, owner) else 'forbidden'
 
 async def allow_resource(con,user,key):
+    if user['role']=='branch_admin':return 'forbidden'
     # No fallback from private ownership to a guessed filename.
     if key.startswith('mock/materials/'):
         pieces=key.split('/')
@@ -143,11 +126,7 @@ async def allow_resource(con,user,key):
     primary=await con.fetchrow('SELECT id FROM speaking_materials WHERE primary_object_key=$1 LIMIT 1',key) if not block else None
     mid=block['material_id'] if block else primary['id'] if primary else None
     if mid:
-        mat=await con.fetchrow('SELECT * FROM speaking_materials WHERE id=$1',mid)
-        if not mat:return 'not_found'
-        if not mat['is_active'] and not (user['role'] in ('owner','admin') or
-              (user['role']=='teacher' and user['id']==mat['created_by_user_id'])):return 'forbidden'
-        return 'allowed'
+        return (await owner_access(con,user,'speaking',mid)) or 'not_found'
     try:
         pkg=await con.fetchrow('SELECT test_id FROM listening_packages WHERE audio_object_key=$1 OR image_object_key=$1 LIMIT 1',key)
     except Exception:pkg=None

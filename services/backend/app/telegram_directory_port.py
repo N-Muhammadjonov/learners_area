@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter,Request
 from fastapi.responses import Response
 from . import main as core
+from .account_authority import lock_owner_authority
 from .internal_bot_ready_port import verify_bot
 from .telegram_admins_port import actor_for,denied_response,audit,effective_owner_id
 from .telegram_preferences_port import clip
@@ -235,7 +236,7 @@ async def directory_detail(req:Request,userId:str):
                 created_at,last_active_at FROM users WHERE id=$1''',userId)
         if not user or user['role']=='guardian':return core.j({'error':'not_found'},404)
         contact=await conn.fetchrow('''SELECT username,bot_blocked_at,removed_at,chat_id FROM telegram_contacts
-          WHERE telegram_user_id=$1 LIMIT 1''',user['telegram_id']) if user['telegram_id'] else await conn.fetchrow('''SELECT username,bot_blocked_at,removed_at,chat_id FROM telegram_contacts WHERE linked_user_id=$1 LIMIT 1''',userId)
+          WHERE telegram_user_id=$1 AND chat_id=telegram_user_id LIMIT 1''',user['telegram_id']) if user['telegram_id'] else await conn.fetchrow('''SELECT username,bot_blocked_at,removed_at,chat_id FROM telegram_contacts WHERE linked_user_id=$1 LIMIT 1''',userId)
         audits=await conn.fetch('''SELECT action,created_at,metadata FROM audit_log WHERE target_id=$1 ORDER BY created_at DESC LIMIT 8''',userId)
         return core.j({'user':{'id':str(user['id']),'name':user['name'],'email':user['email'],
           'role':user['role'],'accountStatus':user['account_status'],'statusReason':user['status_reason'],
@@ -348,7 +349,7 @@ async def directory_message(req:Request,userId:str):
         if not user:return core.j({'ok':False,'error':'not_found'},404)
         if not user['telegram_id']:return core.j({'ok':False,'error':'unavailable','reason':'never_started'},409)
         contact=await conn.fetchrow('''SELECT chat_id,bot_blocked_at,removed_at FROM telegram_contacts
-             WHERE telegram_user_id=$1 LIMIT 1''',user['telegram_id'])
+             WHERE telegram_user_id=$1 AND chat_id=telegram_user_id LIMIT 1''',user['telegram_id'])
         if not contact:return core.j({'ok':False,'error':'unavailable','reason':'never_started'},409)
         if contact['bot_blocked_at']:return core.j({'ok':False,'error':'blocked','reason':'blocked'},409)
         if contact['removed_at']:return core.j({'ok':False,'error':'blocked','reason':'removed'},409)
@@ -367,18 +368,18 @@ async def directory_status(req:Request,userId:str):
     if not uuid_ok(userId):return core.j({'error':'not_found'},404)
     body=await core.payload(req);body=body if isinstance(body,dict) else {}
     db=await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction():
+        await lock_owner_authority(conn)
         actor,error=await actor_for(conn,body.get('actorTelegramId'),'MANAGE_USERS',True)
         if error:return denied_response(error)
         status=body.get('status')
         if status not in ('suspended','active'):return core.j({'error':'invalid_input'},400)
         user,error=await target(conn,userId)
         if error:return core.j({'error':error},404 if error=='not_found' else 409)
-        if status=='suspended' and user['role']=='owner' and user['account_status']=='active':
-            other=await conn.fetchval('''SELECT count(*)::int FROM users WHERE role='owner' AND
-                         account_status='active' AND id<>$1''',userId)
-            if not other:return core.j({'error':'last_owner'},409)
-        if status=='active' and user['account_status']!='suspended':return core.j({'error':'not_suspended'},409)
+        current=await conn.fetchrow('SELECT role,account_status FROM users WHERE id=$1 FOR UPDATE',userId)
+        if not current:return core.j({'error':'not_found'},404)
+        if current['role']=='owner':return core.j({'error':'last_owner'},409)
+        if status=='active' and current['account_status']!='suspended':return core.j({'error':'not_suspended'},409)
         reason=clip(body.get('reason'),500)
         await conn.execute('''UPDATE users SET account_status=$2,status_updated_at=NOW(),status_reason=$3
                           WHERE id=$1''',userId,status,reason)

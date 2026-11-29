@@ -16,6 +16,14 @@ async def reconcile_batch(pool, *, limit: int = 25) -> dict:
     config=payments.provider_config('uzum')
     if not config['available']:
         return {'enabled':True,'checked':0,'settled':0,'failed':0,'providerAvailable':False}
+    async with pool.acquire() as conn:
+        await conn.execute("""WITH stale AS (
+                SELECT id FROM tuition_payment_intents WHERE provider='uzum'
+                AND provider_environment=$1 AND checkout_state='registering'
+                AND updated_at<now()-interval '30 seconds'
+                ORDER BY updated_at LIMIT 25 FOR UPDATE SKIP LOCKED
+            ) UPDATE tuition_payment_intents AS i SET checkout_state='unknown',updated_at=now()
+            FROM stale WHERE i.id=stale.id""", config['environment'])
     checked: list[UUID]=[]
     result={'enabled':True,'checked':0,'settled':0,'failed':0}
     for _ in range(max(1,min(25,limit))):

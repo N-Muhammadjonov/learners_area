@@ -1551,6 +1551,26 @@
   },
   {
     "method": "GET",
+    "path": "/api/staff/academy/branches",
+    "name": "list_branches"
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff/academy/branches",
+    "name": "create_branch"
+  },
+  {
+    "method": "GET",
+    "path": "/api/staff/academy/branches/{branch_id}/finance",
+    "name": "branch_finance"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/staff/academy/branches/{branch_id}/members/{member_id}",
+    "name": "assign_branch"
+  },
+  {
+    "method": "GET",
     "path": "/api/staff/academy/capacity/{group_id}",
     "name": "academy_capacity_scenario"
   },

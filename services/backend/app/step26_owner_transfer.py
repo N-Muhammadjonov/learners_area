@@ -6,6 +6,7 @@ import json
 from datetime import datetime,timezone
 from fastapi import APIRouter,Request
 from . import main as core
+from .account_authority import lock_owner_authority
 from .internal_bot_ready_port import verify_bot
 from .telegram_preferences_port import valid_actor
 from .step26_owner_handover import effective,audit,notice
@@ -28,6 +29,7 @@ async def owner_transfer_callback(req:Request):
     db=await core.pool()
     async with db.acquire() as c:
         async with c.transaction():
+            await lock_owner_authority(c)
             challenge=await c.fetchrow('SELECT * FROM ownership_transfer_challenges WHERE id=$1 FOR UPDATE',cid)
             if not challenge:return denial('not_found')
             if challenge['telegram_user_id']!=actor:return denial('wrong_actor')
@@ -63,13 +65,12 @@ async def owner_transfer_callback(req:Request):
                             WHERE telegram_user_id=$1 AND removed_at IS NULL AND bot_blocked_at IS NULL''',tg)
                         if not contact:reason='target_telegram_missing'
                         else:
-                            await c.execute("SELECT pg_advisory_xact_lock(hashtext('learners-area-owner-authority'))")
                             if await effective(c)!=actor:reason='bot_owner_mismatch'
                 if reason:
                     await c.execute("UPDATE ownership_transfer_challenges SET status='cancelled',cancelled_at=NOW() WHERE id=$1",cid)
                     return denial(reason)
-                await c.execute("UPDATE users SET role='owner' WHERE id=$1",target['id'])
                 await c.execute('UPDATE users SET role=$2 WHERE id=$1',old['id'],challenge['requested_keep_role'])
+                await c.execute("UPDATE users SET role='owner' WHERE id=$1",target['id'])
                 await c.execute('''INSERT INTO ownership_transfers(from_user_id,to_user_id,previous_owner_role)
                   VALUES($1,$2,$3)''',old['id'],target['id'],challenge['requested_keep_role'])
                 owner_count=await c.fetchval("SELECT count(*)::int FROM users WHERE role='owner' AND account_status='active'")
@@ -85,14 +86,12 @@ async def owner_transfer_callback(req:Request):
                 else:hand=None
                 result={'ok':True,'committed':True}
                 kind='ownership.transferred'
-        # Side effects occur only after the transfer transaction commits.
-        await audit(c,challenge['from_user_id'],kind,challenge['to_user_id'],{'challengeId':str(cid),'telegramUserId':actor})
-        if decision=='approve' and hand:
-            await notice(c,target['telegram_id'],'telegram.owner_handover_target','Accept bot control',
-             'Accept Learners Area bot control. This does not detect or change @BotFather ownership. Expires in 5 minutes.',hand['id'])
-        if decision=='approve':
-            # Session revocation is a separate side effect as in the TS service.
-            await c.execute('UPDATE users SET auth_version=auth_version+1 WHERE id=ANY($1::uuid[])',ids)
+            await audit(c,challenge['from_user_id'],kind,challenge['to_user_id'],{'challengeId':str(cid),'telegramUserId':actor})
+            if decision=='approve' and hand:
+                await notice(c,target['telegram_id'],'telegram.owner_handover_target','Accept bot control',
+                 'Accept Learners Area bot control. This does not detect or change @BotFather ownership. Expires in 5 minutes.',hand['id'])
+            if decision=='approve':
+                await c.execute('UPDATE users SET auth_version=auth_version+1 WHERE id=ANY($1::uuid[])',ids)
     return core.j(result)
 
 def install():core.app.include_router(router)
