@@ -18,6 +18,14 @@ EXTENSIONS = {'.html','.js','.mjs','.css','.json','.woff','.woff2','.ttf','.png'
               '.wasm','.bin','.gz','.bcmap','.pfb','.jpeg','.webp','.svg','.avif','.ico','.mp4','.webm','.mp3','.ogg','.wav','.m4a'}
 FORBIDDEN = {'package.json','package-lock.json','node_modules','scripts','tests','docs'}
 
+READING_AUDIO_LOCALE = b"utterance.lang = 'en-GB';"
+READING_AMERICAN_AUDIO = b"""utterance.lang = 'en-US';
+    const voices = speechSynthesis.getVoices?.() ?? [];
+    const usVoices = voices.filter(voice => voice.lang.replace('_', '-').toLowerCase() === 'en-us');
+    if (voices.length && !usVoices.length) return;
+    const usVoice = usVoices.find(voice => /natural|neural|premium|enhanced|google us english/i.test(voice.name)) ?? usVoices[0];
+    if (usVoice) utterance.voice = usVoice;"""
+
 
 def publish_speech_parts(build_root,public_root):
     """Public model bytes belong on the CDN, outside the Python function bundle."""
@@ -172,8 +180,16 @@ def build(base=BASE):
                 if file.suffix.lower() not in EXTENSIONS and not re.fullmatch(r'LICENSE(?:\.[a-z]+)?',file.name,re.I): continue
                 if file.suffix.lower() in {'.js','.mjs'} and re.search(r'''(?:from\s*|import\s*\(|require\s*\()\s*['"](?:node:|next(?:/|['"])|react(?:/|['"]))''',file.read_text()):
                     raise ValueError('Server/framework dependency in browser asset: '+str(relative))
-                target=temporary/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(file,target)
-                content=target.read_bytes();files[relative.as_posix()]={'sha256':hashlib.sha256(content).hexdigest(),'bytes':len(content)}
+                target=temporary/relative;target.parent.mkdir(parents=True,exist_ok=True)
+                content=file.read_bytes()
+                # Standalone Reading documents retain their original source and use
+                # the same US locale as the application when published.
+                if file.suffix == '.html' and relative.parts[:3] in (
+                    ('modules','reading','article-assets'), ('modules','reading','passage-assets'),
+                ):
+                    content=content.replace(READING_AUDIO_LOCALE,READING_AMERICAN_AUDIO)
+                target.write_bytes(content)
+                files[relative.as_posix()]={'sha256':hashlib.sha256(content).hexdigest(),'bytes':len(content)}
         feature_bundles = overlay_feature_bundles(temporary, files, base)
         bundled_paths = set()
         if feature_bundles['enabled']:

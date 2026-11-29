@@ -108,23 +108,23 @@ const en_ = en.mocks, uz_ = uz.mocks;
 const shot = (f, name) => f.page.screenshot({path: `${shots}/${name}.png`, fullPage: true});
 
 // ---------- states ----------
-await check('route resolves to native Mock Tests with heading and the original runner note', async () => {
+await check('route shows the fallback catalogue without a permanently disabled runner notice', async () => {
   const f = await fixture();
   try {
     await open(f);
     assert.equal(await text(f, '[data-route-usable="mocks"] h1'), en.nav.mocks);
-    assert.equal((await text(f, '[data-mocks-runner-note]')).trim(), en_.runnerNote);
+    assert.equal(await count(f, '[data-mocks-runner-note]'), 0);
     assert.equal(await count(f, '[data-async-content="mocks"]'), 1);
     noErrors(f);
   } finally { await f.close(); }
 });
 
-await check('page has NO runner controls: no buttons, inputs, forms, start, submit or timer', async () => {
+await check('fallback catalogue offers no exam controls', async () => {
   const f = await fixture();
   try {
     await open(f);
     const route = '[data-route-usable="mocks"]';
-    assert.equal(await count(f, `${route} button, ${route} input, ${route} select, ${route} textarea, ${route} form`), 0);
+    assert.equal(await count(f, `${route} button:not([data-mock-route-retry]), ${route} input, ${route} select, ${route} textarea, ${route} form`), 0);
     assert.equal(await count(f, `${route} a`), 0);
     assert.equal(await count(f, `${route} [data-timer], ${route} [data-mock-start], ${route} [data-mock-submit]`), 0);
     assert.equal(await f.page.locator(route).getByText(/start|submit|timer/i).count(), 0);
@@ -246,7 +246,7 @@ for (const locale of ['en', 'uz']) {
         try {
           await open(f);
           assert.equal(await text(f, '[data-route-usable="mocks"] h1'), (locale === 'en' ? en : uz).nav.mocks);
-          assert.equal((await text(f, '[data-mocks-runner-note]')).trim(), d.runnerNote);
+          assert.equal(await count(f, '[data-mocks-runner-note]'), 0);
           assert.equal(await text(f, '[data-mock-attempt="a6"] [data-mock-state]'), d.unfinished);
           assert.equal(await text(f, '[data-mocks-finished]'), `5 ${d.finished}`);
           await noOverflow(f);

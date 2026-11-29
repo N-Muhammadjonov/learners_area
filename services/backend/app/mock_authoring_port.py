@@ -68,7 +68,8 @@ async def authoring_index(req: Request):
             """SELECT t.id, t.title, t.track, t.kind, t.publication_state, t.version,
                       t.created_by_user_id, t.updated_at, t.provenance
                FROM mock_tests t JOIN courses c ON c.id = t.course_id
-               WHERE c.slug = 'ielts' AND ($1::bool OR t.created_by_user_id = $2)
+               WHERE c.slug = 'ielts' AND t.publication_state <> 'archived'
+                 AND ($1::bool OR t.created_by_user_id = $2)
                ORDER BY t.updated_at DESC LIMIT 100""",
             user['role'] == 'owner', user['id'],
         )
@@ -604,7 +605,8 @@ async def preview_mock_materials(req: Request, testId: str):
         return mock._err('not_found', 'Mock test not found.', 404)
     db = await core.pool()
     async with db.acquire() as con:
-        row = await con.fetchrow('SELECT id,title,track,created_by_user_id,provenance FROM mock_tests WHERE id=$1', tid)
+        row = await con.fetchrow("""SELECT id,title,track,created_by_user_id,provenance FROM mock_tests
+                                   WHERE id=$1 AND publication_state <> 'archived'""", tid)
         if not row:
             return mock._err('not_found', 'Mock test not found.', 404)
         if user['role'] != 'owner' and row['created_by_user_id'] != user['id']:
@@ -612,9 +614,34 @@ async def preview_mock_materials(req: Request, testId: str):
         sections = await con.fetch('SELECT skill,content_type,content_version_id,source_ref FROM mock_sections WHERE mock_test_id=$1 ORDER BY position', tid)
         materials = {}
         for section in sections:
-            if section['skill'] == 'speaking':
-                continue
             slot = 'writingTask1' if section['content_type'] == 'task1' else ('writingTask2' if section['content_type'] == 'task2' else section['skill'])
-            materials[slot] = await mock._load_section_questions_from_version(con, dict(section), reveal_keys=True)
+            material = await mock._load_section_questions_from_version(con, dict(section), reveal_keys=True)
+            if slot == 'speaking' and material.get('speakingMode') == 'auto':
+                material = mock.select_attempt_speaking_material(material) if mock._valid_auto_speaking_pool(material) else {}
+            materials[slot] = material
     return core.j({'ok': True, 'testId': str(tid), 'title': row['title'], 'track': row['track'],
                    'locked': mock._mock_access_locked(row), 'materials': materials}, headers=mock.PRIVATE_HEADERS)
+
+
+@router.delete('/api/staff/mocks/{testId}')
+async def delete_mock(req: Request, testId: str):
+    from . import main as core, mock_system_port as mock
+    user, err = await _session(req)
+    if err:
+        return err
+    tid = _uuid(testId)
+    if not tid:
+        return mock._err('not_found', 'Mock test not found.', 404)
+    db = await core.pool()
+    async with db.acquire() as con, con.transaction():
+        row = await con.fetchrow('SELECT created_by_user_id,publication_state FROM mock_tests WHERE id=$1 FOR UPDATE', tid)
+        if not row:
+            return mock._err('not_found', 'Mock test not found.', 404)
+        if user['role'] != 'owner' and row['created_by_user_id'] != user['id']:
+            return mock._err('forbidden', 'Only your own Mock can be deleted.', 403)
+        if row['publication_state'] != 'archived':
+            # Keep immutable material bindings and learner attempts for results and in-flight exams.
+            await con.execute("UPDATE mock_tests SET publication_state='archived',updated_at=NOW() WHERE id=$1", tid)
+            await con.execute("""INSERT INTO audit_log(actor_user_id,action,target_type,target_id)
+                                 VALUES($1,'mock.deleted','mock_test',$2)""", user['id'], str(tid))
+    return core.j({'ok': True, 'testId': str(tid)}, headers=mock.PRIVATE_HEADERS)

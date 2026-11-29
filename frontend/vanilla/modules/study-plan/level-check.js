@@ -1,3 +1,4 @@
+import {speakAmerican} from '../shared/pronunciation.js';
 /** Private landing-equivalent CEFR level check for learner-selected planning.
  * Question selection, option ordering and final scoring are owned by the server.
  */
@@ -102,8 +103,7 @@ export function mount(ctx){
    state.error=text(ctx,'Brauzeringiz ovozli sinovni qo‘llamaydi.',
      'Speech playback is not available in this browser.');paint();return;
   }
-  const utter=new window.SpeechSynthesisUtterance(q.audio);
-  utter.lang='en-GB';utter.rate=.94;window.speechSynthesis.speak(utter);
+  speakAmerican(q.audio, {rate:.94});
  }
  signal.addEventListener('abort',stopAudio,{once:true});
 

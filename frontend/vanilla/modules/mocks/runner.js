@@ -9,6 +9,7 @@ import {el, listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
 import {createLocalTranscriptCapture} from './local-transcript.js';
 import {renderObjectiveMaterial,renderObjectiveReview} from './objective-material.js';
+import {renderMockPreview} from './preview.js';
 
 const STRINGS = {
   en: {
@@ -18,6 +19,7 @@ const STRINGS = {
     locked: 'Locked',
     unavailable: 'Content unavailable',
     startMock: 'Start mock',
+    previewMock: 'Open preview',
     continueMock: 'Continue mock',
     viewResults: 'View results',
     backToCatalogue: '← All Mock Tests',
@@ -79,6 +81,7 @@ const STRINGS = {
   },
   uz: {
     catalogueTitle: 'IELTS Mock testlari · Academic / General',
+    previewMock: 'Ko‘rib chiqish',
     available: 'Mavjud',
     scheduled: 'Rejalashtirilgan',
     locked: 'Qulflangan',
@@ -960,6 +963,7 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
   const screenSignal = beginHostScreenLifetime(host, context?.signal);
   if (screenSignal.aborted) return;
   const scopedContext = {...context, url: targetUrl, signal: screenSignal};
+  if (host.previousElementSibling?.hasAttribute('data-mock-readonly-notice')) host.previousElementSibling.remove();
   const attemptId = targetUrl.searchParams.get('attempt');
   const showResults = targetUrl.searchParams.get('results') === '1';
   const hadWorkspace = !!host.querySelector?.('[data-mock-enhanced-catalogue], [data-mock-runner], [data-mock-result-summary]');
@@ -980,9 +984,7 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
     renderEnhancedCatalogue(scopedContext, host, catalog);
   } catch (err) {
     if (screenSignal.aborted) return;
-    // If the optional enriched catalogue is offline, the native V55 projection
-    // still provides a safe read-only fallback. No placeholder exam is created.
-    if (!attemptId && !hadWorkspace) return;
+    if (!attemptId && !hadWorkspace && !host.parentElement) return;
     const fallback = el('div', {class: 'panel flex flex-col gap-3', role: 'alert',
       'data-mock-route-error': err?.code || 'unavailable'},
       el('p', {class: 'text-sm text-ink-700'},
@@ -993,7 +995,11 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
       void renderMockRouteForUrl(context, host, targetUrl);
     }, screenSignal);
     fallback.append(retry);
-    host.replaceChildren(fallback);
+    if (attemptId || hadWorkspace) host.replaceChildren(fallback);
+    else {
+      fallback.setAttribute('data-mock-readonly-notice','');
+      host.parentElement?.insertBefore(fallback, host); // Keep the read-only catalogue available during a runner outage.
+    }
   }
 }
 /**
@@ -1072,6 +1078,24 @@ export function renderEnhancedCatalogue(context, host, catalog) {
           actionBtn.disabled = false;
           errorBanner.textContent = err?.detail || L.startFailed;
           errorBanner.classList.remove('hidden');
+        }
+      }, signal);
+    } else if (test.canPreview) {
+      actionBtn = el('button', {type:'button', class:'btn-secondary btn-sm', 'data-mock-preview-btn':test.id}, L.previewMock);
+      listen(actionBtn, 'click', async () => {
+        actionBtn.disabled = true;
+        errorBanner.classList.add('hidden');
+        try {
+          const preview = await api.request(`/api/staff/mocks/${encodeURIComponent(test.id)}/preview`, {signal, fresh:true});
+          if (signal?.aborted) return;
+          host.replaceChildren(renderMockPreview(preview, {signal, locale:context.locale,
+            onClose:() => {host.replaceChildren(wrapper); actionBtn.focus();}}));
+        } catch (err) {
+          if (signal?.aborted) return;
+          errorBanner.textContent = err?.detail || L.startFailed;
+          errorBanner.classList.remove('hidden');
+        } finally {
+          actionBtn.disabled = false;
         }
       }, signal);
     }

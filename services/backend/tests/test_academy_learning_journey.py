@@ -120,6 +120,34 @@ async def bot_post(client, path, payload, expected=200):
 
 
 @pytest.mark.asyncio
+async def test_mock_catalogue_staff_preview_and_delete_preserve_existing_attempts(journey):
+    conn, client = journey
+    teacher = await create_actor(conn, 'Mock author', 'teacher')
+    outsider = await create_actor(conn, 'Second teacher', 'teacher')
+    learner = await create_actor(conn, 'Mock learner', 'student')
+    course = await conn.fetchval("INSERT INTO courses(slug,title) VALUES('ielts','IELTS') RETURNING id")
+    mock = await conn.fetchval("""INSERT INTO mock_tests(course_id,title,skill,publication_state,created_by_user_id)
+        VALUES($1,'Test to remove','reading','published',$2) RETURNING id""", course, teacher['id'])
+    attempt = await conn.fetchval("""INSERT INTO mock_attempts(user_id,mock_test_id,started_at)
+        VALUES($1,$2,now()) RETURNING id""", learner['id'], mock)
+    catalogue = '/api/mocks/catalog'
+    staff = '/api/staff/mocks/' + str(mock)
+    author_view = (await request(client, teacher, 'GET', catalogue))['tests'][0]
+    assert author_view['canPreview'] is True and author_view['canStart'] is False
+    learner_view = (await request(client, learner, 'GET', catalogue))['tests'][0]
+    assert learner_view['canStart'] is True and learner_view['canPreview'] is False
+    await request(client, learner, 'DELETE', staff, 403)
+    await request(client, outsider, 'DELETE', staff, 403)
+    await request(client, teacher, 'DELETE', staff)
+    await request(client, teacher, 'DELETE', staff)
+    await request(client, teacher, 'GET', staff + '/preview', 404)
+    await request(client, learner, 'POST', f'/api/mocks/{mock}/attempts', 404, json={})
+    projection = await request(client, learner, 'GET', catalogue)
+    assert projection['tests'] == [] and projection['attempts'][0]['id'] == str(attempt)
+    assert await conn.fetchval('SELECT count(*) FROM audit_log WHERE action=$1', 'mock.deleted') == 1
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('journey', ['1115'], indirect=True)
 async def test_managed_release_upgrades_a_live_baseline_atomically(journey, monkeypatch):
     conn, _ = journey

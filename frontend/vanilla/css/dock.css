@@ -60,6 +60,8 @@ html[data-theme] #root [data-shell-utilities="true"] [data-focus-toggle] :is(spa
 }
 .module-nav-switch:hover{background:#362b4c;color:#e4dbff}
 .module-nav-switch:active{background:#453661}
+html[data-theme="day"] #root .module-nav-switch{background:#e7eafb!important;color:#303872!important;border-color:#b5bee6}
+html[data-theme="day"] #root .module-nav-switch:hover{background:#dbe1fb!important;color:#22295b!important}
 .module-dock>.module-nav-switch{width:var(--dock-size);height:var(--dock-size);margin:0 0 14px 12px}
 .module-nav-split-icon{
  box-sizing:border-box;display:block;width:16px;height:16px;flex:none;
@@ -69,8 +71,10 @@ html[data-theme] #root [data-shell-utilities="true"] [data-focus-toggle] :is(spa
  box-sizing:border-box;flex:none;display:flex;flex-direction:column;
  width:clamp(190px,19vw,250px);min-height:0;
  padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom) calc(12px + env(safe-area-inset-left));
- color:rgb(var(--ink-900));background:rgb(var(--paper-raised));border-inline-end:1px solid rgb(var(--ink-200));
+ color:rgb(var(--ink-900));background:rgb(var(--paper-raised));border-inline-end:1px solid rgb(var(--ink-100));
 }
+html[data-theme="day"] #root .module-sidebar{border-inline-end:2px solid #bac9df!important}
+html[data-theme="night"] #root .module-sidebar{border-inline-end:2px solid #545e78!important}
 .module-sidebar[hidden],.module-sidebar-backdrop[hidden],.module-nav-hamburger[hidden]{display:none!important}
 .module-sidebar__title{padding:18px 10px 12px;font-size:.875rem;font-weight:650;color:rgb(var(--ink-700))}
 .module-sidebar__links{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:3px;margin:0 -3px}
@@ -79,6 +83,10 @@ html[data-theme] #root [data-shell-utilities="true"] [data-focus-toggle] :is(spa
  border-radius:9px;color:inherit;font-size:.9375rem;line-height:1.25;text-decoration:none;
 }
 .module-sidebar__links a svg{width:29px;height:29px;flex:none}
+html[data-theme="day"] .module-sidebar__links a>.dock-artwork{
+ width:34px;height:34px;padding:3px;border-radius:9px;
+ background:#476184;box-shadow:inset 0 0 0 1px #354b6d;
+}
 .module-sidebar__links a:hover{background:rgb(var(--paper-sunken))}
 .module-sidebar__links a[aria-current="page"]{background:rgb(var(--paper-sunken));font-weight:700;box-shadow:inset 3px 0 #9b88eb}
 .module-sidebar__footer{margin-top:auto;padding-block:12px;border-top:1px solid rgb(var(--ink-200))}

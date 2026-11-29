@@ -490,6 +490,51 @@ html:not(:has([data-ui-system]))[data-theme] body .dictionary-folder-dialog .btn
 html[data-theme] body .dictionary-folder-dialog input:not([type=radio]){background:var(--dictionary-hover)!important;color:#fff!important}
 
 /* Stable source groups sit to the left of the remaining-card queue on desktop. */
+html[data-theme="day"] #root [data-dedicated-game]{
+ --game-field:#f4f7ff;--game-field-current:#e2eafe;--game-text:#172b46;--game-line:#a9bbd7;
+ --game-card-front:#eff8ff;--game-card-back:#e5f4ed;--game-action:#194f8e;--game-action-ink:#fff;
+ --game-correct:#d9f4e4;--game-incorrect:#fce4e4;--game-wrong-ink:#8b2632;--game-right-ink:#105638;
+}
+html[data-theme="night"] #root [data-dedicated-game]{
+ --game-field:#263349;--game-field-current:#304660;--game-text:#f0f5ff;--game-line:#617596;
+ --game-card-front:#22374d;--game-card-back:#253b36;--game-action:#aad4ff;--game-action-ink:#122744;
+ --game-correct:#204639;--game-incorrect:#572f3e;--game-wrong-ink:#ffb5ba;--game-right-ink:#a3f1c4;
+}
+html[data-theme] #root [data-dedicated-game] :is(.flashcard-queue-item,.input,[data-option],[data-match-left],[data-match-right],[data-builder-tile],.race-answer-box){
+ background:var(--game-field)!important;color:var(--game-text)!important;border-color:var(--game-line)!important;
+}
+html[data-theme] #root [data-dedicated-game] :is(.flashcard-queue-item.is-current,[data-match-left][aria-pressed=true],[data-built-tile]){
+ background:var(--game-field-current)!important;color:var(--game-text)!important;
+}
+html[data-theme] #root [data-dedicated-game] .flashcard-queue-item :is(p,span){color:var(--game-text)!important}
+html[data-theme] #root [data-dedicated-game] :is([data-option][data-state=right],.race-answer-box--correct,.race-feedback--correct,[data-translation-reveal],[data-match-left][data-match-state=matched],[data-match-right][data-match-state=matched]){
+ background:var(--game-correct)!important;color:var(--game-right-ink)!important;border-color:var(--game-right-ink)!important;
+}
+html[data-theme] #root [data-dedicated-game] :is([data-option][data-state=wrong],.race-answer-box--incorrect,.race-feedback--incorrect,[data-translation-example],[data-match-right][data-match-state=wrong]){
+ background:var(--game-incorrect)!important;color:var(--game-wrong-ink)!important;border-color:var(--game-wrong-ink)!important;
+}
+html[data-theme] #root [data-dedicated-game] :is(.race-feedback--correct,[data-translation-reveal]) :is(p,span){color:var(--game-right-ink)!important}
+html[data-theme] #root [data-dedicated-game] :is(.race-feedback--incorrect,[data-translation-example]) :is(p,span){color:var(--game-wrong-ink)!important}
+html[data-theme] #root [data-dedicated-game] .flashcard-face-front{background:var(--game-card-front)!important}
+html[data-theme] #root [data-dedicated-game] .flashcard-face-back{background:var(--game-card-back)!important}
+html[data-theme] #root [data-dedicated-game] .flashcard-flip-button{
+ background:var(--game-action)!important;color:var(--game-action-ink)!important;border-color:var(--game-action)!important;
+}
+html[data-theme] #root [data-dedicated-game] :is(.flashcard-face,.flashcard-queue-item,.input) :is(.flashcard-word,.flashcard-translation,.flashcard-example){color:var(--game-text)!important}
+html[data-theme] #root [data-dedicated-game] .flashcard-batch-button:disabled{opacity:1;color:rgb(var(--workspace-muted))}
+
+html[data-theme="day"] #root :is([data-mock-runner],[data-mock-create-workspace],[data-mock-staff-preview]){
+ --mock-field:#f6f9ff;--mock-field-ink:#172b46;--mock-field-line:#9aafcc;--mock-field-placeholder:#536580;
+}
+html[data-theme="night"] #root :is([data-mock-runner],[data-mock-create-workspace],[data-mock-staff-preview]){
+ --mock-field:#28354e;--mock-field-ink:#f3f7ff;--mock-field-line:#7486a7;--mock-field-placeholder:#bbc7dc;
+}
+html[data-theme] #root :is([data-mock-runner],[data-mock-create-workspace],[data-mock-staff-preview]) :is(.input,textarea,select,select option,input[type=file]){
+ background:var(--mock-field)!important;color:var(--mock-field-ink)!important;border-color:var(--mock-field-line)!important;
+}
+html[data-theme] #root :is([data-mock-runner],[data-mock-create-workspace],[data-mock-staff-preview]) :is(.input,textarea)::placeholder{
+ color:var(--mock-field-placeholder)!important;
+}
 #root .vocabulary-cards-page{max-width:1440px}
 #root [data-dedicated-game=cards] .flashcard-layout{grid-template-columns:190px 250px minmax(0,1fr);align-items:start;gap:16px}
 #root [data-dedicated-game=cards] .flashcard-completion-layout{grid-template-columns:190px minmax(0,1fr)}
@@ -513,13 +558,19 @@ html[data-theme] body .dictionary-folder-dialog input:not([type=radio]){backgrou
 }
 [data-dedicated-game=cards] .flashcard-face-back{padding:clamp(12px,2vw,18px) clamp(12px,2vw,18px) 22px}
 .flashcard-answer-toolbar{display:flex;align-self:stretch;justify-content:flex-end;margin-bottom:.5rem}
-[data-dedicated-game=cards] .flashcard-answer-toolbar .flashcard-pronounce{position:relative;inset:auto;flex:none}
+[data-dedicated-game=cards] .flashcard-answer-toolbar .flashcard-pronounce{
+ position:relative;inset:auto;flex:none;width:52.8px;min-width:52.8px;height:52.8px;min-height:52.8px;
+}
+[data-dedicated-game=cards] .flashcard-pronounce svg{width:24px;height:24px}
 [data-dedicated-game=cards] .flashcard-answer-body{width:min(100%,42.5rem);flex:1 0 auto;justify-content:center;overflow:visible}
 .flashcard-answer-body > *, .flashcard-chips span{max-width:100%;overflow-wrap:anywhere}
 .flashcard-back-actions{flex-shrink:0}
 @media(max-width:520px){
  [data-dedicated-game=cards] .flashcard-3d-inner{min-height:390px}
  [data-dedicated-game=cards] .flashcard-word{font-size:clamp(25px,7.8vw,38px);line-height:1.12}
+}
+@media(max-width:520px){
+ [data-dedicated-game=cards] .flashcard-answer-toolbar .flashcard-pronounce{width:48px;min-width:48px;height:48px;min-height:48px}
 }
 @media(max-width:600px){html[data-theme] #root .vocabulary-dictionary .dictionary-search{gap:3px;padding:5px}html[data-theme] #root .vocabulary-dictionary .dictionary-search-submit{min-width:32px}html[data-theme] #root .vocabulary-dictionary :is(.dictionary-result-row,[data-dictionary-recent-row]){padding:14px 16px;border-radius:18px}.vocabulary-dictionary .dictionary-meaning-header{gap:10px;padding:16px 13px}.vocabulary-dictionary .dictionary-meaning-toggle strong{font-size:18px}.vocabulary-dictionary .dictionary-meaning-body{padding:0 16px 22px}.vocabulary-dictionary :is(.dictionary-definition,.dictionary-examples){font-size:16px}}
 

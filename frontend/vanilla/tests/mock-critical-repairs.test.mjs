@@ -8,6 +8,28 @@ import {fileURLToPath} from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RUNNER_PATH = path.resolve(__dirname, '../modules/mocks/runner.js');
 
+test('pronunciation prefers a high-quality US voice and never selects a British voice', async () => {
+  const {americanUtterance} = await import('../modules/shared/pronunciation.js');
+  const british = {lang:'en-GB', name:'British Natural', default:true};
+  const basic = {lang:'en-US', name:'American Basic', default:true};
+  const neural = {lang:'en_US', name:'American Neural'};
+  let voices = [british, basic, neural];
+  const oldWindow = globalThis.window;
+  globalThis.window = {speechSynthesis:{getVoices:() => voices}, SpeechSynthesisUtterance:class {
+    constructor(text) { this.text = text; }
+  }};
+  try {
+    assert.equal(americanUtterance('route').voice, neural);
+    voices = [british];
+    assert.equal(americanUtterance('route'), null);
+    voices = [];
+    assert.equal(americanUtterance('route').lang, 'en-US');
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  }
+});
+
 test('TASK 1: Real Speaking audio recording with MediaRecorder, real Blob SHA-256, permission/disconnect handling, and idempotent retry', async () => {
   const src = fs.readFileSync(RUNNER_PATH, 'utf8');
   assert.ok(!src.includes('SPEAKING-AUDIO-'), 'Fabricated SPEAKING-AUDIO string must never exist in runner.js');

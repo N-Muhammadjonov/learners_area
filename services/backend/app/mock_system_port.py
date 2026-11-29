@@ -519,7 +519,7 @@ async def get_mocks_catalog(req: Request):
     async with db.acquire() as con:
         tests = await con.fetch(
             """SELECT t.id, t.title, t.description, t.skill, t.track, t.kind,
-                      t.timing_policy_id, t.publication_state, t.publish_at, t.version, t.provenance,
+                      t.timing_policy_id, t.publication_state, t.publish_at, t.version, t.provenance, t.created_by_user_id,
                       (SELECT count(*)::int FROM mock_sections ms WHERE ms.mock_test_id = t.id) AS section_count
                FROM mock_tests t
                JOIN courses c ON c.id = t.course_id
@@ -581,6 +581,8 @@ async def get_mocks_catalog(req: Request):
             'sectionCount': int(t['section_count'] or 0),
             'resumableAttemptId': str(resumable['id']) if resumable else None,
             'canStart': user.get('role') == 'student' and is_published and not access_locked,
+            'canPreview': user.get('role') == 'owner' or (
+                user.get('role') in ('teacher', 'admin') and t.get('created_by_user_id') == user['id']),
         })
 
     attempt_items = []
