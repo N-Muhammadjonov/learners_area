@@ -155,11 +155,25 @@ async def _check_attempt_ownership(con, aid: uuid.UUID, user: dict[str, Any], fo
     return row, None
 
 
+def mock_section_order(attempt):
+    snapshot=attempt['mock_snapshot']
+    if isinstance(snapshot,str):
+        snapshot=json.loads(snapshot)
+    definitions=(snapshot or {}).get('sections') or []
+    # Writing Task 1 and Task 2 are authored separately but share one timed section.
+    return list(dict.fromkeys(section['skill'] for section in definitions)) or list(FULL_MOCK_SKILLS)
+
+
+def active_mock_section(attempt, skill):
+    order=mock_section_order(attempt)
+    active=int(attempt['active_section_position'] or 1)-1
+    return 0<=active<len(order) and order[active]==skill
+
+
 def _question_has_answer_key(q: dict[str, Any]) -> bool:
-    for k in ('correct_answer', 'correctAnswer', 'key', 'answer_key', 'answerKey'):
-        val = q.get(k)
-        if val is not None and str(val).strip() != '':
-            return True
+    from .mock_scoring_engine import question_answer_key
+    if question_answer_key(q) is not None:
+        return True
     acc = q.get('accepted_answers') or q.get('acceptedAnswers')
     return isinstance(acc, list) and len(acc) > 0
 
@@ -505,7 +519,7 @@ async def get_mocks_catalog(req: Request):
     async with db.acquire() as con:
         tests = await con.fetch(
             """SELECT t.id, t.title, t.description, t.skill, t.track, t.kind,
-                      t.timing_policy_id, t.publication_state, t.publish_at, t.version, t.provenance,
+                      t.timing_policy_id, t.publication_state, t.publish_at, t.version, t.provenance, t.created_by_user_id,
                       (SELECT count(*)::int FROM mock_sections ms WHERE ms.mock_test_id = t.id) AS section_count
                FROM mock_tests t
                JOIN courses c ON c.id = t.course_id
@@ -567,6 +581,8 @@ async def get_mocks_catalog(req: Request):
             'sectionCount': int(t['section_count'] or 0),
             'resumableAttemptId': str(resumable['id']) if resumable else None,
             'canStart': user.get('role') == 'student' and is_published and not access_locked,
+            'canPreview': user.get('role') == 'owner' or (
+                user.get('role') in ('teacher', 'admin') and t.get('created_by_user_id') == user['id']),
         })
 
     attempt_items = []
@@ -1048,6 +1064,8 @@ async def update_mock_listening_playback(req: Request, id: str):
                     'interruptCount': int(pb.get('interruptCount') or 0),
                 }
             elif action == 'heartbeat':
+                if cur_status!='playing' or cur_tab!=tab_id:
+                    return core.j({'ok':True,'playback':pb},headers=PRIVATE_HEADERS)
                 pb = {
                     'status': 'playing',
                     'activeTabId': tab_id,
@@ -1118,6 +1136,9 @@ async def save_mock_section_draft(req: Request, id: str, skill: str):
             if attempt['status'] != 'in_progress':
                 return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
 
+            if not active_mock_section(attempt,skill):
+                return _err('section_not_active','Complete the sections in the order shown.',409)
+
             sub = await con.fetchrow(
                 """SELECT id, status, draft_revision, answers_json, deadline_at
                    FROM mock_section_submissions WHERE attempt_id = $1 AND skill = $2 FOR UPDATE""",
@@ -1126,7 +1147,9 @@ async def save_mock_section_draft(req: Request, id: str, skill: str):
             )
             if not sub:
                 return _err('not_found', 'Section submission not found.', 404)
-            if sub['status'] != 'in_progress' or (sub['deadline_at'] and now > sub['deadline_at'] and (now - sub['deadline_at']).total_seconds() > 15):
+            now = datetime.now(timezone.utc)
+            deadline=sub['deadline_at'] or attempt['deadline_at']
+            if sub['status'] != 'in_progress' or (deadline and now >= deadline):
                 return _err('section_closed', 'This section time window has closed.', 409)
 
             if skill in ('listening', 'reading'):
@@ -1609,6 +1632,38 @@ async def submit_mock_section(req: Request, id: str, skill: str):
                     'submittedAt': _iso(sub['submitted_at']),
                 }, headers=PRIVATE_HEADERS)
 
+            if attempt['status']!='in_progress' or sub['status']!='in_progress':
+                return _err('attempt_closed','This mock attempt is already submitted.',409)
+            if not active_mock_section(attempt,skill):
+                return _err('section_not_active','Complete the sections in the order shown.',409)
+            order=mock_section_order(attempt)
+            if order.index(skill):
+                pending=await con.fetchval("""SELECT count(*) FROM mock_section_submissions
+                    WHERE attempt_id=$1 AND skill::text=ANY($2::text[]) AND submitted_at IS NOT NULL""",
+                    aid,order[:order.index(skill)])
+                if pending!=order.index(skill):
+                    return _err('section_not_active','Complete the previous sections first.',409)
+            deadline=sub['deadline_at'] or attempt['deadline_at']
+            if deadline and datetime.now(timezone.utc)>=deadline:
+                # The learner may finalize a closed section, using only its accepted draft.
+                body={}
+
+            revisions=body.get('draftRevisions')
+            if revisions is not None:
+                required={'task1','task2'} if skill=='writing' else {skill}
+                if (skill=='speaking' or not isinstance(revisions,dict) or set(revisions)!=required
+                        or any(type(value) is not int or not 0<=value<=1_000_000 for value in revisions.values())):
+                    return _err('invalid_input','Invalid draft revisions.',400)
+                if skill=='writing':
+                    drafts=await con.fetch(
+                        'SELECT task_type,draft_revision FROM mock_writing_answers WHERE attempt_id=$1 FOR UPDATE',aid)
+                    saved_revisions={str(row['task_type']):int(row['draft_revision'] or 0) for row in drafts}
+                else:
+                    saved_revisions={skill:int(sub['draft_revision'] or 0)}
+                if revisions!=saved_revisions:
+                    return _err('draft_conflict','Another tab saved a newer draft. Reopen the exam before submitting.',409)
+                body={}
+
             snap = attempt['mock_snapshot']
             if isinstance(snap, str):
                 snap = json.loads(snap)
@@ -1623,6 +1678,8 @@ async def submit_mock_section(req: Request, id: str, skill: str):
                     saved_answers = json.loads(saved_answers)
                 saved_answers = dict(saved_answers or {})
                 if isinstance(body.get('answers'), dict):
+                    if len(body['answers'])>60:
+                        return _err('invalid_input','Answers must be a bounded map.',400)
                     for k, v in body['answers'].items():
                         if isinstance(k, str) and len(k) <= 80 and isinstance(v, str) and len(v) <= 500:
                             saved_answers[k] = v
@@ -2948,6 +3005,10 @@ async def revise_staff_mock_grade(req: Request, revisionId: str):
                 section,
                 calc_band,
             )
+
+            if rev['status']=='published':
+                await con.execute("""UPDATE mock_attempts SET estimated_band=NULL,status='awaiting_grading'
+                    WHERE id=$1 AND status='published'""",rev['attempt_id'])
 
             await _log_mock_audit(
                 con,

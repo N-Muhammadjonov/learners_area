@@ -148,19 +148,25 @@ function retentionSession(context,initial,onTerminal){
  const state={payload:initial,selected:LEVELS.includes(planLevel)?planLevel:'A2',busy:false,error:null,unknown:false,rechecking:false,refreshFailed:false,skew:initial?Date.parse(initial.serverNow)-Date.now():0};
  let ticker=null,poll=null,inFlight=null;
  const alive=()=>!signal.aborted;
- // Navigating away invalidates the unfinished attempt. The server owns the final-state check.
- let discardSent=false;
- function discardUnfinished(){
-  const p=state.payload;
-  if(discardSent||!p||!isActive(p))return;
-  discardSent=true;
-  try{void fetch('/api/retention/attempts/'+encodeURIComponent(p.attemptId),{
-   method:'DELETE',credentials:'same-origin',cache:'no-store',keepalive:true
-  }).catch(()=>{});}catch{}
+ async function discard(){
+  const current=state.payload;
+  if(!alive()||submitting||!current||!isActive(current))return;
+  const message=context.locale==='uz'?'Saqlangan javob bilan birga urinishni o‘chirasizmi?':'Discard this attempt and its saved answer?';
+  if(!window.confirm(message))return;
+  submitting=true;clearTimeout(draftTimer);draftTimer=null;
+  try{
+   await api.request(`/api/retention/attempts/${current.attemptId}`,{method:'DELETE',signal});
+   if(!alive())return;
+   draftLoaded=false;draftText=lastSaved='';draftVersion=undefined;saveState='idle';conflict=false;
+   await navigate('/app/reading/retention'+levelQuery(planLevel));
+  }catch{if(alive()){state.error=t.errors.retention_unavailable;draw();}}
+  finally{submitting=false;}
  }
- signal.addEventListener('abort',discardUnfinished,{once:true});
- window.addEventListener('pagehide',discardUnfinished);
- signal.addEventListener('abort',()=>window.removeEventListener('pagehide',discardUnfinished),{once:true});
+ function discardButton(){
+  const button=el('button',{type:'button',class:'btn-secondary','data-retention-discard':'',disabled:submitting},context.locale==='uz'?'Urinishni o‘chirish':'Discard attempt');
+  button.addEventListener('click',()=>void discard());
+  return button;
+ }
  signal.addEventListener('abort',()=>{clearInterval(ticker);clearInterval(poll);},{once:true});
  const errorText=code=>(code&&t.errors[code])||t.errors.retention_unavailable;
  const banner=msg=>el('p',{class:'panel border-signal-300 text-sm text-signal-700',role:'alert','data-retention-error':true},msg);
@@ -169,7 +175,7 @@ function retentionSession(context,initial,onTerminal){
  async function start(level){
   if(state.busy||state.unknown)return;state.busy=true;state.error=null;draw();
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);
-  try{const body=await api.request('/api/retention/attempts',{method:'POST',body:{level},signal:ctl.signal});if(!alive()){if(body?.attemptId)void fetch('/api/retention/attempts/'+encodeURIComponent(body.attemptId),{method:'DELETE',credentials:'same-origin',cache:'no-store',keepalive:true}).catch(()=>{});return;}
+  try{const body=await api.request('/api/retention/attempts',{method:'POST',body:{level},signal:ctl.signal});if(!alive())return;
    if(body?.attemptId&&body?.phase){void navigate('/app/reading/retention/session'+(levelQuery(planLevel)?levelQuery(level):''));return;}
    state.error=t.startUnknownOutcome;}
   catch(e){if(!alive())return;if(e?.code&&e.status&&e.status<500){state.error=errorText(e.code);}else{state.unknown=true;state.error=t.startUnknownOutcome;void recheck();}}
@@ -204,24 +210,59 @@ function retentionSession(context,initial,onTerminal){
  ticker=setInterval(()=>{if(!alive())return;const p=state.payload;if(p&&p.phase==='reading'){const s=remaining(p.readEndsAt,state.skew);const node=host.querySelector('[data-retention-reading-timer]');if(node){node.textContent=`${t.readingTimeLeft} ${clock(s)}`;node.dataset.retentionReadingTimer=String(s);}if(s<=0)onExpired();}
   else if(p&&p.phase==='recall'){const s=remaining(p.writeEndsAt,state.skew);const node=host.querySelector('[data-retention-write-timer]');if(node){node.textContent=`${t.recallTimeLeft} ${clock(s)}`;node.dataset.retentionWriteTimer=String(s);}if(s<=0)recallExpired();}},250);
  poll=setInterval(()=>{if(alive()&&state.payload?.phase==='awaiting_recall')void refreshPhase();},2000);
- let recallExpiredFired=false;
- function recallExpired(){if(recallExpiredFired)return;recallExpiredFired=true;submitRecall();}
- let draftText='',lastSaved='',saveState='idle',submitting=false,draftTimer=null;
- async function saveDraft(value){
-  saveState='saving';draw({keep:true});
-  try{const r=await fetch(`/api/retention/attempts/${state.payload.attemptId}/draft`,{method:'PATCH',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'content-type':'application/json'},body:JSON.stringify({recallText:value}),signal});
-   if(!r.ok){saveState='failed';}else{lastSaved=value;saveState='saved';}}
-  catch{if(alive())saveState='failed';}
-  if(alive())draw({keep:true});
+ let retryExpiryAt=0, draftText='',lastSaved='',draftVersion,saveState='idle',submitting=false,draftTimer=null,saving=null,conflict=false;
+ signal.addEventListener('abort',()=>clearTimeout(draftTimer),{once:true});
+ function recallRemaining(){return remaining(state.payload?.writeEndsAt,state.skew);}
+ function recallExpired(){
+  if(submitting||Date.now()<retryExpiryAt)return;
+  retryExpiryAt=Date.now()+5000;
+  void submitRecall();
  }
+ function scheduleDraft(){
+  if(draftTimer!==null||saving||submitting||conflict||draftText===lastSaved||recallRemaining()<=0)return;
+  draftTimer=setTimeout(()=>{draftTimer=null;void saveDraft();},recallRemaining()<=2?0:300);
+ }
+ async function saveDraft(keepalive=false){
+  if(saving||submitting||conflict||draftText===lastSaved||recallRemaining()<=0)return;
+  const value=draftText,id=state.payload.attemptId;
+  saveState='saving';draftCounter();
+  saving=(async()=>{
+   try{
+    const ack=await api.request(`/api/retention/attempts/${id}/draft`,{method:'PATCH',
+      body:{recallText:value,expectedDraftVersion:draftVersion},keepalive,timeoutMs:8000});
+    lastSaved=value;draftVersion=ack.draftVersion;saveState='saved';
+   }catch(error){
+    conflict=error.code==='retention_draft_conflict';saveState='failed';
+   }
+  })();
+  await saving;
+  saving=null;
+  if(!alive())return;
+  draftCounter();
+  if(saveState==='saved'||value!==draftText)scheduleDraft();
+ }
+ function flushDraft(){
+  clearTimeout(draftTimer);draftTimer=null;
+  if(state.payload?.phase==='recall')void Promise.resolve(saving).then(()=>saveDraft(true));
+ }
+ window.addEventListener('pagehide',flushDraft);
+ signal.addEventListener('abort',()=>{window.removeEventListener('pagehide',flushDraft);flushDraft();},{once:true});
  async function submitRecall(){
-  if(submitting||!state.payload||state.payload.phase!=='recall')return;submitting=true;clearTimeout(draftTimer);draw();
-  try{const r=await fetch(`/api/retention/attempts/${state.payload.attemptId}/submit`,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'content-type':'application/json'},body:JSON.stringify({recallText:draftText}),signal});
-   if(!r.ok){saveState='failed';submitting=false;draw();return;}
-   const result=await r.json();
-   if(result.phase!=='completed'&&result.phase!=='timed_out'){saveState='failed';submitting=false;draw();return;}
-   submitting=false;setPayload(result);
-  }catch{if(alive()){saveState='failed';submitting=false;draw();}}
+  if(submitting||!state.payload||state.payload.phase!=='recall'||(conflict&&recallRemaining()>0))return;
+  submitting=true;clearTimeout(draftTimer);draftTimer=null;draw();
+  try{
+   await saving;
+   if(!alive())return;
+   const expired=recallRemaining()<=0;
+   if(conflict&&!expired)throw new Error('draft conflict');
+   const result=await api.request(`/api/retention/attempts/${state.payload.attemptId}/submit`,{method:'POST',
+     body:expired?{}:{recallText:draftText,expectedDraftVersion:draftVersion},signal,timeoutMs:12000});
+   if(result.phase!=='completed'&&result.phase!=='timed_out')throw new Error('invalid result');
+   setPayload(result);
+  }catch(error){
+   if(error.code==='retention_draft_conflict')conflict=true;
+   saveState='failed';
+  }finally{if(alive()){submitting=false;draw();scheduleDraft();}}
  }
  function draw({keep=false}={}){
   if(!alive())return;
@@ -259,7 +300,7 @@ function retentionSession(context,initial,onTerminal){
    el('div',{class:'flex flex-wrap items-center justify-between gap-3'},el('h2',{class:'section-title'},t.readingTitle),timer),
    el('p',{class:'body-text'},t.readingHint),
    s>0?el('article',{class:'academic-text retention-source whitespace-pre-line text-[1.05rem] leading-8 text-ink-800','data-retention-source':true},retentionText(context,{text:p.bodyText,sourceType:'retention',sourceId:p.attemptId,occurrences:p.occurrences??[],phraseAware:true,doubleClickLookup:true}).node):el('p',{class:'panel',role:'status','data-retention-phase-pending':true},dict.common.loading),
-   el('div',{class:'flex items-center justify-between gap-3'},el('span',{class:'meta-text'},t.readingWords.replace('{n}',String(p.wordCount))),el('div',{class:'flex flex-wrap gap-2'},finish)));
+   el('div',{class:'flex items-center justify-between gap-3'},el('span',{class:'meta-text'},t.readingWords.replace('{n}',String(p.wordCount))),el('div',{class:'flex flex-wrap gap-2'},discardButton(),finish)));
   const article=reading.querySelector('[data-retention-source]');
   if(article){for(const event of ['copy','cut','dragstart','contextmenu'])listen(article,event,e=>e.preventDefault(),signal);}
   return reading;
@@ -269,29 +310,35 @@ function retentionSession(context,initial,onTerminal){
   const retry=el('button',{type:'button',class:'btn-secondary','data-retention-phase-retry':true},dict.errorPage.retry);retry.addEventListener('click',()=>void refreshPhase());
   const leave=el('button',{type:'button',class:'btn-secondary w-fit','data-retention-leave':true},t.resultBack);leave.addEventListener('click',()=>{state.payload=null;draw();});
   return el('div',{class:'flex flex-col gap-4','data-retention-phase':'awaiting_recall','data-retention-attempt':p.attemptId},el('h2',{class:'section-title'},t.readingTitle),el('p',{class:'panel',role:'status','data-retention-phase-pending':true},dict.common.loading),
-   state.refreshFailed?el('div',{class:'flex flex-wrap items-center gap-3',role:'alert','data-retention-phase-refresh-failed':true},el('p',{class:'body-text'},t.errors.retention_unavailable),retry):null,leave);
+   state.refreshFailed?el('div',{class:'flex flex-wrap items-center gap-3',role:'alert','data-retention-phase-refresh-failed':true},el('p',{class:'body-text'},t.errors.retention_unavailable),retry):null,leave,discardButton());
  }
  let poll_started=false;
  function recallPhase(p){
   const s=remaining(p.writeEndsAt,state.skew);
-  if(!draftLoaded){draftLoaded=true;draftText=p.recallDraft??'';lastSaved=draftText;}
+  if(!draftLoaded){draftLoaded=true;draftText=p.recallDraft??'';lastSaved=draftText;draftVersion=p.draftVersion;}
   const expired=s<=0;
   const area=el('textarea',{id:'retention-recall-answer',class:'input w-full',style:{display:'block',boxSizing:'border-box',width:'100%',maxWidth:'100%',height:'clamp(10rem, 24vh, 15rem)',minHeight:'10rem',maxHeight:'20rem',resize:'vertical'},readonly:(submitting||expired)?true:null,placeholder:t.recallPlaceholder,'aria-label':t.recallTitle,spellcheck:'false',autocorrect:'off',autocomplete:'off','data-retention-answer':true});
   area.value=draftText;
-  area.addEventListener('input',()=>{if(submitting||expired)return;draftText=area.value;clearTimeout(draftTimer);if(draftText!==lastSaved){draftTimer=setTimeout(()=>void saveDraft(draftText),1200);}draftCounter();submit.disabled=draftText.trim().length===0;});
+  area.addEventListener('input',()=>{if(submitting||recallRemaining()<=0)return;draftText=area.value;scheduleDraft();draftCounter();submit.disabled=conflict||draftText.trim().length===0;});
   const count=el('span',{class:'meta-text','aria-live':'polite','data-retention-save-state':saveState},
    saveState==='saving'?t.recallSaving:saveState==='saved'?t.recallSaved:saveState==='failed'?t.recallSaveFailed:t.recallWordCount.replace('{n}',String(words(draftText))));
   countNode=count;
-  const submit=el('button',{type:'button',class:'btn-primary','data-retention-submit':true,disabled:submitting||draftText.trim().length===0?true:null},submitting?t.recallSubmitting:t.recallSubmit);
+  const submit=el('button',{type:'button',class:'btn-primary','data-retention-submit':true,disabled:submitting||conflict||expired||draftText.trim().length===0?true:null},submitting?t.recallSubmitting:t.recallSubmit);
   submit.addEventListener('click',()=>void submitRecall());
-  if(expired&&!recallExpiredFired)recallExpired();
+  if(expired)queueMicrotask(recallExpired);
   return el('div',{class:'flex flex-col gap-4','data-retention-phase':'recall','data-retention-attempt':p.attemptId},
    el('div',{class:'flex flex-wrap items-center justify-between gap-3'},el('h2',{class:'section-title'},t.recallTitle),el('span',{class:'tab',role:'timer','data-retention-write-timer':String(s)},`${t.recallTimeLeft} ${clock(s)}`)),
    el('p',{class:'body-text'},t.recallHint),area,
-   el('div',{class:'flex flex-wrap items-center justify-between gap-3'},count,submit));
+   el('div',{class:'flex flex-wrap items-center justify-between gap-3'},count,discardButton(),submit));
  }
  let draftLoaded=false,countNode=null;
- function draftCounter(){if(countNode&&countNode.isConnected&&saveState!=='saving')countNode.textContent=t.recallWordCount.replace('{n}',String(words(draftText)));}
+ function draftCounter(){
+  if(!countNode?.isConnected)return;
+  countNode.dataset.retentionSaveState=saveState;
+  countNode.textContent=saveState==='saving'?t.recallSaving:saveState==='saved'?t.recallSaved:saveState==='failed'
+   ?(conflict?(context.locale==='uz'?'Boshqa oynada yangiroq matn saqlangan. Qayta ochishdan oldin matningizni nusxalab oling.':'A newer draft was saved in another tab. Copy your text before reopening.'):t.recallSaveFailed)
+   :t.recallWordCount.replace('{n}',String(words(draftText)));
+ }
  function resultPhase(p){return resultView(context,p,()=>void refresh());}
  function words(text){const m=String(text).trim().match(/\S+/g);return m?m.length:0;}
  draw();

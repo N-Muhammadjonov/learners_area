@@ -43,6 +43,15 @@ export async function applyTestMigrations(db,root,options={}){
     applied++;
   }
   const additional=JSON.parse(readFileSync(join(root,'services/backend/tests/platform-migrations.json'),'utf8'));
+  if(options.academyAudit){
+    additional.push(...JSON.parse(readFileSync(join(root,'services/backend/tests/academy-platform-migrations.json'),'utf8')));
+  }
+  // Standalone PostgreSQL lacks the login roles that Supabase creates.
+  if(additional.length)await db.exec(`DO $roles$ BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+  END $roles$;`);
   for(const path of additional){
     if(!/^supabase\/migrations\/[a-z0-9_]+\.sql$/.test(path))throw Error('Invalid isolated migration path');
     await db.exec('BEGIN');

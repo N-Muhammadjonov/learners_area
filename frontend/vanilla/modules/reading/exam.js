@@ -8,7 +8,7 @@ import {readingHighlighted} from './lesson-text.js';
 import {groupHeading,groupQuestions,questionCard,patchAnswer} from './questions.js';
 import {Button} from '../shared/presentation.js';
 import {createWorkspace} from './workspace.js';
-const SAVE_DEBOUNCE_MS=900;
+const SAVE_DELAY_MS=300;
 const formatDuration=ms=>{const total=Math.max(0,Math.floor(ms/1000)),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60,pad=n=>String(n).padStart(2,'0');return h>0?`${h}:${pad(m)}:${pad(s)}`:`${pad(m)}:${pad(s)}`;};
 /** Original ReadingExam.tsx + ReadingWorkspace.tsx as one native controller. Nothing here grades: the server does
  * that once, on submit. Autosave: one PATCH in flight, a change during a save is saved right after, a 409 locks the
@@ -18,7 +18,7 @@ export function mountExam(context,p){
  root.append(host);
  const durationSeconds=readingDurationSeconds(p.suggestedMinutes);
  const state={activePart:0,pending:null,answers:{...p.savedAnswers},pane:'passage',saveState:Object.keys(p.savedAnswers).length?'saved':'idle',savedAt:null,submitting:false,error:null,now:Date.now(),expiredByServer:false,fontSize:16,split:50,locked:false};
- let inFlight=false,dirty=false,timer=null,alive=true,expiredShown=false,flushRequested=false,flushing=false,draftHash=p.draftHash,conflict=false;
+ let inFlight=false,dirty=false,timer=null,alive=true,expiredShown=false,nextAutoSubmit=0,flushRequested=false,flushing=false,draftHash=p.draftHash,conflict=false;
  const remaining=()=>readingRemainingSeconds(p.startedAt,durationSeconds,state.now);
  const timeExpired=()=>state.expiredByServer||remaining()===0;
  announceFocusEntry(p.attemptId);
@@ -47,7 +47,10 @@ export function mountExam(context,p){
  }
  // The timer is the only thing updated every second; the screen is not rebuilt for it.
  const timerNode=el('span',{class:'font-mono tabular-nums','data-time-remaining':''});
- const clock=setInterval(()=>{if(!alive||signal.aborted)return;state.now=Date.now();if(timerNode.isConnected){timerNode.textContent=formatDuration(remaining()*1000);timerNode.dataset.timeRemaining=String(remaining());}if(timeExpired()&&!expiredShown){expiredShown=true;draw();}},1000);
+ const clock=setInterval(()=>{if(!alive||signal.aborted)return;state.now=Date.now();if(timerNode.isConnected){timerNode.textContent=formatDuration(remaining()*1000);timerNode.dataset.timeRemaining=String(remaining());}if(timeExpired()){
+   if(!expiredShown){expiredShown=true;draw();}
+   if(!state.submitting&&Date.now()>=nextAutoSubmit){nextAutoSubmit=Date.now()+5000;void submit(true);}
+  }else if(remaining()<=2&&dirty&&!inFlight&&!flushing)flush();},1000);
  signal.addEventListener('abort',()=>{alive=false;clearTimeout(timer);clearInterval(clock);},{once:true});
 
  function saveBody(){return JSON.stringify({answers:Object.entries(state.answers).map(([questionId,answer])=>({questionId,answer})),...(draftHash?{expectedDraftHash:draftHash}:{})});}
@@ -76,39 +79,43 @@ export function mountExam(context,p){
   }finally{
    inFlight=false;
    if(flushRequested){flushRequested=false;flush();}
-   else if(alive&&dirty&&!state.locked){clearTimeout(timer);timer=setTimeout(()=>void save(),SAVE_DEBOUNCE_MS);}
+   else if(alive&&dirty&&!state.locked){scheduleSave();}
   }
  }
+ function scheduleSave(){
+  if(timer!==null||timeExpired())return;
+  timer=setTimeout(()=>{timer=null;void save();},remaining()<=2?0:SAVE_DELAY_MS);
+ }
  function setSave(next){state.saveState=next;if(timeExpired())draw();else paintSave();}
- function setAnswer(questionId,value){state.answers={...state.answers,[questionId]:value};dirty=true;if(!state.locked)setSave('saving');clearTimeout(timer);timer=setTimeout(()=>void save(),SAVE_DEBOUNCE_MS);paintAnswer(questionId);}
+ function setAnswer(questionId,value){state.answers={...state.answers,[questionId]:value};dirty=true;if(!state.locked)setSave('saving');scheduleSave();paintAnswer(questionId);}
  // Flush a route exit too. If an older write is pending, send the latest
  // snapshot after it settles so a delayed older write cannot overwrite it.
  const flush=()=>{
   if(!dirty||state.locked||state.submitting)return;
   if(inFlight){flushRequested=true;return;}
   if(flushing)return;
-  clearTimeout(timer);flushing=true;dirty=false;const snapshot=JSON.stringify(state.answers);
+  clearTimeout(timer);timer=null;flushing=true;dirty=false;const snapshot=JSON.stringify(state.answers);
   const failed=()=>{dirty=true;if(alive&&!signal.aborted)setSave('error');};
   try{void fetch(`/api/reading/attempts/${p.attemptId}`,{method:'PATCH',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:saveBody(),keepalive:true,signal:AbortSignal.timeout(5000)})
    .then(async response=>{if(response.status===401){authLost();return;}if(response.status===409){await lock(response);return;}if(response.status===410){dirty=false;state.expiredByServer=true;if(alive&&!signal.aborted)setSave('idle');return;}if(!response.ok)throw new Error('save failed');await acknowledge(response);if(alive&&!signal.aborted&&!dirty&&JSON.stringify(state.answers)===snapshot){state.savedAt=new Date().toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});setSave('saved');}})
-   .catch(failed).finally(()=>{flushing=false;if(alive&&!signal.aborted&&dirty&&!state.locked){clearTimeout(timer);timer=setTimeout(()=>void save(),SAVE_DEBOUNCE_MS);}});
+   .catch(failed).finally(()=>{flushing=false;if(alive&&!signal.aborted&&dirty&&!state.locked){scheduleSave();}});
   }catch{flushing=false;failed();}
  };
  const onHidden=()=>{if(document.visibilityState==='hidden')flush();};
  document.addEventListener('visibilitychange',onHidden);window.addEventListener('pagehide',flush);
  signal.addEventListener('abort',()=>{flush();document.removeEventListener('visibilitychange',onHidden);window.removeEventListener('pagehide',flush);},{once:true});
 
- async function submit(){
-  if(state.submitting)return;
-  if(!window.confirm(dict.reading.submitConfirm))return;
+ async function submit(automatic=false){
+  if(state.submitting||(state.locked&&!timeExpired())||(automatic&&(inFlight||flushing)))return;
+  if(!automatic&&!window.confirm(dict.reading.submitConfirm))return;
   state.submitting=true;state.error=null;draw();
   try{
-   await api.request(`/api/reading/attempts/${p.attemptId}/submit`,{method:'POST',body:{answers:p.questions.map(q=>({questionId:q.id,answer:state.answers[q.id]??''}))},signal});
+   await api.request(`/api/reading/attempts/${p.attemptId}/submit`,{method:'POST',body:{answers:timeExpired()?[]:p.questions.map(q=>({questionId:q.id,answer:state.answers[q.id]??''}))},signal});
    dirty=false;
    if(!signal.aborted)void context.refresh();
   }catch(e){
    if(signal.aborted)return;
-   if(e.status===409){state.saveState='locked';state.error=dict.readingPractice.saveSubmitted;}
+   if(e.status===409){state.saveState='locked';state.error=dict.readingPractice.saveSubmitted;if(e.code==='already_submitted')void context.refresh();}
    else state.error=t.submitError;
   }finally{
    if(!signal.aborted){state.submitting=false;draw();}

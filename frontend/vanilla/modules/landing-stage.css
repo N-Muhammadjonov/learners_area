@@ -141,7 +141,7 @@ nav .w{width:min(920px,100% - 24px);height:58px;padding:0 8px 0 22px;border:1px 
 @media(max-width:860px){.stage{height:auto;display:grid;gap:14px}.pw{position:static;transform:none!important;width:auto!important;margin:0!important}.pw.a .pn{width:auto}.bg{grid-template-columns:1fr}.bn,.bn.w2{grid-column:auto}}
 
 
-h1,h2,h3,.q,.ring b{font-family:"Bricolage Grotesque",Geist,Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em}
+h1,h2,h3,.q,.ring b{font-family:"LA-Sora","LA-Geist",Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em}
 .hn{display:inline-flex;align-items:center;gap:.55rem;padding:.4rem .95rem .4rem .7rem;margin-bottom:22px;border-radius:99px;font-size:13px;font-weight:700;color:#a9bcff;background:linear-gradient(135deg,rgba(57,112,255,.2),rgba(50,222,208,.08));border:1px solid rgba(57,112,255,.38);text-decoration:none}
 .hn i{width:8px;height:8px;border-radius:50%;background:var(--c);animation:pu 2s ease-out infinite}
 @keyframes pu{to{box-shadow:0 0 0 9px transparent}}
@@ -169,7 +169,7 @@ h1,h2,h3,.q,.ring b{font-family:"Bricolage Grotesque",Geist,Inter,system-ui,sans
 .tl:hover .bg2{transform:translateY(-4px) rotate(3deg)}
 .stp{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;position:relative}
 .stp:before{content:"";position:absolute;left:0;right:0;top:27px;height:1px;background:linear-gradient(90deg,var(--ln),var(--g))}
-.sp i{position:relative;z-index:1;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--s);border:1px solid var(--ln);color:var(--c);font-style:normal;font-weight:800;font-size:20px;font-family:"Bricolage Grotesque",Geist,sans-serif}
+.sp i{position:relative;z-index:1;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--s);border:1px solid var(--ln);color:var(--c);font-style:normal;font-weight:800;font-size:20px;font-family:"LA-Sora","LA-Geist",sans-serif}
 .sp div{margin-top:18px;padding:22px;border-radius:20px;border:1px solid var(--ln);background:rgba(255,255,255,.03)}
 .sp h3{font-size:19px}.sp p{color:var(--mut);font-size:15px;margin-top:6px}
 .rw{overflow:hidden;padding:10px 0;margin:0;-webkit-mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
@@ -228,7 +228,7 @@ body:before{background:radial-gradient(210px circle at var(--mouse-x,50%) var(--
 .band-journey{height:340vh;position:relative;background:#080d13;isolation:isolate;overflow:clip}
 .band-journey-sticky{height:100dvh;position:sticky;top:0;overflow:hidden;background:#080d13;display:grid;place-items:center}
 .band-aura{position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 42% at 63% 48%,rgba(51,101,174,.34),transparent),radial-gradient(40% 45% at 88% 80%,rgba(64,65,118,.18),transparent),radial-gradient(36% 42% at 8% 10%,rgba(58,97,68,.10),transparent)}
-.big-band{position:absolute;top:50%;left:50%;font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(171px,31.5vw,468px);line-height:.85;letter-spacing:-.075em;white-space:nowrap;transform:translate(calc(-50% + var(--band-x,0px)),-50%) scale(var(--zoom,1));transform-origin:center;color:#f4f7fc;z-index:3;pointer-events:none;display:flex}
+.big-band{position:absolute;top:50%;left:50%;font-family:"LA-Sora","LA-Geist",Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(171px,31.5vw,468px);line-height:.85;letter-spacing:-.075em;white-space:nowrap;transform:translate(calc(-50% + var(--band-x,0px)),-50%) scale(var(--zoom,1));transform-origin:center;color:#f4f7fc;z-index:3;pointer-events:none;display:flex}
 .big-band span{display:block}
 .band-story{position:relative;z-index:2;width:min(930px,calc(100% - 40px));pointer-events:none;opacity:0;transform:translateY(32px)}
 .band-story-card{display:grid;grid-template-columns:minmax(0,1fr) 230px;background:linear-gradient(135deg,#1c242a,#131920 65%);border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 35px 100px #0009;overflow:hidden;min-height:360px}
@@ -916,7 +916,7 @@ body.intro-inverted .intro-brandline{
  transform:translateX(-50%);
  pointer-events:none;user-select:none;
  text-align:center;
- font-family:"Bricolage Grotesque",Geist,Inter,system-ui,sans-serif;
+ font-family:"LA-Sora","LA-Geist",Inter,system-ui,sans-serif;
  -webkit-font-smoothing:antialiased;
  text-shadow:0 3px 28px rgba(0,0,0,.45);
  will-change:opacity;
@@ -1076,4 +1076,15 @@ body.intro-inverted .reversed-finale .band-story-main p:not(.ey){
  body.intro-inverted #test .au small{min-width:min(200px,100%)}
  body.intro-inverted #test .fm :is(label,select,input){min-width:0;max-width:100%}
  body.intro-inverted .shot-dialog-foot{flex-wrap:wrap;overflow-wrap:anywhere}
+}
+
+[data-native-landing] .gallery-motion{margin:0 16px 10px}
+[data-native-landing] .rw:is([data-paused="true"],:focus-within){overflow-x:auto;mask-image:none}
+[data-native-landing] .rw:is([data-paused="true"],:focus-within)>div{animation:none}
+[data-native-landing] .rw:is([data-paused="true"],:focus-within) [data-gallery-duplicate]{display:none}
+@media(prefers-reduced-motion:reduce){
+ [data-native-landing] .gallery-motion{display:none}
+ [data-native-landing] .rw{overflow-x:auto;mask-image:none}
+ [data-native-landing] .rw>div,[data-native-landing] .mq div{animation:none}
+ [data-native-landing] [data-gallery-duplicate]{display:none}
 }

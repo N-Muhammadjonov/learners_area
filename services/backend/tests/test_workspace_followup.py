@@ -29,22 +29,19 @@ def test_general_reading_shuffle_mixes_passages_independently_and_prioritizes_pr
     assert browser_reading.general_library_order(subset) == [r for r in priority if r['passage_no'] == 2]
 
 
-def test_writing_resource_tombstone_parameter_is_text_and_guards_still_apply():
+def test_writing_resource_tombstone_and_publication_guards_still_apply():
     owner = UUID(int=42)
     class Con:
         async def fetchrow(self, sql, *args):
             assert args == (owner,)
+            assert "md5('deleted-content:' || x.id::text)::uuid" in sql
             return {'id':owner, 'publication_state':'published'}
-        async def fetchval(self, sql, *args):
-            assert '$1::text' in sql
-            assert args == (str(owner),)  # asyncpg's text codec rejects UUID objects.
-            return False
     assert asyncio.run(media.owner_access(Con(), {'role':'student'}, 'writing', owner)) == 'allowed'
     class Deleted(Con):
-        async def fetchval(self, *args):return True
+        async def fetchrow(self, *args):return None
     assert asyncio.run(media.owner_access(Deleted(), {'role':'student'}, 'writing', owner)) is None
     class Draft(Con):
-        async def fetchrow(self, *args):return {'publication_state':'draft'}
+        async def fetchrow(self, *args):return {'publication_state':'draft','publish_at':None}
     assert asyncio.run(media.owner_access(Draft(), {'role':'student'}, 'writing', owner)) == 'forbidden'
 
 

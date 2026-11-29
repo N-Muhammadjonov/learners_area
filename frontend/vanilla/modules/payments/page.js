@@ -176,17 +176,19 @@ export async function mount(ctx){
   }catch(error){if(!signal.aborted&&selectedStudent===studentId){paymentStatus.hidden=false;paymentStatus.replaceChildren(el('p',{role:'alert'},errorText(error)));}}
  }
  listen(form,'submit',event=>{
-  event.preventDefault();if(submit.disabled||!form.reportValidity())return;
+  event.preventDefault();if(!data||submit.disabled||!form.reportValidity())return;
+  const snapshot={studentId,path:intentPath(),key,amountMinor:Number(amount.value),provider,serviceId};
   review.hidden=false;
   const confirm=button(t.continue,{class:'btn-primary'}),cancel=button(t.change);
   review.replaceChildren(el('h2',{},t.review),el('p',{},data.beneficiaryName+' · '+money(Number(amount.value))+' · '+data.providers.find(p=>p.id===provider).label),
    el('p',{},t.reviewHelp),el('p',{class:'pay-muted'},preview.textContent),el('div',{class:'pay-actions'},confirm,cancel));
   listen(cancel,'click',()=>{review.hidden=true;amount.focus();},signal);
   listen(confirm,'click',async()=>{
-   if(busy)return;busy=true;confirm.disabled=true;submit.disabled=true;
-   const selectedStudent=studentId;
+   if(busy||review.hidden||!review.contains(confirm)||studentId!==snapshot.studentId||key!==snapshot.key)return;
+   busy=true;confirm.disabled=true;submit.disabled=true;
+   const selectedStudent=snapshot.studentId;
    try{
-    const row=await api.request(intentPath(),{method:'POST',body:{amountMinor:Number(amount.value),provider,idempotencyKey:key,...serviceId?{servicePolicyId:serviceId}:{}},signal});
+    const row=await api.request(snapshot.path,{method:'POST',body:{amountMinor:snapshot.amountMinor,provider:snapshot.provider,idempotencyKey:snapshot.key,...snapshot.serviceId?{servicePolicyId:snapshot.serviceId}:{}},signal});
     if(signal.aborted||selectedStudent!==studentId)return;
     review.hidden=true;showIntent(row);paymentStatus.tabIndex=-1;paymentStatus.focus();await load();
     pollRound=0;void check(row.intentId);
@@ -202,7 +204,7 @@ export async function mount(ctx){
    if(!result.children.length){account.hidden=form.hidden=history.hidden=true;status.textContent=t.noChildren;return;}
    const requested=ctx.url.searchParams.get('child');studentId=result.children.find(c=>c.studentId===requested)?.studentId??result.children[0].studentId;
    child.replaceChildren(...result.children.map(c=>el('option',{value:c.studentId,selected:c.studentId===studentId},c.name)));
-   listen(child,'change',()=>{if(busy){child.value=studentId;return;}studentId=child.value;offset=0;provider='';serviceId='';key=crypto.randomUUID();clearTimeout(pollTimer);activeIntent=null;review.hidden=paymentStatus.hidden=true;account.replaceChildren();history.replaceChildren();aiHost.replaceChildren();void load();},signal);
+   listen(child,'change',()=>{if(busy){child.value=studentId;return;}studentId=child.value;data=null;offset=0;filter='';amount.value='';provider='';serviceId='';key=crypto.randomUUID();clearTimeout(pollTimer);activeIntent=null;review.hidden=paymentStatus.hidden=account.hidden=form.hidden=history.hidden=true;review.replaceChildren();choices.replaceChildren();presets.replaceChildren();updatePreview();account.replaceChildren();history.replaceChildren();aiHost.replaceChildren();void load();},signal);
   }catch(error){if(!signal.aborted){account.hidden=form.hidden=history.hidden=true;status.textContent=errorText(error);}return;}
  }
  await load();

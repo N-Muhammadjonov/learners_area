@@ -15,8 +15,8 @@ export function mountWords(ctx,host){
  const libraryQuery=offset=>'/api/vocabulary?'+new URLSearchParams({limit:String(PAGE_SIZE),offset:String(offset),...(S.folder!=='all'?{folderId:S.folder}:{}),...(S.mastery!=='all'?{mastery:S.mastery}:{}),...(S.source!=='all'?{source:S.source}:{}),...(S.filter!=='all'?{filter:S.filter}:{})});
  const showNotice=result=>{S.notice=`${t.add.added}: ${result.added??0} · ${result.duplicates??0} ${t.add.duplicates}`;message.textContent=S.notice;message.hidden=false;};
  async function refresh(){await Promise.all([loadLibrary(),loadSummary(),loadFolders()]);void loadPacks();}
- async function loadLibrary(){const current=++sequence;listHost.replaceChildren(loading(dict,'library'));try{const result=await request(libraryQuery(0),{signal});if(!alive()||current!==sequence)return;S.words=guardArray(result,'words');S.hasMore=result.hasMore===true;S.libraryReady=true;S.moreFailed=false;renderList();renderMap();if(S.foldersReady)renderFolders();}catch{if(alive()&&current===sequence)listHost.replaceChildren(fail(ctx,'library',loadLibrary));}}
- async function more(){if(S.paging||!S.hasMore)return;S.paging=true;S.moreFailed=false;renderList();try{const result=await request(libraryQuery(S.words.length),{signal});if(!alive())return;const ids=new Set(S.words.map(x=>x.id));S.words.push(...guardArray(result,'words').filter(x=>!ids.has(x.id)));S.hasMore=result.hasMore===true;}catch{S.moreFailed=true;}finally{S.paging=false;if(alive()){renderList();renderMap();renderFolders();}}}
+ async function loadLibrary(){const current=++sequence;S.paging=false;S.libraryReady=false;S.hasMore=false;listHost.replaceChildren(loading(dict,'library'));try{const result=await request(libraryQuery(0),{signal});if(!alive()||current!==sequence)return;S.words=guardArray(result,'words');S.hasMore=result.hasMore===true;S.libraryReady=true;S.moreFailed=false;renderList();renderMap();if(S.foldersReady)renderFolders();}catch{if(alive()&&current===sequence)listHost.replaceChildren(fail(ctx,'library',loadLibrary));}}
+ async function more(){if(S.paging||!S.libraryReady||!S.hasMore)return;const current=sequence;S.paging=true;S.moreFailed=false;renderList();try{const result=await request(libraryQuery(S.words.length),{signal});if(!alive()||current!==sequence)return;const ids=new Set(S.words.map(x=>x.id));S.words.push(...guardArray(result,'words').filter(x=>!ids.has(x.id)));S.hasMore=result.hasMore===true;}catch{if(alive()&&current===sequence)S.moreFailed=true;}finally{if(alive()&&current===sequence){S.paging=false;renderList();renderMap();renderFolders();}}}
  async function loadSummary(){sumHost.replaceChildren(loading(dict,'summary'));try{const result=await request('/api/vocabulary/summary',{signal});if(!alive())return;if(typeof result.summary?.total!=='number')throw Error('invalid_summary');S.summary=result.summary;S.summaryFailed=false;renderSummary();renderMap();}catch{if(alive()){S.summaryFailed=true;sumHost.replaceChildren(fail(ctx,'summary',loadSummary));renderMap();}}}
  async function loadFolders(){S.foldersReady=false;foldersHost.replaceChildren(loading(dict,'folders'));try{const result=await request('/api/vocabulary/folders',{signal});if(!alive())return;S.folders=guardArray(result,'folders');S.foldersReady=true;renderFolders();const picker=addHost.querySelector('[data-add-folder]');if(picker){picker.replaceChildren(h('option',{value:''},t.folders.unassigned),...S.folders.map(f=>h('option',{value:f.id},f.name)));picker.value=draft.folder;}}catch{if(alive())foldersHost.replaceChildren(fail(ctx,'folders',loadFolders));}}
  async function loadPacks(){try{const result=await request('/api/vocabulary/packs',{signal});if(!alive())return;S.packs=guardArray(result,'packs');S.packsFailed=false;renderAdd();}catch{if(alive())renderAdd(true);}}
@@ -38,12 +38,14 @@ export function mountWords(ctx,host){
   for(const [key,value] of fields){const input=h(key==='exampleSentence'?'textarea':'input',{class:'input',value,...(key==='term'||key==='definitionEn'?{required:true}:{})});if(key==='exampleSentence')input.value=value;inputs[key]=input;form.append(h('label',{class:'flex flex-col gap-1'},key==='term'?'Word':key==='definitionEn'?'Definition':key==='translationUz'?'Uzbek translation':'Example',input));}
   const error=h('p',{role:'alert'}),cancel=button(copy.cancel,()=>dialog.close(),{class:'btn-secondary',type:'button'}),save=h('button',{type:'submit',class:'btn-primary'},copy.save);
   form.append(error,h('div',{class:'flex flex-wrap gap-2'},cancel,save));dialog.append(form);document.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  form.addEventListener('submit',async event=>{event.preventDefault();if(S.folderBusy)return;S.folderBusy=true;save.disabled=true;try{
+  function cleanup(){if(dialog.open)dialog.close();dialog.remove();}
+  signal.addEventListener('abort',cleanup,{once:true});
+  dialog.addEventListener('close',()=>{signal.removeEventListener('abort',cleanup);dialog.remove();},{once:true});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(!alive()||S.folderBusy)return;S.folderBusy=true;save.disabled=true;try{
    const body=Object.fromEntries(fields.map(([key])=>[key,inputs[key].value.trim()]));
    await request('/api/vocabulary/'+entry.id,{method:'PATCH',body,signal});
    if(!alive())return;S.selected.clear();dialog.close();await refresh();
-  }catch{error.textContent=dict.errors.unknown;}finally{S.folderBusy=false;save.disabled=false;}});
+  }catch{error.textContent=dict.errors.unknown;}finally{S.folderBusy=false;save.disabled=false;}},{signal});
   dialog.showModal();inputs.term.focus();
  }
  function deleteSelectedWords(){

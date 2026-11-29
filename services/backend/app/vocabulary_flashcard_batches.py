@@ -86,6 +86,8 @@ async def load_groups(con,user_id,key,folder,topic):
         uv.topic_pack,l.sense_key,l.term,l.part_of_speech,l.definition_en
         FROM user_vocabulary uv JOIN lexemes l ON l.id=uv.lexeme_id
         WHERE {where} ORDER BY uv.created_at,uv.id''',*args)
+    if key=='topic' and topic:
+        rows=[{**dict(row),'topic_pack':topic} for row in rows]
     parts=named_parts(rows);ids=[id for _,part in parts for id in part]
     records=await con.fetch('''SELECT DISTINCT ON (payload->>'entryId')
         payload->>'entryId' AS eid,(payload->>'correct')::boolean AS known

@@ -27,7 +27,7 @@ try {
   // FIN-13: an empty database is a fresh install, not an upgrade. Content migrations are
   // deferred (and reported) on that path; MIGRATION_MODE=upgrade applies everything, content
   // assertions included, against a database that actually holds the content.
-  const migrationReport=await applyTestMigrations(db,root,{mode:migrationMode});
+  const migrationReport=await applyTestMigrations(db,root,{mode:migrationMode,academyAudit:true});
   if(migrationMode==='fresh'){
     applied=migrationReport.applied;
     deferredMigrations=migrationReport.deferred.map(entry=>entry.file);

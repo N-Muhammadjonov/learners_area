@@ -5,15 +5,10 @@ from datetime import datetime
 from fastapi import APIRouter,Request
 from . import main as core
 from .db import row_to_dict
+from .assignable_content_port import KNOWN, live_target_sql
 from .step17_mcq_port import live
 from .notification_events import notify_assignment_assigned
 router=APIRouter()
-KNOWN={'listening':('full_test','section','question_type_practice'),
-    'reading':('general_set','full_test','passage','passage_set','question_type_practice'),
-    'writing':('task1','task2','lesson','model_text','pattern','translation_set'),
-    'speaking':('part1_question','cue_card','part3_question','material'),
-    'grammar':('topic','exercise'), 'vocabulary':('topic_pack','retention_text'),
-    'ted':('video_lesson','audio_lesson'), 'lesson':('lesson',)}
 
 def issue(reason):
     return {'code':'assign_forbidden_'+reason,'message':{'outside_roster':'A teacher may only set work for students on their roster.',
@@ -60,7 +55,7 @@ async def assignments_create(req:Request):
             if problem:return bad([issue(problem)],403)
             if ref:
                 module,typ,source=b['module'],b['contentType'],b['sourceRef']
-                if module not in KNOWN or typ not in KNOWN[module]:
+                if (module,typ) not in KNOWN:
                     return bad([{'code':'unknown_content_type','message':f'"{module}:{typ}" is not a known content type.','field':'reference'}])
                 if b.get('contentVersionId'):
                     version=await con.fetchrow('SELECT * FROM content_versions WHERE id=$1',core.uuid_value(b['contentVersionId']))
@@ -72,12 +67,10 @@ async def assignments_create(req:Request):
                     return bad([{'code':'version_identity_mismatch','message':'That revision belongs to different content.','field':'reference'}])
                 if version['status']!='published':
                     return bad([{'code':'version_not_published','message':'Only a published revision can be assigned to a learner.','field':'reference'}])
-                # A revision is not an assignable target when its materialized item has been withdrawn.
-                table={'lesson':'lessons','reading':'reading_passages','writing':'writing_prompts','speaking':'speaking_prompts',
-                       'grammar':'grammar_topics','listening':'listening_tests','ted':'video_lessons','vocabulary':'vocabulary_topic_packs'}.get(module)
-                if table and version['target_id']:
-                    targetrow=await con.fetchrow(f'SELECT * FROM {table} WHERE id=$1',version['target_id'])
-                    if not targetrow or ('publication_state' in targetrow and not live(targetrow)):
+                # The published revision owns the canonical table identity.
+                if version.get('target_id') or version.get('target_type'):
+                    sql=live_target_sql(version.get('target_type'))
+                    if not sql or not version.get('target_id') or not await con.fetchrow(sql,[version['target_id']]):
                         return bad([{'code':'content_not_live','message':'That content is not open to learners.','field':'reference'}])
                 created=await con.fetchrow('''INSERT INTO assignments(title,description,instructions,created_by_user_id,target_user_id,
                    module,content_type,source_ref,content_version_id,due_at,updated_at)

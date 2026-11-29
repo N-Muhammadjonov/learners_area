@@ -37,10 +37,12 @@ async def prepare(dsn: str,owner_id: UUID,student_id: UUID,body: IntentCreate) -
         if body.provider=='uzum':
             from app.payment_providers import register_uzum
             from app.self_service_payments import public_intent
-            async with conn.transaction():
-                row=await conn.fetchrow('SELECT * FROM tuition_payment_intents WHERE id=$1 FOR UPDATE',UUID(result['intentId']))
-                row=await register_uzum(conn,row,config)
-                result=await public_intent(conn,row)
+            ident=UUID(result['intentId'])
+            async with asyncpg.create_pool(dsn,ssl=tls,min_size=1,max_size=1,
+                                           init=initialize_connection,timeout=15) as registration_pool:
+                await register_uzum(registration_pool,ident,config)
+            row=await conn.fetchrow('SELECT * FROM tuition_payment_intents WHERE id=$1',ident)
+            result=await public_intent(conn,row)
         row=await conn.fetchrow('SELECT checkout_url FROM tuition_payment_intents WHERE id=$1',UUID(result['intentId']))
         return {**result,'merchantCheckoutUrl':row['checkout_url'],'verificationLevel':'UNVERIFIED_SANDBOX_ORDER'}
     finally:

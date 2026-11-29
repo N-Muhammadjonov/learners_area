@@ -83,7 +83,7 @@ async def assignment_evaluate(req:Request,id:str):
         assignment=await con.fetchrow('SELECT * FROM assignments WHERE id=$1',aid)
         if not assignment:return core.j({'error':'not_found'},404)
         targets=await con.fetch('SELECT student_user_id FROM assignment_targets WHERE assignment_id=$1',aid)
-        is_target=user['role']=='student' and (user['id']==assignment['target_user_id'] or any(x['student_user_id']==user['id'] for x in targets))
+        is_target=user['role']=='student' and (any(x['student_user_id']==user['id'] for x in targets) if targets else user['id']==assignment['target_user_id'])
         subject=user['id'] if is_target else assignment['target_user_id']
         is_manager=user['role']=='owner' or (user['role']=='teacher' and user['id']==assignment['created_by_user_id'])
         if is_manager and user['role']=='teacher':

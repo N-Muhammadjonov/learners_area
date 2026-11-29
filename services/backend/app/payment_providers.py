@@ -227,16 +227,40 @@ async def verify_uzum(conn, row, config: dict, *, candidate_vendor: str | None =
     return row
 
 
-async def register_uzum(conn, row, config: dict):
-    """No automatic re-register after an unknown outcome; reconcile the same order."""
-    if row['checkout_state']!='new' or row['status']!='created':return row
-    if row['guardian_link_id']:
-        link=await conn.fetchrow('SELECT status FROM guardian_links WHERE id=$1 FOR SHARE',row['guardian_link_id'])
-        domain.require(link and link['status']=='linked','guardian_link_revoked')
-    await conn.execute("UPDATE tuition_payment_intents SET checkout_state='registering' WHERE id=$1",row['id'])
+async def register_uzum(pool, intent_id: UUID, config: dict):
+    """Commit the registration claim before HTTP. Never send an uncertain order twice."""
+    domain.require(config['available'] or config['callbacksAvailable'], 'provider_unavailable')
+    async with pool.acquire() as conn, conn.transaction():
+        row = await domain.intent_row(conn, intent_id, lock=True)
+        domain.require(row is not None and row['provider']=='uzum', 'intent_not_found', 404)
+        domain.require(row['provider_environment']==config['environment'], 'provider_environment_mismatch')
+        if row['checkout_state']=='registering':
+            await conn.execute("""UPDATE tuition_payment_intents
+                SET checkout_state='unknown',updated_at=now()
+                WHERE id=$1 AND updated_at<now()-interval '30 seconds'""", intent_id)
+            return
+        if (row['checkout_state']!='new' or row['status']!='created'
+                or row['expires_at']<=datetime.now(timezone.utc)):
+            return
+        if row['guardian_link_id']:
+            link = await conn.fetchval('SELECT status FROM guardian_links WHERE id=$1 FOR SHARE',
+                                       row['guardian_link_id'])
+            domain.require(link=='linked', 'guardian_link_revoked')
+        await conn.execute("""UPDATE tuition_payment_intents
+            SET checkout_state='registering',updated_at=now() WHERE id=$1""", intent_id)
+
     try:
-        url,vendor=await checkout(row,config)
-    except (LedgerError,ValueError,TypeError):
-        return await conn.fetchrow("UPDATE tuition_payment_intents SET checkout_state='unknown',updated_at=now() WHERE id=$1 RETURNING *",row['id'])
-    return await conn.fetchrow("""UPDATE tuition_payment_intents SET checkout_url=$2,
-        provider_transaction_id=$3,checkout_state='ready',updated_at=now() WHERE id=$1 RETURNING *""",row['id'],url,vendor)
+        url, vendor = await checkout(row, config)
+    except (LedgerError, ValueError, TypeError, AttributeError):
+        async with pool.acquire() as conn:
+            await conn.execute("""UPDATE tuition_payment_intents
+                SET checkout_state='unknown',updated_at=now()
+                WHERE id=$1 AND checkout_state='registering'""", intent_id)
+        return
+    async with pool.acquire() as conn:
+        await conn.execute("""UPDATE tuition_payment_intents
+            SET checkout_url=$2,provider_transaction_id=coalesce(provider_transaction_id,$3),
+                checkout_state='ready',updated_at=now()
+            WHERE id=$1 AND checkout_state IN ('registering','unknown')
+              AND (provider_transaction_id IS NULL OR provider_transaction_id=$3)
+        """, intent_id, url, vendor)

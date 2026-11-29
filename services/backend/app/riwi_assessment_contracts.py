@@ -398,6 +398,49 @@ def compose_teaching_prompt(contract: AssessmentContractDefinition) -> str:
         'No tools, URLs, provider metadata, grades or recalculated Reporter values.'])
 
 
+def validate_writing_analysis(analysis, evidence, criterion_keys):
+    def text(value,limit):
+        return isinstance(value,str) and 0<len(value.strip())<=limit
+    def translated(value,limit):
+        return isinstance(value,dict) and set(value)=={'en','uz'} and all(text(v,limit) for v in value.values())
+    def quote(value):
+        return text(value,1200) and value in evidence
+
+    if not isinstance(analysis,dict) or set(analysis)-{'examinerComment','criterionNarratives','sentenceFeedback','topFixes'}:
+        raise ValueError('invalid_writing_analysis')
+    if not translated(analysis.get('examinerComment'),3200):
+        raise ValueError('invalid_writing_analysis')
+    narratives=analysis.get('criterionNarratives')
+    sentences=analysis.get('sentenceFeedback',[])
+    fixes=analysis.get('topFixes',[])
+    if (not isinstance(narratives,list) or len(narratives)!=4
+            or not isinstance(sentences,list) or len(sentences)>12
+            or not isinstance(fixes,list) or len(fixes)>3):
+        raise ValueError('invalid_writing_analysis')
+    seen=set()
+    for item in narratives:
+        if not isinstance(item,dict) or not isinstance(item.get('key'),str) or item['key'] not in criterion_keys or item['key'] in seen:
+            raise ValueError('invalid_writing_analysis')
+        citations=item.get('evidence',[])
+        if (not translated(item.get('narrative'),2000) or not isinstance(citations,list)
+                or len(citations)>6 or any(not quote(citation) for citation in citations)):
+            raise ValueError('invalid_writing_analysis')
+        seen.add(item['key'])
+    indexes=set()
+    for item in sentences:
+        if (not isinstance(item,dict) or type(item.get('index')) is not int
+                or not 1<=item['index']<=1000 or item['index'] in indexes
+                or not quote(item.get('original')) or not text(item.get('improved'),2000)
+                or not translated(item.get('note'),1600)):
+            raise ValueError('invalid_writing_analysis')
+        indexes.add(item['index'])
+    for item in fixes:
+        if (not isinstance(item,dict) or not translated(item.get('title'),250)
+                or not translated(item.get('explanation'),1600)
+                or ('evidence' in item and not quote(item['evidence']))):
+            raise ValueError('invalid_writing_analysis')
+
+
 def validate_task_evaluation(contract, result, evidence, overlay=None):
     """Machine guards shared by internal and vendor adapters."""
     import math
@@ -437,6 +480,8 @@ def validate_task_evaluation(contract, result, evidence, overlay=None):
             normalized=criteria(task,result['criteria'])
             if len(result['criteria'])!=4 or normalized is None:raise ValueError('writing_requires_four_criteria')
             result['overallEstimate'],result['criteria']=normalized
+        if 'writingAnalysis' in result:
+            validate_writing_analysis(result['writingAnalysis'],evidence,{c['key'] for c in result['criteria']})
     if contract.domain=='speaking':
         pronunciation=[c for c in result['criteria'] if c['key']=='pronunciation']
         if not pronunciation or len(pronunciation)!=1 or pronunciation[0]['band'] is not None or pronunciation[0].get('limited') is not True:

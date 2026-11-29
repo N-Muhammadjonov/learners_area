@@ -1,7 +1,7 @@
 import {api} from '../../js/api-client.js';
 import {academyHelp} from '../shared/academy-help.js';
 import {el,listen} from '../../js/dom.js';
-import {BackLink} from './kit.js';
+import {BackLink,setChildren} from './kit.js';
 
 const API='/api/staff/academy/directory';
 const MAX_FILE=3000000;
@@ -203,7 +203,7 @@ export async function mount(ctx){
     if(ctx.signal.aborted)return;
     feedback(t.linked+' '+reply.linked+' · '+t.staged+' '+reply.staged);
     const issueCount=reply.total-reply.linked-reply.staged-(reply.counts.already_linked??0)-(reply.counts.already_staged??0);
-    review.replaceChildren(issueCount>0?el('a',{class:'btn-secondary',download:true,
+    setChildren(review,issueCount>0?el('a',{class:'btn-secondary',download:true,
      href:API+'/imports/'+reply.batchId+'/issues.csv'},t.errors):null);
    }catch(error){if(!ctx.signal.aborted)showError(error);}
    finally{

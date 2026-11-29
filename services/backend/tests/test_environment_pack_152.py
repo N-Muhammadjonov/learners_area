@@ -38,7 +38,7 @@ def test_223_translations_are_complete_and_playable_in_all_seven_games():
     assert gap_prompt(projected[120])=='Investment slowed in the current ______.'
     assert 'environment' in builtin_ids()
     args=['learner']
-    assert 'uv.topic_pack=$2' in conditions('topic',None,'environment',args)
+    assert 'm.pack_slug=$2' in conditions('topic',None,'environment',args)
 
 def test_source_groups_keep_original_152_words_and_all_added_sections():
     entries=words()
@@ -83,7 +83,10 @@ def test_environment_fallback_import_preserves_translations_and_synonyms():
             assert args==(actor,'Environment')
             return folder
         async def execute(self,sql,*args):
-            assert args==(actor,'environment',folder)
+            if 'INSERT INTO user_vocabulary_pack_memberships' in sql:
+                assert args[:3]==(actor,'environment',folder) and len(args[3])==223
+            else:
+                assert args==(actor,'environment',folder)
             return 'UPDATE 0'
     class Pool:
         def acquire(self):return Connection()
@@ -91,7 +94,7 @@ def test_environment_fallback_import_preserves_translations_and_synonyms():
         with patch.object(port.core,'current_user',AsyncMock(return_value={'id':actor})),\
              patch.object(port.core,'payload',AsyncMock(return_value={'packId':'environment'})),\
              patch.object(port.core,'pool',AsyncMock(return_value=Pool())),\
-             patch.object(port,'add_batch',AsyncMock(return_value={'ok':True,'added':223,'duplicates':0,'points':0})) as add:
+             patch.object(port,'add_batch',AsyncMock(return_value={'ok':True,'added':223,'duplicates':0,'points':0,'ids':[str(uuid.UUID(int=1000+i)) for i in range(223)]})) as add:
             req=Request({'type':'http','method':'POST','path':'/api/vocabulary/packs',
                          'query_string':b'','headers':[],'scheme':'https','server':('test.invalid',443)})
             response=await port.add_pack(req)

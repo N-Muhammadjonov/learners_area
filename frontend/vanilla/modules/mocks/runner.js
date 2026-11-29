@@ -9,6 +9,7 @@ import {el, listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
 import {createLocalTranscriptCapture} from './local-transcript.js';
 import {renderObjectiveMaterial,renderObjectiveReview} from './objective-material.js';
+import {renderMockPreview} from './preview.js';
 
 const STRINGS = {
   en: {
@@ -18,6 +19,7 @@ const STRINGS = {
     locked: 'Locked',
     unavailable: 'Content unavailable',
     startMock: 'Start mock',
+    previewMock: 'Open preview',
     continueMock: 'Continue mock',
     viewResults: 'View results',
     backToCatalogue: '← All Mock Tests',
@@ -79,6 +81,7 @@ const STRINGS = {
   },
   uz: {
     catalogueTitle: 'IELTS Mock testlari · Academic / General',
+    previewMock: 'Ko‘rib chiqish',
     available: 'Mavjud',
     scheduled: 'Rejalashtirilgan',
     locked: 'Qulflangan',
@@ -690,7 +693,7 @@ export function createListeningPlaybackController({
 
   const notify = () => onStateChange?.({...state});
 
-  async function syncServer(action, positionMs = state.positionMs) {
+  async function syncServer(action, positionMs = state.positionMs, keepalive = false) {
     const resp = await apiRequest(`/api/mocks/attempts/${encodeURIComponent(attemptId)}/listening/playback`, {
       method: 'POST',
       body: {
@@ -698,7 +701,7 @@ export function createListeningPlaybackController({
         tabId: effectiveTabId,
         positionMs: Math.max(0, Math.floor(Number(positionMs) || 0)),
       },
-      signal,
+      ...(keepalive ? {keepalive: true} : {signal}),
     });
     if (resp?.playback) {
       state = {
@@ -748,13 +751,13 @@ export function createListeningPlaybackController({
       await syncServer('heartbeat', state.positionMs);
       return {...state};
     },
-    async reportNetworkInterruption(positionMs = state.positionMs) {
+    async reportNetworkInterruption(positionMs = state.positionMs, keepalive = false) {
       if (state.status === 'completed') return {...state};
       state.positionMs = Math.max(state.positionMs, Math.floor(Number(positionMs) || 0));
       state.status = 'interrupted';
       notify();
       try {
-        await syncServer('interrupt', state.positionMs);
+        await syncServer('interrupt', state.positionMs, keepalive);
       } catch {
         // Keep local interrupted state so student can resume when connection returns
       }
@@ -778,209 +781,136 @@ export function createListeningPlaybackController({
  * ignores stale out-of-order responses, and flushes pending edits before section submission.
  */
 export function createRevisionSafeAutosaveManager({
-  attemptId,
-  signal,
-  initialRevisions = {},
-  apiRequest = (path, opts) => api.request(path, opts),
-  syncChannel = null,
-  onStatusChange,
-} = {}) {
-  const entries = new Map();
-  let lastActiveKey = null;
-
-  function ensureEntry(key) {
-    if (!entries.has(key)) {
-      entries.set(key, {
-        key,
-        skill: key === 'task1' || key === 'task2' ? 'writing' : key,
-        localRevision: Number(initialRevisions[key]) || 0,
-        ackedRevision: Number(initialRevisions[key]) || 0,
-        status: 'idle', // 'idle' | 'unsaved' | 'saving' | 'saved' | 'failed'
-        pendingBody: null,
-        inFlightPromise: null,
-        error: null,
-      });
+  attemptId,signal,initialRevisions={},debounceMs=0,currentPayload,
+  apiRequest=(path,opts)=>api.request(path,opts),syncChannel=null,onStatusChange,
+}={}){
+  const entries=new Map();
+  let lastActiveKey;
+  const conflictMessage='Another tab saved a different draft. Retry to save the text in this tab.';
+  function entryFor(key){
+    if(!entries.has(key)){
+      const initial=Number(initialRevisions[key])||0;
+      entries.set(key,{key,skill:key==='task1'||key==='task2'?'writing':key,
+        localRevision:initial,ackedRevision:initial,status:'idle',pending:null,flight:null,
+        scheduled:null,timer:null,wake:null,error:null,conflict:false});
     }
     return entries.get(key);
   }
-
-  function emit(entry) {
-    lastActiveKey = entry.key;
-    onStatusChange?.({
-      key: entry.key,
-      skill: entry.skill,
-      status: entry.status,
-      localRevision: entry.localRevision,
-      ackedRevision: entry.ackedRevision,
-      error: entry.error,
-      hasUnsaved: entry.localRevision > entry.ackedRevision || entry.status === 'unsaved' || entry.status === 'failed',
-    });
+  const snapshot=entry=>({key:entry.key,skill:entry.skill,status:entry.status,
+    localRevision:entry.localRevision,ackedRevision:entry.ackedRevision,
+    error:entry.error,hasUnsaved:entry.pending!==null});
+  function status(entry,state,error=null){
+    entry.status=state;entry.error=error;lastActiveKey=entry.key;
+    onStatusChange?.(snapshot(entry));
   }
-
-  async function transmit(entry) {
-    if (signal?.aborted) return false;
-    if (!entry.pendingBody || entry.localRevision <= entry.ackedRevision) {
-      entry.status = entry.ackedRevision > 0 ? 'saved' : 'idle';
-      emit(entry);
-      return true;
+  function same(left,right){
+    if(left?.answers&&right?.answers){
+      const keys=Object.keys(left.answers);
+      return keys.length===Object.keys(right.answers).length&&keys.every(key=>left.answers[key]===right.answers[key]);
     }
-
-    const sendRevision = entry.localRevision;
-    const bodyToSend = {...entry.pendingBody, revision: sendRevision};
-    entry.status = 'saving';
-    entry.error = null;
-    emit(entry);
-
-    const runPromise = (async () => {
-      try {
-        const resp = await apiRequest(
-          `/api/mocks/attempts/${encodeURIComponent(attemptId)}/sections/${encodeURIComponent(entry.skill)}/draft`,
-          {
-            method: 'PUT',
-            body: bodyToSend,
-            signal,
-          },
-        );
-        if (signal?.aborted) return false;
-        if (!resp || resp.ok !== true) {
-          throw new MockRunnerError('save_failed', 'Server did not confirm draft storage.');
-        }
-        // A stale response means the server did NOT save this payload, even if ok=true.
-        // Keep the user's changes and require an explicit retry at a revision above
-        // the server's latest version; never display a false "Saved" confirmation.
-        if (resp.stale === true) {
-          if (!entry.pendingBody && entry.ackedRevision >= sendRevision) {
-            return true; // A newer local request was already confirmed.
+    return typeof left?.content==='string'&&left.content===right?.content;
+  }
+  function changedElsewhere(entry,observed){
+    entry.ackedRevision=Math.max(entry.ackedRevision,observed);
+    entry.localRevision=Math.max(entry.localRevision,entry.ackedRevision+1);
+    entry.conflict=true;
+    status(entry,'failed',conflictMessage);
+  }
+  async function drain(entry){
+    while(entry.pending&&!signal?.aborted){
+      if(entry.conflict)return false;
+      const payload=entry.pending,revision=entry.localRevision;
+      const body={...payload,revision};
+      status(entry,'saving');
+      try{
+        const res=await apiRequest(`/api/mocks/attempts/${encodeURIComponent(attemptId)}/sections/${entry.skill}/draft`,
+          {method:'PUT',body,signal,timeoutMs:12000});
+        if(signal?.aborted)return false;
+        const confirmed=Number(res?.revision);
+        if(!res?.ok||!Number.isSafeInteger(confirmed))throw Error('The server did not confirm this draft. Retry to save.');
+        if(res.stale===true){
+          if(confirmed<entry.ackedRevision||!same(payload,res)){
+            changedElsewhere(entry,confirmed);return false;
           }
-          const remoteRevision = Number(resp.revision);
-          if (Number.isSafeInteger(remoteRevision) && remoteRevision >= 0) {
-            entry.ackedRevision = Math.max(entry.ackedRevision, remoteRevision);
-            entry.localRevision = Math.max(entry.localRevision, entry.ackedRevision + 1);
-          }
-          throw new MockRunnerError('stale_revision', 'Your draft was not saved because a newer revision exists. Retry to save your changes.');
+        }else if(confirmed!==revision){
+          throw Error('The server did not confirm this draft. Retry to save.');
+        }else if(confirmed<entry.ackedRevision){
+          changedElsewhere(entry,entry.ackedRevision);return false;
         }
-        const serverRev = Number(resp.revision);
-        if (!Number.isSafeInteger(serverRev) || serverRev !== sendRevision) {
-          throw new MockRunnerError('save_not_confirmed', 'Server did not confirm this draft revision. Retry to save.');
-        }
-        if (serverRev > entry.ackedRevision) {
-          entry.ackedRevision = serverRev;
-        }
-        if (entry.localRevision < entry.ackedRevision) {
-          entry.localRevision = entry.ackedRevision;
-        }
-        // Only transition to 'saved' if no newer edit occurred while this request was in flight
-        if (entry.localRevision === entry.ackedRevision) {
-          entry.pendingBody = null;
-          entry.status = 'saved';
-          entry.error = null;
-          syncChannel?.postMessage?.({
-            type: 'draft_saved',
-            key: entry.key,
-            skill: entry.skill,
-            revision: entry.ackedRevision,
-            body: bodyToSend,
-          });
-          emit(entry);
-          return true;
-        }
-        // A newer edit arrived during flight: immediately transmit the newer revision
-        return await transmit(entry);
-      } catch (err) {
-        if (signal?.aborted) return false;
-        // If a newer revision already succeeded while an older request failed, do not overwrite 'saved'
-        if (entry.ackedRevision >= entry.localRevision && entry.ackedRevision > 0) {
-          entry.status = 'saved';
-          emit(entry);
-          return true;
-        }
-        entry.status = 'failed';
-        entry.error = err?.data?.error?.message || err?.message || 'Save failed — retry';
-        emit(entry);
+        entry.ackedRevision=confirmed;
+        entry.conflict=false;
+        if(entry.pending===payload){
+          entry.pending=null;entry.localRevision=confirmed;
+          if(!res.stale)syncChannel?.postMessage?.({type:'draft_saved',key:entry.key,revision:confirmed,body});
+          status(entry,'saved');
+        }else entry.localRevision=Math.max(entry.localRevision,confirmed+1);
+      }catch(error){
+        if(!signal?.aborted)status(entry,'failed',error.detail||error.message||'Save failed. Retry.');
         return false;
       }
-    })();
-
-    entry.inFlightPromise = runPromise;
-    try {
-      return await runPromise;
-    } finally {
-      if (entry.inFlightPromise === runPromise) {
-        entry.inFlightPromise = null;
-      }
     }
+    return !entry.pending;
   }
-
+  function transmit(entry){
+    clearTimeout(entry.timer);entry.timer=null;
+    if(!entry.flight)entry.flight=drain(entry).finally(()=>{entry.flight=null;});
+    entry.wake?.(entry.flight);entry.wake=null;entry.scheduled=null;
+    return entry.flight;
+  }
+  function schedule(entry){
+    if(entry.flight)return entry.flight;
+    if(!debounceMs)return transmit(entry);
+    if(!entry.scheduled){
+      entry.scheduled=new Promise(resolve=>{entry.wake=resolve;});
+      entry.timer=setTimeout(()=>transmit(entry),debounceMs);
+    }
+    return entry.scheduled;
+  }
+  signal?.addEventListener('abort',()=>{
+    for(const entry of entries.values()){
+      clearTimeout(entry.timer);entry.wake?.(false);entry.wake=null;
+    }
+  },{once:true});
   return {
-    queueChange(key, payloadWithoutRevision) {
-      const entry = ensureEntry(key);
-      entry.localRevision += 1;
-      entry.pendingBody = {...payloadWithoutRevision};
-      entry.status = 'unsaved';
-      entry.error = null;
-      emit(entry);
-      return transmit(entry);
+    queueChange(key,payload){
+      const entry=entryFor(key);
+      entry.localRevision=Math.max(entry.localRevision,entry.ackedRevision)+1;
+      entry.pending=structuredClone(payload);
+      if(entry.conflict)return Promise.resolve(false);
+      status(entry,'unsaved');
+      return schedule(entry);
     },
-    async retry(key = lastActiveKey) {
-      if (!key) return false;
-      const entry = ensureEntry(key);
-      if (!entry.pendingBody && entry.localRevision <= entry.ackedRevision) return true;
-      return transmit(entry);
+    async retry(key=lastActiveKey){
+      if(!key)return false;
+      const entry=entryFor(key);
+      if(entry.flight)await entry.flight;
+      entry.conflict=false;
+      return entry.pending?transmit(entry):true;
     },
-    async flushAll(keys) {
-      const targetKeys = Array.isArray(keys) && keys.length > 0 ? keys : Array.from(entries.keys());
-      for (const k of targetKeys) {
-        const entry = entries.get(k);
-        if (!entry) continue;
-        if (entry.inFlightPromise) {
-          await entry.inFlightPromise;
-        }
-        if (entry.pendingBody && entry.localRevision > entry.ackedRevision) {
-          const ok = await transmit(entry);
-          if (!ok) {
-            throw new MockRunnerError('autosave_flush_failed', entry.error || 'Unsaved changes could not be saved to the server. Please retry before submitting.');
-          }
+    async flushAll(keys=[...entries.keys()]){
+      for(const key of keys){
+        const entry=entryFor(key);
+        if(entry.pending&&(!await transmit(entry)||entry.pending)){
+          throw new MockRunnerError('autosave_flush_failed',entry.error||'Unsaved changes could not be saved. Please retry.');
         }
       }
       return true;
     },
-    applyRemoteUpdate(key, remoteRevision) {
-      const entry = ensureEntry(key);
-      const rev = Number(remoteRevision) || 0;
-      if (rev > entry.ackedRevision) {
-        entry.ackedRevision = rev;
-        if (entry.localRevision <= rev) {
-          entry.localRevision = rev;
-          entry.pendingBody = null;
-          entry.status = 'saved';
-          entry.error = null;
-          emit(entry);
-        }
+    applyRemoteUpdate(key,revision,body){
+      if(!['listening','reading','task1','task2'].includes(key)||!Number.isSafeInteger(revision))return;
+      const entry=entryFor(key);
+      if(revision<=entry.ackedRevision)return;
+      const local=entry.pending??currentPayload?.(key);
+      if(same(local,body)){
+        entry.ackedRevision=revision;
+        if(!entry.pending)entry.localRevision=revision;
+        return;
       }
+      if(local)entry.pending=local;
+      changedElsewhere(entry,revision);
     },
-    getState(key = lastActiveKey) {
-      if (!key || !entries.has(key)) {
-        return {status: 'idle', localRevision: 0, ackedRevision: 0, hasUnsaved: false, error: null};
-      }
-      const e = entries.get(key);
-      return {
-        key: e.key,
-        skill: e.skill,
-        status: e.status,
-        localRevision: e.localRevision,
-        ackedRevision: e.ackedRevision,
-        hasUnsaved: e.localRevision > e.ackedRevision || e.status === 'unsaved' || e.status === 'failed',
-        error: e.error,
-      };
-    },
-    hasUnsavedChanges() {
-      for (const e of entries.values()) {
-        if (e.localRevision > e.ackedRevision || e.status === 'unsaved' || e.status === 'saving' || e.status === 'failed') {
-          return true;
-        }
-      }
-      return false;
-    },
+    getState(key=lastActiveKey){return key?snapshot(entryFor(key)):{status:'idle',ackedRevision:0,localRevision:0,hasUnsaved:false,error:null};},
+    hasUnsavedChanges(){return [...entries.values()].some(entry=>entry.pending!==null);},
   };
 }
 
@@ -1033,6 +963,7 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
   const screenSignal = beginHostScreenLifetime(host, context?.signal);
   if (screenSignal.aborted) return;
   const scopedContext = {...context, url: targetUrl, signal: screenSignal};
+  if (host.previousElementSibling?.hasAttribute('data-mock-readonly-notice')) host.previousElementSibling.remove();
   const attemptId = targetUrl.searchParams.get('attempt');
   const showResults = targetUrl.searchParams.get('results') === '1';
   const hadWorkspace = !!host.querySelector?.('[data-mock-enhanced-catalogue], [data-mock-runner], [data-mock-result-summary]');
@@ -1053,9 +984,7 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
     renderEnhancedCatalogue(scopedContext, host, catalog);
   } catch (err) {
     if (screenSignal.aborted) return;
-    // If the optional enriched catalogue is offline, the native V55 projection
-    // still provides a safe read-only fallback. No placeholder exam is created.
-    if (!attemptId && !hadWorkspace) return;
+    if (!attemptId && !hadWorkspace && !host.parentElement) return;
     const fallback = el('div', {class: 'panel flex flex-col gap-3', role: 'alert',
       'data-mock-route-error': err?.code || 'unavailable'},
       el('p', {class: 'text-sm text-ink-700'},
@@ -1066,7 +995,11 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
       void renderMockRouteForUrl(context, host, targetUrl);
     }, screenSignal);
     fallback.append(retry);
-    host.replaceChildren(fallback);
+    if (attemptId || hadWorkspace) host.replaceChildren(fallback);
+    else {
+      fallback.setAttribute('data-mock-readonly-notice','');
+      host.parentElement?.insertBefore(fallback, host); // Keep the read-only catalogue available during a runner outage.
+    }
   }
 }
 /**
@@ -1147,6 +1080,24 @@ export function renderEnhancedCatalogue(context, host, catalog) {
           errorBanner.classList.remove('hidden');
         }
       }, signal);
+    } else if (test.canPreview) {
+      actionBtn = el('button', {type:'button', class:'btn-secondary btn-sm', 'data-mock-preview-btn':test.id}, L.previewMock);
+      listen(actionBtn, 'click', async () => {
+        actionBtn.disabled = true;
+        errorBanner.classList.add('hidden');
+        try {
+          const preview = await api.request(`/api/staff/mocks/${encodeURIComponent(test.id)}/preview`, {signal, fresh:true});
+          if (signal?.aborted) return;
+          host.replaceChildren(renderMockPreview(preview, {signal, locale:context.locale,
+            onClose:() => {host.replaceChildren(wrapper); actionBtn.focus();}}));
+        } catch (err) {
+          if (signal?.aborted) return;
+          errorBanner.textContent = err?.detail || L.startFailed;
+          errorBanner.classList.remove('hidden');
+        } finally {
+          actionBtn.disabled = false;
+        }
+      }, signal);
     }
 
     const card = el('div', {class: 'panel flex flex-wrap items-center justify-between gap-4', 'data-mock-catalog-card': test.id},
@@ -1217,7 +1168,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
   const serverOffsetMs = snapResp.serverNow ? (new Date(snapResp.serverNow).getTime() - Date.now()) : 0;
 
   const sections = attempt.sections || [];
-  let activeIdx = sections.findIndex(s => s.status === 'in_progress');
+  let activeIdx = sections.findIndex(s => s.position === attempt.activeSectionPosition && s.status === 'in_progress');
+  if(activeIdx<0)activeIdx=sections.findIndex(s=>s.status==='in_progress');
   if(activeIdx<0){await navigateMockRoute(context,host,buildMockRouteUrl(attemptId,true));return;}
 
   let activeWritingTab = 'task1';
@@ -1287,6 +1239,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     attemptId,
     signal,
     initialRevisions,
+    debounceMs:300,
+    currentPayload:key=>key==='task1'||key==='task2'
+      ?{taskType:key,content:answersState[key]}:{answers:{...answersState[key]}},
     syncChannel,
     onStatusChange(st) {
       saveIndicator.setAttribute('data-mock-save-status', st.status);
@@ -1317,16 +1272,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     syncChannel.onmessage = ev => {
       const msg = ev?.data;
       if (!msg || msg.type !== 'draft_saved') return;
-      autosave.applyRemoteUpdate(msg.key, msg.revision);
-      if (msg.key === 'listening' || msg.key === 'reading') {
-        if (msg.body?.answers && typeof msg.body.answers === 'object') {
-          answersState[msg.key] = {...msg.body.answers};
-        }
-      } else if (msg.key === 'task1' || msg.key === 'task2') {
-        if (typeof msg.body?.content === 'string') {
-          answersState[msg.key] = msg.body.content;
-        }
-      }
+      autosave.applyRemoteUpdate(msg.key,msg.revision,msg.body);
     };
   }
 
@@ -1339,6 +1285,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     }, signal);
   }
 
+  let nextExpiredSubmit=0;
   const updateClock = () => {
     const currentSec = sections[activeIdx];
     if (!currentSec || currentSec.submittedAt) {
@@ -1349,6 +1296,14 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     const dl = currentSec.deadlineAt ? new Date(currentSec.deadlineAt).getTime() : (nowServer + (currentSec.remainingSeconds || 0) * 1000);
     const rem = Math.max(0, Math.floor((dl - nowServer) / 1000));
     timerNode.textContent = formatClock(rem);
+    if(nowServer>=dl&&currentSec.skill!=='speaking'){
+      stageHost.querySelectorAll('input,textarea,select').forEach(input=>{input.disabled=true;});
+      const submit=stageHost.querySelector('[data-mock-submit-section]');
+      if(submit&&!submit.disabled&&Date.now()>=nextExpiredSubmit){
+        nextExpiredSubmit=Date.now()+5000;
+        submit.click();
+      }
+    }
   };
   updateClock();
   const clockInterval = setInterval(() => {
@@ -1385,21 +1340,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         const btn = el('button', {
           type: 'button',
           class: `chip ${isCurrent ? 'chip-active' : isDone ? 'chip-done' : ''}`,
-          disabled: isDone && idx !== activeIdx,
+          disabled: !isCurrent,
           'data-mock-section-tab': s.skill,
         }, `${s.position}. ${s.skill.toUpperCase()}`);
-        listen(btn, 'click', async () => {
-          if (!isDone && idx !== activeIdx) {
-            try {
-              await autosave.flushAll();
-            } catch {
-              return;
-            }
-            activeIdx = idx;
-            updateClock();
-            renderStage();
-          }
-        }, signal);
         return btn;
       }),
     );
@@ -1445,7 +1388,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           class: 'hidden',
           'data-mock-audio-player': '',
         });
-        let authorizedSec = Math.floor((pbState.positionMs || 0) / 1000);
+        let authorizedSec = ((pbState.positionMs || 0) / 1000);
         const statusLine = el('p', {
           class: 'text-xs font-medium text-ink-700',
           'data-mock-listening-status': pbState.status,
@@ -1462,7 +1405,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         const playBtn = el('button', {
           type: 'button',
           class: 'btn-primary btn-sm self-start',
-          disabled: pbState.status === 'completed' || pbState.status === 'playing',
+          disabled: pbState.status === 'completed',
           'data-mock-listening-play': '',
         }, pbState.status === 'completed'
           ? L.listeningCompleted
@@ -1481,9 +1424,30 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           }
         }, signal);
 
+        let lastHeartbeat=0, heartbeatPending=false;
         listen(audioEl, 'timeupdate', () => {
           authorizedSec = Math.max(authorizedSec, Math.floor(audioEl.currentTime || 0));
+          if(audioEl.paused||heartbeatPending||Date.now()-lastHeartbeat<10000)return;
+          lastHeartbeat=Date.now();
+          heartbeatPending=true;
+          void listeningController.reportProgress(Math.floor(audioEl.currentTime*1000)).catch(err=>{
+            const code=err?.data?.error?.code||err?.code;
+            if(code==='listening_already_playing_in_other_tab'){
+              audioEl.pause();
+              playBtn.disabled=false;
+              playBtn.textContent=L.resumeListeningAudio;
+              statusLine.textContent=L.listeningOtherTab;
+            }
+          }).finally(()=>{heartbeatPending=false;});
         }, signal);
+        const leave=()=>{
+          if(!audioEl.ended&&!audioEl.paused){
+            audioEl.pause();
+            void listeningController.reportNetworkInterruption(Math.floor(audioEl.currentTime*1000),true);
+          }
+        };
+        if(typeof window!=='undefined')listen(window,'pagehide',leave,signal);
+        signal?.addEventListener('abort',leave,{once:true});
 
         listen(audioEl, 'stalled', () => {
           void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
@@ -1501,19 +1465,30 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           playBtn.textContent = L.resumeListeningAudio;
         }, signal);
 
-        listen(audioEl, 'ended', async () => {
-          await listeningController.markCompleted(Math.floor((audioEl. duration || authorizedSec) * 1000));
-          statusLine.setAttribute('data-mock-listening-status', 'completed');
-          statusLine.textContent = L.listeningCompleted;
-          playBtn.disabled = true;
-          playBtn.textContent = L.listeningCompleted;
-        }, signal);
+        async function completePlayback(){
+          playBtn.disabled=true;
+          try {
+            await listeningController.markCompleted(Math.floor((audioEl.duration || authorizedSec)*1000));
+            statusLine.setAttribute('data-mock-listening-status','completed');
+            statusLine.textContent=playBtn.textContent=L.listeningCompleted;
+          } catch (error) {
+            if(error.code==='listening_replay_forbidden'){
+              statusLine.textContent=playBtn.textContent=L.listeningCompleted;
+              return;
+            }
+            statusLine.textContent=L.listeningNetRecovery;
+            playBtn.disabled=false;
+            playBtn.textContent=L.resumeListeningAudio;
+          }
+        }
+        listen(audioEl,'ended',completePlayback,signal);
 
         listen(playBtn, 'click', async () => {
+          if(audioEl.ended){await completePlayback();return;}
           playBtn.disabled = true;
           try {
             const nextState = await listeningController.requestStartOrResume();
-            authorizedSec = Math.floor((nextState.positionMs || 0) / 1000);
+            authorizedSec = ((nextState.positionMs || 0) / 1000);
             try {
               if (authorizedSec > 0) {
                 audioEl.currentTime = authorizedSec;
@@ -1848,13 +1823,16 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     }, activeIdx < sections.length - 1 ? L.nextPart : L.submitSection);
 
     listen(submitBtn, 'click', async () => {
-      submitBtn.disabled = true;
+      if(submitBtn.disabled)return;
+      submitBtn.disabled=true;
+      const controls=[...bodyNode.querySelectorAll('input,textarea,select,button')].filter(control=>!control.disabled);
+      controls.forEach(control=>{control.disabled=true;});
       submitBtn.textContent = L.submitting;
       try {
-        // TASK 6: Flush and verify all pending autosaves before final section submission
-        if (sec.skill === 'listening' || sec.skill === 'reading') {
+        const closed=sec.deadlineAt&&Date.now()+serverOffsetMs>=new Date(sec.deadlineAt).getTime();
+        if (!closed&&(sec.skill === 'listening' || sec.skill === 'reading')) {
           await autosave.flushAll([sec.skill]);
-        } else if (sec.skill === 'writing') {
+        } else if (!closed&&sec.skill === 'writing') {
           await autosave.flushAll(['task1', 'task2']);
         } else if (sec.skill === 'speaking') {
           const requiredRecordings=attempt.speakingCaptureMode==='question'?sec.material.parts.map(p=>p.part+':'+p.questionId):['P1','P2','P3'];
@@ -1864,11 +1842,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           }
         }
 
-        const submitBody = (sec.skill === 'listening' || sec.skill === 'reading')
-          ? {answers: answersState[sec.skill]}
-          : sec.skill === 'writing'
-            ? {tasks: {task1: answersState.task1, task2: answersState.task2}}
-            : {};
+        const keys=sec.skill==='writing'?['task1','task2']:[sec.skill];
+        const submitBody=closed||sec.skill==='speaking'?{}:{draftRevisions:Object.fromEntries(
+          keys.map(key=>[key,autosave.getState(key).ackedRevision]))};
         const res = await api.request(`/api/mocks/attempts/${encodeURIComponent(attemptId)}/sections/${encodeURIComponent(sec.skill)}/submit`, {
           method: 'POST',
           body: submitBody,
@@ -1882,10 +1858,12 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           return;
         }
         activeIdx += 1;
-        updateClock();
+        nextExpiredSubmit=0;
         renderStage();
+        updateClock();
       } catch (err) {
         if (!signal?.aborted) {
+          if(!sec.deadlineAt||Date.now()+serverOffsetMs<Date.parse(sec.deadlineAt))controls.forEach(control=>{control.disabled=false;});
           submitBtn.disabled = false;
           submitBtn.textContent = activeIdx < sections.length - 1 ? L.nextPart : L.submitSection;
           saveIndicator.setAttribute('data-mock-save-status', 'failed');

@@ -134,13 +134,17 @@ async def _load_authority(req: Request):
               WHERE r.token_hash = $3 AND r.user_id = $1 AND r.expires_at > NOW())
           LIMIT 1''', identifier, token['authVersion'], token['sessionKey'])
     if not row: return None
+    from fastapi import HTTPException
     user = dict(row)
     if user['role'] == 'guardian':
         # Parent Connect: a guardian may reach ONLY the guardian allow-list. Enforced here, once, for every
         # route that resolves the session, so no student/staff endpoint can ever serve a guardian.
         from .guardian_port import guardian_path_allowed
-        from fastapi import HTTPException
         if req.url.path.startswith('/api/') and not guardian_path_allowed(req.url.path):
+            raise HTTPException(403, 'forbidden')
+    if user['role'] == 'branch_admin' and req.url.path.startswith('/api/'):
+        from .academy_branches_port import branch_path_allowed
+        if not branch_path_allowed(req.url.path):
             raise HTTPException(403, 'forbidden')
     return {'user': user, 'expiresAt': token['expiresAt'], 'sessionKey': token['sessionKey'], 'authVersion': token['authVersion']}
 
@@ -303,7 +307,14 @@ async def recovery_login(req: Request):
 async def create_access_request(user_id, message=None):
     """The access-request side effects: audit + owner/admin notification."""
     conn_pool = await pool()
-    async with conn_pool.acquire() as conn:
+    async with conn_pool.acquire() as conn, conn.transaction():
+        applicant=await conn.fetchrow('SELECT account_status FROM users WHERE id=$1 FOR UPDATE',user_id)
+        if not applicant or applicant['account_status'] not in ('pending','rejected'):
+            return None,False,applicant['account_status'] if applicant else None
+        existing=await conn.fetchval("""SELECT id FROM access_requests WHERE user_id=$1
+            AND status='pending' ORDER BY created_at DESC,id DESC LIMIT 1""",user_id)
+        if existing:
+            return existing,True,applicant['account_status']
         row = await conn.fetchrow("""INSERT INTO access_requests(user_id,message,status)
                                       VALUES($1,$2,'pending') RETURNING id""", user_id, message)
         await conn.execute("""UPDATE users SET account_status='pending',status_updated_at=NOW(),status_reason=NULL
@@ -315,7 +326,7 @@ async def create_access_request(user_id, message=None):
                    'An applicant is waiting for approval.','/app/admin/admissions',
                    jsonb_build_object('requestId',$1::text)
             FROM users WHERE role IN ('admin','owner') AND account_status='active'""", str(row['id']))
-        return row['id']
+        return row['id'],False,'pending'
 
 
 @app.post('/api/auth/register')
@@ -410,18 +421,12 @@ async def admission_request(req: Request):
     if delay: return too_many(delay)
     user = await current_user(req)
     if not user: return auth_error()
-    if user['account_status'] not in ('pending', 'rejected'):
-        return j({'error': 'not_eligible', 'status': user['account_status']}, 409)
-    conn_pool = await pool()
-    async with conn_pool.acquire() as conn:
-        existing = await conn.fetchval('''SELECT id FROM access_requests WHERE user_id=$1 AND status='pending'
-                                          ORDER BY created_at DESC LIMIT 1''', user['id'])
-    if existing: return j({'ok': True, 'requestId': str(existing), 'alreadyOpen': True})
     body = await payload(req)
     message = body.get('message') if isinstance(body, dict) else None
     message = message.strip() if isinstance(message, str) and len(message.strip()) <= 1000 else None
-    created = await create_access_request(user['id'], message)
-    return j({'ok': True, 'requestId': str(created) if created else None})
+    ident,already,status=await create_access_request(user['id'],message)
+    if not ident:return j({'error':'not_eligible','status':status},409)
+    return j({'ok':True,'requestId':str(ident),**({'alreadyOpen':True} if already else {})})
 
 
 @app.get('/api/notifications')
@@ -864,6 +869,8 @@ _install_step25_speaking_material_create()
 
 from .step26_owner_handover import install as _install_owner_handover
 _install_owner_handover()
+from .academy_branches_port import install as _install_academy_branches
+_install_academy_branches()
 from .step26_owner_transfer import install as _install_owner_transfer
 _install_owner_transfer()
 from .step26_listening_convert import install as _install_listening_convert

@@ -35,7 +35,7 @@ def check_system(kind,mode='writing'):
 def grade_system(task,subtype=None):
     keys=('task_achievement' if task=='task1' else 'task_response','coherence_cohesion','lexical_resource','grammatical_range_accuracy')
     contract=derive_coach_contract('writing',{'taskType':task,'writingSubtype':subtype})
-    return compose_assessment_prompt(contract)+'\nGRADE MY WORK MODE. IELTS Writing learning estimate. Exactly four criteria in this order '+', '.join(keys)+'. Half bands; do not include invented evidence. Return also writingAnalysis: bilingual en/uz examinerComment, four criterionNarratives, up to 12 sentenceFeedback and up to 3 topFixes with source-grounded evidence.'
+    return compose_assessment_prompt(contract)+'\nGRADE MY WORK MODE. IELTS Writing learning estimate. Exactly four criteria in this order '+', '.join(keys)+'. Half bands; do not include invented evidence. If returning writingAnalysis, use examinerComment {en,uz}; criterionNarratives exactly four {key,narrative:{en,uz},evidence:[verbatim essay quotes]}; sentenceFeedback up to 12 {index (1-based),original (verbatim),improved,note:{en,uz}}; topFixes up to 3 {title:{en,uz},explanation:{en,uz},evidence (optional verbatim essay quote)}.'
 
 async def provider_spec():
     s=await status();e=s['effective']

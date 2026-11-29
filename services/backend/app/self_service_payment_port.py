@@ -72,9 +72,10 @@ async def portal(req: Request, child_id: UUID | None, *, body=None,
                 result=await payments.summary(conn,student_id,offset=offset,limit=limit,status=status)
         if body is not None and body.provider=='uzum':
             from .payment_providers import register_uzum
-            async with db.acquire() as conn, conn.transaction():
-                row=await payments.intent_row(conn,UUID(result['intentId']),lock=True)
-                row=await register_uzum(conn,row,payments.provider_config('uzum'))
+            ident=UUID(result['intentId'])
+            await register_uzum(db,ident,payments.provider_config('uzum'))
+            async with db.acquire() as conn:
+                row=await payments.intent_row(conn,ident)
                 result=await payments.public_intent(conn,row)
     except LedgerError as exc:
         return finance.failure(exc)

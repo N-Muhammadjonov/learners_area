@@ -35,7 +35,7 @@ export function validateStudentDetail(d){
   prompts:arr(d.prompts??[],1000).map(p=>{if(!isObj(p)||!UUID.test(p.id))throw bad();return {id:p.id,label:str(p.label,{max:300})};}),
   submissionsPage,submissionsPages,submissionsTotal,submissions:arr(d.submissions,25).map(x=>{if(!isObj(x)||!UUID.test(x.id))throw bad();return {id:x.id,status:oneOf(x.status,['draft','submitted','evaluated']),category:str(x.category??'',{max:200}),content:str(x.content??'',{max:200000}),evaluation:ev(x.evaluation),feedback:arr(x.feedback??[],200).map(f=>{if(!isObj(f))throw bad();return {id:str(f.id,{max:100}),source:str(f.source,{max:40}),overallBand:band(f.overallBand),comment:str(f.comment??'',{max:5000})};})};})};
 }
-export const studentDetail=(id,signal,submission)=>UUID.test(id)&&(!submission||UUID.test(submission))?staffData('teacher-student',{id,...(submission?{submission}: {})},signal).then(validateStudentDetail):Promise.reject(Object.assign(new Error('not_found'),{status:404}));
+export const studentDetail=(id,signal,submission,writingPage=1)=>UUID.test(id)&&(!submission||UUID.test(submission))?staffData('teacher-student',{id,...(submission?{submission}:writingPage>1?{writingPage}:{})},signal).then(validateStudentDetail):Promise.reject(Object.assign(new Error('not_found'),{status:404}));
 
 const matrixRow=x=>{if(!isObj(x)||!UUID.test(x.id))throw bad();return {id:x.id,name:str(x.name,{max:300}),...homeworkCounts(x)};};
 export function validateHomework(d){

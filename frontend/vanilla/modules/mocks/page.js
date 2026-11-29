@@ -15,8 +15,6 @@ export async function mount(context) {
     h('div', {},
       h('h1', {class: 'font-display text-2xl text-ink-900'}, dict.nav.mocks),
       h('p', {class: 'text-sm text-ink-500'}, t.subtitle)),
-    h(Card, {'data-mocks-runner-note': '', className: 'border-gold/40'},
-      h('p', {class: 'text-sm text-ink-700'}, t.runnerNote)),
     host));
 
   // Register same-pathname query and popstate handlers *during mount*, before the

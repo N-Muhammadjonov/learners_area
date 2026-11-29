@@ -177,18 +177,9 @@ async def test_payroll_effective_dates_and_accounting_close_serialize(payroll_ht
     finalize = {**request,'expectedAmountMinor':35_000,'expectedCalculation':estimate['calculationHash']}
     async with http.con.transaction():
         await ledger.close_period(http.con,actor_user_id=http.people['owner'],period=period)
-        waiting = asyncio.create_task(http.post(API+'/finalize',json=finalize))
-        lock_waiting=False
-        for _ in range(100):
-            lock_waiting = await http.con.fetchval(
-                """SELECT EXISTS(SELECT 1 FROM pg_locks
-                                  WHERE locktype='advisory' AND mode='ShareLock'
-                                    AND NOT granted AND pid<>pg_backend_pid())""")
-            if lock_waiting:
-                break
-            await asyncio.sleep(.01)
-        assert lock_waiting and not waiting.done(), waiting.result().text if waiting.done() else ''
-    blocked = await waiting
+        closing = await asyncio.wait_for(http.post(API+'/finalize',json=finalize), timeout=2)
+        assert closing.status_code == 409 and closing.json()['error'] == 'period_closing'
+    blocked = await http.post(API+'/finalize',json=finalize)
     assert blocked.status_code == 409 and blocked.json()['error'] == 'period_closed'
     assert not await http.con.fetchval('SELECT 1 FROM academy_payroll_runs')
 

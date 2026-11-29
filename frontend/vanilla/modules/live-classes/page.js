@@ -107,7 +107,8 @@ export async function mount(ctx){
       c.description?el('p',{class:'text-xs text-ink-500'},c.description):null,
       el('p',{class:'text-xs text-ink-300'},`${localDate(c.scheduledAt,locale)} · ${c.durationMinutes} ${dict.common.minutes} · ${teacherName}`));
      const action=joinControl(ctx,c,data.attendance.get(c.id));
-     card.append(el('div',{class:'flex flex-wrap items-center justify-between gap-3'},info,action),resourceBlocks(ctx,data.materials.get(c.id)??[]));
+     card.append(el('div',{class:'flex flex-wrap items-center justify-between gap-3'},info,action));
+     const materials=resourceBlocks(ctx,data.materials.get(c.id)??[]);if(materials)card.append(materials);
      return card;
     }))
     :el('p',{class:'text-sm text-ink-500','data-no-upcoming':''},t.noUpcoming||t.noClasses));

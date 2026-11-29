@@ -67,12 +67,13 @@ class IndependentCoachTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["strengths"], [])
         self.assertIn("not detected", next(c["note"] for c in result["criteria"] if c["key"] == "active_use"))
 
-    def test_unconfigured_mode_preserves_existing_internal_path(self):
-        with patch.dict(os.environ, {"RIWI_EVALUATION_MODE": ""}), \
-                patch("app.step32_writing_riwi.wval", return_value={"sentinel": True}) as baseline:
-            result = coach.internal("writing", {"taskType": "task2", "prompt": "A", "content": "B", "targetWordCount": 250})
-        self.assertEqual(result, {"sentinel": True})
-        baseline.assert_called_once()
+    def test_unconfigured_internal_writing_withholds_unsupported_bands(self):
+        with patch.dict(os.environ, {"RIWI_EVALUATION_MODE": ""}):
+            result = coach.internal("writing", {"taskType": "task2", "prompt": "Compare two transport policies.",
+                                      "content": "My garden has tomatoes and pumpkins. " * 45, "targetWordCount": 250})
+        self.assertTrue(coach.valid(result))
+        self.assertIsNone(result["overallEstimate"])
+        self.assertTrue(all(criterion["band"] is None for criterion in result["criteria"]))
 
 
 if __name__ == "__main__":

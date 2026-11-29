@@ -128,7 +128,7 @@
 .coin-streak-day--claimed{color:#65e0a0;background:#143c2d}
 .coin-market-ok{color:rgb(var(--workspace-accent-strong))}
 .coin-market-notice,.coin-market-error{font-size:.88rem;color:rgb(var(--workspace-muted));overflow-wrap:anywhere}
-.coin-market-error{color:#e36b6b}
+.coin-market-error{color:rgb(var(--workspace-bad))}
 .coin-gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.9rem}
 .coin-gift-card{display:flex;flex-direction:column;gap:.6rem;border:1px solid rgb(var(--workspace-line));border-radius:14px;background:rgb(var(--workspace-raised));padding:1rem;min-width:0}
 .coin-gift-card strong{overflow-wrap:anywhere}

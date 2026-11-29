@@ -258,7 +258,7 @@ class DayClose(_Strict):
         return value
 
 
-class CashAdjustment(_Strict):
+class CashAdjustment(RetryableDocument):
     amountMinor: MoneyMinor
     reason: str = Field(min_length=1, max_length=300)
 

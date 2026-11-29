@@ -105,8 +105,12 @@ async def new_grade(req:Request):
         row=await con.fetchrow('''INSERT INTO writing_grade_requests(user_id,task_type,question_text,essay_text,word_count,idempotency_key,prompt_id)
            VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(user_id,idempotency_key) DO NOTHING RETURNING id''',user['id'],b['taskType'],question,b['essay'],word_count(b['essay']),b['idempotencyKey'],prompt_id)
         if not row:
-            row=await con.fetchrow('SELECT id FROM writing_grade_requests WHERE user_id=$1 AND idempotency_key=$2',user['id'],b['idempotencyKey'])
+            row=await con.fetchrow('''SELECT id,task_type,question_text,essay_text,prompt_id
+                FROM writing_grade_requests WHERE user_id=$1 AND idempotency_key=$2''',user['id'],b['idempotencyKey'])
             if not row:raise RuntimeError('grade_request_write_failed')
+            if (row['task_type'],row['question_text'],row['essay_text'],row['prompt_id'])!=(
+                b['taskType'],question,b['essay'],prompt_id):
+                return core.j(error('idempotency_conflict','This request already belongs to a different essay.'),409)
     r=await run_grade(db,row['id'],user['id'],user.get('locale','en'))
     return core.j({'ok':True,'id':str(row['id']),'status':'evaluated'} if r['ok'] else {'ok':False,'id':str(row['id']),'status':'pending' if r['error']=='in_progress' else 'failed','error':{'code':r['error'],'message':'AI grading did not complete. Your essay is saved.','retryable':r['error'] not in ('external_required','not_found')}})
 

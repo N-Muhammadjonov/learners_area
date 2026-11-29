@@ -45,9 +45,9 @@ async def list_vocabulary_packs(req: Request):
               WHERE w.pack_id=vocabulary_topic_packs.id) AS "wordCount"
             FROM vocabulary_topic_packs WHERE publication_state='published'
             ORDER BY position ASC, label_en ASC''')
-        owned = await conn.fetch('''SELECT topic_pack,count(*)::int AS count
-            FROM user_vocabulary WHERE user_id=$1 AND topic_pack IS NOT NULL AND folder_id IS NOT NULL
-            GROUP BY topic_pack''',user['id'])
+        owned = await conn.fetch('''SELECT m.pack_slug AS topic_pack,count(*)::int AS count
+            FROM user_vocabulary v JOIN user_vocabulary_pack_memberships m ON m.vocabulary_id=v.id
+            WHERE v.user_id=$1 AND m.folder_id IS NOT NULL GROUP BY m.pack_slug''',user['id'])
     added={r['topic_pack']:int(r['count']) for r in owned}
     packs = available_topic_packs([
         {'id': r['slug'], 'slug': r['slug'], 'label': r['labelEn'],

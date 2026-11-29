@@ -7,10 +7,7 @@ export async function mountLanding({root,signal,navigate}){
  const style=document.createElement('link');
  style.rel='stylesheet';style.href='/modules/landing-stage.css';
  style.dataset.landingStyles='';
- const font=document.createElement('link');
- font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&display=swap';
- font.dataset.landingFont='';
- document.head.append(style,font);
+ document.head.append(style);
  const container=document.createElement('div');
  container.dataset.nativeLanding='';
  container.innerHTML=LANDING_MARKUP;
@@ -30,6 +27,6 @@ export async function mountLanding({root,signal,navigate}){
   observer.disconnect();
   document.body.classList.remove('intro-inverted');
   document.body.style.removeProperty('--intro-nav-opacity');
-  style.remove();font.remove();
+  style.remove();
  },{once:true});
 }

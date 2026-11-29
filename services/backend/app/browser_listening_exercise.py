@@ -8,6 +8,7 @@ from .step17_listening_start_port import begin
 from .step22_listening_submit import assigned_questions
 from .step17_listening_work_port import exam_results, speed_allowed
 from .listening_draft import listening_draft_hash
+from .listening_exam_clock import clock_payload, exam_deadline, source_exam_duration
 from .listening_revision import revision_package
 
 
@@ -95,7 +96,10 @@ async def exam_payload(con, user, row, test, p, section=False):
             recording_parts = [
                 {'url':safe_resource(item['objectKey']),'duration':item['durationSeconds']} for item in clips
             ]
+    duration=source_exam_duration(test.get('source_id'),test.get('audio_object_key'),p) if cd_exam else None
+    deadline=exam_deadline(draft['audio_started_at'],duration) if draft else None
     return {'attemptId':str(row['id']),'testId':str(test['id']),'title':test['title'],'audioUrl':recording or test['audio_url'],
+      **clock_payload(deadline),
       'imageUrl':safe_resource(test.get('image_object_key')),'mapDiagram':diagram,'mapSections':map_sections(p),
       'duration':p.get('audio',{}).get('durationSec'),
       **({'recordingParts':recording_parts} if recording_parts else {}),

@@ -286,11 +286,14 @@ async def run_workload(connection, options: LoadOptions, observed_pool=None):
                 await hit('listening_save','PUT',path+'/draft',json=draft)
                 answers = [{'questionId':question_id,'answer':'A'} for question_id in listening_ids]
                 first, second = await asyncio.gather(
-                    hit('listening_submit','POST',path+'/submit',{200,409},json={'answers':answers}),
-                    hit('listening_submit','POST',path+'/submit',{200,409},json={'answers':answers}))
-                require({first.status_code,second.status_code} == {200,409}, 'Listening double-submit was not atomic.')
+                    hit('listening_submit','POST',path+'/submit',{200},json={'answers':answers}),
+                    hit('listening_submit','POST',path+'/submit',{200},json={'answers':answers}))
+                results = [first.json(), second.json()]
+                require(sum(result.get('idempotent') is True for result in results)==1,
+                        'Listening double-submit did not return exactly one saved result.')
+                require(all(result['score']==40 and result['totalQuestions']==40 for result in results),
+                        'Listening score changed.')
                 scores.append(('listening',attempt))
-                require((first if first.status_code==200 else second).json()['score']==40,'Listening score changed.')
                 metrics.scenarios['listening_double_submit'] += 1
             elif scenario in {5,6}:
                 result = await hit('reading_practice','POST',PRACTICE,json={

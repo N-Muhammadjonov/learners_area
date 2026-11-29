@@ -36,26 +36,45 @@ export async function mount(ctx) {
     paint();
   }
   const fieldChange = (key, value) => { S[key] = value; S.page = 1; void load(); };
-  const resetPreview = () => { S.preview = null; newKey(); };
+  let previewGeneration=0;
+  const resetPreview = () => { previewGeneration++; S.preview = null; newKey(); };
 
   const select = (key, options, label) => h('select', {'aria-label': label, value: S[key], onChange: e => fieldChange(key, e.target.value)},
     options.map(([v, text]) => h('option', {value: v, selected: S[key] === v}, text)));
 
   async function runPreview() {
-    S.busy = true; S.error = null; paint();
-    try { S.preview = await api('/api/staff/guardian-messages/preview', {signal, method: 'POST', body: {body: S.body, templateKey: S.templateKey, linkIds: [...S.selected]}}); }
-    catch (error) { S.error = error.message === 'unknown_placeholder' ? T('Faqat {student_name} va {guardian_relation} ishlatish mumkin.', 'Only {student_name} and {guardian_relation} are allowed.') : failureText(ctx, error); }
-    S.busy = false; paint();
+    if(S.busy||signal.aborted)return;
+    const generation=++previewGeneration;
+    const request={body:S.body,templateKey:S.templateKey,linkIds:[...S.selected]};
+    const key=S.key;
+    S.busy=true;S.error=null;S.preview=null;paint();
+    try{
+      const preview=await api('/api/staff/guardian-messages/preview',{signal,method:'POST',body:request});
+      if(!signal.aborted&&generation===previewGeneration)S.preview={...preview,request,key,generation};
+    }catch(error){
+      if(generation===previewGeneration&&!signal.aborted)S.error=error.message==='unknown_placeholder'
+        ?T('Faqat {student_name} va {guardian_relation} ishlatish mumkin.','Only {student_name} and {guardian_relation} are allowed.')
+        :failureText(ctx,error);
+    }finally{S.busy=false;if(!signal.aborted)paint();}
   }
-  async function runSend() {
-    S.busy = true; S.error = null; paint();
-    try {
-      const out = await api('/api/staff/guardian-messages/send', {signal, method: 'POST',
-        body: {body: S.body, templateKey: S.templateKey, linkIds: [...S.selected], confirm: true, idempotencyKey: S.key}});
-      S.message = T(`${out.queued} ta xabar navbatga qo‘yildi. Haqiqiy holat yuborilgach ko‘rinadi.`, `${out.queued} message(s) queued. Real delivery status appears after sending.`);
-      S.selected.clear(); S.body = ''; S.templateKey = null; resetPreview();
-    } catch (error) { S.error = error.message === 'no_eligible_recipients' ? T('Mos qabul qiluvchi topilmadi.', 'No eligible recipient found.') : failureText(ctx, error); }
-    S.busy = false; paint(); void load();
+  async function runSend(preview) {
+    if(S.busy||signal.aborted||S.preview!==preview||preview.generation!==previewGeneration||!preview.previewToken)return;
+    S.busy=true;S.error=null;paint();
+    try{
+      const out=await api('/api/staff/guardian-messages/send',{signal,method:'POST',
+        body:{...preview.request,confirm:true,idempotencyKey:preview.key,previewToken:preview.previewToken}});
+      if(signal.aborted)return;
+      S.message=T(`${out.queued} ta xabar navbatga qo‘yildi.`,`${out.queued} message(s) queued.`);
+      if(preview.generation===previewGeneration){S.selected.clear();S.body='';S.templateKey=null;resetPreview();}
+      void load();
+    }catch(error){
+      if(signal.aborted)return;
+      if(error.code==='preview_changed'){
+        resetPreview();
+        S.error=T('Qabul qiluvchilar yoki tasdiq vaqti o‘zgardi. Xabarni qayta ko‘rib chiqing.','The recipients or confirmation window changed. Preview the message again.');
+      }else S.error=error.message==='no_eligible_recipients'
+        ?T('Mos qabul qiluvchi topilmadi.','No eligible recipient found.'):failureText(ctx,error);
+    }finally{S.busy=false;if(!signal.aborted)paint();}
   }
   async function openDetail(id) {
     try { S.detail = await api('/api/staff/guardians/' + encodeURIComponent(id), {signal}); } catch (error) { S.error = failureText(ctx, error); }
@@ -112,19 +131,24 @@ export async function mount(ctx) {
     const templates = h('div', {class: 'pc-chips'}, S.templates.map(tpl => h('button', {type: 'button', class: 'pc-chip', 'aria-pressed': String(S.templateKey === tpl.key),
       onClick: () => { S.templateKey = tpl.key; S.body = tpl.body[ctx.locale === 'uz' ? 'uz' : 'en']; resetPreview(); paint(); }}, tpl.title[ctx.locale === 'uz' ? 'uz' : 'en'])));
     const area = h('textarea', {class: 'pc-textarea', maxlength: '1500', 'aria-label': T('Xabar matni', 'Message text'), value: S.body,
-      onInput: e => { S.body = e.target.value; if (S.preview) { resetPreview(); host.querySelector('[data-pc-preview]')?.remove(); } }});
+      onInput:e=>{
+        S.body=e.target.value;resetPreview();host.querySelector('[data-pc-preview]')?.remove();
+        previewButton.disabled=S.busy||!count||!S.body.trim();
+      }});
+    const previewButton=h('button',{type:'button',class:'btn-secondary',disabled:S.busy||!count||!S.body.trim(),
+      onClick:()=>void runPreview()},T('Ko‘rib chiqish','Preview'));
     const p = S.preview;
     return h('section', {class: 'pc-card', 'aria-label': T('Xabar yozish', 'Write a message')},
       h('h2', {class: 'card-title'}, T('✉ Xabar yozish', '✉ Write a message')),
       h('p', {class: 'pc-note'}, T('Hech narsa avtomatik jo‘natilmaydi. Tayyor matnni tanlang yoki o‘zingiz yozing, ko‘rib chiqing va tasdiqlang.', 'Nothing is sent automatically. Pick a text or write your own, preview it, then confirm.')),
       templates, area,
       h('p', {class: 'pc-muted'}, T(`Tanlangan qabul qiluvchilar: ${count}. Faqat “Ulangan” qatorlarni tanlash mumkin.`, `Selected recipients: ${count}. Only “Linked” rows can be selected.`)),
-      h('div', {class: 'pc-actions'}, h('button', {type: 'button', class: 'btn-secondary', disabled: S.busy || !count || !S.body.trim(), onClick: () => void runPreview()}, T('Ko‘rib chiqish', 'Preview'))),
+      h('div',{class:'pc-actions'},previewButton),
       p ? h('div', {class: 'pc-card', role: 'status', 'data-pc-preview': ''},
         h('b', {}, T(`Aniq ${p.count} ta qabul qiluvchi`, `Exactly ${p.count} recipient(s)`)),
         p.skipped.length ? h('p', {class: 'pc-muted'}, T(`${p.skipped.length} ta qator mos emas va o‘tkazib yuboriladi.`, `${p.skipped.length} row(s) are not eligible and will be skipped.`)) : null,
-        h('ul', {}, p.sample.slice(0, 3).map(x => h('li', {class: 'pc-muted'}, `${x.studentName}: ${x.text.split('\n')[0]}…`))),
-        h('button', {type: 'button', class: 'btn-primary', disabled: S.busy || p.count < 1, 'data-interaction-type': 'destructive', onClick: () => void runSend()},
+        h('ul', {}, p.sample.map(x => h('li', {class:'whitespace-pre-wrap'},h('strong',{},x.studentName),h('p',{},x.text)))),
+        h('button', {type: 'button', class: 'btn-primary', disabled:S.busy||p.count<1||!p.previewToken,'data-interaction-type':'destructive',onClick:()=>void runSend(p)},
           T(`Tasdiqlayman va ${p.count} ta xabarni yuboraman`, `I confirm — send ${p.count} message(s)`))) : null);
   }
   function paint() {

@@ -17,7 +17,7 @@ const db = new PGlite();
 const python = resolve(root, process.env.BACKEND_PYTHON || 'services/backend/.venv/bin/python');
 let applied = 0;
 try {
-  applied=await applyTestMigrations(db,root);
+  applied=await applyTestMigrations(db,root,{academyAudit:true});
   // The UI's typed selectors must agree with the actual migrated database.
   const columns = (await db.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public'")).rows;
   const actual = new Set(columns.map(row => `${row.table_name}.${row.column_name}`));

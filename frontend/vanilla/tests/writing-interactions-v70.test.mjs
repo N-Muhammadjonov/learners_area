@@ -3,7 +3,7 @@ import {gradeForm} from '../modules/writing/grade-form.js';import {patternPracti
 import {mount as submissions} from '../modules/writing/submissions.js';
 function env(path='/app/writing'){const h=setup({path,role:'student'}),fetch=globalThis.fetch;for(const key of ['localStorage','HTMLElement','HTMLInputElement','HTMLTextAreaElement','HTMLSelectElement'])globalThis[key]=window[key];const requests=[];h.network=(fn)=>{globalThis.fetch=async(raw,options={})=>{const call={path:raw,method:options.method??'GET',body:options.body?JSON.parse(options.body):undefined};requests.push(call);const result=await fn(call);return new Response(JSON.stringify(result?.data??result),{status:typeof result?.status==='number'?result.status:200,headers:{'Content-Type':'application/json'}});};};h.requests=requests;const dispose=h.dispose;h.dispose=()=>{globalThis.fetch=fetch;dispose();};return h;}
 test('published Task 1 keeps its attached visual and retries with one idempotency key',async()=>{
- const h=env();try{let count=0;h.network(call=>{assert.equal(call.path,'/api/writing/grade');count++;return count===1?{status:503,data:{error:'unavailable'}}:{ok:false,id:ID(9),status:'failed'};});gradeForm(h.ctx,h.ctx.root,[{id:ID(2),category:'chart',prompt:'Describe the changes in the chart.',materials:[{id:ID(3),type:'image',objectKey:'writing/chart.png',originalName:'Chart'}]}]);h.click(h.q('[data-grade-task=task1]'));h.click(h.q('[data-grade-use-published]'));assert(h.q('[data-grade-question]').readOnly);assert.equal(h.q('[data-grade-visual] img').getAttribute('src'),'/api/resources/writing/chart.png');h.input(h.q('[data-grade-essay]'),Array(60).fill('learning').join(' '));h.click(h.q('[data-grade-submit]'));await tick();assert(!h.q('[data-grade-submit]').disabled);const saved=JSON.parse(localStorage.getItem('la-writing-grade-draft'));h.click(h.q('[data-grade-submit]'));await tick();assert.equal(h.requests[0].body.idempotencyKey,h.requests[1].body.idempotencyKey);assert.equal(h.requests[0].body.idempotencyKey,saved.key);assert.equal(h.requests[1].body.promptId,ID(2));assert.equal(h.nav[0].path,'/app/writing/grade/'+ID(9));assert.equal(localStorage.getItem('la-writing-grade-draft'),null);}finally{h.dispose();}
+ const h=env();try{let count=0;h.network(call=>{assert.equal(call.path,'/api/writing/grade');count++;return count===1?{status:503,data:{error:'unavailable'}}:{ok:false,id:ID(9),status:'failed'};});gradeForm(h.ctx,h.ctx.root,[{id:ID(2),category:'chart',prompt:'Describe the changes in the chart.',materials:[{id:ID(3),type:'image',objectKey:'writing/chart.png',originalName:'Chart'}]}]);h.click(h.q('[data-grade-task=task1]'));h.click(h.q('[data-grade-use-published]'));assert(h.q('[data-grade-question]').readOnly);assert.equal(h.q('[data-grade-visual] img').getAttribute('src'),'/api/resources/writing/chart.png');h.input(h.q('[data-grade-essay]'),Array(60).fill('learning').join(' '));h.click(h.q('[data-grade-submit]'));await tick();assert(!h.q('[data-grade-submit]').disabled);const saved=JSON.parse(localStorage.getItem('la-writing-grade-draft:'+h.ctx.session.user.id));h.click(h.q('[data-grade-submit]'));await tick();assert.equal(h.requests[0].body.idempotencyKey,h.requests[1].body.idempotencyKey);assert.equal(h.requests[0].body.idempotencyKey,saved.key);assert.equal(h.requests[1].body.promptId,ID(2));assert.equal(h.nav[0].path,'/app/writing/grade/'+ID(9));assert.equal(localStorage.getItem('la-writing-grade-draft:'+h.ctx.session.user.id),null);}finally{h.dispose();}
 });
 test('pattern practice shows copy guard and nested scores, saves only when allowed and clears old result on editing',async()=>{
  const h=env('/app/writing?tab=language-stealing');try{h.network(c=>c.method==='GET'?{newTopic:'Transport'}:c.method==='PUT'?{ok:true}:{verdict:'acceptable',copy:{nearCopy:true},canSave:true,saved:false,result:{bands:{grammar:7,meaning:8,pattern:7,adaptation:6},feedback:'Use your own context.',improved:'A better example.',fixes:['One correction']}});h.ctx.root.append(patternPractice(h.ctx,ID(1),true));h.click(h.q('button'));await tick();h.input(h.q('textarea'),'Public transport can reduce congestion.');h.click(h.q('.btn-primary'));await tick();assert(h.q('[data-stealing-near-copy]'));assert(h.ctx.root.textContent.includes('A better example.'));assert(h.ctx.root.textContent.includes('One correction'));h.click([...h.qa('button')].find(b=>b.textContent===h.ctx.dict.writingWorkspace.stealing.save));await tick();assert.equal(h.requests.at(-1).method,'PUT');assert.deepEqual(h.requests.at(-1).body,{saved:true});h.input(h.q('textarea'),'Another example.');assert.equal(h.q('[data-stealing-result]'),null);assert.equal(h.requests.length,3);}finally{h.dispose();}
@@ -32,5 +32,20 @@ test('a plan writing response uses the practice submission path and the Task 1 w
   h.input(h.q('textarea'),data.submission.content+' word');
   h.click(save);await tick(5);
   assert(h.requests.some(call=>call.path.endsWith('/submit?mode=practice')));
+ }finally{h.dispose();}
+});
+
+
+test('Grade My Work restores drafts only for the signed-in author',()=>{
+ const h=env();
+ try{
+  gradeForm(h.ctx,h.ctx.root,[]);
+  h.input(h.q('[data-grade-essay]'),'First learner draft');
+  h.ctx.root.replaceChildren();
+  gradeForm({...h.ctx,session:{user:{...h.ctx.session.user,id:ID(27)}}},h.ctx.root,[]);
+  assert.equal(h.q('[data-grade-essay]').value,'');
+  h.ctx.root.replaceChildren();
+  gradeForm(h.ctx,h.ctx.root,[]);
+  assert.equal(h.q('[data-grade-essay]').value,'First learner draft');
  }finally{h.dispose();}
 });

@@ -22,6 +22,9 @@ MATERIAL_TABLES={
  'writing-pattern':'writing_language_patterns',
 }
 
+MATERIALS_WITH_CREATOR = {'listening', 'speaking', 'video'}
+
+
 def staff(u):return u and u['role'] in ('owner','admin','teacher')
 def administrator(u):return u and u['role'] in ('owner','admin')
 def valid_url(v):
@@ -363,10 +366,10 @@ async def roster(req:Request):
 async def _delete_material(conn,u,typ,id):
     # Called under the caller's transaction for atomic tombstones and audit.
     table=MATERIAL_TABLES[typ]
-    row=await conn.fetchrow(f'SELECT id,created_by_user_id FROM {table} WHERE id=$1 FOR UPDATE',id)
+    creator_column='created_by_user_id' if typ in MATERIALS_WITH_CREATOR else 'NULL::uuid AS created_by_user_id'
+    row=await conn.fetchrow(f'SELECT id,{creator_column} FROM {table} WHERE id=$1 FOR UPDATE',id)
     if not row:return 'not_found'
-    creator=row.get('created_by_user_id') if isinstance(row,dict) else row['created_by_user_id']
-    if creator and u['role'] not in ('owner','admin') and str(creator)!=str(u['id']):return 'forbidden'
+    if u['role']=='teacher' and str(row['created_by_user_id'])!=str(u['id']):return 'forbidden'
     if typ=='reading-set':
         members=await conn.fetch('SELECT passage_id AS id FROM general_reading_passages WHERE set_id=$1 ORDER BY passage_id',id)
         for member in members:
@@ -387,17 +390,24 @@ async def _delete_material(conn,u,typ,id):
       VALUES($1,'content.updated',$2,$3,$4::jsonb)''',u['id'],typ,id,json.dumps({'operation':'delete','resultsPreserved':True}))
     return 'deleted'
 
+class MaterialDeleteRefused(Exception):
+    pass
+
+
 @router.delete('/api/admin/content/{type}/{id}')
 async def delete_content(req:Request,type:str,id:str):
     u=await core.current_user(req,active=True)
     if not staff(u):return core.j({'error':'forbidden'},403)
     if type not in MATERIAL_TABLES or not is_js_uuid(id):return core.j({'error':'not_found'},404)
     db=await core.pool()
-    async with db.acquire() as conn:
-        async with conn.transaction():
+    try:
+        async with db.acquire() as conn, conn.transaction():
             outcome=await _delete_material(conn,u,type,id)
-            if outcome=='forbidden':return core.j({'error':'forbidden'},403,{'Cache-Control':'private, no-store'})
-            if outcome=='not_found':return core.j({'error':'not_found'},404,{'Cache-Control':'private, no-store'})
+            if outcome!='deleted':
+                raise MaterialDeleteRefused(outcome)
+    except MaterialDeleteRefused as exc:
+        outcome=str(exc)
+        return core.j({'error':outcome},403 if outcome=='forbidden' else 404,{'Cache-Control':'private, no-store'})
     return core.j({'ok':True,'action':'deleted','resultsPreserved':True},headers={'Cache-Control':'private, no-store'})
 
 

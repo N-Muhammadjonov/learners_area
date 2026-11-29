@@ -17,7 +17,7 @@ export type PersonRow = {
   id: string;
   name: string;
   email: string | null;
-  role: Role;
+  role: (typeof users.$inferSelect)["role"];
   accountStatus: AccountStatus;
   statusReason: string | null;
   createdAt: Date;
@@ -51,7 +51,7 @@ function shape(row: {
   id: string;
   name: string;
   email: string | null;
-  role: Role;
+  role: PersonRow["role"];
   accountStatus: AccountStatus;
   statusReason: string | null;
   createdAt: Date;

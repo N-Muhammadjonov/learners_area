@@ -1,3 +1,4 @@
+import {speakAmerican} from './shared/pronunciation.js';
 /** Landing interactions preserved from the approved visual preview. */
 export function initializeLanding(root,{signal,navigate}){
  if(signal.aborted)return;
@@ -92,6 +93,10 @@ function localizeTree(root=document,{refresh=false}={}){
   const shot=SHOTS[Number(btn.dataset.gallery)];
   if(shot){const title=uiLocale==='en'?(EN_UI[shot.t]||shot.t):shot.t;btn.setAttribute('aria-label',title+(uiLocale==='en'?': enlarge screenshot':': rasmni kattalashtirib ko‘rish'));const img=btn.querySelector('img');if(img)img.alt=title;}
  });
+ const galleryToggle=document.querySelector('[data-gallery-motion]');
+ if(galleryToggle)galleryToggle.textContent=galleryToggle.getAttribute('aria-pressed')==='true'
+   ?uiLocale==='en'?'Resume screenshots':'Rasmlar harakatini davom ettirish'
+   :uiLocale==='en'?'Pause screenshots':'Rasmlar harakatini to‘xtatish';
  for(const btn of document.querySelectorAll('[data-locale]'))btn.setAttribute('aria-pressed',String(btn.dataset.locale===uiLocale));
  const meta=document.querySelector('meta[name=description]');
  if(meta)meta.content=uiLocale==='en'?'Learners Area: a 17-question English level check, 30-day IELTS plan, platform features and FAQs.':'Learners Area: 17 savollik daraja aniqlash testi, 30 kunlik IELTS reja, platforma imkoniyatlari va FAQ.';
@@ -169,7 +174,9 @@ if(q.x.startsWith('/api/')){
  }
  if(!canTTS()){setAudioNote(note,'Brauzeringiz ovozni qo‘llamaydi.');return}
 if((S.pc[S.i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return}
-S.pc[S.i]=(S.pc[S.i]||0)+1;stop();const u=new SpeechSynthesisUtterance(q.x);u.lang='en-GB';u.rate=.92;speechSynthesis.speak(u);setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
+stop();
+if(!speakAmerican(q.x)){setAudioNote(note,'Bu qurilmada AQSH inglizcha ovozi mavjud emas.');return}
+S.pc[S.i]=(S.pc[S.i]||0)+1;setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
 save(){try{localStorage.setItem('la:level-check:v1',JSON.stringify(payload()));sessionStorage.setItem('la:public-plan-intent:v1',String(Date.now()))}catch(e){}void navigate(REGISTER)}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b)});
@@ -199,8 +206,32 @@ $('#tg').innerHTML=TL.map(([t,d,c,p,w])=>`<div class="tl ${w}" style="--rg:${c}"
 $('#stp').innerHTML=[['1','Testni topshiring','17 savol, kirishsiz. Daraja va kuchli/zaif ko‘nikmalar aniqlanadi.'],['2','Rejani sozlang','Maqsad, imtihon sanasi va kunlik vaqtni tanlang — 30 kunlik reja tuziladi.'],['3','Telegram orqali kiring','Hozircha platformaga kirish Telegram autentifikatsiyasi orqali.'],['4','Mashq qiling','Practice → Feedback → Repeat: har mashg‘ulot aniq natija bilan yakunlanadi.']].map(([n,t,d])=>`<div class="sp"><i>${n}</i><div><h3>${t}</h3><p>${d}</p></div></div>`).join('');
 const shot=x=>x.img?`<button class="sc screenshot" type="button" data-gallery="${SHOTS.indexOf(x)}" aria-label="${x.t}: rasmni kattalashtirib ko‘rish"><img src="${x.img}" alt="${x.t}" loading="lazy"><span class="shot-zoom">Kattalashtirish ↗</span></button>`:`<div class="sc" style="--k:${x.k}"><div class="wb"><i></i><i></i><i></i><b>${x.t}</b></div><div class="sk"><u class="a" style="width:46%"></u><u style="width:92%"></u><u style="width:78%"></u><s class="on"></s><s></s><s></s></div><span class="nt">NAMUNA</span></div>`;
 const row=(a,f)=>{const h=a.map(f).join('');return h+h};
-$('#r1>div').innerHTML=row(SHOTS.slice(0,5),shot);
-$('#r2>div').innerHTML=row(SHOTS.slice(5),shot);
+const galleryRows=[$('#r1'),$('#r2')];
+galleryRows.forEach((track,index)=>{
+ const images=SHOTS.slice(index*5,index*5+5).map(shot).join('');
+ track.firstElementChild.innerHTML=images+images;
+ Array.from(track.firstElementChild.children).slice(5).forEach(copy=>{
+  copy.dataset.galleryDuplicate='';copy.tabIndex=-1;copy.setAttribute('aria-hidden','true');
+ });
+});
+const galleryToggle=document.createElement('button');
+galleryToggle.type='button';galleryToggle.className='shot-dismiss gallery-motion';
+galleryToggle.dataset.galleryMotion='';
+galleryRows[0].before(galleryToggle);
+let galleryPaused=false;
+try{galleryPaused=localStorage.getItem('la-landing-gallery-paused')==='1';}catch{}
+function paintGalleryMotion(){
+ galleryToggle.setAttribute('aria-pressed',String(galleryPaused));
+ galleryRows.forEach(track=>track.dataset.paused=String(galleryPaused));
+ galleryToggle.textContent=galleryPaused?uiLocale==='en'?'Resume screenshots':'Rasmlar harakatini davom ettirish'
+  :uiLocale==='en'?'Pause screenshots':'Rasmlar harakatini to‘xtatish';
+}
+galleryToggle.addEventListener('click',()=>{
+ galleryPaused=!galleryPaused;
+ try{localStorage.setItem('la-landing-gallery-paused',galleryPaused?'1':'0');}catch{}
+ paintGalleryMotion();
+},{signal});
+paintGalleryMotion();
 $('#fqs').innerHTML=[
  ['Learners Area saytida qanday imkoniyatlar mavjud?','Bu yerda IELTS va ingliz tili bo‘yicha Listening, Reading, Writing, Speaking, Grammar, Vocabulary, topshiriqlar va natijalar bitta platformada jamlangan.'],
  ['Platformaga qanday kiraman?','Saytga Telegram orqali hisob yaratib kirishingiz mumkin.'],

@@ -356,3 +356,35 @@ def test_question_upload_stream_is_size_bounded_before_multipart_spooling():
         assert status(response)==413
         assert control.state().active==control.state().bulk==0
     asyncio.run(run())
+
+
+def test_oversize_json_returns_413_before_route_validation():
+    from fastapi import FastAPI, Request
+
+    api = FastAPI()
+
+    @api.post('/api/settings')
+    async def settings(req: Request):
+        try:
+            await req.json()
+        except Exception:
+            return JSONResponse({'error': 'invalid_json'}, status_code=400)
+        return {'ok': True}
+
+    async def run():
+        app = RequestBudget(api, controller=WorkerControl())
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                     base_url='http://testserver') as client:
+            body = b'{"value":"' + b'x' * (2 * 1024 * 1024) + b'"}'
+            declared = await client.post('/api/settings', content=body)
+            assert declared.status_code == 413
+
+            async def chunks():
+                for part in range(0, len(body), 1024 * 1024):
+                    yield body[part:part + 1024 * 1024]
+
+            streamed = await client.post('/api/settings', content=chunks())
+            assert streamed.status_code == 413
+            assert (await client.post('/api/settings', json={'value': 'small'})).status_code == 200
+
+    asyncio.run(run())

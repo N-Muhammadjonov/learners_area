@@ -5,7 +5,6 @@ import { accessRequests, users } from "@/db/schema";
 import { recordAudit } from "./audit";
 import { notifyUsers, staffAdminUserIds } from "./notifications";
 import { isAccountStatus, type AccountStatus } from "@/lib/auth/account-status";
-import type { Role } from "@/lib/auth/roles";
 
 /**
  * The private-centre admission workflow.
@@ -28,7 +27,7 @@ export type AccessRequestRow = {
   decisionNote: string | null;
   applicantName: string;
   applicantEmail: string | null;
-  applicantRole: Role;
+  applicantRole: (typeof users.$inferSelect)["role"];
   applicantStatus: AccountStatus;
 };
 

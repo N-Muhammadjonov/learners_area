@@ -28,7 +28,7 @@ function contentForm(ctx,kind,id,initial,sources,view){
  const count=el('p',{class:'text-sm text-ink-500','data-admin-word-count':''},`${f.wordCount}: ${wordsIn(str(S.v.body))}`);
  const task=()=>select('taskType',f.taskType,['task1','task2'],{task1:'Task 1',task2:'Task 2'});
  const grid=(cls,...c)=>el('div',{class:cls},c);
- const form=el('form',{class:'flex flex-col gap-4','data-admin-writing-form':kind});
+ const form=el('form',{class:'flex flex-col gap-4','data-admin-writing-form':kind,inert:S.busy});
  if(kind==='lesson')put(form,field('title',f.title,{required:true,max:200}),grid('grid gap-4 sm:grid-cols-3',select('category',f.category,LESSON_CATEGORIES,dict.writingWorkspace.lessons.category),number('durationMinutes',f.duration,1,240),number('position',f.position,0,10000)),field('summary',f.summary,{rows:2,max:600}),field('body',f.body,{rows:14,required:true,max:20000}));
  if(kind==='prompt')put(form,grid('grid gap-4 sm:grid-cols-3',task(),field('category',f.category,{required:true,max:60}),number('targetWordCount',f.targetWordCount,50,500)),field('prompt',f.prompt,{rows:6,required:true,max:2000}));
  if(kind==='translation'){
@@ -44,8 +44,11 @@ function contentForm(ctx,kind,id,initial,sources,view){
  if(kind==='pattern')put(form,field('pattern',f.pattern,{required:true,max:240}),grid('grid gap-4 sm:grid-cols-2 lg:grid-cols-4',select('function',f.function,PATTERN_FUNCTIONS,dict.writingWorkspace.topicVocab.fns),task(),field('topic',f.topic,{max:120}),select('targetBand',f.targetBand,[5,6,7,8,9],undefined,'—')),field('example',f.example,{rows:2,required:true,max:400}),field('usageNote',f.usageNote,{rows:2,max:600}),select('sourceRef',f.sourceRef,sources.map(s=>s.id),Object.fromEntries(sources.map(s=>[s.id,s.title])),f.noSource),field('provenance',f.provenance,{required:true,max:200}));
  put(form,S.issues.length?el('ul',{role:'alert',class:'list-disc rounded-md border border-band-bad/40 bg-band-bad/5 p-3 pl-8 text-base text-band-bad','data-admin-writing-issues':''},S.issues.map(c=>el('li',{},t.issues[c]??t.issues.write_failed))):null,
   el('div',{class:'flex items-center gap-3'},el('button',{type:'submit',class:'btn-primary min-h-11',disabled:S.busy},S.busy?t.saving:t.save),S.saved?el('span',{role:'status',class:'text-sm text-band-good'},t.saved):null));
- listen(form,'submit',async e=>{e.preventDefault();if(S.busy||signal.aborted||!form.checkValidity())return;S.busy=true;S.issues=[];S.saved=false;view.rerender();
-  try{const r=await save(kind,id,buildPayload(kind,S.v,S.sentences),signal);if(signal.aborted)return;S.busy=false;S.saved=true;if(!id){delete ctx.state[key];void navigate(`/app/admin/writing/${kind}/${r.id}`,{replace:true});}else{view.rerender();await view.reload({quiet:true});}}
+ listen(form,'submit',async e=>{e.preventDefault();if(S.busy||signal.aborted||!form.checkValidity())return;
+  const payload=buildPayload(kind,S.v,S.sentences),submitted=JSON.stringify(payload);
+  S.busy=true;S.issues=[];S.saved=false;view.rerender();
+  try{const r=await save(kind,id,payload,signal);if(signal.aborted)return;S.busy=false;
+   S.saved=submitted===JSON.stringify(buildPayload(kind,S.v,S.sentences));if(!id){delete ctx.state[key];void navigate(`/app/admin/writing/${kind}/${r.id}`,{replace:true});}else{view.rerender();await view.reload({quiet:true});}}
   catch(x){if(signal.aborted)return;S.busy=false;S.issues=x.issues??['write_failed'];view.rerender();}},signal);
  return form;
 }

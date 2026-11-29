@@ -5,6 +5,7 @@ locks the owner-scoped row before changing the server-managed deadline.
 """
 from __future__ import annotations
 from datetime import datetime,timezone,timedelta
+import hashlib
 import regex,unicodedata
 from fastapi import APIRouter,Request
 from . import main as core
@@ -13,7 +14,7 @@ router=APIRouter()
 RETENTION_LEVELS = frozenset(('A2','B1','B2','C1','C2'))
 RECALL_SECONDS = 300
 STATUS={'retention_no_content':404,'retention_invalid_level':400,'retention_invalid_structure':422,'retention_scoring_failed':500,'retention_attempt_not_found':404,'retention_expired':410,'retention_wrong_phase':409,
-        'retention_invalid_input':400,'retention_unavailable':500}
+        'retention_draft_conflict':409,'retention_invalid_input':400,'retention_unavailable':500}
 
 def problem(code):return core.j({'error':code},STATUS.get(code,500))
 def phase(row,now):
@@ -28,6 +29,11 @@ def word_count(value):
     value=regex.sub(r'(?<=\d)[,\u00a0\u202f\u2009](?=\d)','',value)
     value=unicodedata.normalize('NFKC',value)
     return len(regex.findall(r"[\p{L}\p{N}]+(?:['\u2019-][\p{L}\p{N}]+)*",value))
+
+def draft_version(record):
+    updated=record.get('updated_at')
+    content=(updated.isoformat() if updated else '')+'\0'+(record.get('recall_text') or '')
+    return hashlib.sha256(content.encode()).hexdigest()
 
 async def learner_payload(con,record,now):
     state=phase(record,now)
@@ -45,7 +51,7 @@ async def learner_payload(con,record,now):
         spans=await con.fetch('''SELECT id,start_char AS "startChar",end_char AS "endChar",surface_form AS "surfaceForm"
           FROM lexical_occurrences WHERE source_type='retention' AND retention_text_version_id=$1''',record['retention_text_version_id'])
         obj.update(wordCount=source['word_count'],bodyText=source['body_text'],occurrences=[row_to_dict(r) for r in spans])
-    elif state=='recall':obj['recallDraft']=record['recall_text'] or ''
+    elif state=='recall':obj.update(recallDraft=record['recall_text'] or '',draftVersion=draft_version(record))
     else:
         score=record['score'] or 0
         breakdown=record['score_breakdown'] or {'schemaVersion':1,'evaluatorVersion':'','maxScore':100,'score':score,
@@ -60,7 +66,8 @@ async def draft(req:Request,id:str):
     user=await core.current_user(req,active=True)
     if not user:return core.auth_error()
     body=await core.payload(req)
-    value=body.get('recallText','') if isinstance(body,dict) else ''
+    value=body.get('recallText') if isinstance(body,dict) else None
+    expected=body.get('expectedDraftVersion') if isinstance(body,dict) else None
     if not isinstance(value,str) or len(value.encode('utf-16-le'))//2>6000:return problem('retention_invalid_input')
     db=await core.pool()
     async with db.acquire() as con:
@@ -70,8 +77,11 @@ async def draft(req:Request,id:str):
             if row['status'] in ('completed','timed_out'):return problem('retention_expired')
             now=datetime.now(timezone.utc)
             if phase(row,now)!='recall':return problem('retention_wrong_phase')
-            await con.execute('UPDATE retention_attempts SET recall_text=$2,updated_at=$3 WHERE id=$1',row['id'],value,now)
-    return core.j({'ok':True,'savedAt':iso(now),'characterCount':len(value.encode('utf-16-le'))//2})
+            if value!=(row['recall_text'] or ''):
+                if expected is not None and expected!=draft_version(row):return problem('retention_draft_conflict')
+                row=await con.fetchrow('UPDATE retention_attempts SET recall_text=$2,updated_at=$3 WHERE id=$1 RETURNING *',row['id'],value,now)
+    return core.j({'ok':True,'savedAt':iso(now),'characterCount':len(value.encode('utf-16-le'))//2,
+                   'draftVersion':draft_version(row)})
 
 @router.post('/api/retention/attempts/{id}/finish-reading')
 async def finish_reading(req:Request,id:str):

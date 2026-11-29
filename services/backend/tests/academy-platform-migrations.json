@@ -1,0 +1,6 @@
+[
+  "supabase/migrations/20261129143700_audit_backend_integrity.sql",
+  "supabase/migrations/20261129143800_website_owner_invariant.sql",
+  "supabase/migrations/20261129143900_academy_branch_scopes.sql",
+  "supabase/migrations/20261129154000_academy_branch_finance_closes.sql"
+]

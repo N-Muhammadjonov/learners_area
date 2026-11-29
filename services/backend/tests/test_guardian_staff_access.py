@@ -7,6 +7,7 @@ No test sends a real Telegram message or uses the production database.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from uuid import UUID
 
@@ -121,6 +122,7 @@ async def test_directory_filters_use_bound_params(monkeypatch, role, scoped):
 @pytest.mark.parametrize("role,scoped", [("teacher", True), ("admin", False), ("owner", False)])
 @pytest.mark.asyncio
 async def test_preview_scopes_actual_query(monkeypatch, role, scoped):
+    monkeypatch.setenv("AUTH_SECRET","guardian-preview-test-secret")
     conn = Conn()
     install(monkeypatch, role, conn)
 
@@ -260,3 +262,19 @@ def test_message_samples_remain_manual_and_only_use_supported_tokens():
             if template["key"] != "custom":
                 assert body.startswith(("Assalomu alaykum", "Hello"))
                 assert "Learners Area" in body
+
+
+def test_preview_is_bound_to_sender_message_recipients_and_validity(monkeypatch):
+    monkeypatch.setenv("AUTH_SECRET", "guardian-preview-test-secret")
+    actor={"id":ACTOR}
+    message={"text":"Hello {student_name}","key":None,"ids":[LINK]}
+    row={"link_id":LINK,"profile_id":ACTOR,"student_id":ACTOR,"telegram_user_id":"1234",
+         "student_name":"Student","relationship":"mother","language":"en"}
+    now=datetime.now(timezone.utc)
+    token=g.preview_token(actor,message,[row],int((now+timedelta(minutes=5)).timestamp()))
+    assert g.preview_matches(token,actor,message,[row])
+    assert not g.preview_matches(token,actor,{**message,"text":"Changed"},[row])
+    assert not g.preview_matches(token,actor,message,[{**row,"telegram_user_id":"4567"}])
+    assert not g.preview_matches(token,{"id":LINK},message,[row])
+    expired=g.preview_token(actor,message,[row],int((now-timedelta(minutes=1)).timestamp()))
+    assert not g.preview_matches(expired,actor,message,[row])

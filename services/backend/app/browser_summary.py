@@ -11,6 +11,18 @@ def _skill(table):
       FROM {table} WHERE user_id=$1"""
 
 
+VOCAB_PROGRESS_STATE = """CASE
+ WHEN mastery='active' THEN 'activated'
+ WHEN mastery IN ('known','mastered') THEN mastery
+ WHEN mastery='learning' AND state::text IN ('learning','review') THEN state::text
+ WHEN mastery='learning' THEN 'learning'
+ ELSE state::text END"""
+
+ASSIGNMENT_PROGRESS = """SELECT t.status::text AS status FROM assignment_targets t WHERE t.student_user_id=$1
+ UNION ALL SELECT a.status::text FROM assignments a WHERE a.target_user_id=$1
+ AND NOT EXISTS(SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id)"""
+
+
 SUMMARY_SQL = f"""SELECT jsonb_build_object(
  'reading',({_skill('reading_attempts')}),
  'listening',({_skill('listening_attempts')}),
@@ -23,14 +35,15 @@ SUMMARY_SQL = f"""SELECT jsonb_build_object(
  'evaluation',(SELECT jsonb_build_object('overallEstimate',overall_estimate,'createdAt',created_at)
    FROM evaluations WHERE user_id=$1 AND source_type='writing_submission' ORDER BY created_at DESC LIMIT 1),
  'vocabulary',(SELECT COALESCE(jsonb_agg(v),'[]'::jsonb) FROM (
-   SELECT state,count(*)::int n,count(*) FILTER(WHERE next_review_at<=now() AND state<>'mastered')::int due
-   FROM user_vocabulary WHERE user_id=$1 GROUP BY state) v),
+   SELECT {VOCAB_PROGRESS_STATE} AS state,count(*)::int n,
+   count(*) FILTER(WHERE next_review_at<=now() AND ({VOCAB_PROGRESS_STATE})<>'mastered')::int due
+   FROM user_vocabulary WHERE user_id=$1 GROUP BY 1) v),
  'lessons',(SELECT jsonb_build_object('total',count(*)::int,'open',count(*) FILTER(WHERE default_state<>'locked')::int) FROM lessons),
  'lessonState',(SELECT jsonb_build_object('inProgress',count(*) FILTER(WHERE state='in_progress')::int,
    'completed',count(*) FILTER(WHERE state='completed')::int) FROM lesson_progress WHERE user_id=$1),
  'assignments',(SELECT jsonb_build_object('total',count(*)::int,
    'open',count(*) FILTER(WHERE status<>'completed')::int,'completed',count(*) FILTER(WHERE status='completed')::int)
-   FROM assignments WHERE target_user_id=$1),
+   FROM ({ASSIGNMENT_PROGRESS}) a),
  'mocks',(SELECT COALESCE(jsonb_agg(m),'[]'::jsonb) FROM (
    SELECT finished_at,estimated_band FROM mock_attempts WHERE user_id=$1 ORDER BY started_at DESC LIMIT 20) m)
  ) AS summary"""

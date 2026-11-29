@@ -1,3 +1,4 @@
+import {speakAmerican} from '../shared/pronunciation.js';
 import {anySignal} from '../../js/signals.js';
 import {el} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
@@ -17,7 +18,7 @@ function occurrenceIdIsValid(id,meaning){
   &&typeof meaning?.definitionEn==='string'&&meaning.definitionEn.trim().length>0
   &&typeof meaning?.translationUz==='string'&&meaning.translationUz.trim().length>0;
 }
-function speak(word){if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(word);u.lang='en-GB';speechSynthesis.cancel();speechSynthesis.speak(u);}
+const speak=speakAmerican;
 export function contextualWordPopover(context,props){
  const {dict,signal}=context,{word,anchor,sourceType,sourceId,occurrenceId:initialOccurrenceId,startChar,endChar,section,onSavedStatus,onClose,sourceTitle,localMeaning,inlineContext:authoredContext}=props,t=dict.vocabulary;
  const inlineContext=sourceType==='reading'&&occurrenceIdIsValid(initialOccurrenceId,authoredContext)?authoredContext:null;

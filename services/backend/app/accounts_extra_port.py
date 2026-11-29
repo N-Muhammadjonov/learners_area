@@ -10,9 +10,10 @@ from .security import issue_token, SESSION_COOKIE,SESSION_TTL,clear_session_cook
 from .center_admin_port import administrator
 from . import main as main
 import json
+from .account_authority import lock_accounts
 
 router=APIRouter()
-RANK={'student':0,'teacher':1,'admin':2,'owner':3}
+RANK={'student':0,'teacher':1,'admin':2,'branch_admin':2,'owner':3}
 
 def role_check(actor,target):return RANK.get(actor,-1)>RANK.get(target,-1)
 
@@ -23,18 +24,24 @@ async def change_role(req:Request,id:str):
     if not administrator(actor):return core.j({'error':'forbidden'},403)
     b=await core.payload(req)
     next_role=b.get('role') if isinstance(b,dict) else None
-    if next_role not in RANK:return core.j({'error':'invalid_input'},400)
+    if next_role not in ('student','teacher','admin','owner'):return core.j({'error':'invalid_input'},400)
     if next_role=='owner':return core.j({'error':'owner_requires_transfer'},409)
-    if actor['role']=='admin' and next_role not in ('student','teacher'):return core.j({'error':'forbidden'},403)
     if str(actor['id']).lower()==id.lower():return core.j({'error':'cannot_change_own_role'},409)
+    id=core.uuid_value(id)
     db=await core.pool()
-    async with db.acquire() as conn:
-        row=await conn.fetchrow('SELECT role FROM users WHERE id=$1 LIMIT 1',id)
+    async with db.acquire() as conn, conn.transaction():
+        accounts=await lock_accounts(conn,actor['id'],id)
+        actor=accounts.get(actor['id'])
+        if not administrator(actor) or actor['account_status']!='active':
+            return core.j({'error':'forbidden'},403)
+        row=accounts.get(id)
         if not row:return core.j({'error':'not_found'},404)
         if row['role']=='owner' or not role_check(actor['role'],row['role']):return core.j({'error':'outranked'},403)
+        if actor['role']=='admin' and next_role not in ('student','teacher'):
+            return core.j({'error':'forbidden'},403)
         await conn.execute('UPDATE users SET role=$2 WHERE id=$1',id,next_role)
         await conn.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-            VALUES($1,'role.changed','user',$2,$3::jsonb)''',actor['id'],id,json.dumps({'from':row['role'],'to':next_role}))
+            VALUES($1,'role.changed','user',$2,$3::jsonb)''',actor['id'],str(id),json.dumps({'from':row['role'],'to':next_role}))
         await conn.execute('''INSERT INTO notifications(user_id,type,title,href)
             VALUES($1,'ROLE_CHANGED',$2,'/app')''',id,'Your role is now '+next_role)
     return core.j({'ok':True,'role':next_role})
@@ -50,14 +57,19 @@ async def change_account_status(req:Request,id:str):
     if status not in ('pending','active','rejected','suspended') or (reason is not None and (not isinstance(reason,str) or js_length(reason.strip())>500)):
         return core.j({'error':'invalid_input'},400)
     if str(actor['id']).lower()==id.lower():return core.j({'error':'cannot_change_own_status'},409)
+    id=core.uuid_value(id)
     db=await core.pool()
-    async with db.acquire() as conn:
-        row=await conn.fetchrow('SELECT role FROM users WHERE id=$1 LIMIT 1',id)
+    async with db.acquire() as conn, conn.transaction():
+        accounts=await lock_accounts(conn,actor['id'],id)
+        actor=accounts.get(actor['id'])
+        if not administrator(actor) or actor['account_status']!='active':
+            return core.j({'error':'forbidden'},403)
+        row=accounts.get(id)
         if not row:return core.j({'error':'not_found'},404)
         if row['role']=='owner' or not role_check(actor['role'],row['role']):return core.j({'error':'outranked'},403)
         await conn.execute('''UPDATE users SET account_status=$2,status_updated_at=NOW(),status_reason=$3 WHERE id=$1''',id,status,actor and reason.strip() if reason else None)
         await conn.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-             VALUES($1,$2,'user',$3,$4::jsonb)''',actor['id'],'account.suspended' if status=='suspended' else 'account.reactivated',id,json.dumps({'status':status}))
+             VALUES($1,$2,'user',$3,$4::jsonb)''',actor['id'],'account.suspended' if status=='suspended' else 'account.reactivated',str(id),json.dumps({'status':status}))
         await conn.execute('''INSERT INTO notifications(user_id,type,title,body,href)
             VALUES($1,$2,$3,$4,$5)''',id,'ACCOUNT_SUSPENDED' if status=='suspended' else 'ACCOUNT_UPDATED',
             'Account suspended' if status=='suspended' else 'Account '+status,reason.strip() if reason else None,

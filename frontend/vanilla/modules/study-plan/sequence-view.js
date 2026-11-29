@@ -200,7 +200,7 @@ function vocabularySrs(ctx, day) {
       'data-sequence-retention-games':''},uz?'So‘z o‘yinlari':'Vocabulary games'):null);
 }
 
-function writingExerciseList(ctx, day, task, saveWritingAnswer) {
+function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
   return h('ul',{class:'sequence-writing-exercises','aria-label':text(ctx,'Yozma mashqlar','Writing exercises')},
     task.exercises.map(item=>{
       const label=text(ctx,...WRITING_EXERCISES[item.id]);
@@ -223,8 +223,12 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer) {
           detail.append(h('p',{class:'sequence-writing-answer'},item.answer));
           if (review) detail.append(h('p',{class:'sequence-subtitle'},review));
         } else {
+          const key=day.day+':'+item.id;
           const input=h('textarea',{class:'input',rows:4,maxlength:4000,required:true,
+            onInput:event=>{if(event.target.value)drafts.set(key,event.target.value);else drafts.delete(key);},
             'aria-label':text(ctx,'Javobingiz','Your answer')});
+          input.value=drafts.get(key)??'';
+          if(input.value)detail.open=true;
           const notice=h('p',{class:'sequence-error',role:'alert'});
           const submit=h('button',{type:'submit',class:'btn-primary'},text(ctx,'Javobni saqlash','Save answer'));
           detail.append(h('form',{class:'sequence-writing-form',onSubmit:async event=>{
@@ -255,7 +259,7 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer) {
     }));
 }
 
-function taskList(ctx, day, saveWritingAnswer) {
+function taskList(ctx, day, saveWritingAnswer, drafts) {
   return h('ul', {class:'sequence-task-list', 'data-sequence-day-tasks':day.day},
     day.tasks.map(task=>h('li', {
       class:'sequence-task', 'data-sequence-task-kind':task.kind,
@@ -269,7 +273,7 @@ function taskList(ctx, day, saveWritingAnswer) {
       h('span', {class:'sequence-subtitle'},
         (task.exercises?'':text(ctx,...KIND_LABELS[task.kind])+' · ')+task.minutes+' '+
         text(ctx,'daqiqa','min')),
-      task.exercises?writingExerciseList(ctx,day,task,saveWritingAnswer):null,
+      task.exercises?writingExerciseList(ctx,day,task,saveWritingAnswer,drafts):null,
       task.kind==='vocabulary'?vocabularySrs(ctx,day):null,
       task.exercises?.some(item=>item.id==='assignment'&&item.status==='ready')?
         h('p',{class:'sequence-subtitle'},text(ctx,
@@ -346,7 +350,7 @@ function calendar(ctx, data, state, saveWritingAnswer) {
               'Complete every task to unlock the next day.'))),
         h('strong',{},selectedDay.tasks.filter(task=>task.status==='completed').length+
           ' / '+selectedDay.tasks.length)),
-      taskList(ctx,selectedDay,saveWritingAnswer));
+      taskList(ctx,selectedDay,saveWritingAnswer,state.writingDrafts));
   }
   drawSelected();
   const selector = h('div',{class:'sequence-calendar-scroll'},
@@ -374,7 +378,7 @@ function calendar(ctx, data, state, saveWritingAnswer) {
 export function mountSequenceAssignments(ctx, root) {
   if (!['student','owner'].includes(ctx.session?.user?.role)) return;
   stylesheet();
-  const state = {data:null,selectedDay:null,selectedDuration:TOTAL_DAYS,pending:false,confirming:false,error:null};
+  const state = {data:null,selectedDay:null,selectedDuration:TOTAL_DAYS,pending:false,confirming:false,error:null,writingDrafts:new Map()};
   const panel = h('section',{class:'sequence-section','data-study-plan-30':'',
     id:'study-plan-30','aria-label':text(ctx,'O‘quv rejasi','Learning plan')});
   root.append(panel);
@@ -506,6 +510,8 @@ export function mountSequenceAssignments(ctx, root) {
     }));
     if (ctx.signal.aborted) return;
     state.data=next;
+    const key=day+':'+exercise;
+    if(state.writingDrafts.get(key)===answer)state.writingDrafts.delete(key);
     state.selectedDay=day;
     paint();
   }
@@ -516,7 +522,7 @@ export function mountSequenceAssignments(ctx, root) {
     try {
       const next=validateSequence(await api.request(SEQUENCE_API,{signal:ctx.signal,fresh:true}));
       if (ctx.signal.aborted) return;
-      state.data=next;state.selectedDay=next.currentDay??null;
+      state.data=next;state.selectedDay=state.writingDrafts.size&&state.selectedDay?state.selectedDay:next.currentDay??null;
       if (next.state==='active' || next.state==='completed') state.selectedDuration=next.totalDays;
       state.confirming=false;
     } catch (error) {
@@ -561,11 +567,12 @@ export function mountSequenceAssignments(ctx, root) {
     if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(reveal);
     else queueMicrotask(reveal);
   }
-  const onVisibility = () => {if (!document.hidden) void load();};
+  const refreshQuietly=()=>{if(!state.writingDrafts.size)void load();};
+  const onVisibility = () => {if (!document.hidden) refreshQuietly();};
   document.addEventListener('visibilitychange', onVisibility);
   ctx.signal.addEventListener('abort', () =>
     document.removeEventListener('visibilitychange', onVisibility), {once:true});
-  ctx.onResume?.(() => void load());
+  ctx.onResume?.(refreshQuietly);
   return {refresh:()=>void load()};
 }
 

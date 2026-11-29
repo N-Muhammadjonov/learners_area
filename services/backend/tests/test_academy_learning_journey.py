@@ -29,6 +29,14 @@ ROOT = BACKEND.parents[1]
 API = '/api/staff/academy'
 BOT_API = '/api/internal/telegram/guardians'
 BOT_SECRET = 'isolated-guardian-worker-test'
+PLATFORM_MIGRATIONS = json.loads((BACKEND/'tests/platform-migrations.json').read_text())
+ACADEMY_PLATFORM_MIGRATIONS = json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text())
+
+
+async def apply_platform_migrations(conn, files):
+    for file in files:
+        async with conn.transaction():
+            await conn.execute((ROOT/file).read_text())
 
 
 @pytest_asyncio.fixture
@@ -45,6 +53,10 @@ async def journey(monkeypatch, request):
     conn = pool = None
     created = False
     try:
+        # Match the hosted roles in the dedicated localhost test cluster.
+        for role in ('postgres', 'anon', 'authenticated'):
+            if not await admin.fetchval('SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1)', role):
+                await admin.execute(f'CREATE ROLE "{role}" NOLOGIN')
         await admin.execute(f'CREATE DATABASE "{name}"')
         created = True
         url = DSN.rsplit('/',1)[0]+'/'+name
@@ -60,9 +72,9 @@ async def journey(monkeypatch, request):
                             await conn.execute(statement)
                         except Exception as exc:
                             raise RuntimeError(f'Fresh journey migration failed: {file.name}') from exc
-        for file in json.loads((BACKEND/'tests/platform-migrations.json').read_text()):
-            async with conn.transaction():
-                await conn.execute((ROOT/file).read_text())
+        await apply_platform_migrations(conn, PLATFORM_MIGRATIONS)
+        if getattr(request, 'param', None) is None:
+            await apply_platform_migrations(conn, ACADEMY_PLATFORM_MIGRATIONS)
         pool = await asyncpg.create_pool(url, min_size=1,max_size=5,init=initialize_connection)
         async def get_pool():
             return pool
@@ -108,6 +120,34 @@ async def bot_post(client, path, payload, expected=200):
 
 
 @pytest.mark.asyncio
+async def test_mock_catalogue_staff_preview_and_delete_preserve_existing_attempts(journey):
+    conn, client = journey
+    teacher = await create_actor(conn, 'Mock author', 'teacher')
+    outsider = await create_actor(conn, 'Second teacher', 'teacher')
+    learner = await create_actor(conn, 'Mock learner', 'student')
+    course = await conn.fetchval("INSERT INTO courses(slug,title) VALUES('ielts','IELTS') RETURNING id")
+    mock = await conn.fetchval("""INSERT INTO mock_tests(course_id,title,skill,publication_state,created_by_user_id)
+        VALUES($1,'Test to remove','reading','published',$2) RETURNING id""", course, teacher['id'])
+    attempt = await conn.fetchval("""INSERT INTO mock_attempts(user_id,mock_test_id,started_at)
+        VALUES($1,$2,now()) RETURNING id""", learner['id'], mock)
+    catalogue = '/api/mocks/catalog'
+    staff = '/api/staff/mocks/' + str(mock)
+    author_view = (await request(client, teacher, 'GET', catalogue))['tests'][0]
+    assert author_view['canPreview'] is True and author_view['canStart'] is False
+    learner_view = (await request(client, learner, 'GET', catalogue))['tests'][0]
+    assert learner_view['canStart'] is True and learner_view['canPreview'] is False
+    await request(client, learner, 'DELETE', staff, 403)
+    await request(client, outsider, 'DELETE', staff, 403)
+    await request(client, teacher, 'DELETE', staff)
+    await request(client, teacher, 'DELETE', staff)
+    await request(client, teacher, 'GET', staff + '/preview', 404)
+    await request(client, learner, 'POST', f'/api/mocks/{mock}/attempts', 404, json={})
+    projection = await request(client, learner, 'GET', catalogue)
+    assert projection['tests'] == [] and projection['attempts'][0]['id'] == str(attempt)
+    assert await conn.fetchval('SELECT count(*) FROM audit_log WHERE action=$1', 'mock.deleted') == 1
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('journey', ['1115'], indirect=True)
 async def test_managed_release_upgrades_a_live_baseline_atomically(journey, monkeypatch):
     conn, _ = journey
@@ -139,6 +179,7 @@ async def test_managed_release_upgrades_a_live_baseline_atomically(journey, monk
         assert await conn.fetchval("SELECT to_regclass('public.finance_accounts')") is None
         await conn.execute('ALTER TABLE reading_attempts RENAME COLUMN previous_submitted_at TO submitted_at')
         assert await upgrade(conn, apply=True) == pending
+        await apply_platform_migrations(conn, ACADEMY_PLATFORM_MIGRATIONS)
         assert await upgrade(conn, apply=True) == []
         assert await upgrade(conn, apply=False) == []
         assert await conn.fetchval('SELECT count(*) FROM finance_accounts') == 12
@@ -322,11 +363,13 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
     paid_account=await request(client,parent,'GET',child+'/payments')
     assert paid_account['position']['balanceDueMinor']==250000
     assert len(paid_account['history'])==2
-    await conn.execute("INSERT INTO telegram_contacts(telegram_user_id,chat_id) VALUES($1,'teacher-fixture-chat')",
+    await conn.execute("INSERT INTO telegram_contacts(telegram_user_id,chat_id) VALUES($1,$1)",
                        teacher['telegram_id'])
     message={'body':'Your child completed the lesson.','linkIds':[str(link)],
              'idempotencyKey':str(uuid4()),'confirm':True}
     await request(client,outsider,'POST','/api/staff/guardian-messages/send',409,json=message)
+    preview=await request(client,teacher,'POST','/api/staff/guardian-messages/preview',json=message)
+    message['previewToken']=preview['previewToken']
     queued=await request(client,teacher,'POST','/api/staff/guardian-messages/send',201,json=message)
     assert (await request(client,teacher,'POST','/api/staff/guardian-messages/send',
                           json=message))['batchId']==queued['batchId']
@@ -345,7 +388,7 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
     assert (await bot_post(client,'/replies',answer))['duplicate'] is False
     assert (await bot_post(client,'/replies',answer))['duplicate'] is True
     reply=(await bot_post(client,'/replies/claim',{}))['replies']
-    assert len(reply)==1 and reply[0]['chatId']=='teacher-fixture-chat'
+    assert len(reply)==1 and reply[0]['chatId']==teacher['telegram_id']
     await request(client,learner,'POST',f'/api/guardians/links/{link}/revoke')
     await request(client,parent,'GET',child+'/progress',403,params={'region':'progressSummary'})
     await request(client,parent,'GET',child+'/journey',403)
@@ -560,9 +603,15 @@ async def test_rescue_evidence_and_thresholds_respect_the_live_teacher_roster(jo
     assert await conn.fetchval("SELECT count(*) FROM audit_log WHERE action='account.deleted'")==1
 
     # A learner with real journal history remains protected.
-    statement = await conn.fetchval("""INSERT INTO finance_journal_entries(
-        transaction_id, source_type, source_id, student_user_id)
-        VALUES($1,'fixture',$2,$3) RETURNING id""",uuid4(),uuid4(),peer['id'])
+    transaction = uuid4()
+    async with conn.transaction():
+        statement = await conn.fetchval("""INSERT INTO finance_journal_entries(
+            transaction_id, source_type, source_id, student_user_id)
+            VALUES($1,'fixture',$2,$3) RETURNING id""",transaction,uuid4(),peer['id'])
+        await conn.execute("""INSERT INTO finance_journal_lines(
+            transaction_id,entry_id,account_id,direction,amount_minor)
+            SELECT $1,$2,id,CASE WHEN code='cash_on_hand' THEN 'debit' ELSE 'credit' END,100
+            FROM finance_accounts WHERE code IN ('cash_on_hand','accounts_receivable')""",transaction,statement)
     with pytest.raises(asyncpg.ObjectNotInPrerequisiteStateError,match='finance_journal_is_append_only'):
         await conn.execute('UPDATE finance_journal_entries SET memo=$2 WHERE id=$1',statement,'Changed')
     with pytest.raises(asyncpg.ObjectNotInPrerequisiteStateError,match='finance_journal_is_append_only'):

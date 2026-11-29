@@ -278,30 +278,39 @@ async def _post_journal(conn, *, source_type: str, source_id, student_user_id=No
         _require(direction in ('debit', 'credit'), 'unknown_direction', direction=direction)
         _require(amount > 0, 'journal_line_must_be_positive', amount=amount)
     transaction_id = uuid4()
-    entry = await conn.fetchrow(
-        '''INSERT INTO finance_journal_entries
-             (transaction_id, source_type, source_id, student_user_id, actor_user_id,
-              memo, period_key, occurred_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,coalesce($8, now())) RETURNING id''',
-        transaction_id, source_type, source_id, student_user_id, actor_user_id, memo, period,
-        occurred_at)
-    for code, direction, amount in rows:
-        await conn.execute(
-            '''INSERT INTO finance_journal_lines
-                 (transaction_id, entry_id, account_id, direction, amount_minor, currency_code)
-               VALUES ($1,$2,$3,$4,$5,$6)''',
-            transaction_id, entry['id'], await account_id(conn, code), direction, amount, CURRENCY)
+    try:
+        entry = await conn.fetchrow(
+            '''INSERT INTO finance_journal_entries
+                 (transaction_id, source_type, source_id, student_user_id, actor_user_id,
+                  memo, period_key, occurred_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,coalesce($8, now())) RETURNING id''',
+            transaction_id, source_type, source_id, student_user_id, actor_user_id, memo, period,
+            occurred_at)
+        for code, direction, amount in rows:
+            await conn.execute(
+                '''INSERT INTO finance_journal_lines
+                     (transaction_id, entry_id, account_id, direction, amount_minor, currency_code)
+                   VALUES ($1,$2,$3,$4,$5,$6)''',
+                transaction_id, entry['id'], await account_id(conn, code), direction, amount, CURRENCY)
+    except Exception as exc:
+        if getattr(exc,'constraint_name',None)=='academy_branch_finance_closed':
+            raise LedgerError('branch_finance_closed',409) from exc
+        raise
     return transaction_id
 
 
 async def _lock_period(conn, period: str, *, closing: bool = False) -> None:
-    lock = 'pg_advisory_xact_lock' if closing else 'pg_advisory_xact_lock_shared'
-    await conn.execute(
-        f"SELECT {lock}(hashtext(current_schema() || ':finance-period'),"
-        " hashtext($1::text))", period)
+    namespace = "hashtext(current_schema() || ':finance-period')"
+    if closing:
+        await conn.execute(f"SELECT pg_advisory_xact_lock({namespace}, hashtext($1::text))", period)
+        return
+    acquired = await conn.fetchval(
+        f"SELECT pg_try_advisory_xact_lock_shared({namespace}, hashtext($1::text))", period)
+    _require(acquired, 'period_closing', 409, periodKey=period)
 
 
 async def _assert_period_open(conn, period: str):
+    await _lock_period(conn, period)
     closed = await conn.fetchval('SELECT 1 FROM finance_closed_periods WHERE period_key=$1', period)
     _require(not closed, 'period_closed', 409, periodKey=period)
 
@@ -421,24 +430,30 @@ async def add_discount(conn, *, actor_user_id, contract_id, period, amount_minor
     amount = _minor(amount_minor)
     _require(amount > 0, 'amount_must_be_positive')
     _require(bool(reason and reason.strip()), 'reason_required')
-    contract = await conn.fetchrow('SELECT * FROM tuition_contracts WHERE id=$1', contract_id)
+    contract = await conn.fetchrow('SELECT * FROM tuition_contracts WHERE id=$1 FOR UPDATE', contract_id)
     _require(contract is not None, 'contract_not_found', 404)
     _require(contract['status'] in ('approved', 'active'), 'invalid_state', 409,
              status=contract['status'])
     _require(amount <= contract['monthly_amount_minor'], 'discount_exceeds_fee')
-    posted = await conn.fetchval(
-        'SELECT count(*) FROM tuition_charges WHERE contract_id=$1 AND period_key=$2'
-        " AND is_reversal=false AND status='posted'", contract_id, period)
-    # FIN-05: the posted net IS the obligation. A discount added after posting would
-    # understate a receivable that is already in the journal with no entry explaining the
-    # difference. Relief after posting is a credit note.
-    _require(not posted, 'charge_already_posted', 409, period=period, remedy='credit_note')
+    charge = await conn.fetchrow(
+        """SELECT id,status,gross_amount_minor FROM tuition_charges
+           WHERE contract_id=$1 AND period_key=$2 AND is_reversal=false
+             AND status IN ('draft','approved','posted') FOR UPDATE""", contract_id, period)
+    if charge:
+        _require(charge['status']!='posted', 'charge_already_posted', 409,
+                 period=period, remedy='credit_note')
+        _require(charge['status']=='draft', 'charge_already_approved', 409, period=period)
+        _require(amount<=charge['gross_amount_minor'], 'discount_exceeds_fee')
     try:
         row = await conn.fetchrow(
             '''INSERT INTO tuition_contract_discounts
                  (contract_id, period_key, amount_minor, reason, approved_by)
                VALUES ($1,$2,$3,$4,$5) RETURNING *''',
             contract_id, period, amount, reason.strip()[:200], actor_user_id)
+        if charge:
+            await conn.execute("""UPDATE tuition_charges
+                SET discount_amount_minor=$2, net_amount_minor=gross_amount_minor-$2
+                WHERE id=$1""", charge['id'], amount)
         await _audit(conn, actor_user_id=actor_user_id, action='discount_added',
                      subject_type='tuition_contract_discount', subject_id=row['id'],
                      period=period, amount_minor=amount, reason=reason.strip()[:300],
@@ -467,7 +482,7 @@ async def create_charge(conn, *, actor_user_id, student_user_id, period, due_dat
     _require(gross >= 0, 'amount_must_be_non_negative')
     discount = 0
     if contract_id is not None:
-        contract = await conn.fetchrow('SELECT * FROM tuition_contracts WHERE id=$1', contract_id)
+        contract = await conn.fetchrow('SELECT * FROM tuition_contracts WHERE id=$1 FOR UPDATE', contract_id)
         _require(contract is not None, 'contract_not_found', 404)
         _require(contract['student_user_id'] == student_user_id, 'contract_student_mismatch', 403)
         _require(not contract.get('service_policy_id'),'service_consumption_required')
@@ -519,7 +534,7 @@ async def generate_installment(conn, *, actor_user_id, contract_id, period, due_
     means either the contract changed after billing or someone hand-edited a draft - both
     need an explicit, authorized adjustment rather than a silent second document.
     """
-    contract = await conn.fetchrow('SELECT * FROM tuition_contracts WHERE id=$1', contract_id)
+    contract = await conn.fetchrow('SELECT * FROM tuition_contracts WHERE id=$1 FOR UPDATE', contract_id)
     _require(contract is not None, 'contract_not_found', 404)
     _require(not contract.get('service_policy_id'),'service_contract_has_no_monthly_invoice')
     _require(contract['status'] in ('approved', 'active'), 'invalid_state', 409,
@@ -533,6 +548,12 @@ async def generate_installment(conn, *, actor_user_id, contract_id, period, due_
         _require(existing['gross_amount_minor'] == monthly, 'installment_amount_mismatch', 409,
                  contractMinor=monthly, chargeMinor=existing['gross_amount_minor'])
         return dict(existing), False
+    start = contract['starts_on']
+    end = contract['ends_on']
+    year, month = (int(part) for part in period.split('-'))
+    offset = 12 * (year - start.year) + month - start.month
+    _require(0 <= offset < contract['term_months'] and period_key(due_date)==period
+             and (end is None or due_date <= end), 'installment_outside_contract', 409)
     try:
         charge = await create_charge(conn, actor_user_id=actor_user_id,
                                      student_user_id=contract['student_user_id'], period=period,
@@ -579,6 +600,10 @@ async def approve_charge(conn, *, actor_user_id, charge_id):
 @transactional
 async def post_charge(conn, *, actor_user_id, charge_id):
     """Post the receivable: debit A/R, credit deferred tuition revenue (net presentation)."""
+    from .prepaid_services import finance_lock
+    student_id = await conn.fetchval('SELECT student_user_id FROM tuition_charges WHERE id=$1', charge_id)
+    _require(student_id is not None, 'charge_not_found', 404)
+    await finance_lock(conn, student_id)
     charge = await conn.fetchrow('SELECT * FROM tuition_charges WHERE id=$1 FOR UPDATE', charge_id)
     _require(charge is not None, 'charge_not_found', 404)
     _require(not charge['is_reversal'], 'reversal_charge_cannot_be_posted')
@@ -588,6 +613,11 @@ async def post_charge(conn, *, actor_user_id, charge_id):
     _require(charge['status'] == 'approved', 'invalid_state', 409, status=charge['status'])
     _require(charge['approved_at'] is not None, 'charge_not_approved', 409,
              status=charge['status'])
+    if charge['contract_id']:
+        discount = await conn.fetchval(
+            'SELECT coalesce(sum(amount_minor),0) FROM tuition_contract_discounts'
+            ' WHERE contract_id=$1 AND period_key=$2', charge['contract_id'], charge['period_key'])
+        _require(discount==charge['discount_amount_minor'], 'charge_discount_changed', 409)
     await _assert_period_open(conn, charge['period_key'])
     net = charge['net_amount_minor']
     if net:
@@ -601,6 +631,8 @@ async def post_charge(conn, *, actor_user_id, charge_id):
         "UPDATE tuition_charges SET status='posted', posted_at=now(), posted_by=$2,"
         ' discount_locked_at=now(), discount_locked_minor=discount_amount_minor'
         ' WHERE id=$1 RETURNING *', charge_id, actor_user_id)
+    if net and not charge.get('service_policy_id'):
+        await _apply_unreserved_advance(conn, charge, actor_user_id)
     await _audit(conn, actor_user_id=actor_user_id, action='charge_posted',
                  subject_type='tuition_charge', subject_id=charge_id,
                  period=updated['period_key'], amount_minor=updated['net_amount_minor'],
@@ -1050,6 +1082,46 @@ async def _allocate(conn, payment):
         remaining -= take
     return written
 
+async def _apply_unreserved_advance(conn, charge, actor_user_id):
+    """Apply ordinary prepayments under the student's finance lock, FIFO by receipt."""
+    payments = await conn.fetch("""
+        SELECT p.id, p.amount_minor
+            - coalesce((SELECT sum(a.amount_minor) FROM tuition_payment_allocations a
+                        WHERE a.payment_id=p.id),0)
+            - coalesce((SELECT sum(r.amount_minor) FROM tuition_refunds r
+                        WHERE r.payment_id=p.id AND r.status IN ('requested','approved','settled')),0)
+            AS available
+        FROM tuition_payments p
+        WHERE p.student_user_id=$1 AND p.currency_code=$2
+          AND p.status IN ('confirmed','partially_refunded')
+          AND to_jsonb(p)->>'service_policy_id' IS NULL
+        ORDER BY p.occurred_at,p.id FOR UPDATE OF p
+    """, charge['student_user_id'], charge['currency_code'])
+    remaining = charge['net_amount_minor']
+    allocations = []
+    for payment in payments:
+        amount = min(remaining, int(payment['available']))
+        if amount > 0:
+            allocations.append((payment['id'], charge['id'], amount))
+            remaining -= amount
+        if not remaining:
+            break
+    if not allocations:
+        return
+    await conn.executemany("""INSERT INTO tuition_payment_allocations(payment_id,charge_id,amount_minor)
+        VALUES($1,$2,$3)""", allocations)
+    applied = charge['net_amount_minor'] - remaining
+    await _post_journal(
+        conn, source_type='advance_application', source_id=charge['id'],
+        student_user_id=charge['student_user_id'], actor_user_id=actor_user_id,
+        period=charge['period_key'], memo='Advance applied to tuition invoice',
+        lines=[('customer_advance','debit',applied),('accounts_receivable','credit',applied)])
+    await _audit(conn, actor_user_id=actor_user_id, action='advance_applied',
+                 subject_type='tuition_charge', subject_id=charge['id'],
+                 period=charge['period_key'], amount_minor=applied,
+                 detail={'paymentIds': [str(payment_id) for payment_id, _, _ in allocations]})
+
+
 async def _refund_available(conn, payment_id) -> tuple[int, int, int]:
     """(allocated, refunded_so_far, still_refundable) for one payment."""
     allocated = await conn.fetchval(
@@ -1075,6 +1147,10 @@ async def request_refund(conn, *, actor_user_id, payment_id, amount_minor, reaso
     amount = _minor(amount_minor)
     _require(amount > 0, 'amount_must_be_positive')
     _require(bool(reason and reason.strip()), 'reason_required')
+    from .prepaid_services import finance_lock
+    student_id = await conn.fetchval('SELECT student_user_id FROM tuition_payments WHERE id=$1', payment_id)
+    _require(student_id is not None, 'payment_not_found', 404)
+    await finance_lock(conn, student_id)
     payment = await conn.fetchrow('SELECT * FROM tuition_payments WHERE id=$1 FOR UPDATE', payment_id)
     _require(payment is not None, 'payment_not_found', 404)
     if provider_refund_id:
@@ -1256,7 +1332,6 @@ async def recognize_revenue(conn, *, actor_user_id, student_user_id, amount_mino
     await conn.execute("SELECT 1 FROM users WHERE id=$1 AND role='student' FOR NO KEY UPDATE",
                        student_user_id)
     await _student_exists(conn, student_user_id)
-    await _lock_period(conn, target_period)
     await _assert_period_open(conn, target_period)
     deferred = await conn.fetchval(
         '''SELECT coalesce(sum(amount_minor) FILTER (WHERE direction='credit'),0)
@@ -1579,7 +1654,7 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
         'overdueReceivableMinor': int(overdue),
         'customerAdvanceMinor': int(advances),
         'refundsMinor': int(refunds),
-        'asOf': datetime.now(timezone.utc).isoformat(),
+        'asOf': (await conn.fetchval('SELECT transaction_timestamp()')).isoformat(),
     }
 
 
@@ -1639,17 +1714,38 @@ async def reconcile_summary(conn, *, start: date, end: date) -> dict:
     # Every student who can hold a balance: one who was billed AND one who merely paid in
     # advance. Deriving the list from charges alone would make an unallocated payment
     # invisible to its own reconciliation.
-    students = [row['student_user_id'] for row in await conn.fetch(
-        'SELECT DISTINCT student_user_id FROM tuition_charges WHERE posted_at IS NOT NULL'
-        ' UNION SELECT DISTINCT student_user_id FROM tuition_payments'
-        ' WHERE status = ANY($1::varchar[])', list(SETTLED_PAYMENT_STATES))]
-    positions = [await student_position(conn, sid) for sid in students]
+    positions = await conn.fetchrow("""
+        WITH by_charge AS (
+            SELECT c.student_user_id,c.due_date,c.net_amount_minor
+              - coalesce((SELECT sum(a.amount_minor) FROM tuition_payment_allocations a
+                          WHERE a.charge_id=c.id),0)
+              - coalesce((SELECT sum(n.amount_minor) FROM tuition_credit_notes n
+                          WHERE n.charge_id=c.id AND n.status='posted'),0) AS open
+            FROM tuition_charges c WHERE c.posted_at IS NOT NULL
+        ), by_student AS (
+            SELECT student_user_id, greatest(sum(open),0) AS due,
+              greatest(sum(open) FILTER(WHERE due_date<(now() AT TIME ZONE 'Asia/Tashkent')::date),0) AS overdue
+            FROM by_charge GROUP BY student_user_id
+        ), by_payment AS (
+            SELECT p.student_user_id,p.amount_minor
+              - coalesce((SELECT sum(a.amount_minor) FROM tuition_payment_allocations a
+                          WHERE a.payment_id=p.id),0)
+              - coalesce((SELECT sum(r.amount_minor) FROM tuition_refunds r
+                          WHERE r.payment_id=p.id AND r.status='settled'),0) AS available
+            FROM tuition_payments p WHERE p.status=ANY($1::varchar[])
+        ), by_customer AS (
+            SELECT greatest(sum(available),0) AS advance FROM by_payment GROUP BY student_user_id
+        )
+        SELECT coalesce(sum(due),0) AS due, coalesce(sum(overdue),0) AS overdue,
+            (SELECT coalesce(sum(advance),0) FROM by_customer) AS advance
+        FROM by_student
+    """, list(SETTLED_PAYMENT_STATES))
     check('outstandingReceivableMinor', summary['outstandingReceivableMinor'],
-          sum(p['balanceDueMinor'] for p in positions), 'sum of per-student balances')
+          positions['due'], 'sum of per-student balances')
     check('overdueReceivableMinor', summary['overdueReceivableMinor'],
-          sum(p['overdueMinor'] for p in positions), 'sum of per-student overdue')
+          positions['overdue'], 'sum of per-student overdue')
     check('customerAdvanceMinor', summary['customerAdvanceMinor'],
-          sum(max(p['advanceMinor'], 0) for p in positions), 'sum of per-student advances')
+          positions['advance'], 'sum of per-student advances')
     return {'ok': all(item['matches'] for item in checks), 'checks': checks,
             'calendar': REPORT_TIMEZONE,
             'range': {'start': start.isoformat(), 'end': end.isoformat()}}
@@ -1713,55 +1809,56 @@ async def close_period(conn, *, actor_user_id, period, reason=None):
     return dict(row)
 
 
-async def journal_is_balanced(conn) -> dict:
-    """Reconciliation receipt: every journal transaction balances, within each currency.
-
-    Three things that a mixed-currency sum would hide are reported explicitly, because
-    "the totals matched" is not evidence that anything was recorded correctly:
-
-    * a transaction whose debits and credits only agree once different currencies are added
-      together;
-    * an entry with no lines at all - a posted document that recorded nothing;
-    * a line whose ``transaction_id`` does not match the entry it hangs off, so it is not part
-      of any reconcilable group.
-    """
-    rows = await conn.fetch(
-        '''SELECT e.id AS entry_id, e.transaction_id AS entry_txn, l.transaction_id AS line_txn,
-                  l.currency_code, l.direction, l.amount_minor
-             FROM finance_journal_entries e
-             LEFT JOIN finance_journal_lines l ON l.entry_id = e.id''')
-    totals: dict = {}
-    detail = []
-    seen = set()
-    for row in rows:
-        if row['entry_id'] in seen:
-            pass
-        seen.add(row['entry_id'])
-        if row['line_txn'] is None:
-            detail.append({'transactionId': str(row['entry_txn']), 'currency': None,
-                           'reason': 'no_lines'})
-            continue
-        if row['line_txn'] != row['entry_txn']:
-            detail.append({'transactionId': str(row['entry_txn']), 'currency': None,
-                           'reason': 'line_transaction_mismatch'})
-            continue
-        bucket = totals.setdefault((row['entry_txn'], row['currency_code']),
-                                   {'debit': 0, 'credit': 0})
-        bucket[row['direction']] += int(row['amount_minor'])
-    unbalanced = []
-    for (transaction_id, currency), sides in sorted(totals.items(), key=str):
-        if sides['debit'] != sides['credit']:
-            unbalanced.append(str(transaction_id))
-            detail.append({'transactionId': str(transaction_id), 'currency': currency,
-                           'reason': 'currency_not_balanced', 'debits': sides['debit'],
-                           'credits': sides['credit']})
-    # A transaction can also be unbalanced because one currency balances and another does
-    # not; report the transaction once per offending currency, and list it once overall.
-    unbalanced = sorted(set(unbalanced) | {item['transactionId'] for item in detail})
-    return {'transactions': len({txn for txn, _ in totals} | {row['entry_txn'] for row in rows}),
-            'currencies': sorted({currency for _, currency in totals}),
-            'unbalanced': unbalanced, 'balanced': not unbalanced and not detail,
-            'detail': detail}
+async def journal_is_balanced(conn, *, start=None, end=None) -> dict:
+    """Check balances in SQL and cap the exception detail sent to the client."""
+    row = await conn.fetchrow("""
+        WITH entries AS MATERIALIZED (
+            SELECT id,transaction_id FROM finance_journal_entries
+            WHERE ($1::date IS NULL OR occurred_at >= ($1::date::timestamp AT TIME ZONE 'Asia/Tashkent'))
+              AND ($2::date IS NULL OR occurred_at < (($2::date+1)::timestamp AT TIME ZONE 'Asia/Tashkent'))
+        ), by_currency AS (
+            SELECT e.transaction_id,l.currency_code,
+                   sum(l.amount_minor) FILTER(WHERE l.direction='debit'
+                      AND l.transaction_id=e.transaction_id) AS debits,
+                   sum(l.amount_minor) FILTER(WHERE l.direction='credit'
+                      AND l.transaction_id=e.transaction_id) AS credits,
+                   bool_or(l.transaction_id<>e.transaction_id) AS mismatch,
+                   count(l.id) FILTER(WHERE l.transaction_id=e.transaction_id) AS lines
+            FROM entries e LEFT JOIN finance_journal_lines l ON l.entry_id=e.id
+            GROUP BY e.transaction_id,l.currency_code
+        ), issues AS MATERIALIZED (
+            SELECT transaction_id,currency_code,reason,
+                   CASE WHEN reason='currency_not_balanced' THEN coalesce(debits,0) END AS debits,
+                   CASE WHEN reason='currency_not_balanced' THEN coalesce(credits,0) END AS credits
+            FROM by_currency
+            CROSS JOIN LATERAL (VALUES
+                (CASE WHEN currency_code IS NULL THEN 'no_lines' END),
+                (CASE WHEN mismatch THEN 'line_transaction_mismatch' END),
+                (CASE WHEN coalesce(debits,0)<>coalesce(credits,0) THEN 'currency_not_balanced' END)
+            ) AS issue(reason) WHERE reason IS NOT NULL
+        )
+        SELECT (SELECT count(*) FROM entries) AS transactions,
+               (SELECT count(*) FROM issues) AS issue_count,
+               (SELECT array_agg(DISTINCT currency_code ORDER BY currency_code)
+                   FROM by_currency WHERE lines>0) AS currencies,
+               (SELECT jsonb_agg(to_jsonb(sample)) FROM (
+                   SELECT transaction_id AS "transactionId",currency_code AS currency,reason,debits,credits
+                   FROM issues ORDER BY transaction_id,currency_code,reason LIMIT 1000
+               ) sample) AS detail
+    """, start, end)
+    detail = row['detail'] or []
+    if isinstance(detail,str):
+        detail = json.loads(detail)
+    for issue in detail:
+        if issue['reason']!='currency_not_balanced':
+            issue.pop('debits',None)
+            issue.pop('credits',None)
+        if issue['reason']=='line_transaction_mismatch':
+            issue['currency']=None
+    return {'transactions': row['transactions'], 'currencies': row['currencies'] or [],
+            'unbalanced': sorted({issue['transactionId'] for issue in detail}),
+            'balanced': row['issue_count']==0, 'detail': detail, 'issueCount': row['issue_count'],
+            'truncated': row['issue_count']>len(detail)}
 
 
 async def _publish_outbox(conn, *, topic, aggregate_type, aggregate_id=None, payload=None):

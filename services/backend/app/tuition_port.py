@@ -556,6 +556,10 @@ async def _refund_transition(req, refund_id, action, roles):
                 refund = await ledger.approve_refund(conn, actor_user_id=user['id'],
                                                      refund_id=ident)
             elif action == 'settle':
+                external = await conn.fetchval("""SELECT 1 FROM tuition_refunds
+                    WHERE id=$1 AND method='provider'""", ident)
+                if external:
+                    raise LedgerError('provider_refund_proof_required', 409)
                 refund = await ledger.settle_refund(conn, actor_user_id=user['id'],
                                                     refund_id=ident)
             else:
@@ -610,12 +614,17 @@ async def add_cash_adjustment(req: Request, businessDate: str):
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            adjustment = await ledger.add_cash_adjustment(
-                conn, actor_user_id=user['id'], business_date=day,
-                amount_minor=body.amountMinor, reason=body.reason)
+            async def apply():
+                return await ledger.add_cash_adjustment(
+                    conn, actor_user_id=user['id'], business_date=day,
+                    amount_minor=body.amountMinor, reason=body.reason)
+
+            adjustment, duplicate = await _retryable_document(
+                conn, user['id'], 'cash.adjustment:'+day.isoformat(), body, apply)
         except LedgerError as exc:
             return failure(exc)
-    return core.j({'ok': True, 'adjustment': serialize(adjustment)}, headers=PRIVATE)
+    return core.j({'ok': True, 'adjustment': serialize(adjustment), 'duplicate': duplicate,
+                   'accountingScope': 'cash_count_reconciliation'}, headers=PRIVATE)
 
 
 @router.post('/api/staff/finance/revenue/recognize')
@@ -706,7 +715,7 @@ async def finance_summary(req: Request):
     if end < start:
         return err('invalid_range')
     db = await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
         summary = await ledger.finance_summary(conn, start=start, end=end)
     return core.j(summary, headers=PRIVATE)
 
@@ -722,11 +731,11 @@ async def reconciliation(req: Request):
     if end < start:
         return err('invalid_range')
     db = await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
         # FIN-10: "the dashboard agrees with the ledger" is a checkable statement, so it is
         # checked - every reported figure against an independent source, plus the journal's
         # own debit/credit balance.
-        return core.j({'journal': await ledger.journal_is_balanced(conn),
+        return core.j({'journal': await ledger.journal_is_balanced(conn, start=start, end=end),
                        'summary': await ledger.reconcile_summary(conn, start=start, end=end)},
                       headers=PRIVATE)
 

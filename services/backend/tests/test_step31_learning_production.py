@@ -30,7 +30,12 @@ class Conn:
         if 'FROM grammar_topics' in sql:return {'id':TOPIC,'title':'present perfect','source_ref':None}
         if 'FROM content_versions' in sql:return None
         if 'INSERT INTO grammar_attempts' in sql:return {'id':ATTEMPT}
-        if 'FROM speaking_attempts' in sql:return {'id':EID,'user_id':self.state.get('owner',UID),'prompt_id':TOPIC,'part':'part1','recording_duration_ms':45000}
+        if 'UPDATE speaking_attempts' in sql:
+            self.state['transcript']=args[1]
+        if 'FROM evaluations' in sql:return None
+        if 'FROM speaking_attempts' in sql or 'UPDATE speaking_attempts' in sql:
+            return {'id':EID,'user_id':self.state.get('owner',UID),'prompt_id':TOPIC,'part':'part1',
+                    'recording_duration_ms':45000,'transcript':self.state.get('transcript'),'transcript_origin':'manual'}
         if 'FROM speaking_prompts' in sql:return {'prompt_text':'Tell me about your hobby'}
         if 'INSERT INTO vocabulary_usages' in sql:return {'id':ATTEMPT}
         if 'FROM user_vocabulary' in sql:
@@ -143,17 +148,19 @@ def test_speaking_not_owned_forbidden_without_evaluation(setup):
 def test_speaking_success_persists_explicit_manual_origin(setup):
     r=client.post(ROUTES[1],json=BODIES[1])
     assert r.status_code==200 and r.json()=={'ok':True,'evaluationId':str(ATTEMPT),'checkedBy':'RIWI','reused':False}
-    sql=[(sql,args) for kind,sql,args in setup.calls if kind=='execute' and 'UPDATE speaking_attempts' in sql]
+    sql=[(sql,args) for kind,sql,args in setup.calls if kind=='fetchrow' and 'UPDATE speaking_attempts' in sql]
     assert len(sql)==1 and "transcript_origin='manual'" in sql[0][0] and 'transcript_provider=NULL' in sql[0][0]
     assert any(kind=='evaluate' and args[2]=='speaking_attempt' for kind,_,args in setup.calls if kind=='evaluate')
 
 
-def test_speaking_failure_no_transcript_write(setup,monkeypatch):
+def test_speaking_failure_retains_the_transcript_for_retry(setup,monkeypatch):
     async def fail(*a,**kw):return {'ok':False,'error':'evaluation_unavailable'}
     monkeypatch.setattr(coach,'evaluate',fail)
     r=client.post(ROUTES[1],json=BODIES[1])
     assert r.status_code==502 and r.json()=={'error':'evaluation_unavailable'}
-    assert not any('UPDATE speaking_attempts' in sql for kind,sql,*_ in setup.calls)
+    assert setup.state['transcript']==BODIES[1]['manualTranscript']
+    changed=client.post(ROUTES[1],json={'manualTranscript':'Different speaking transcript.'})
+    assert changed.status_code==409 and changed.json()=={'error':'transcript_locked'}
 
 
 def test_vocab_confirm_one_transaction_awards_2_points(setup):

@@ -189,16 +189,23 @@ class RequestBudget:
         body_bytes=0
         upload_limit=(11*1024*1024 if path.endswith('/speaking/responses') else
                       49*1024*1024 if path=='/api/staff/mocks/materials' else None)
-        # Do not impose an arbitrary cancellation deadline on a mutating route:
-        # its database/provider operations have their own bounds. Safe view reads
-        # have a response-start deadline; an established file/SSE stream is intact.
-        # The frequent session handshake has only bounded database operations;
-        # retain those bounds without allocating a request timer for each poll.
+        # Large file and base64 import routes have their own tighter domain limits.
+        if path=='/api/uploads':
+            upload_limit=61*1024*1024
+        elif path=='/api/profile/photo':
+            upload_limit=320000
+        elif upload_limit is None and path.startswith('/api/'):
+            upload_limit=(8 if '/import' in path else 2)*1024*1024
+        over_limit = False
+        too_large = JSONResponse({'error':'payload_too_large'}, status_code=413,
+                                 headers={'Cache-Control':'private, no-store'})
+        # Safe reads have a response-start deadline. Mutations retain their own
+        # operation timeouts so a successful commit is not cancelled mid-response.
         safe_read = method in ('GET', 'HEAD') and not path.startswith('/api/auth/') and path != '/api/frontend/session'
         timeout = self.probe_timeout if probe else self.read_timeout if safe_read and not stream else None
 
         async def bounded_receive():
-            nonlocal body_done, body_deadline,body_bytes
+            nonlocal body_done, body_deadline, body_bytes, over_limit
             if started or body_done:
                 return await receive()
             if body_deadline is None:
@@ -208,7 +215,8 @@ class RequestBudget:
             if message['type']=='http.request':
                 body_bytes+=len(message.get('body',b''))
                 if upload_limit and body_bytes>upload_limit:
-                    raise HTTPException(413,'upload_too_large')
+                    over_limit = True
+                    raise HTTPException(413,'payload_too_large')
             if message['type'] == 'http.request' and not message.get('more_body', False):
                 body_done = True
             return message
@@ -219,7 +227,12 @@ class RequestBudget:
             if message['type'] == 'http.response.start':
                 started = True
                 if deadline is not None:deadline.reschedule(None)
-            await send(message)
+                if over_limit:
+                    # A form/parser handler can catch HTTPException and send its
+                    # own error. Keep the transport status consistent.
+                    return await too_large(scope, receive, send)
+            if not over_limit:
+                await send(message)
 
         # HTTP framing gives a bodyless GET/HEAD no incoming payload to time.
         bodyless = method in ('GET','HEAD') and not any(
@@ -227,11 +240,22 @@ class RequestBudget:
             for k,v in scope.get('headers',()))
         incoming = receive if bodyless else bounded_receive
         try:
+            if upload_limit and any(
+                name.lower()==b'content-length' and value.strip().isdigit()
+                and (len(value.strip().lstrip(b'0'))>20 or
+                     int(value.strip().lstrip(b'0') or b'0')>upload_limit)
+                for name,value in scope.get('headers',())
+            ):
+                return await too_large(scope, receive, send)
             if timeout is None:
                 await self.app(scope, incoming, guarded_send)
             else:
                 async with asyncio.timeout(timeout) as deadline:
                     await self.app(scope, incoming, guarded_send)
+        except HTTPException:
+            if started or not over_limit:
+                raise
+            await too_large(scope, receive, send)
         except (TimeoutError, WorkBusy) as exc:
             if started:
                 raise  # Never append a second response or claim a partial stream succeeded.

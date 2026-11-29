@@ -12,6 +12,7 @@ Hard rules enforced here (server side, never by hiding buttons):
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from fastapi import APIRouter, Request
 from . import main as core
 from .internal_bot_ready_port import verify_bot
 from .rate_limit import RULES, async_counter as counter, too_many
+from .security import secret
 from .telegram_preferences_port import valid_actor
 
 router = APIRouter()
@@ -400,7 +402,7 @@ async def bot_decide(req: Request):
         if data:
             guardian_chat = await con.fetchrow('''SELECT t.chat_id,p.language FROM guardian_links l
                 JOIN guardian_profiles p ON p.id=l.guardian_profile_id
-                LEFT JOIN telegram_contacts t ON t.telegram_user_id=p.telegram_user_id WHERE l.id=$1''', data['linkId'])
+                LEFT JOIN telegram_contacts t ON t.telegram_user_id=p.telegram_user_id AND t.chat_id=t.telegram_user_id WHERE l.id=$1''', data['linkId'])
     if error:
         return err(error, status)
     return core.j({'ok': True, 'link': data, 'studentName': student['name'],
@@ -509,7 +511,7 @@ async def advance(con, link_id):
     await con.execute("UPDATE guardian_links SET status='awaiting_student',guardian_ready_at=now(),updated_at=now() WHERE id=$1", row['id'])
     await audit(con, 'guardian.link.ready', actor_telegram_id=row['telegram_user_id'], link_id=row['id'], student_id=row['student_id'])
     student = await con.fetchrow('''SELECT u.locale,t.chat_id,t.username FROM users u
-        LEFT JOIN telegram_contacts t ON t.telegram_user_id=u.telegram_id WHERE u.id=$1''', row['student_id'])
+        LEFT JOIN telegram_contacts t ON t.telegram_user_id=u.telegram_id AND t.chat_id=t.telegram_user_id WHERE u.id=$1''', row['student_id'])
     guardian_tg = await con.fetchval('SELECT username FROM telegram_contacts WHERE telegram_user_id=$1', row['telegram_user_id'])
     return {'chatId': student['chat_id'] if student else None, 'locale': student['locale'] if student else 'uz',
             'linkId': str(row['id']), 'guardianName': row['display_name'], 'guardianUsername': guardian_tg,
@@ -857,7 +859,7 @@ ELIGIBLE = '''SELECT l.id AS link_id,l.relationship,s.id AS student_id,s.name AS
   JOIN telegram_contacts t ON t.telegram_user_id=p.telegram_user_id
  WHERE l.id = ANY($1::uuid[]) AND l.status='linked' AND s.role='student' AND s.account_status='active'
    AND g.role='guardian' AND g.account_status='active' AND t.bot_blocked_at IS NULL AND t.removed_at IS NULL
-   AND t.chat_id IS NOT NULL AND p.channel_verified_at IS NOT NULL'''
+   AND t.chat_id=t.telegram_user_id AND p.channel_verified_at IS NOT NULL'''
 
 
 def scoped_eligible_query(user: dict, link_ids: list[str], *, lock: bool = False) -> tuple[str, tuple]:
@@ -871,6 +873,26 @@ def scoped_eligible_query(user: dict, link_ids: list[str], *, lock: bool = False
         query += ' FOR SHARE OF l'
     return query, params
 
+
+
+def preview_token(user, message, rows, expires):
+    recipients=sorted(
+        (str(row['link_id']),str(row['profile_id']),str(row['student_id']),str(row['telegram_user_id']),
+         render(message['text'],row['student_name'],row['relationship'],row['language']))
+        for row in rows)
+    data=[str(user['id']),expires,message['key'],message['text'],sorted(message['ids']),recipients]
+    fingerprint=hmac.new(secret(),b'guardian-preview:v1\0'+json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),
+                         hashlib.sha256).hexdigest()
+    return f'{expires}.{fingerprint}'
+
+
+def preview_matches(token,user,message,rows):
+    if not isinstance(token,str) or not re.fullmatch(r'[0-9]{1,12}\.[a-f0-9]{64}',token):
+        return False
+    expires=int(token.split('.',1)[0])
+    if expires<int(datetime.now(timezone.utc).timestamp()):
+        return False
+    return hmac.compare_digest(token,preview_token(user,message,rows,expires))
 
 
 @router.post('/api/staff/guardian-messages/preview')
@@ -889,8 +911,10 @@ async def staff_preview(req: Request):
     ok = {str(r['link_id']): r for r in rows}
     skipped = [{'linkId': i, 'reason': 'not_eligible'} for i in message['ids'] if i not in ok]
     sample = [{'linkId': str(r['link_id']), 'studentName': r['student_name'],
-               'text': render(message['text'], r['student_name'], r['relationship'], r['language'])} for r in rows[:20]]
-    return core.j({'ok': True, 'count': len(rows), 'sample': sample, 'skipped': skipped}, headers=PRIVATE)
+               'text': render(message['text'], r['student_name'], r['relationship'], r['language'])} for r in rows]
+    expires=int((datetime.now(timezone.utc)+timedelta(minutes=10)).timestamp())
+    return core.j({'ok': True, 'count': len(rows), 'sample': sample, 'skipped': skipped,
+                   'previewToken':preview_token(user,message,rows,expires)}, headers=PRIVATE)
 
 
 @router.post('/api/staff/guardian-messages/send')
@@ -924,8 +948,16 @@ async def staff_send(req: Request):
             rows = await con.fetch(query, *params)
             if not rows:
                 return err('no_eligible_recipients', 409)
+            if not preview_matches(body.get('previewToken'),user,message,rows):
+                return err('preview_changed',409)
             batch = await con.fetchval('''INSERT INTO guardian_message_batches(sender_user_id,idempotency_key,template_key,body_template,recipient_count)
-                VALUES($1,$2,$3,$4,$5) RETURNING id''', user['id'], key, message['key'], message['text'], len(rows))
+                VALUES($1,$2,$3,$4,$5) ON CONFLICT(sender_user_id,idempotency_key) DO NOTHING RETURNING id''',
+                user['id'], key, message['key'], message['text'], len(rows))
+            if batch is None:
+                existing=await con.fetchrow('SELECT id,recipient_count FROM guardian_message_batches WHERE sender_user_id=$1 AND idempotency_key=$2',
+                                            user['id'],key)
+                return core.j({'ok':True,'duplicate':True,'batchId':str(existing['id']),
+                               'queued':existing['recipient_count']},headers=PRIVATE)
             await con.executemany('''INSERT INTO guardian_message_deliveries(batch_id,link_id,guardian_profile_id,student_id,telegram_user_id,rendered_text)
                 VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (batch_id,guardian_profile_id,student_id) DO NOTHING''',
                                   [(batch, r['link_id'], r['profile_id'], r['student_id'], r['telegram_user_id'],
@@ -1026,6 +1058,7 @@ async def bot_claim_deliveries(req: Request):
                       AND guardian.role='guardian' AND guardian.account_status='active'
                       AND p.channel_verified_at IS NOT NULL
                       AND t.bot_blocked_at IS NULL AND t.removed_at IS NULL
+                      AND t.chat_id=t.telegram_user_id
                       AND (sender.role IN ('owner','admin') OR EXISTS (
                         SELECT 1 FROM teacher_student_links assigned
                         WHERE assigned.teacher_user_id=sender.id
@@ -1055,8 +1088,8 @@ async def conversation_context(con, delivery_id):
       JOIN guardian_profiles p ON p.id=d.guardian_profile_id
       JOIN users gu ON gu.id=p.user_id AND gu.role='guardian'
       JOIN users su ON su.id=b.sender_user_id
-      LEFT JOIN telegram_contacts gc ON gc.telegram_user_id=d.telegram_user_id
-      LEFT JOIN telegram_contacts sc ON sc.telegram_user_id=su.telegram_id
+      LEFT JOIN telegram_contacts gc ON gc.telegram_user_id=d.telegram_user_id AND gc.chat_id=gc.telegram_user_id
+      LEFT JOIN telegram_contacts sc ON sc.telegram_user_id=su.telegram_id AND sc.chat_id=sc.telegram_user_id
       WHERE d.id=$1''', delivery_id)
 
 

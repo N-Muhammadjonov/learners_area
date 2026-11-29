@@ -1,3 +1,4 @@
+import {speakAmerican} from '../../modules/shared/pronunciation.js';
 import {h,fragment,Link} from '../native.js';import {ListeningMap} from './listening-map.js';import {occurrenceSpans} from './listening-occurrence-spans.js';
 export function render(scope) {
     const { id, userId, title, activity, data, audioUrl, imageUrl, dict, occurrences, segmentOccurrences, lexicalAssistance, mapSections, answers, error, result, busy, vocabSelection, vocabFolders, vocabFolderId, foldersLoading, vocabSaving, quiz, revealed, selected, reviewPart, audio, end, studyText, ClickableText, ListeningSpeedPractice, McqMastery, answer, save, clip, chooseVocabularyFolder, vocabulary, setError, setReviewPart, setSelected, setRevealed, setQuiz, setVocabFolderId, setVocabSelection, setAnswers, setResult } = scope;
@@ -173,14 +174,7 @@ export function render(scope) {
                     "Also said as: ",
                     x.also.join(" · ")),
                 h("button", { type: "button", className: "btn-secondary", onClick: () => {
-                        if (typeof speechSynthesis === "undefined") {
-                            setError(dict.fullListeningHub.activity.pronunciationUnavailable);
-                            return;
-                        }
-                        speechSynthesis.cancel();
-                        const utterance = new SpeechSynthesisUtterance(x.term);
-                        utterance.lang = "en-GB";
-                        speechSynthesis.speak(utterance);
+                        if (!speakAmerican(x.term)) setError(dict.fullListeningHub.activity.pronunciationUnavailable);
                     } }, dict.fullListeningHub.activity.sayIt),
                 h("button", { type: "button", className: "btn-primary", onClick: () => void chooseVocabularyFolder(i) }, "+ Vocabulary"),
                 vocabSelection === i && h("fieldset", { className: "space-y-3 rounded-xl border border-signal-600/30 p-3", "data-listening-vocabulary-folder": true },
