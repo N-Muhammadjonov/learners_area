@@ -147,30 +147,30 @@ def run(con,client,check,uid,password):
     assert after['status']=='completed' and after['finished'][0]['model']=='I read books.';checks+=2
 
     # An unavailable external grader saves the essay without inventing a band.
-    grade=call('POST','/api/writing/grade',{'taskType':'task2','question':'Discuss the purpose of education.',
-      'essay':' '.join(['education']*60),'idempotencyKey':'browser_grade_fixture'})
+    grade_request={'taskType':'task2','question':'Discuss the purpose of education.',
+      'essay':' '.join(['education']*60),'idempotencyKey':'browser_grade_fixture'}
+    grade=call('POST','/api/writing/grade',grade_request)
     assert not grade['ok'] and grade['status']=='failed'
     own_grade=view('/app/writing/grade/'+grade['id'])['view']
     assert own_grade['evaluation'] is None and own_grade['request']['essayText'].startswith('education')
-    assert call('POST','/api/writing/grade',{'taskType':'task2','question':'A duplicate request question.',
-      'essay':' '.join(['duplicate']*60),'idempotencyKey':'browser_grade_fixture'})['id']==grade['id'];checks+=3
+    assert call('POST','/api/writing/grade',grade_request)['id']==grade['id']
+    changed=call('POST','/api/writing/grade',{**grade_request,'essay':' '.join(['changed']*60)},status=409)
+    assert changed['error']['code']=='idempotency_conflict';checks+=4
 
     # Server progression, masked source, and selected pattern recall remain authoritative.
     session=call('POST','/api/writing/stealing/sessions',{'modelTextId':id('model')})['id']
     route='/app/writing/language-stealing/'+session
-    assert view(route)['view']['modelBody']
-    call('POST','/api/writing/stealing/sessions/'+session,{'action':'draft','text':'Cannot skip'},409)
-    call('POST','/api/writing/stealing/sessions/'+session,{'action':'read'})
     assert view(route)['view']['modelBody'] is None
-    call('POST','/api/writing/stealing/sessions/'+session,{'action':'brainstorm','text':' '.join(['idea']*10)})
-    call('POST','/api/writing/stealing/sessions/'+session,{'action':'draft','text':' '.join(['draft']*45)})
+    call('POST','/api/writing/stealing/sessions/'+session,{'action':'draft','text':'Cannot skip'},409)
+    call('POST','/api/writing/stealing/sessions/'+session,{'action':'compose',
+      'brainstorm':' '.join(['idea']*10),'draft':' '.join(['draft']*45)})
     analysed=view(route)['view'];assert analysed['step']==4 and analysed['modelBody']
-    pid=analysed['patterns'][0]['id']
-    call('POST','/api/writing/stealing/sessions/'+session,{'action':'analyse','patternIds':[pid]})
-    call('POST','/api/writing/stealing/sessions/'+session,{'action':'compare','text':' '.join(['comparison']*14)})
-    recall=view(route)['view'];assert recall['patterns'][0]['pattern']==''
+    pid=next(pattern['id'] for pattern in analysed['patterns'] if pattern['pattern']=='Pattern 001')
+    call('POST','/api/writing/stealing/sessions/'+session,{'action':'study','patternIds':[pid],
+      'text':' '.join(['comparison']*14)})
+    recall=view(route)['view'];assert recall['modelBody'] is None and recall['patterns'][0]['pattern']==''
     call('POST','/api/writing/stealing/sessions/'+session,{'action':'recall','patternId':pid,'attempt':'Pattern 001'})
-    assert not view(route)['view']['rewriteUnlocked'];checks+=5
+    delayed=view(route)['view'];assert delayed['step']==7 and not delayed['rewriteUnlocked'];checks+=5
 
     foreign=TestClient(application,base_url='http://preview.test')
     assert foreign.post('/api/auth/login',json={'email':'other-student@browser.example.test','password':password},headers={'origin':'http://preview.test'}).status_code==200

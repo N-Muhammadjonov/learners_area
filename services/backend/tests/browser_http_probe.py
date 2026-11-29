@@ -24,6 +24,13 @@ digest = bcrypt.hashpw(PASSWORD.encode(),bcrypt.gensalt(rounds=4)).decode()
 asyncio.run(con.execute("INSERT INTO users(id,name,email,password_hash,role,account_status,locale) VALUES($1,'Browser learner','browser@example.test',$2,'student','active','uz')",UID,digest))
 from browser_fixtures import seed,id
 asyncio.run(seed(con,UID,digest))
+
+
+async def transfer_fixture_owner(previous_owner, new_owner, previous_role):
+    async with con.transaction():
+        await con.execute("UPDATE users SET role=$2::role,auth_version=auth_version+1 WHERE id=$1",
+                          previous_owner,previous_role)
+        await con.execute("UPDATE users SET role='owner',auth_version=auth_version+1 WHERE id=$1",new_owner)
 client = TestClient(application,base_url='http://preview.test')
 checks, failures, wire = 0, [], {}
 response = client.post('/api/auth/login',json={'email':'browser@example.test','password':PASSWORD},headers={'origin':'http://preview.test'})
@@ -157,7 +164,7 @@ try:
         checks+=4
 
     # The same unfinished attempt does not gate staff review of a native test.
-    asyncio.run(con.execute("UPDATE users SET role='owner' WHERE id=$1",UID))
+    asyncio.run(transfer_fixture_owner(id('owner'),UID,'admin'))
     check('/api/frontend/session',401)
     assert client.post('/api/auth/login',json={'email':'browser@example.test','password':PASSWORD},headers={'origin':'http://preview.test'}).status_code==200
     staff_runtime=check(authored_path)
@@ -185,7 +192,7 @@ for kind in ('lesson','reading','listening','writing','speaking','grammar','assi
     check('/api/frontend/staff/materials-kind?type='+kind)
 for kind,params in (('grammar-topic',{'id':id('topic')}),('reading-passage',{'id':id('passage1')}),('listening-test',{'id':id('listening-academic')}),('teacher-live-class',{'id':id('live')}),('student-results',{'id':id('other-student')}),('teacher-student',{'id':id('other-student')}),('student-learning',{'id':id('other-student')}),('writing-admin-item',{'kind':'lesson','id':id('writing-lesson')}),('materials-owner',{'type':'listening','id':id('listening-academic')})):
     check('/api/frontend/staff/'+kind+'?'+urlencode(params))
-asyncio.run(con.execute("UPDATE users SET role='teacher' WHERE id=$1",UID))
+asyncio.run(transfer_fixture_owner(UID,id('owner'),'teacher'))
 check('/api/frontend/session',401)
 assert client.post('/api/auth/login',json={'email':'browser@example.test','password':PASSWORD},headers={'origin':'http://preview.test'}).status_code==200
 for kind in ('people','admissions','owner-overview','owner-retention','reading-passages','centre-statistics','writing-admin','retention-staged'):
