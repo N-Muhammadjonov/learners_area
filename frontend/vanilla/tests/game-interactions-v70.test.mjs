@@ -6,8 +6,66 @@ import {typingRace} from '../modules/vocabulary/game-race.js';
 import {mountGames} from '../modules/vocabulary/games.js';
 const word=(id,term='run')=>({id,term,definitionEn:term==='run'?'move quickly':term==='walk'?'move on foot':'move through the air',translationUz:'yugurmoq',exampleSentence:'We run every day.',collocations:'run fast; run a business',partOfSpeech:'verb',acceptedTranslations:['sprint'],sourceType:'reading'});
 function harness(id,words=[word('one')]){const h=setup({path:'/app/vocabulary/games/'+id+'?set=all',role:'student'}),queue=new Map(),calls=[];let serial=0,clock=1000;h.ctx.gameNow=()=>clock;h.ctx.gameSetTimeout=(fn,ms)=>{const id=++serial;queue.set(id,{fn,ms});return id;};h.ctx.gameClearTimeout=id=>queue.delete(id);const answer=async(entryId,submission)=>{calls.push({entryId,submission});const w=words.find(x=>x.id===entryId);const normalize=s=>String(s??'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();const correct=submission.kind==='pair'?submission.pairEntryId===entryId:submission.kind==='sentence'?normalize(submission.text)===normalize(w.exampleSentence||w.definitionEn):[w.term,...w.acceptedTranslations??[]].some(x=>normalize(x)===normalize(submission.text));return h.result??{verified:true,correct,awarded:0};};return Object.assign(h,{words,answer,submissions:calls,advance(ms){clock+=ms;const due=[...queue].filter(([,x])=>x.ms<=ms);for(const [id,{fn}]of due){if(queue.delete(id))fn();}},timers:queue,button(text){return [...h.ctx.root.querySelectorAll('button')].find(n=>n.textContent===text);}});}
-test('flashcards keep both faces on one card, keyboard flips, expose authored extras, and replay Not yet without an API reload',async()=>{
- const h=harness('cards');try{flashcards(h.ctx,h.ctx.root,{words:h.words,source:'My words',answer:h.answer});const card=h.q('[data-flashcard]');assert(h.q('[data-card-queue-item]'));assert.equal(card.dataset.flipped,'false');assert.equal(h.q('[data-flashcard-face=answer]').getAttribute('aria-hidden'),'true');card.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));assert.equal(h.q('[data-flashcard]'),card);assert.equal(card.dataset.flipped,'true');assert(h.q('.flashcard-chips').textContent.includes('run a business'));assert(h.q('[data-flashcard-pronounce]'));h.click(h.q('[data-mark=notYet]'));assert(h.q('[data-mark=known]').disabled);assert.deepEqual(h.submissions[0],{entryId:'one',submission:{kind:'self',known:false}});await tick();h.advance(520);assert.equal(card.dataset.flipped,'false');h.advance(560);assert(h.q('[data-flashcard-complete]'));h.click(h.button(h.ctx.dict.vocabulary.games.reviewNotYet.replace('{count}','1')));assert(h.q('[data-card-queue-item]'));assert(h.q('[data-flashcard-progress]').textContent.includes('2'));}finally{h.dispose();}
+test('flashcards flip with the keyboard and speak more slowly without changing the visible face',()=>{
+ const h=harness('cards');
+ try{
+  let spoken;
+  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+  window.speechSynthesis={cancel(){},speak(utterance){spoken=utterance;}};
+  flashcards(h.ctx,h.ctx.root,{words:h.words,source:'My words',answer:h.answer});
+  const card=h.q('[data-flashcard]');
+  assert(h.q('[data-card-queue-item]'));
+  assert.equal(card.dataset.flipped,'false');
+  assert.equal(h.q('[data-flashcard-face=answer]').getAttribute('aria-hidden'),'true');
+  card.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  assert.equal(h.q('[data-flashcard]'),card);
+  assert.equal(card.dataset.flipped,'true');
+  assert(h.q('.flashcard-chips').textContent.includes('run a business'));
+  h.click(h.q('[data-flashcard-pronounce]'));
+  assert.equal(spoken.lang,'en-US');
+  assert.equal(spoken.rate,.77);
+  assert.equal(card.dataset.flipped,'true');
+ }finally{h.dispose();}
+});
+test('Not yet adds one repeat to the pass and retains both words in the final review',async()=>{
+ const ids=['one','two','three','four','five'];
+ const h=harness('cards',ids.map(id=>word(id,id)));
+ try{
+  let progress;
+  const props={words:h.words,source:'My words',ordered:true,answer:h.answer,save:async state=>{progress=state;return true;}};
+  const current=()=>h.q('.flashcard-queue-item.is-current')?.dataset.cardQueueItem;
+  async function mark(status){
+   h.click(h.q('[data-flashcard-flip]'));
+   h.click(h.q(`[data-mark=${status}]`));
+   assert(h.q('[data-mark=known]').disabled);
+   await tick();
+   h.advance(520);
+   h.advance(560);
+  }
+  flashcards(h.ctx,h.ctx.root,props);
+  await mark('notYet');
+  assert.deepEqual(h.submissions,[{entryId:'one',submission:{kind:'self',known:false}}]);
+  assert.deepEqual(progress.repeats,[[0,4]]);
+  for(const id of ids.slice(1,4)){
+   assert.equal(current(),id);
+   await mark('known');
+  }
+  flashcards(h.ctx,h.ctx.root,{...props,progress,marks:{one:'notYet',two:'known',three:'known',four:'known'}});
+  assert.equal(current(),'one');
+  await mark('known');
+  assert.equal(current(),'five');
+  assert.equal(h.submissions.length,4);
+  await mark('notYet');
+  assert.equal(current(),'five');
+  assert.equal(h.q('[data-flashcard-complete]'),null);
+  await mark('notYet');
+  assert(h.q('[data-flashcard-complete]'));
+  assert.equal(h.submissions.length,5);
+  h.click(h.button(h.ctx.dict.vocabulary.games.reviewNotYet.replace('{count}','2')));
+  assert.deepEqual(h.qa('[data-card-queue-item]').map(node=>node.dataset.cardQueueItem),['one','five']);
+  await mark('known');
+  assert.deepEqual(h.submissions.at(-1),{entryId:'one',submission:{kind:'self',known:true}});
+ }finally{h.dispose();}
 });
 test('review this section repeats its cards without restarting the set or moving to another section',()=>{
  const h=harness('cards',[word('one'),word('two','walk')]);

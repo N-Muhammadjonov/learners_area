@@ -492,12 +492,16 @@ html[data-theme] body .dictionary-folder-dialog input:not([type=radio]){backgrou
 /* Stable source groups sit to the left of the remaining-card queue on desktop. */
 html[data-theme="day"] #root [data-dedicated-game]{
  --game-field:#f4f7ff;--game-field-current:#e2eafe;--game-text:#172b46;--game-line:#a9bbd7;
- --game-card-front:#eff8ff;--game-card-back:#e5f4ed;--game-action:#194f8e;--game-action-ink:#fff;
+ --game-card-front:linear-gradient(145deg,#e6e8ff,#f8edff);--game-card-back:linear-gradient(145deg,#ffeccc,#fff9ed);
+ --game-card-line:#a7a5d4;--game-collocation:#daf2eb;--game-collocation-ink:#163f39;--game-collocation-line:#4d8b7f;
+ --game-action:#194f8e;--game-action-ink:#fff;
  --game-correct:#d9f4e4;--game-incorrect:#fce4e4;--game-wrong-ink:#8b2632;--game-right-ink:#105638;
 }
 html[data-theme="night"] #root [data-dedicated-game]{
  --game-field:#263349;--game-field-current:#304660;--game-text:#f0f5ff;--game-line:#617596;
- --game-card-front:#22374d;--game-card-back:#253b36;--game-action:#aad4ff;--game-action-ink:#122744;
+ --game-card-front:linear-gradient(145deg,#37335d,#272a49);--game-card-back:linear-gradient(145deg,#493631,#2b2638);
+ --game-card-line:#8582b1;--game-collocation:#284c46;--game-collocation-ink:#ddfaf1;--game-collocation-line:#80bfae;
+ --game-action:#aad4ff;--game-action-ink:#122744;
  --game-correct:#204639;--game-incorrect:#572f3e;--game-wrong-ink:#ffb5ba;--game-right-ink:#a3f1c4;
 }
 html[data-theme] #root [data-dedicated-game] :is(.flashcard-queue-item,.input,[data-option],[data-match-left],[data-match-right],[data-builder-tile],.race-answer-box){
@@ -517,6 +521,12 @@ html[data-theme] #root [data-dedicated-game] :is(.race-feedback--correct,[data-t
 html[data-theme] #root [data-dedicated-game] :is(.race-feedback--incorrect,[data-translation-example]) :is(p,span){color:var(--game-wrong-ink)!important}
 html[data-theme] #root [data-dedicated-game] .flashcard-face-front{background:var(--game-card-front)!important}
 html[data-theme] #root [data-dedicated-game] .flashcard-face-back{background:var(--game-card-back)!important}
+html[data-theme] #root [data-dedicated-game=cards] .flashcard-face{border-color:var(--game-card-line)!important}
+html[data-theme] #root [data-dedicated-game=cards] .flashcard-chips span{
+ background:var(--game-collocation)!important;color:var(--game-collocation-ink)!important;
+ border:1px solid var(--game-collocation-line)!important;border-radius:.6rem;
+ padding:.36rem .78rem;font-size:.8125rem;font-weight:700;
+}
 html[data-theme] #root [data-dedicated-game] .flashcard-flip-button{
  background:var(--game-action)!important;color:var(--game-action-ink)!important;border-color:var(--game-action)!important;
 }
