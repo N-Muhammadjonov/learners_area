@@ -130,7 +130,8 @@ class ApiClient:
 
     async def ready(self) -> bool:
         status, data = await self._request("GET", "/ready")
-        return status == 200 and bool(data.get("ok"))
+        return (status == 200 and isinstance(data, dict)
+                and data.get("ok") is True and data.get("updateLeases") is True)
 
     async def save_draft(self, actor: str, kind: str, payload: dict[str, Any]) -> tuple[int, Any]:
         return await self._request("POST", "/drafts", json={"action": "create", "actorTelegramId": actor, "kind": kind, "payload": payload})

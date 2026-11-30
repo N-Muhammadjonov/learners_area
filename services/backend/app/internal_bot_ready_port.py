@@ -42,6 +42,6 @@ async def telegram_ready(req:Request):
               'telegram_flow_drafts','ownership_transfer_challenges','telegram_owner_handovers')''')
             if int(n)!=15:return core.j({'ok':False},503)
     except Exception:return core.j({'ok':False},503)
-    return core.j({'ok':True})
+    return core.j({'ok':True,'updateLeases':True})
 
 def install():core.app.include_router(router)

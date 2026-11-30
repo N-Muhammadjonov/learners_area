@@ -34,6 +34,8 @@ logging.getLogger("aiogram.event").setLevel(logging.WARNING)
 log = logging.getLogger("learners-bot")
 
 ALLOWED_UPDATES = ["message", "callback_query", "my_chat_member"]
+BACKEND_RELEASE_TIMEOUT = 240
+BACKEND_RELEASE_POLL = 3
 
 
 def _notice_markup(notice: dict) -> InlineKeyboardMarkup | None:
@@ -188,6 +190,22 @@ async def ready(_request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+async def wait_for_backend_release(stop: asyncio.Event) -> bool:
+    try:
+        async with asyncio.timeout(BACKEND_RELEASE_TIMEOUT):
+            while not stop.is_set():
+                try:
+                    if await api_client.ready():
+                        return True
+                except Exception:
+                    pass
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(stop.wait(), BACKEND_RELEASE_POLL)
+    except TimeoutError:
+        pass
+    return False
+
+
 async def _install_webhook(bot: Bot) -> None:
     secret = config.WEBHOOK_SECRET.get_secret_value() if config.WEBHOOK_SECRET else None
     await bot.set_webhook(
@@ -230,7 +248,9 @@ async def main() -> None:
         if config.BOT_MODE == "webhook":
             # A candidate service must not claim the existing bot's webhook
             # until the production backend and migrations are ready.
-            if not await api_client.ready():
+            if not await wait_for_backend_release(stop):
+                if stop.is_set():
+                    return
                 raise RuntimeError("production backend is not ready; webhook unchanged")
             identity = await bot.get_me()
             expected_username = (config.TELEGRAM_BOT_USERNAME or "").lstrip("@").lower()

@@ -105,6 +105,10 @@ def test_telegram_readiness_schema_and_secret(monkeypatch):
  monkeypatch.setenv('TELEGRAM_BOT_USERNAME','learner')
  r=C.get('/api/internal/telegram/ready',headers=h)
  assert r.status_code==503 and len([q for typ,q,_ in db.calls if typ=='execute'])==8
+ async def protected_tables(*args):return 15
+ monkeypatch.setattr(db,'fetchval',protected_tables)
+ r=C.get('/api/internal/telegram/ready',headers=h)
+ assert r.status_code==200 and r.json()=={'ok':True,'updateLeases':True}
 
 def test_dictionary_recent_delete_own_only(monkeypatch):
  db=setup(monkeypatch,role=None)
