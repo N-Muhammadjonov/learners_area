@@ -54,7 +54,7 @@ async def journey(monkeypatch, request):
     created = False
     try:
         # Match the hosted roles in the dedicated localhost test cluster.
-        for role in ('postgres', 'anon', 'authenticated'):
+        for role in ('postgres', 'anon', 'authenticated', 'service_role'):
             if not await admin.fetchval('SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1)', role):
                 await admin.execute(f'CREATE ROLE "{role}" NOLOGIN')
         await admin.execute(f'CREATE DATABASE "{name}"')
