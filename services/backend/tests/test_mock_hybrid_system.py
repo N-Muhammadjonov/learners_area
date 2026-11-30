@@ -526,7 +526,7 @@ class TestExportsAndGeminiImport(unittest.TestCase):
 
     def test_migrations_and_prompts_present(self):
         drizzle_sql = (PROJECT_ROOT / 'drizzle' / '0074_mock_hybrid_grading_system.sql').read_text(encoding='utf-8')
-        supa_sql = (PROJECT_ROOT / 'supabase' / 'migrations' / '20261030230000_mock_hybrid_grading_system.sql').read_text(encoding='utf-8')
+        supa_sql = (PROJECT_ROOT / 'supabase' / 'migrations' / '20261031053339_mock_hybrid_grading_system_20261031.sql').read_text(encoding='utf-8')
         down_sql = (PROJECT_ROOT / 'drizzle' / 'rollback' / '0074_mock_hybrid_grading_system_down.sql').read_text(encoding='utf-8')
         for required_table in (
             'mock_schedules',

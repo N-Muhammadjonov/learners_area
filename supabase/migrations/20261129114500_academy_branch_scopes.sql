@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '3s';
 ALTER TYPE public.role ADD VALUE IF NOT EXISTS 'branch_admin';
 
 CREATE TABLE public.academy_branches (

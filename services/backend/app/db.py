@@ -157,10 +157,25 @@ async def _create_pool():
     if expected_role or os.getenv('DATABASE_ROLE_AUDIT')=='1':
         try:
             async with raw.acquire(timeout=wait) as con:
-                role=await con.fetchrow("""SELECT rolname,rolsuper,rolbypassrls,rolcreaterole,
-                    rolcreatedb,rolreplication FROM pg_roles WHERE rolname=current_user""")
-            elevated=any(role[key] for key in
-                         ('rolsuper','rolbypassrls','rolcreaterole','rolcreatedb','rolreplication'))
+                role = await con.fetchrow("""SELECT rolname, rolsuper OR rolbypassrls
+                    OR rolcreaterole OR rolcreatedb OR rolreplication
+                    OR has_schema_privilege(current_user, 'public', 'CREATE')
+                    OR has_database_privilege(current_user, current_database(), 'CREATE')
+                    OR EXISTS (
+                        SELECT 1 FROM pg_roles elevated
+                        WHERE elevated.oid <> runtime.oid
+                          AND (elevated.rolsuper OR elevated.rolbypassrls OR elevated.rolcreaterole
+                               OR elevated.rolcreatedb OR elevated.rolreplication
+                               OR left(elevated.rolname, 3) = 'pg_')
+                          AND pg_has_role(current_user, elevated.oid, 'MEMBER')
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND c.relkind IN ('r','p','S','v','m','f')
+                          AND pg_has_role(current_user, c.relowner, 'MEMBER')
+                    ) AS elevated
+                    FROM pg_roles runtime WHERE rolname = current_user""")
+            elevated = role['elevated']
             deployment=os.getenv('RAILWAY_DEPLOYMENT_ID','local')
             logging.getLogger('uvicorn.error').info('DB runtime identity: deployment=%s role=%s elevated=%s',
                                                    deployment,role['rolname'],elevated)

@@ -33,14 +33,46 @@ def load_environment():
             os.environ[key] = value
 
 
+
+def application_environment(environment):
+    """Build the environment for the web process without its migration credentials."""
+    result = dict(environment)
+    runtime_dsn = result.pop('DATABASE_RUNTIME_URL', None)
+    migration_dsn = result.pop('ACADEMY_MIGRATION_DATABASE_URL', None)
+    expected_role = result.get('DATABASE_EXPECTED_ROLE', '').strip()
+    if runtime_dsn is not None:
+        if not runtime_dsn.strip() or not expected_role:
+            raise ValueError('DATABASE_RUNTIME_URL requires DATABASE_EXPECTED_ROLE')
+        if runtime_dsn in (result.get('DATABASE_URL'), migration_dsn):
+            raise ValueError('The runtime and migration database connections must be separate')
+        result['DATABASE_URL'] = runtime_dsn
+    elif expected_role and migration_dsn and result.get('DATABASE_URL') == migration_dsn:
+        raise ValueError('The runtime and migration database connections must be separate')
+    if expected_role:
+        # Both notification listeners use the checked runtime role.
+        result.pop('AUTH_EVENTS_DATABASE_URL', None)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--reload',action='store_true')
     parser.add_argument('--check',action='store_true')
+    parser.add_argument('--prepared-environment', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    load_environment()
+    if not args.prepared_environment:
+        load_environment()
     python = Path(os.environ.get('BACKEND_PYTHON',ROOT/'services/backend/.venv/bin/python'))
     if not python.is_absolute(): python=ROOT/python
+    try:
+        environment = application_environment(os.environ)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
+    if environment != os.environ:
+        # Replace the process environment as seen by the OS as well as Python.
+        executable = str(python if python.exists() else Path(sys.executable))
+        original_args = [arg for arg in sys.argv[1:] if arg != '--prepared-environment']
+        os.execve(executable, [executable, __file__, '--prepared-environment', *original_args], environment)
     if python.exists() and Path(sys.executable).absolute()!=python.absolute():
         os.execv(str(python),[str(python),__file__,*sys.argv[1:]])
     sys.path.insert(0,str(ROOT/'services/backend'))

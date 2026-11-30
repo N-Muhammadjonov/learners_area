@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -16,16 +16,17 @@ import pytest
 from _finance_schema import http  # noqa: F401  (shared finance ASGI + Postgres fixture)
 from _finance_schema import staff
 from app import tuition_ledger as ledger
+from app import tuition_port
 
-TODAY = datetime.now(timezone.utc).date()
+TODAY = ledger.business_date(datetime.now(timezone.utc))
 PERIOD = ledger.period_key(TODAY)
 
 
-async def approved_contract(client, *, monthly=800_000):
+async def approved_contract(client, *, monthly=800_000, starts_on=TODAY):
     contract = await ledger.create_contract(
         client.con, actor_user_id=client.people['owner'],
         student_user_id=client.people['student'], monthly_amount_minor=monthly,
-        starts_on=TODAY)
+        starts_on=starts_on)
     contract = await ledger.approve_contract(client.con, actor_user_id=client.people['owner'],
                                              contract_id=contract['id'])
     return await ledger.activate_contract(client.con, actor_user_id=client.people['owner'],
@@ -72,17 +73,25 @@ async def test_concurrent_charge_requests_produce_one_receivable(http):
 
 
 @pytest.mark.asyncio
-async def test_retrying_the_monthly_job_does_not_bill_twice(http):
-    contract = await approved_contract(http)
+@pytest.mark.parametrize('utc_hour, business_day', [(18, '2026-11-30'), (19, '2026-12-01')])
+async def test_retrying_the_monthly_job_does_not_bill_twice(http, monkeypatch, utc_hour, business_day):
+    class BillingClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            moment = datetime(2026, 11, 30, utc_hour, 0, tzinfo=timezone.utc)
+            return moment.astimezone(tz)
+
+    monkeypatch.setattr(tuition_port, 'datetime', BillingClock)
+    contract = await approved_contract(http, starts_on=date.fromisoformat(business_day))
     route = f"/api/staff/finance/contracts/{contract['id']}/installment"
     first = await staff(http, 'admin', 'POST', route,
-                        json_body={'dueDate': TODAY.isoformat()})
+                        json_body={'dueDate': business_day})
     assert first.status_code == 200, first.text
     assert first.json()['created'] is True
     assert first.json()['charge']['gross_amount_minor'] == 800_000
 
     retry = await staff(http, 'admin', 'POST', route,
-                        json_body={'dueDate': TODAY.isoformat()})
+                        json_body={'dueDate': business_day})
     assert retry.status_code == 200, retry.text
     assert retry.json()['created'] is False
     assert retry.json()['charge']['id'] == first.json()['charge']['id']

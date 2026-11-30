@@ -180,3 +180,15 @@ CREATE TABLE IF NOT EXISTS public.mock_audit_events (
 );
 CREATE INDEX IF NOT EXISTS mock_audit_events_attempt_idx ON public.mock_audit_events (attempt_id, at DESC);
 CREATE INDEX IF NOT EXISTS mock_audit_events_batch_idx ON public.mock_audit_events (batch_id, at DESC);
+
+
+
+-- Supabase Data API defense in depth: private tables remain backend-only.
+ALTER TABLE public.mock_schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_section_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_writing_answers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_speaking_audio ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_grading_batches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_grading_revisions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_grading_import_issues ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mock_audit_events ENABLE ROW LEVEL SECURITY;

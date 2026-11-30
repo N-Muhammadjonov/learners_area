@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '3s';
 -- Preserve historical requests and retire older duplicates before adding the invariant.
 WITH ranked AS (
   SELECT id, row_number() OVER(PARTITION BY user_id ORDER BY created_at DESC,id DESC) AS position
