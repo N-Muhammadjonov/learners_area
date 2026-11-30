@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '3s';
 -- One learner-owned sense keeps one SRS history, even across multiple packs.
 CREATE TABLE IF NOT EXISTS public.user_vocabulary_pack_memberships (
     vocabulary_id uuid NOT NULL REFERENCES public.user_vocabulary(id) ON DELETE CASCADE,

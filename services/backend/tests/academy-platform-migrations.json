@@ -1,8 +1,8 @@
 [
-  "supabase/migrations/20261129143700_audit_backend_integrity.sql",
-  "supabase/migrations/20261129143800_website_owner_invariant.sql",
-  "supabase/migrations/20261129143900_academy_branch_scopes.sql",
-  "supabase/migrations/20261129154000_academy_branch_finance_closes.sql",
+  "supabase/migrations/20261129114522_audit_backend_integrity.sql",
+  "supabase/migrations/20261129121855_website_owner_invariant.sql",
+  "supabase/migrations/20261129114500_academy_branch_scopes.sql",
+  "supabase/migrations/20261129114508_academy_branch_finance_closes.sql",
   "supabase/migrations/20261130032500_branch_receivable_openings.sql",
   "supabase/migrations/20261130033000_telegram_update_leases.sql"
 ]

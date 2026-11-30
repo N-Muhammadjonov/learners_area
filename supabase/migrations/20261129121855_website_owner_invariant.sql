@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '3s';
 -- Roll out after the application transfer handlers use demote-then-promote.
 CREATE UNIQUE INDEX users_single_active_owner_idx
     ON public.users ((true)) WHERE role='owner' AND account_status='active';

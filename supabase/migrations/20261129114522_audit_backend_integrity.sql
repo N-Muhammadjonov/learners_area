@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '3s';
 -- Missing lookups on established API and reconciliation paths.
 CREATE INDEX IF NOT EXISTS reading_questions_passage_order_idx ON public.reading_questions(passage_id, "order", id);
 CREATE INDEX IF NOT EXISTS reading_answers_attempt_lookup_idx ON public.reading_answers(attempt_id);

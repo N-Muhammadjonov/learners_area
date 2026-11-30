@@ -42,7 +42,7 @@ Editing JSON or batch selection invalidates prior/in-flight validation results.
 
 ## Storage, authorization and rollout
 
-The additive migration 20261101134624_mock_speaking_question_captures.sql creates
+The additive migration 20261101181650_mock_speaking_question_captures.sql creates
 one private RLS-enabled table. It does not alter/drop legacy recordings, existing
 questions, answers or grades. Anonymous/authenticated Data API roles have no access.
 Backend routes enforce active student ownership and the current Speaking window.

@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '3s';
 -- Keep branch closing separate from the existing centre-wide reporting controls.
 CREATE TABLE public.academy_branch_finance_closes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

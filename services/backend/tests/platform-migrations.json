@@ -1,4 +1,4 @@
 [
-  "supabase/migrations/20261030230000_mock_hybrid_grading_system.sql",
-  "supabase/migrations/20261101134624_mock_speaking_question_captures.sql"
+  "supabase/migrations/20261031053339_mock_hybrid_grading_system_20261031.sql",
+  "supabase/migrations/20261101181650_mock_speaking_question_captures.sql"
 ]

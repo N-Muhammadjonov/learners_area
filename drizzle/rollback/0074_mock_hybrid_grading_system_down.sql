@@ -1,4 +1,4 @@
--- Rollback script for 0074_mock_hybrid_grading_system.sql / 20261030230000_mock_hybrid_grading_system.sql
+-- Rollback script for 0074_mock_hybrid_grading_system.sql / 20261031053339_mock_hybrid_grading_system_20261031.sql
 -- Safely removes P1 Mock Hybrid Grading tables and added columns on mock_attempts while preserving
 -- original mock_tests, mock_sections, and mock_attempts rows.
 
