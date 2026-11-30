@@ -47,4 +47,4 @@ async def import_capabilities(req:Request):
     return core.j({'capabilities':result,'importers':IMPORTERS},headers={'Cache-Control':'private, no-store'})
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

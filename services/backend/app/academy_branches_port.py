@@ -7,16 +7,11 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import main as core
+from .access_paths import BRANCH_API, branch_path_allowed
 from .db import row_to_dict
 
 router = APIRouter()
-BRANCH_API = '/api/staff/academy/branches'
 PRIVATE = {'Cache-Control': 'private, no-store'}
-SESSION_PATHS = {'/api/auth/logout', '/api/frontend/session', '/api/profile/me'}
-
-
-def branch_path_allowed(path: str) -> bool:
-    return path in SESSION_PATHS or path == BRANCH_API or path.startswith(BRANCH_API + '/')
 
 
 class BranchCreate(BaseModel):
@@ -204,5 +199,5 @@ async def close_branch_finance(req: Request, branch_id: UUID):
     return core.j({'ok':True,'close':row_to_dict(row)},201,PRIVATE)
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

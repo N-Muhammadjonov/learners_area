@@ -52,4 +52,4 @@ async def submit_grammar_topic(req:Request,id:str):
                 await con.execute('''INSERT INTO activity_events(user_id,type,payload) VALUES($1,'GRAMMAR_TOPIC_ATTEMPTED',$2::jsonb)''',u['id'],json.dumps({'topicId':id,'correct':sum(x['isCorrect'] for x in results),'total':len(results)}))
     return core.j({'ok':True,'results':results})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

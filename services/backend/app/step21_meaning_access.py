@@ -193,9 +193,8 @@ async def source_saved(req:Request):
         return core.j({'error':'temporarily_unavailable'},503,PRIVATE)
 
 
-def install():
-    from . import main as core
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)
 
 
 from . import main as core

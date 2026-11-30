@@ -133,4 +133,4 @@ async def get_assignments(req:Request):
                   'versionNo':d['versionNo'],'versionStatus':d['versionStatus']}})
     return core.j({'ok':True,'assignments':result},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -356,4 +356,4 @@ async def post_partner(req:Request):
         return core.j({'ok':True,**s,'online':on,'realtime':ready,'features':extra},headers=H)
     except PartnerError as e:return core.j({'error':e.code},ERR[e.code],H)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

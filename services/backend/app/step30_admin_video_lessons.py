@@ -204,4 +204,4 @@ async def admin_video_create(req:Request):
              'standalone':not b['lessonId'],'hasTranscript':bool(transcript or transcript_text),'hasNotes':bool(notes)}))
     return core.j({'ok':True,'id':str(vid)})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

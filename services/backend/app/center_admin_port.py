@@ -444,4 +444,4 @@ async def delete_listening_test(req:Request,id:str):
     if result=='deleted':return core.j({'ok':True,'action':result,'resultsPreserved':True})
     return core.j({'error':result},403 if result=='forbidden' else 404)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

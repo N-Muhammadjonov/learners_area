@@ -120,4 +120,4 @@ async def answer_lesson(req:Request,blockId:str):
     return core.j({'ok':True,'correct':score,'correctAnswer':question.get('answer') if score and isinstance(question.get('answer'),str) else None})
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

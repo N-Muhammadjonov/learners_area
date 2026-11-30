@@ -167,4 +167,4 @@ async def publication(req:Request,type:str,id:str):
                   json.dumps({'from':from_state,'to':state,'publishAt':iso(date),'live':state=='published' or state=='scheduled' and date<=datetime.now(timezone.utc)}))
         return core.j({'ok':True,'state':state,'publishAt':iso(date),'changed':True})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -74,5 +74,5 @@ async def writing_exam_read(req: Request, id: str):
     return core.j({'ok': True, 'paper': paper_out}, headers={'cache-control': 'no-store'})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

@@ -104,7 +104,17 @@ async def portal(req: Request, child_id: UUID | None, *, body=None,
 @router.get('/api/finance/me/payments')
 async def my_payments(req: Request,offset: int=Query(0,ge=0,le=100000),limit: int=Query(20,ge=1,le=50),
                       status: Literal['created','pending','paid','failed','cancelled','expired','partially_refunded','refunded'] | None=None):
-    return await portal(req,None,offset=offset,limit=limit,status=status)
+    try:
+        async with core.authenticated_read(req) as connection:
+            user, denied = await finance.actor(req, ('student',))
+            if denied:
+                return denied
+            conn = await connection()
+            async with conn.transaction():
+                result = await payments.summary(conn, user['id'], offset=offset, limit=limit, status=status)
+        return core.j(result, headers=finance.PRIVATE)
+    except LedgerError as exc:
+        return finance.failure(exc)
 
 
 @router.post('/api/finance/me/intents')
@@ -134,8 +144,10 @@ async def child_payments(req: Request,child_id: UUID,offset: int=Query(0,ge=0,le
                 return denied
             if guardian.channel_verification_fresh(profile):
                 conn = await connection()
-                async with conn.transaction():
-                    if not await _guardian_link(conn, profile, child_id):
+                # Read the live link and the balance from one visibility snapshot.
+                # Row locks remain required for payment mutations.
+                async with conn.transaction(isolation='repeatable_read', readonly=True):
+                    if not await guardian.child_user(conn, profile['id'], child_id):
                         return finance.err('forbidden', 403)
                     result = await payments.summary(conn, child_id, offset=offset, limit=limit, status=status)
                 return core.j(result, headers=finance.PRIVATE)
@@ -160,8 +172,8 @@ async def refresh_child_intent(req: Request,child_id: UUID,intent_id: UUID):
     return await portal(req,child_id,intent_id=intent_id,refresh=True)
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)
 
 
 @router.post('/api/payments/callbacks/payme')

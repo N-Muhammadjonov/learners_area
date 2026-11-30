@@ -150,4 +150,4 @@ async def save_reading_draft(req:Request,id:str):
     if expected is not None:result['draftHash']=draft_hash(answer_map)
     return core.j(result)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

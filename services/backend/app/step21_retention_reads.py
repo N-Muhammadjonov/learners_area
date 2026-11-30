@@ -52,4 +52,4 @@ async def retention_live(req:Request):
         if value is None:return core.j({'error':'retention_unavailable'},500)
     return core.j({'active':value})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

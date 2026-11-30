@@ -26,6 +26,35 @@ async def test_debtor_queue_matches_each_authoritative_student_position(family):
 
 
 @pytest.mark.asyncio
+async def test_debtor_snapshot_refreshes_after_committed_payment(family, monkeypatch):
+    from app import academy_workbench
+
+    conn, client, actors, _ = family
+    path = '/api/staff/finance/debtors'
+    original = academy_workbench.debtors
+    calls = 0
+
+    async def counted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(academy_workbench, 'debtors', counted)
+    first = await request(client, actors['owner'], 'GET', path)
+    unchanged = await request(client, actors['owner'], 'GET', path)
+    assert unchanged['items'] == first['items']
+    assert calls == 1
+
+    student = actors['student']['id']
+    await ledger.record_payment(conn, actor_user_id=actors['admin']['id'], student_user_id=student,
+                                amount_minor=100000, idempotency_key='snapshot-committed-payment')
+    updated = await request(client, actors['owner'], 'GET', path)
+    position = next(row for row in updated['items'] if row['studentId'] == str(student))
+    assert position['balanceDueMinor'] == 800000
+    assert calls == 2
+
+
+@pytest.mark.asyncio
 async def test_workbench_role_boundaries_and_teacher_omit_money(family):
     _,client,a,_=family
     for role in ('teacher','student','guardian'):

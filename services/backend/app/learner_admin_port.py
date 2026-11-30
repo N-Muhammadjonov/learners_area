@@ -126,5 +126,5 @@ async def activation_resolve(req:Request):
     return core.j({'ok':True,'items':items},headers={'Cache-Control':'no-store'})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

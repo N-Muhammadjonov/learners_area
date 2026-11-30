@@ -922,5 +922,5 @@ async def _http_post_riwi_owner_assessment_policy_rollback(req:Request,version_i
     return await _review_assessment_policy(req,version_id,'rollback')
 
 
-def install():
-    _core().app.include_router(router)
+def install(app):
+    app.include_router(router)

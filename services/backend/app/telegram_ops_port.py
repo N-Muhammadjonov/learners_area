@@ -78,4 +78,4 @@ async def patch_ops(req:Request):
              json.dumps({'source':'telegram_bot','actorTelegramId':actor,'value':val}))
         return core.j({'ok':True,'key':key,'value':val})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -135,4 +135,4 @@ async def owner_post(req:Request):
     except Exception:return core.j({'error':{'code':'save_failed','retryable':True}},503)
     return core.j(await status(),headers={'Cache-Control':'no-store'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

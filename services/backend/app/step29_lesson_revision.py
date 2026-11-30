@@ -188,4 +188,4 @@ async def revise(req:Request,id:str):
             if not new_model:return core.j({'ok':False,'issues':[issue('lesson_not_found','That lesson does not exist.')]},404)
             return core.j({'ok':True,'versionId':version_id,'versionNo':version_no,'created':created,'lesson':new_model},201 if created else 200)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

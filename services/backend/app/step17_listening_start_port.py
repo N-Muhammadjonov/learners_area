@@ -83,4 +83,4 @@ async def sandbox(req:Request,id:str):
     expected=json.dumps(f'{protocol}//{host}',ensure_ascii=False).replace('<','\\u003c')
     html=("<!doctype html><script>addEventListener('message',function init(e){if(e.source!==parent||e.origin!=="+expected+"||e.data?.channel!=='learners-area-sandbox-init'||typeof e.data.html!=='string'||e.data.html.length>6*1024*1024)return;let html=e.data.html,total=0;const assets=Object.entries(e.data.assets||{});if(assets.length>200)return;for(const [key,blob]of assets){if(!key.startsWith('blob:')||!(blob instanceof Blob)||(total+=blob.size)>150*1024*1024)return;}for(const [key,blob]of assets)html=html.replaceAll(key,URL.createObjectURL(blob));removeEventListener('message',init);document.open();document.write(html);document.close();});</script>")
     return Response(content=html,media_type='text/html',headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Content-Security-Policy':CSP+'; sandbox allow-scripts','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'})
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

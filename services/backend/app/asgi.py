@@ -1,6 +1,7 @@
 """FastAPI APIs and the native browser application in one Python process."""
 from fastapi import FastAPI
-from .main import app, SecureTransport, j
+from .api import app
+from .main import SecureTransport, j
 from .browser import router as browser_router
 from .study_plan_port import router as study_plan_router
 from .study_plan_month_port import router as study_plan_month_router

@@ -64,4 +64,4 @@ async def decide(req:Request,id:str):
               'Your Learners Area access has been approved. Welcome in.' if status=='approved' else (note or 'Your access request was not approved.'),
               '/app' if status=='approved' else '/pending')
     return core.j({'ok':True,'status':account,'userId':str(request['user_id'])})
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -157,4 +157,4 @@ async def delete(req:Request,id:str):
              json.dumps({'level':row['level'],'label':row['internal_label'],'preservedAttempts':count}))
     return core.j({'ok':True,'textId':str(row['id']),'deleted':True,'preservedAttempts':count})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

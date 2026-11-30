@@ -384,4 +384,4 @@ async def dictionary_post(req:Request,action:str,background_tasks:BackgroundTask
             except Exception:pass
         return error_response(exc)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

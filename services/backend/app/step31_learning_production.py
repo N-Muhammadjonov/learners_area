@@ -208,4 +208,4 @@ async def vocab_use(req:Request,id:str):
         'points':confirmed['points'] if confirmed['ok'] else 0,
         **({'revisionPoints':confirmed['revisionPoints']} if confirmed.get('revisionPoints') else {})})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

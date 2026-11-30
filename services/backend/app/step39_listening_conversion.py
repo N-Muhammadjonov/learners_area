@@ -123,4 +123,4 @@ async def convert_listening(req:Request,id:str):
           json.dumps({'questions':result['questions'],'contentHash':result['contentHash']}))
     return core.j({'ok':True,'applied':True,'questions':result['questions']},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

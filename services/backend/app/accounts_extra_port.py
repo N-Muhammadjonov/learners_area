@@ -187,4 +187,4 @@ async def onboarding(req:Request):
     return response
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

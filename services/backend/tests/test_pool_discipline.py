@@ -164,6 +164,17 @@ def test_statement_cache_is_an_explicit_direct_database_setting(monkeypatch):
     assert db.statement_cache_size(dsn)==100
 
 
+def test_supavisor_statement_cache_requires_explicit_session_mode_setting(monkeypatch):
+    source = 'postgresql://fixture@aws-0-ap-southeast-1.pooler.supabase.com'
+    monkeypatch.setenv('DATABASE_DIRECT_STATEMENT_CACHE', '1')
+    monkeypatch.delenv('DATABASE_SESSION_STATEMENT_CACHE', raising=False)
+    assert db.statement_cache_size(source + ':5432/fixture') == 0
+    monkeypatch.setenv('DATABASE_SESSION_STATEMENT_CACHE', '1')
+    assert db.statement_cache_size(source + ':5432/fixture') == 100
+    assert db.statement_cache_size(source + ':6543/fixture') == 0
+    assert db.statement_cache_size(source + ':6432/fixture') == 0
+
+
 def test_listen_uses_session_mode_without_changing_credentials_or_tls():
     import ssl
     from urllib.parse import urlsplit

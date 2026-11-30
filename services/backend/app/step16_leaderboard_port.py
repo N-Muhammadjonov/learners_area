@@ -90,4 +90,4 @@ async def vocab_leaderboard(req:Request):
         return core.j({'ok':False,'error':'temporarily_unavailable','code':'vocabulary_standing_unavailable'},503,PRIVATE)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

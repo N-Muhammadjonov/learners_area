@@ -106,5 +106,5 @@ async def telegram_auth_preflight(req:Request):
         return core.j(gated,403 if code in ('phone_required','not_subscribed') else 503)
     return core.j({'ok':True,**({'intentId':str(pending['id'])} if pending and pending.get('id') else {})})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)
 

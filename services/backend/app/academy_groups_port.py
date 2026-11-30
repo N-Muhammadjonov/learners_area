@@ -478,12 +478,14 @@ async def academy_guardian_attendance(req: Request, student_id: str) -> JSONResp
 @learner_router.get('/api/academy/journey')
 async def academy_student_journey(req: Request,
                                   page: Annotated[int, Query(ge=1,le=400)] = 1):
-    user, denied = await authorize(req, ('student',))
-    if denied is not None:
-        return denied
-    db = await core.pool()
-    async with db.acquire() as conn, conn.transaction(isolation='repeatable_read',readonly=True):
-        return core.j(await journey.timeline(conn,user['id'],'student',page),headers=PRIVATE)
+    async with core.authenticated_read(req) as connection:
+        user, denied = await authorize(req, ('student',))
+        if denied is not None:
+            return denied
+        conn = await connection()
+        async with conn.transaction(isolation='repeatable_read', readonly=True):
+            result = await journey.timeline(conn, user['id'], 'student', page)
+    return core.j(result, headers=PRIVATE)
 
 
 @router.get('/students/{student_id}/journey')
@@ -604,10 +606,10 @@ async def academy_rescue_case_apply(req: Request, group_id: UUID, student_id: UU
     return core.j(result,headers=PRIVATE)
 
 
-def install() -> None:
-    core.app.include_router(router)
-    core.app.include_router(guardian_router)
-    core.app.include_router(learner_router)
+def install(app) -> None:
+    app.include_router(router)
+    app.include_router(guardian_router)
+    app.include_router(learner_router)
 
 
 @router.get('/capacity/{group_id}')

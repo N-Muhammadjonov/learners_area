@@ -250,4 +250,4 @@ async def authored_state(req:Request,id:str):
         course=course_status(SPEC[source],work) if source in SPEC else None
         return core.j({'values':{k:v for k,v in values.items() if k!=COURSE_KEY},'course':course},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

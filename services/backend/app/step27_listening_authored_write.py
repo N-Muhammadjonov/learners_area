@@ -167,4 +167,4 @@ async def authored_write(req:Request,id:str):
         except (BadAnswers,ValueError,SyntaxError):return core.j({'error':'invalid_input'},400,PRIVATE)
         except Exception:return core.j({'error':'save_failed'},503,PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

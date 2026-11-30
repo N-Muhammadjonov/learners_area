@@ -58,4 +58,4 @@ async def delete_from_bot(req:Request,userId:str):
         return core.j({'ok':True,'challengeId':str(row),'code':code,
           'expiresAt':expiry.isoformat(timespec='milliseconds').replace('+00:00','Z')})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

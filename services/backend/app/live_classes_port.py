@@ -2466,5 +2466,5 @@ async def live_class_chat_ws(ws: WebSocket, id: str):
         await access_bus.unsubscribe(user_id_str, access_queue)
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

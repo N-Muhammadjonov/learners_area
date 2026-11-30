@@ -162,4 +162,4 @@ async def bot_admission_decide(req:Request):
               '/app' if decision=='approve' else '/pending')
         return core.j({'success':True,'status':'active' if decision=='approve' else 'rejected','userId':str(request['user_id'])})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

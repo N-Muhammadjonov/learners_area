@@ -1,7 +1,9 @@
+import httpx
 import pytest
 
 from test_academy_learning_journey import create_actor, journey, request
 from app import tuition_ledger as ledger
+from app.asgi import application
 
 
 @pytest.mark.asyncio
@@ -38,3 +40,56 @@ async def test_branch_opening_carries_only_unassigned_receivables(journey):
     assert await conn.fetchval("""SELECT count(*) FROM finance_audit_events
         WHERE action='branch_receivable_opened' AND subject_id=$1""", student['id']) == 1
     assert (await ledger.student_position(conn, student['id']))['balanceDueMinor'] == 400000
+
+
+@pytest.mark.asyncio
+async def test_branch_finance_authority_tracks_assignment_and_account_status(journey, monkeypatch):
+    conn, client = journey
+    monkeypatch.setenv('ACADEMY_FEATURES_ENABLED', '1')
+    owner = await create_actor(conn, 'Scope owner', 'owner')
+    admin = await create_actor(conn, 'Scope centre admin', 'admin')
+    branch_admin = await create_actor(conn, 'Scope branch admin', 'admin')
+    teacher = await create_actor(conn, 'Scope teacher', 'teacher')
+    guardian = await create_actor(conn, 'Scope guardian', 'guardian')
+    student = await create_actor(conn, 'Scope student', 'student')
+    base = '/api/staff/academy/branches'
+    branch_ids = [
+        (await request(client, owner, 'POST', base, expected=201,
+                       json={'name': f'Scope {slug}', 'slug': f'scope-{slug}'}))['branch']['id']
+        for slug in ('one', 'two')
+    ]
+    own, other = (f'{base}/{branch}/finance' for branch in branch_ids)
+    assignment = f"{base}/{branch_ids[0]}/members/{branch_admin['id']}"
+    await request(client, admin, 'PUT', assignment, expected=403)
+    await request(client, owner, 'PUT', assignment)
+    current = dict(await conn.fetchrow('SELECT * FROM users WHERE id=$1', branch_admin['id']))
+    assert current['role'] == 'branch_admin'
+
+    await request(client, branch_admin, 'GET', own, expected=403)
+    assert (await request(client, current, 'GET', base))['branches'][0]['id'] == branch_ids[0]
+    assert len((await request(client, current, 'GET', base))['branches']) == 1
+    await request(client, current, 'GET', own)
+    await request(client, current, 'GET', other, expected=404)
+    for branch_path in (own, other):
+        await request(client, owner, 'GET', branch_path)
+        for actor in (admin, teacher, guardian, student):
+            await request(client, actor, 'GET', branch_path, expected=403)
+
+    payload = {'kind': 'cash_day', 'scopeKey': '2026-11-30', 'countedMinor': 0}
+    await request(client, current, 'POST', other + '/closes', expected=404, json=payload)
+    assert (await request(client, current, 'POST', own + '/closes', expected=201,
+                          json=payload))['close']['counted_minor'] == 0
+    assert (await request(client, current, 'POST', own + '/closes',
+                          json=payload))['idempotent']
+    assert await conn.fetchval('SELECT count(*) FROM academy_branch_finance_closes') == 1
+    assert await conn.fetchval("""SELECT count(*) FROM finance_audit_events
+        WHERE action='branch_finance_closed'""") == 1
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application),
+                                 base_url='https://journey.test') as public:
+        for path in ('/api/staff/finance/summary', '/api/staff/academy/today', '/api/finance/me/payments'):
+            await request(public, current, 'GET', path, expected=403)
+
+    await conn.execute("UPDATE users SET account_status='suspended' WHERE id=$1", current['id'])
+    await request(client, current, 'GET', own, expected=403)
+    await request(client, current, 'POST', own + '/closes', expected=403, json=payload)

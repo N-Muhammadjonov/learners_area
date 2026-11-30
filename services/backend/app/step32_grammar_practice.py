@@ -83,4 +83,4 @@ async def grammar_practice(req:Request,id:str):
                              parent_content_id=str(topic['id']) if topic else None,exercise_id=str(eid),evidence_id=str(attempt_id))
     return core.j({'ok':True,'attemptId':str(attempt_id),'activity':body['activity'],'verdict':verdict,'checkedBy':checked_by,'structures':check,'sampleAnswer':exercise['correct_option'],'explanation':exercise['explanation'],'issues':issues})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

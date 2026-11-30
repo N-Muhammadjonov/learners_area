@@ -65,5 +65,5 @@ async def list_problem_reports(req:Request):
     return core.j({'reports':[row_to_dict(row) for row in rows]})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

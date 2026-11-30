@@ -219,5 +219,5 @@ async def set_profile_level(req: Request) -> JSONResponse:
     return response({"state": "saved", "level": data["level"], "source": "self_reported"})
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

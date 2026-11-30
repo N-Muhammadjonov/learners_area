@@ -82,4 +82,4 @@ async def video_vocabulary(req:Request,id:str):
   async with con.transaction():r=await add_batch(con,u['id'],[item],source_type='video',source_id=lesson['id'],folder_id=core.uuid_value(b.get('folderId')))
   return core.j(r,200 if r['ok'] else 400,PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

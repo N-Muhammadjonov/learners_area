@@ -195,4 +195,4 @@ async def advance_session(req:Request,id:str):
             if recalled is not None:result['recalled']=recalled
             return core.j(result)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

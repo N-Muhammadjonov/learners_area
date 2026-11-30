@@ -76,5 +76,5 @@ async def create_handoff(req: Request):
     return core.j({"ok": True, "intentId": str(intent_id), "browserNonce": nonce, "purpose": "login"})
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

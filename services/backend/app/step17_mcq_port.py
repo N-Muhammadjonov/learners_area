@@ -196,4 +196,4 @@ async def advance(req:Request,id:str):
                              activity_type='mcq_mastery',parent_content_id=str(q['test_id']),
                              exercise_id='mcq:'+str(q['id']),evidence_id=str(updated['id']))
     return core.j(view(updated,q),headers=PRIVATE)
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

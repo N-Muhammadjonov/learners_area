@@ -76,4 +76,4 @@ async def vocabulary_library(req:Request):
         return core.j({'ok':False,'error':'temporarily_unavailable'},503,PRIVATE)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -155,4 +155,4 @@ async def topic_delete(req:Request):
                     await con.execute('''INSERT INTO activity_events(id,user_id,type,payload) VALUES(md5('deleted-content:' || $1::text)::uuid,$2,'CONTENT_DELETED',$3::jsonb) ON CONFLICT(id) DO NOTHING''',str(v['id']),user['id'],json.dumps({'contentType':'content-version','contentId':str(v['id']),'resultsPreserved':True}))
                 await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata) VALUES($1,'content.updated','speaking-prompt',$2,$3::jsonb)''',user['id'],core.uuid_value(id),json.dumps({'operation':'delete','resultsPreserved':True}))
     return core.j({'ok':True})
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

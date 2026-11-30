@@ -152,4 +152,4 @@ async def start_attempt(req:Request):
            VALUES($1,$2,$3::speaking_part,'recording',$4) RETURNING {ATTEMPT_COLUMNS}''',u['id'],prompt_id,part,version)
     return core.j({'ok':True,'attempt':row_to_dict(r),'binding':binding,'contentVersionId':str(version) if version else None})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

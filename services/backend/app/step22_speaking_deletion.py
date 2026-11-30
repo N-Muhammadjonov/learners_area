@@ -37,4 +37,4 @@ async def remove_speaking_material(req:Request,id:str):
                   VALUES($1,'content.updated','speaking',$2,$3::jsonb)''',user['id'],id,json.dumps({'operation':'delete','resultsPreserved':True}))
     return core.j({'ok':True,'resultsPreserved':True})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

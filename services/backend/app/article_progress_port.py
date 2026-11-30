@@ -95,6 +95,5 @@ async def complete_article(req: Request, article_id: str) -> JSONResponse:
     return core.j({'ok': True, 'awarded': bool(awarded)}, headers=PRIVATE)
 
 
-def install() -> None:
-    from . import main as core
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

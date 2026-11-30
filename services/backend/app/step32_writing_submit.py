@@ -76,4 +76,4 @@ async def writing_submit(req:Request,id:str):
                                  parent_content_id=str(submission['prompt_id']),exercise_id=str(sid),evidence_id=str(sid))
     return core.j({'ok':True,'evaluationId':ev['id'],'checkedBy':'RIWI','fallbackUsed':ev['fallbackUsed']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

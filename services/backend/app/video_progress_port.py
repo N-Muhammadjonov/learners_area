@@ -98,4 +98,4 @@ async def watched_progress(req:Request,id:str):
                    'completedAt':dt.isoformat(timespec='milliseconds').replace('+00:00','Z') if dt else None})
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -195,4 +195,4 @@ async def update_writing(req:Request,kind:str,id:str):
         return core.j({'error':{'code':'invalid','issues':r['issues']}},status)
     return core.j(r)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

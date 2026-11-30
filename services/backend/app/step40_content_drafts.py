@@ -446,4 +446,4 @@ async def content_drafts(req:Request):
                 return core.j({'ok':False,'issues':[{'code':'learner_history_conflict','message':str(e)}]},409)
     return core.j({'ok':True,'versionId':str(version),'versionNo':no,'created':created,'targetId':str(ident)},201 if created else 200)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -99,4 +99,4 @@ async def speaking_submit(req:Request,id:str):
        'transcriptionFailure':failure,'evaluationError':error,'recordingSaved':True,
        'evaluated':evaluation is not None,'evaluation':evaluation})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

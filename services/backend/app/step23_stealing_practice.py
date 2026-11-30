@@ -69,4 +69,4 @@ async def post(req:Request):
         await con.execute('''INSERT INTO activity_events(user_id,type,payload) VALUES($1,'WRITING_PATTERN_PRACTICE',$2::jsonb)''',user['id'],json.dumps({'patternId':str(pattern['id']),'newTopic':topic,'verdict':verdict,'nearCopy':copy['reason'],'bands':r['bands'] if r else None}))
         return core.j({'ok':True,'verdict':verdict,'copy':copy,'result':r,'canSave':verdict!='needs_revision','saved':saved})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

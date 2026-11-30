@@ -224,8 +224,8 @@ async def dictionary_recent_clear(req: Request):
         return core.j({'error': 'temporarily_unavailable'}, 503, PRIVATE)
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)
 
 
 def _js_round_positive(value: float) -> int:

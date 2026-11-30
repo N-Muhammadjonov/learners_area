@@ -123,4 +123,4 @@ async def pattern_vocabulary(req:Request,id:str):
             result=await add_batch(con,user['id'],[{'term':p['pattern'],'definitionEn':note,'translationUz':usage_uz(note),'exampleSentence':p['example'] or None,'partOfSpeech':None,'sourceSnapshot':{'patternId':id,'modelTextId':str(p['model_id']),'sourceTitle':p['source_title'],'surfaceForm':p['pattern'],'sentenceText':p['example'] or ''}}],source_type='writing_language_pattern',source_id=p['model_id'],folder_id=folder)
     return core.j(result,headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

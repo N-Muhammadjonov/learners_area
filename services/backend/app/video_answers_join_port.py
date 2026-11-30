@@ -257,5 +257,5 @@ async def join_live_class(req: Request, id: str):
     return core.j({'ok':True,'joined':True,'joinedAt':joined_iso,**att_extra})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

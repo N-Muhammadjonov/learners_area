@@ -112,5 +112,5 @@ async def detail_progress(req: Request, student_id: str):
                          "trackedStudySeconds": max(0, int(tracked_seconds or 0))})
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

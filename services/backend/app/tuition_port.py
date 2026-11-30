@@ -30,6 +30,7 @@ from fastapi.responses import Response
 from . import main as core
 from . import academy_payroll as payroll
 from .academy_availability import require_academy
+from .finance_report_snapshot import read_report
 from .admin_authoring_port import uuid_val
 from .rate_limit import RULES, async_counter as counter, too_many
 from . import payments_sandbox as sandbox
@@ -729,20 +730,23 @@ async def close_period(req: Request):
 # ─────────────────────────────── read models ───────────────────────────────
 @router.get('/api/staff/finance/summary')
 async def finance_summary(req: Request):
-    user, denied = await actor(req, READ_ROLES)
-    if denied:
-        return denied
-    if user['role'] == 'teacher':
-        # A teacher does not see centre-wide money. Read-only per-student statements only.
-        return core.j({'error': 'forbidden'}, 403, PRIVATE)
-    today = ledger.business_date(datetime.now(timezone.utc))
-    start = as_date(req.query_params.get('start')) or today.replace(day=1)
-    end = as_date(req.query_params.get('end')) or today
-    if end < start:
-        return err('invalid_range')
-    db = await core.pool()
-    async with db.acquire() as conn, conn.transaction(isolation='repeatable_read', readonly=True):
-        summary = await ledger.finance_summary(conn, start=start, end=end)
+    async with core.authenticated_read(req) as connection:
+        user, denied = await actor(req, MONEY_READ_ROLES)
+        if denied:
+            return denied
+        today = ledger.business_date(datetime.now(timezone.utc))
+        start = as_date(req.query_params.get('start')) or today.replace(day=1)
+        end = as_date(req.query_params.get('end')) or today
+        if end < start:
+            return err('invalid_range')
+        conn = await connection()
+
+        async def read(_observed):
+            return await ledger.finance_summary(conn, start=start, end=end)
+
+        async with conn.transaction(isolation='repeatable_read', readonly=True):
+            summary = await read_report(conn, ('summary', user['id'], start, end), read,
+                                        timestamp_field='asOf')
     return core.j(summary, headers=PRIVATE)
 
 
@@ -1028,6 +1032,6 @@ async def _write_refusal_audit(event: dict) -> None:
         core.LOG.exception('refusal_audit_write_failed')
 
 
-def install():
+def install(app):
     ledger.install_refusal_audit(_write_refusal_audit)
-    core.app.include_router(router)
+    app.include_router(router)

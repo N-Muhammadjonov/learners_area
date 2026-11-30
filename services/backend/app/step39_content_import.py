@@ -426,4 +426,4 @@ async def listening_import(req:Request):
     return core.j({'error':outcome['code'],'detail':outcome.get('detail'),'issues':outcome.get('report',{}).get('issues')},
                   ERROR_STATUS.get(outcome['code'],400))
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

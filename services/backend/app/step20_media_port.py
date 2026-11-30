@@ -339,4 +339,4 @@ async def authorize(req:Request):
         return core.j({'allowed':True},headers=h)
     except Exception:return core.j({'allowed':False},503,h)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -73,4 +73,4 @@ async def queue_notifications(req:Request):
                             'correlationId':row['correlation_id'],'unavailable':bool(unavailable)})
     return core.j({'notices':notices})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

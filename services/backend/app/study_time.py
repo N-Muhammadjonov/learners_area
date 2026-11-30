@@ -74,4 +74,4 @@ async def post(req:Request):
         return core.j(result,headers=core.PRIVATE)
     except HTTPException as e:return core.j({'error':e.detail},e.status_code,core.PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

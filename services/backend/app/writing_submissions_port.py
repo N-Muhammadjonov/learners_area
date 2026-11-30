@@ -44,4 +44,4 @@ async def update_submission(req:Request,id:str):
     return core.j({'ok':True,'wordCount':updated['word_count']}) if updated else core.j({'error':'not_found_or_locked'},404)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

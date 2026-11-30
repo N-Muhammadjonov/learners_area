@@ -363,5 +363,5 @@ async def update_game_attempt(req:Request,body):
             return core.j({'ok':True,'attempt':{**data,'attemptId':attempt_id}},headers=PRIVATE)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)
 

@@ -98,4 +98,4 @@ async def put_materials(req:Request,type:str,id:str):
     from .db import row_to_dict
     return core.j({'ok':True,'blocks':[row_to_dict(x) for x in saved]})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

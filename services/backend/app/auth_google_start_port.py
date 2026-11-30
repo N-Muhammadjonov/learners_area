@@ -39,4 +39,4 @@ async def google_start(req:Request):
     resp.headers['Cache-Control']='no-store'
     return resp
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

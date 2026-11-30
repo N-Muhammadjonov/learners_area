@@ -92,4 +92,4 @@ async def refresh_people(req:Request):
     return core.j({'configured':True,'changed':changed},headers={'Cache-Control':'private, no-store'})
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

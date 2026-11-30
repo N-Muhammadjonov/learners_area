@@ -236,4 +236,4 @@ async def global_search(req:Request):
     return core.j({'query':q,'results':ranked,'partial':partial},headers=PRIVATE)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

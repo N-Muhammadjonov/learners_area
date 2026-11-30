@@ -103,4 +103,4 @@ async def attach_attempt(req:Request,id:str):
               WHERE id=$1''',user['id'])
             return core.j({'ok':True,'objectKey':intent['object_key']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

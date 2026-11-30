@@ -79,4 +79,4 @@ async def create(req:Request):
         await con.execute('''INSERT INTO activity_events(user_id,type,payload) VALUES($1,'SPEAKING_MATERIAL_POSTED',$2::jsonb)''',user['id'],json.dumps({'materialId':str(mid)}))
     return core.j({'ok':True,'id':str(mid),'sourceRef':source,'contentType':'speaking:material'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

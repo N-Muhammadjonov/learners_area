@@ -144,4 +144,4 @@ async def delete_admin(req:Request,telegramUserId:str):
         return await update(conn,actor,telegramUserId,{'active':False})
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

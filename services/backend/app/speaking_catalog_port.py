@@ -303,5 +303,5 @@ async def speaking_prompt_support(req: Request, id: str):
                    **({'relatedPart3': related} if related else {})}, headers={'Cache-Control': 'no-store'})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

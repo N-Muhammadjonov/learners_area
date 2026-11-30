@@ -220,4 +220,4 @@ async def retention_policy(req:Request):
             async with con.transaction():result=await run_policy(con,False,user['id'])
     return core.j({'ok':True,'dryRun':result['dryRun'],'config':result['config'],'results':result['results']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

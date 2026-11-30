@@ -162,5 +162,5 @@ async def listening_test_create(req:Request):
     return core.j({'ok':True,'id':str(created['id'])},201)
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)
