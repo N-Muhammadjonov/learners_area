@@ -310,4 +310,4 @@ async def finish(req:Request):
         return core.j({'run':result,'summary':{k:stats[k] for k in ('count','bestWpm','bestAccuracy')},'history':stats['history']})
     except Exception:return core.j({'run':result})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

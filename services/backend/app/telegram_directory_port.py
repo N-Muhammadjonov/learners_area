@@ -525,4 +525,4 @@ async def directory_results(req:Request,userId:str):
         'Content-Disposition':f'attachment; filename="student-results-{userId}.{fmt}"',
         'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

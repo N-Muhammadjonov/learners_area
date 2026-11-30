@@ -146,5 +146,5 @@ async def intent_exchange(req:Request):
     except Exception:
         return core.j({'error':'internal_error'},500)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)
 

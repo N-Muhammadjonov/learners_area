@@ -181,5 +181,5 @@ async def writing_typing_history(req: Request):
     return core.j({'summary': result, 'runs': runs})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

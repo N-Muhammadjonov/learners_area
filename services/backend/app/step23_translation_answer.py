@@ -82,4 +82,4 @@ async def submit(req:Request,id:str):
     data=jsonlib.loads(v.body)
     return core.j({'ok':True,'verdict':'unchecked' if rec['evaluation_status']=='unavailable' else rec['verdict'],'view':data['view']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

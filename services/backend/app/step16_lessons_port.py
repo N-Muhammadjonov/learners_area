@@ -90,5 +90,5 @@ async def set_lesson_state(req: Request, id: str):
     return core.j({'ok': True, 'state': requested})
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

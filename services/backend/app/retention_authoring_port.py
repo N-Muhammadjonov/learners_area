@@ -184,4 +184,4 @@ async def retention_version(req:Request,id:str):
     json.dumps({'level':row['level'],'label':row['internal_label'],'version':no,'wordCount':count}))
  return core.j({'ok':True,'versionId':str(vid),'versionNumber':no,'wordCount':count,'internalLabel':row['internal_label']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

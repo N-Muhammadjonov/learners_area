@@ -36,7 +36,7 @@ async def start_pattern_practice(req:Request):
           if isinstance(r['t'],str) and r['t'].strip()})-{own})
     return core.j({'ok':True,'patternId':str(p['id']), 'newTopic':random.choice(topics), 'topics':topics},headers={'cache-control':'no-store'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)
 
 @router.post('/api/writing/stealing/sessions')
 async def start_stealing_session(req:Request):

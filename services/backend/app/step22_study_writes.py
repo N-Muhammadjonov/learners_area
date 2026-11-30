@@ -104,4 +104,4 @@ async def save_listening_draft(req:Request,id:str):
                   ident,json.dumps(b['answers']),b['audioPosition'],b.get('startAudio') is True)
     return core.j({'ok':True,**clock_payload(exam_deadline(started_at,exam_duration)),**({'draftHash':listening_draft_hash(b['answers'],b['audioPosition'])} if expected is not None else {})},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -110,4 +110,4 @@ async def submit(req:Request,id:str):
             await con.execute('''UPDATE users SET last_meaningful_activity_at=GREATEST(last_meaningful_activity_at,NOW()) WHERE id=$1''',user['id'])
     return core.j({'ok':True,'score':score,'totalQuestions':len(questions)})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

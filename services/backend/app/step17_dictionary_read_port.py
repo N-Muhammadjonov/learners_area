@@ -274,4 +274,4 @@ async def remember(req:Request,lexemeId:str):
         return core.j({'ok':True},headers=PRIVATE)
     except Exception as exc:return error_response(exc)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

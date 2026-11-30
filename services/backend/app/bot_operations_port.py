@@ -73,4 +73,4 @@ async def bot_contact_phone(req:Request):
     if not updated:return core.j({'error':'start_required'},409)
     return core.j({'ok':True})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

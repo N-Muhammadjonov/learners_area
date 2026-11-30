@@ -119,4 +119,4 @@ async def assignment_evaluate(req:Request,id:str):
     return core.j({'ok':True,'dispatchedTo':'free_form','evaluationId':outcome['evaluation']['id'],
        'checkedBy':'RIWI','verdict':outcome['evaluation']['verdict'],'reason':FREE_REASON})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -88,5 +88,5 @@ async def academy_guardian_payment_help(req: Request,child_id: UUID):
     return await respond(req,mode='guardian',child_id=child_id)
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

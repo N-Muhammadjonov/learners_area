@@ -106,4 +106,4 @@ async def progress_post(req:Request,id:str):
             from .coin_rewards import sync_listening_activities
             await sync_listening_activities(con,u['id'],source,id,course_status(spec,work),str(spec.get('version') or ''),previous_status)
     return core.j(course_status(spec,work),headers=PRIVATE)
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

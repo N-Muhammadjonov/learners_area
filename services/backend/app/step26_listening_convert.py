@@ -59,4 +59,4 @@ async def get_converter(req:Request,id:str):
         return core.j({'classification':'INVALID','reasons':result['reasons'][:5]},headers=PRIVATE)
     return core.j({**result,'payload':p},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

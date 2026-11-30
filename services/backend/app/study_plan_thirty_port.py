@@ -879,5 +879,5 @@ async def verify_skill_grammar(req: Request) -> JSONResponse:
         return response(await _current(con, user["id"], now, owner=owner))
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

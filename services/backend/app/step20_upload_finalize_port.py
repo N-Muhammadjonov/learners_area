@@ -94,4 +94,4 @@ async def finalize(req:Request):
     except Exception:pass
     return problem('dangerous_type' if reason=='executable' else 'upload_type_mismatch',422)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

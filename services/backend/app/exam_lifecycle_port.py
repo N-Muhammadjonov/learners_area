@@ -212,4 +212,4 @@ async def exam_finalize(req:Request,id:str):
     from .writing_exam_read_port import writing_exam_read
     return await writing_exam_read(req,id)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

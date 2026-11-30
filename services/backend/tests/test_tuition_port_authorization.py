@@ -58,6 +58,10 @@ class Conn:
         return None
 
     async def fetchrow(self, sql, *args):
+        if 'pg_current_snapshot()' in sql:
+            clock = datetime(2026, 11, 29, tzinfo=timezone.utc)
+            return {'snapshot': '1:1:', 'server_started': clock, 'database': 'fixture',
+                    'server_address': None, 'database_role': 'fixture', 'observed': clock}
         # An aggregate account read returns one zero-valued row even without
         # transactions; authorization remains the subject of this stub fixture.
         if 'WITH collections AS (' in sql:

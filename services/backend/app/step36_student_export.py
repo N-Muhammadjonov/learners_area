@@ -151,7 +151,7 @@ async def student_export(req:Request):
     except Exception:
         return core.j({'error':'export_unavailable'},503,{'Cache-Control':'private, no-store'})
 
-def install():
+def install(app):
     from .rate_limit import RULES
     RULES.setdefault('student_archive',(4,60))
-    core.app.include_router(router)
+    app.include_router(router)

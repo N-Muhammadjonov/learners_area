@@ -79,4 +79,4 @@ async def grammar_import(req:Request):
                   'provenance':bundle['provenance'],'sha256':digest,'topics':len(bundle['topics']),'exercises':total}))
     return core.j({'ok':True,'dryRun':False,'topics':len(bundle['topics']),'exercises':total},headers={'Cache-Control':'private, no-store'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -112,4 +112,4 @@ async def content_validate(req:Request):
            'path':declared.get(r0['key'],{}).get('path')} for r0 in r],
          'missingAssetKeys':missing,'sourceStatus':source,'duplicates':duplicate,'preview':preview(pkg),
          'issues':issues,'warnings':[w['message'] for w in warnings]},headers=PRIVATE)
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

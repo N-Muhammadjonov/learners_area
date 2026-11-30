@@ -152,4 +152,4 @@ async def get_telegram_contact(req:Request,telegramUserId:str):
                    'phoneNumber':row['phone_number'] if verified else None,'phoneVerified':verified})
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

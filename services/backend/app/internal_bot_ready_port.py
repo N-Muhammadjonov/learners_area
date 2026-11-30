@@ -44,4 +44,4 @@ async def telegram_ready(req:Request):
     except Exception:return core.j({'ok':False},503)
     return core.j({'ok':True,'updateLeases':True})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

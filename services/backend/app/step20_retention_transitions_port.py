@@ -130,4 +130,4 @@ async def abandon(req:Request,id:str):
         return problem('retention_unavailable')
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

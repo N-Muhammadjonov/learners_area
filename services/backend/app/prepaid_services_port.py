@@ -74,4 +74,4 @@ async def approve_pause(req: Request,policy_id: UUID,pause_id: UUID):return awai
 async def consume_day(req: Request,policy_id: UUID):return await command(req,'day',policy_id)
 
 
-def install() -> None:core.app.include_router(router)
+def install(app) -> None:app.include_router(router)

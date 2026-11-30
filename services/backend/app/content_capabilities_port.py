@@ -65,4 +65,4 @@ async def content_capabilities(req:Request):
     return core.j({'modules':modules,'authorableKeys':[m+':'+t for m,t,_,_ in AUTHORS if may_author(role,m,t)],
                    'mayPublish':role in ('admin','owner')})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

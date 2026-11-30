@@ -121,4 +121,4 @@ async def patch_material(req:Request,id:str):
         except Exception:pass
     return core.j({'ok':True})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

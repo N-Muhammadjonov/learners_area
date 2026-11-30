@@ -52,4 +52,4 @@ async def changes(req:Request):
         'Cache-Control':'private, no-store, no-transform','X-Accel-Buffering':'no',
         'Content-Type':'text/event-stream; charset=utf-8'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

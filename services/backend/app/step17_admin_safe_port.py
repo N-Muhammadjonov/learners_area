@@ -56,4 +56,4 @@ async def transfer_owner(req:Request):
             [(ident,'The centre is now owned by '+str(target['name'])+'.') for ident in (target['id'],actor['id'])])
     return core.j({'ok':True})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

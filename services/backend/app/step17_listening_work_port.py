@@ -144,4 +144,4 @@ async def activity(req:Request,id:str):
                 await award_coin(con,u['id'],f"listening:{source or id}:drill:{index}",module='listening',activity_type='drill',
                                  parent_content_id=str(id),exercise_id=str(index),evidence_id=str(row['id']))
     return core.j({'ok':True,'id':str(row['id']),'score':score,'total':len(ids)},headers=PRIVATE)
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

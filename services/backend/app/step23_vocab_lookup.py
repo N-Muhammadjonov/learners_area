@@ -44,4 +44,4 @@ async def lookup(req:Request):
           'partOfSpeech':lex['part_of_speech'],'provenance':lex['provenance'],'verificationStatus':lex['verification_status'],
           **extra},'known':{'id':str(known['id']),'mastery':known['mastery']} if known else None},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

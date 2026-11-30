@@ -81,4 +81,4 @@ async def lesson_editor(req:Request,id:str):
         data['title']=draft['title']
     return core.j({'lesson':data})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

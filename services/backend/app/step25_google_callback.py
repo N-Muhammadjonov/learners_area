@@ -95,4 +95,4 @@ async def callback(req:Request):
     res.headers['Cache-Control']='no-store'
     return res
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

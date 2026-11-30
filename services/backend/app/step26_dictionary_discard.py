@@ -46,4 +46,4 @@ async def discard_dictionary_draft(req:Request,action:str):
     except Exception as exc:
         return error_response(exc)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

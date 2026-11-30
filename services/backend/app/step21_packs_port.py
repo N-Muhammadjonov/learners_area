@@ -80,4 +80,4 @@ async def remove_pack(req:Request,pack_id:str):
                     AND NOT EXISTS(SELECT 1 FROM user_vocabulary_pack_memberships m WHERE m.folder_id=f.id)''',folder,u['id'])
     return core.j({'ok':True,'deletedWords':int(removed.rsplit(' ',1)[-1])},headers={'Cache-Control':'private, no-store'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

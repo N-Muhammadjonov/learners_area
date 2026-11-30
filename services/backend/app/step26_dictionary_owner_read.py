@@ -112,4 +112,4 @@ async def dictionary_owner_read(req:Request,action:str):
         return core.j(result,headers=HEAD)
     except Exception as exc:return error_response(exc)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

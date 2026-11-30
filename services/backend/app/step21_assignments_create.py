@@ -95,4 +95,4 @@ async def assignments_create(req:Request):
     if ref:return core.j({'ok':True,'assignment':{'id':str(created['id'])},'contentVersionId':str(version['id'])},201)
     return core.j({'ok':True,'assignment':row_to_dict(created)})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

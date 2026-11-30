@@ -60,7 +60,9 @@ async def existing(req, destination):
     scope = {**req.scope, 'method': 'GET', 'path': parsed.path,
              'raw_path': parsed.path.encode(), 'query_string': parsed.query.encode()}
     request = Request(scope, req.receive)
-    for route in core.app.routes:
+    from .api import app
+
+    for route in app.routes:
         if 'GET' not in (getattr(route, 'methods', None) or ()):
             continue
         match = route.path_regex.fullmatch(parsed.path)

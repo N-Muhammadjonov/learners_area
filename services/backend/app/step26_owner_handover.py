@@ -121,4 +121,4 @@ async def handover(req:Request):
                  'You are now the Learners Area bot owner. This is not @BotFather ownership.',hid)
     return core.j(result)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -143,4 +143,4 @@ async def preview(req:Request,id:str):
         obj=await build_preview(con,dict(row))
     return core.j({'ok':True,'preview':obj},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

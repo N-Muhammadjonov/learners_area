@@ -3263,13 +3263,12 @@ async def publish_staff_mock_batch(req: Request, batchId: str):
     }, headers=PRIVATE_HEADERS)
 
 
-def install():
-    from . import main as core
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)
     from .mock_authoring_port import router as authoring_router
-    core.app.include_router(authoring_router)
+    app.include_router(authoring_router)
     from .mock_speaking_questions import router as question_capture_router
-    core.app.include_router(question_capture_router)
+    app.include_router(question_capture_router)
 
 
 from . import main as core

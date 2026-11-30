@@ -139,4 +139,4 @@ async def upload_bytes(req:Request):
             return core.j({'error':'upload_already_received'},409)
     return core.j({'ok':True,'uploadId':str(intent['id']),'objectKey':intent['object_key']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

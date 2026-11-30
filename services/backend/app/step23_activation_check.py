@@ -126,4 +126,4 @@ async def check_activation(req:Request):
                        'activationScore':activation_score,'uzbekApplied':bool(b['uzbekPrompt'] and item['translationUz']),
                        'stats':stats([x['payload'] for x in rows])})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

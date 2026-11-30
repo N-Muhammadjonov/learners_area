@@ -193,5 +193,5 @@ async def publish_public_pack(req: Request):
     }, 201, core.PRIVATE)
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)

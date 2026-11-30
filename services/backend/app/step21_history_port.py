@@ -120,4 +120,4 @@ async def history(req:Request):
     entries.sort(key=lambda item:(item['occurredAt'],item['reference']['id']),reverse=True)
     return core.j({'ok':True,'entries':entries[:limit],'unavailable':errors},headers=PRIVATE)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

@@ -172,4 +172,4 @@ async def reports(req:Request):
     filename=f'riwi-report-{access["kind"]}-{period["fromDate"]}_{period["toDate"]}.{fmt}'
     return Response(content=data,media_type=CONTENT_TYPES[fmt],headers={
        'Content-Disposition':f'attachment; filename="{filename}"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Report-Id':s['reportId']})
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

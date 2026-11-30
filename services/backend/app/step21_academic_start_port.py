@@ -66,4 +66,4 @@ async def start(req:Request):
                     [(attempt['id'],q['id'],i+1) for i,q in enumerate(questions)])
     return core.j({'id':str(attempt['id'])},headers={'Cache-Control':'private, no-store'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

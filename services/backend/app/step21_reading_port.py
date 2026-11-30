@@ -248,4 +248,4 @@ async def reading_submit(req:Request,id:str):
                         parent_content_id=str(attempt['passage_id']),exercise_id=gid,evidence_id=str(attempt['id']))
  return core.j({'ok':True,'score':score,'totalQuestions':len(questions)})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

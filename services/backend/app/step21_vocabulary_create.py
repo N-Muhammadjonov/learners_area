@@ -291,5 +291,5 @@ async def remove_saved_vocabulary(req:Request):
     return core.j({'ok':True,'deleted':len(removed),'deletedIds':[str(row['id']) for row in removed]},headers=PRIVATE)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)
 

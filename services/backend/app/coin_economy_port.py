@@ -633,5 +633,5 @@ async def update_gift(req: Request, gift_id: str):
         return error("temporarily_unavailable", 503)
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

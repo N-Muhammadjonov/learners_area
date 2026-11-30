@@ -202,4 +202,4 @@ async def version_publication(req:Request,id:str):
             return core.j({'ok':False,'issues':[refusal.issue]},status)
         return core.j(answer)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

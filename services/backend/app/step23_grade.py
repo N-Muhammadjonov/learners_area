@@ -127,4 +127,4 @@ async def retry_grade(req:Request,id:str):
     if r['error']=='not_found':return core.j(error('not_found','Not found.'),404)
     return core.j({'ok':False,'id':id,'status':'pending' if r['error']=='in_progress' else 'failed','error':{'code':r['error'],'message':'AI grading did not complete. Your essay is saved.','retryable':r['error']!='external_required'}})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

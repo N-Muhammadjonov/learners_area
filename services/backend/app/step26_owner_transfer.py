@@ -94,4 +94,4 @@ async def owner_transfer_callback(req:Request):
                 await c.execute('UPDATE users SET auth_version=auth_version+1 WHERE id=ANY($1::uuid[])',ids)
     return core.j(result)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

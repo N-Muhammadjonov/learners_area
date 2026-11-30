@@ -1629,14 +1629,18 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
                AND ((CASE WHEN method='provider' THEN confirmed_at ELSE occurred_at END)
                     AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2
         ), journal AS (
-            SELECT sum(l.amount_minor) FILTER (WHERE a.code='tuition_revenue' AND l.direction='credit') AS revenue,
-                   sum(l.amount_minor) FILTER (WHERE a.code='payment_fees_expense' AND l.direction='debit') AS fees
+            SELECT sum(account.total) FILTER (WHERE a.code='tuition_revenue') AS revenue,
+                   sum(account.total) FILTER (WHERE a.code='payment_fees_expense') AS fees
               FROM finance_accounts a
-              JOIN finance_journal_lines l ON l.account_id=a.id
-              JOIN finance_journal_entries e ON e.transaction_id=l.transaction_id
-             WHERE ((a.code='tuition_revenue' AND l.direction='credit')
-                OR (a.code='payment_fees_expense' AND l.direction='debit'))
-               AND (e.occurred_at AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2
+              CROSS JOIN LATERAL (
+                  SELECT sum(l.amount_minor) AS total
+                    FROM finance_journal_lines l
+                    JOIN finance_journal_entries e ON e.transaction_id=l.transaction_id
+                   WHERE l.account_id=a.id
+                     AND l.direction=CASE a.code WHEN 'tuition_revenue' THEN 'credit' ELSE 'debit' END
+                     AND (e.occurred_at AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2
+              ) account
+             WHERE a.code IN ('tuition_revenue','payment_fees_expense')
         ), charge_positions AS (
             SELECT c.student_user_id,
                    sum(c.net_amount_minor) FILTER (WHERE c.due_date BETWEEN $1 AND $2) AS invoiced,

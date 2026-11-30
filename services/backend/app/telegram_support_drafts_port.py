@@ -267,4 +267,4 @@ async def flow_drafts(req:Request):
         return core.j({'error':'invalid_input'},400)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

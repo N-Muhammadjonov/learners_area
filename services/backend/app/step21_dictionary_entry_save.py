@@ -65,4 +65,4 @@ async def save_sense(req:Request):
     except DictionaryBusy:return busy_response()
     except Exception as ex:return error_response(ex)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

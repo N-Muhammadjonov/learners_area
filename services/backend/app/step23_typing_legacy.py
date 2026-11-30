@@ -71,4 +71,4 @@ async def submit_legacy(req:Request):
     status=404 if code=='not_found' else 409 if code=='expired' else 400
     return core.j({'error':{'code':code,'message':'The run was too short to measure.' if code=='invalid_duration' else 'Could not record this run.'}},status)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

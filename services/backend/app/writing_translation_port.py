@@ -110,4 +110,4 @@ async def translation_view(req:Request,id:str):
   'result':completed_result(attempt,sentences,by_id) if attempt['status']=='completed' else None}
  return core.j({'ok':True,'view':view},headers={'Cache-Control':'no-store'})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

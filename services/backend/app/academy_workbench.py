@@ -11,13 +11,14 @@ TASHKENT=ZoneInfo('Asia/Tashkent')
 
 
 async def debtors(conn, *, q: str='', branch: str='', overdue_only: bool=False,
-                  offset: int=0,limit: int=20) -> dict:
+                  offset: int=0, limit: int=20, observed: datetime | None = None) -> dict:
     """Match student_position, including posted reversals and separate credit notes.
 
     The result is current accounting truth; asOf is the Tashkent date used for aging,
     not a claim that current balances are a historical snapshot.
     """
-    now=datetime.now(timezone.utc);day=ledger.business_date(now)
+    now = observed or datetime.now(timezone.utc)
+    day = ledger.business_date(now)
     rows=await conn.fetch('''WITH allocations AS MATERIALIZED(
         SELECT charge_id,sum(amount_minor) AS applied FROM tuition_payment_allocations GROUP BY charge_id
       ), credits AS MATERIALIZED(

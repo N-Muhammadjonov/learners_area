@@ -141,4 +141,4 @@ async def submit(req:Request,id:str):
     except RetentionFault as e:return problem(e.code)
     except Exception:return core.j({'error':'retention_unavailable'},500)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

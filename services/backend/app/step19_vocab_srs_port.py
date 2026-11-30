@@ -63,4 +63,4 @@ async def review(req:Request,id:str):
             return core.j({'ok':True,'mastery':state['mastery'],'srsStage':state['srsStage'],
               'intervalDays':state['intervalDays'],'nextReviewAt':iso(state['nextReviewAt']), 'points':state['points']})
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

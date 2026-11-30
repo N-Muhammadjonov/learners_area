@@ -5,6 +5,7 @@ from . import main as core
 from . import academy_workbench as views
 from . import finance_balance_packets as packets
 from .academy_availability import require_academy
+from .finance_report_snapshot import read_report
 from .tuition_port import actor,PRIVATE
 from .rate_limit import RULES,async_counter,too_many
 
@@ -33,11 +34,21 @@ async def finance_balance_packet(req: Request,studentIds: str=Query(...,max_leng
 @router.get('/api/staff/finance/debtors')
 async def finance_debtor_list(req: Request,q: str=Query('',max_length=120),branch: str=Query('',max_length=120),
                               overdueOnly: bool=False,offset: int=Query(0,ge=0,le=100000),limit: int=Query(20,ge=1,le=50)):
-    user,denied=await actor(req,('owner','admin'))
-    if denied:return denied
-    pool=await core.pool()
-    async with pool.acquire() as conn,conn.transaction(readonly=True):
-        result=await views.debtors(conn,q=q.strip(),branch=branch.strip(),overdue_only=overdueOnly,offset=offset,limit=limit)
+    async with core.authenticated_read(req) as connection:
+        user, denied = await actor(req, ('owner', 'admin'))
+        if denied:
+            return denied
+        conn = await connection()
+        search, branch_name = q.strip(), branch.strip()
+
+        async def read(observed):
+            return await views.debtors(conn, q=search, branch=branch_name, overdue_only=overdueOnly,
+                                       offset=offset, limit=limit, observed=observed)
+
+        async with conn.transaction(isolation='repeatable_read', readonly=True):
+            filters = search, branch_name, overdueOnly, offset, limit
+            result = await read_report(conn, ('debtors', user['id'], filters), read,
+                                       timestamp_field='observedAt')
     return core.j(result,headers=PRIVATE)
 
 
@@ -45,15 +56,17 @@ async def finance_debtor_list(req: Request,q: str=Query('',max_length=120),branc
 async def academy_today(req: Request,classesOffset: int=Query(0,ge=0,le=100000),
                         followupsOffset: int=Query(0,ge=0,le=100000),
                         attendanceOffset: int=Query(0,ge=0,le=100000)):
-    user,denied=await actor(req,('owner','admin','teacher'))
-    if denied:return denied
-    pool=await core.pool()
-    async with pool.acquire() as conn,conn.transaction(readonly=True):
-        result=await views.today(conn,actor_id=user['id'],role=user['role'],
-                                 classes_offset=classesOffset,followups_offset=followupsOffset,
-                                 attendance_offset=attendanceOffset)
+    async with core.authenticated_read(req) as connection:
+        user, denied = await actor(req, ('owner', 'admin', 'teacher'))
+        if denied:
+            return denied
+        conn = await connection()
+        async with conn.transaction(readonly=True):
+            result = await views.today(conn, actor_id=user['id'], role=user['role'],
+                                       classes_offset=classesOffset, followups_offset=followupsOffset,
+                                       attendance_offset=attendanceOffset)
     return core.j(result,headers=PRIVATE)
 
 
-def install() -> None:
-    core.app.include_router(router)
+def install(app) -> None:
+    app.include_router(router)

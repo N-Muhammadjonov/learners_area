@@ -35,4 +35,4 @@ async def telegram_user(req:Request,telegramUserId:str):
     except Exception:
         return core.j({'error':'internal_error'},500)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

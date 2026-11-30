@@ -106,7 +106,10 @@ def connection_mode(dsn):
 
 
 def statement_cache_size(dsn):
-    if os.getenv('DATABASE_DIRECT_STATEMENT_CACHE')!='1' or connection_mode(dsn).endswith('pooler'):
+    mode = connection_mode(dsn)
+    if mode == 'supabase_session_pooler':
+        return 100 if os.getenv('DATABASE_SESSION_STATEMENT_CACHE') == '1' else 0
+    if mode.endswith('pooler') or os.getenv('DATABASE_DIRECT_STATEMENT_CACHE') != '1':
         return 0
     return 100
 
@@ -146,9 +149,10 @@ async def _create_pool():
         raise OSError('DATABASE_URL is required')
     dsn,tls=connection_settings(dsn)
     size,wait=pool_settings()
+    cache_size = statement_cache_size(dsn)
     raw = await asyncpg.create_pool(dsn=dsn, min_size=1, max_size=size,
                                       timeout=8, command_timeout=20, ssl=tls, init=initialize_connection,
-                                      statement_cache_size=statement_cache_size(dsn))
+                                      statement_cache_size=cache_size)
     expected_role=os.getenv('DATABASE_EXPECTED_ROLE')
     if expected_role or os.getenv('DATABASE_ROLE_AUDIT')=='1':
         try:
@@ -165,8 +169,9 @@ async def _create_pool():
         except BaseException:
             raw.terminate()
             raise
-    logging.getLogger('uvicorn.error').info('Database pool ready: max=%s acquire_timeout=%ss transport=%s verified_tls=%s',
-                                          size,wait,connection_mode(dsn),bool(tls and tls.check_hostname))
+    logging.getLogger('uvicorn.error').info(
+        'Database pool ready: max=%s acquire_timeout=%ss transport=%s verified_tls=%s statement_cache=%s',
+        size, wait, connection_mode(dsn), bool(tls and tls.check_hostname), cache_size)
     return BoundedPool(raw,wait)
 
 

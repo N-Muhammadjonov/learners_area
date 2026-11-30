@@ -135,4 +135,4 @@ async def get_owner(req: Request):
                        'linkedName': linked['name'] if linked else None, 'botfatherDetected': False})
 
 
-def install(): core.app.include_router(router)
+def install(app): app.include_router(router)

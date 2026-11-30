@@ -202,4 +202,4 @@ async def reading_import(req:Request):
         logging.getLogger(__name__).exception('reading import failed: %s',correlation)
         return core.j({'error':'unknown','correlationId':correlation},500)
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

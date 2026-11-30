@@ -134,4 +134,4 @@ async def content_bank(req: Request):
         'offset':offset,'facets':facet_result},headers=SECURE)
 
 
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

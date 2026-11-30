@@ -57,4 +57,4 @@ async def assignable(req:Request):
           'versionNo':r['versionNo'],'publicationState':r['publicationState']}
     result=sorted(bykey.values(),key=lambda x:f"{x['module']}:{x['contentType']}:{x['title']}")
     return core.j({'ok':True,'items':result},headers={'Cache-Control':'private, no-store'})
-def install():core.app.include_router(router)
+def install(app):app.include_router(router)

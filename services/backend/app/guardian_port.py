@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Request
 
 from . import main as core
+from .access_paths import guardian_path_allowed
 from .internal_bot_ready_port import verify_bot
 from .rate_limit import RULES, async_counter as counter, too_many
 from .security import secret
@@ -163,13 +164,6 @@ async def guardian_channel_gate(telegram_user_id: str):
     config = channel_config()
     channels = [{'id': config['id'], 'title': config['title'], 'url': config['url']}] if config else []
     return {'error': 'not_subscribed' if state == 'not_subscribed' else 'membership_unavailable', 'requiredChannels': channels}
-
-
-def guardian_path_allowed(path: str) -> bool:
-    """Central allow-list for role 'guardian'. Everything else under /api is forbidden for guardians."""
-    return (path.startswith('/api/guardian/') or path in (
-        '/api/frontend/session', '/api/frontend/public', '/api/auth/logout', '/api/auth/changes',
-        '/api/auth/state', '/api/auth/telegram/intent/exchange', '/api/locale', '/api/theme'))
 
 
 async def audit(con, action, *, actor_user_id=None, actor_telegram_id=None, link_id=None, student_id=None, metadata=None):
@@ -1244,5 +1238,5 @@ async def bot_claim_guardian_replies(req: Request):
 
 
 
-def install():
-    core.app.include_router(router)
+def install(app):
+    app.include_router(router)
