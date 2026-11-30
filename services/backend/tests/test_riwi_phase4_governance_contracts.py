@@ -46,8 +46,19 @@ class FakeGovernanceConn:
         self.security_signals: dict[str, dict] = {}
         self.audits: list[dict] = []
         self.roster: set[tuple[str, str]] = set()
+        self.experiments: dict[tuple[str,str],dict] = {}
+        self.experiment_results: dict[str,list[dict]] = {}
 
     async def fetchrow(self, sql: str, *args):
+        if "INSERT INTO riwi_provider_experiments" in sql:
+            ident,actor,task,fixture,providers,key,created_at=args
+            if (actor,key) in self.experiments:
+                return None
+            self.experiments[actor,key]={'id':ident,'task_profile':task,'fixture_id':fixture,'providers':providers,
+                'created_at':created_at,'state':'running','completed_at':None}
+            return {'id':ident}
+        if "FROM riwi_provider_experiments" in sql:
+            return self.experiments.get(args)
         if "FROM riwi_knowledge_sources WHERE source_type =" in sql:
             st, chk = args[0], args[1]
             for s in self.sources.values():
@@ -91,6 +102,8 @@ class FakeGovernanceConn:
         return None
 
     async def fetch(self, sql: str, *args):
+        if "FROM riwi_provider_experiment_results" in sql:
+            return self.experiment_results.get(args[0],[])
         if "FROM riwi_knowledge_units u" in sql and "WHERE s.state = 'active'" in sql:
             rows = []
             for u in self.units:
@@ -114,8 +127,19 @@ class FakeGovernanceConn:
             return rows
         return []
 
+    async def executemany(self, sql, rows):
+        if "INSERT INTO riwi_provider_experiment_results" in sql:
+            fields=('providerId','model','state','normalizedResult','durationMs','inputTokens',
+                    'outputTokens','estimatedCostMicros','safeErrorCode')
+            for ident, *values in rows:
+                self.experiment_results.setdefault(ident,[]).append(dict(zip(fields,values)))
+
     async def execute(self, sql: str, *args):
-        if "INSERT INTO riwi_knowledge_sources" in sql:
+        if "UPDATE riwi_provider_experiments" in sql:
+            ident,state,completed=args
+            for experiment in self.experiments.values():
+                if experiment['id']==ident:experiment.update(state=state,completed_at=completed)
+        elif "INSERT INTO riwi_knowledge_sources" in sql:
             sid, st, title, chk, prov, rc, auth, sc, sr, su, uc, cbu = args
             self.sources[sid] = {
                 "id": sid,
@@ -324,6 +348,13 @@ class RiwiPhase4GovernanceContractsTest(unittest.TestCase):
             )
             self.assertEqual(lab["experiment"]["state"], "completed")
             self.assertTrue(lab["experiment"]["comparison"]["exactAnswerMatch"])
+            replay = await run_riwi_provider_experiment(
+                conn, actor=owner, fixture_id="safe-grammar-explanation-v1",
+                provider_ids=["openai", "gemini"],
+                idempotency_key="cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            )
+            self.assertTrue(replay["replay"])
+            self.assertEqual(replay["experiment"], lab["experiment"])
 
         asyncio.run(run_governance_flow())
 

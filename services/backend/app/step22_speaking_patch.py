@@ -63,8 +63,8 @@ async def patch_material(req:Request,id:str):
     u=await core.current_user(req,active=True)
     if not u:return core.auth_error()
     db=await core.pool()
-    async with db.acquire() as con:
-        m=await con.fetchrow('SELECT * FROM speaking_materials WHERE id=$1',target)
+    async with db.acquire() as con, con.transaction():
+        m=await con.fetchrow('SELECT * FROM speaking_materials WHERE id=$1 FOR UPDATE',target)
         if not m:return core.j({'error':'not_found'},404)
         if u['role'] not in ('owner','teacher','admin') or u['role']!='owner' and m['created_by_user_id'] is not None and m['created_by_user_id']!=u['id']:return core.j({'error':'forbidden'},403)
         b=await core.payload(req)
@@ -72,57 +72,53 @@ async def patch_material(req:Request,id:str):
         retained=await con.fetch('SELECT * FROM material_blocks WHERE material_id=$1',target)
         claimed=[]
         primary=None;blocks=None
-        try:
-            if 'primary' in b:
-                p=b['primary']
-                if p['mode']=='link':primary={'primary_type':'link','primary_url':p['primaryUrl'],'primary_object_key':None,'primary_original_name':None,'primary_mime_type':None,'primary_size':None}
+        if 'primary' in b:
+            p=b['primary']
+            if p['mode']=='link':primary={'primary_type':'link','primary_url':p['primaryUrl'],'primary_object_key':None,'primary_original_name':None,'primary_mime_type':None,'primary_size':None}
+            else:
+                value,error,upload=await resolve(con,p['ref'],u['id'],'primary',id,retained)
+                if error:return core.j({'error':error},400)
+                if upload:claimed.append(upload)
+                mime=value['mimeType'];typ='video' if mime.startswith('video/') else 'audio' if mime.startswith('audio/') else 'file'
+                primary={'primary_type':typ,'primary_url':'/api/resources/'+value['objectKey'],'primary_object_key':value['objectKey'],'primary_original_name':value['originalName'],'primary_mime_type':mime,'primary_size':value['size']}
+        if 'blocks' in b:
+            blocks=[]
+            for pos,item in enumerate(b['blocks']):
+                typ=item['type']
+                if typ in ('text','link'):
+                    blocks.append({'type':typ,'position':pos,'text_content':item.get('textContent') if typ=='text' else None,'link_url':item.get('linkUrl') if typ=='link' else None,'object_url':None,'object_key':None,'original_name':None,'mime_type':None,'size':None})
                 else:
-                    value,error,upload=await resolve(con,p['ref'],u['id'],'primary',id,retained)
-                    if error:return core.j({'error':error},400)
+                    value,error,upload=await resolve(con,item['ref'],u['id'],typ,id,retained)
+                    if error:
+                        await release(con,claimed)
+                        return core.j({'error':error},400)
                     if upload:claimed.append(upload)
-                    mime=value['mimeType'];typ='video' if mime.startswith('video/') else 'audio' if mime.startswith('audio/') else 'file'
-                    primary={'primary_type':typ,'primary_url':'/api/resources/'+value['objectKey'],'primary_object_key':value['objectKey'],'primary_original_name':value['originalName'],'primary_mime_type':mime,'primary_size':value['size']}
-            if 'blocks' in b:
-                blocks=[]
-                for pos,item in enumerate(b['blocks']):
-                    typ=item['type']
-                    if typ in ('text','link'):
-                        blocks.append({'type':typ,'position':pos,'text_content':item.get('textContent') if typ=='text' else None,'link_url':item.get('linkUrl') if typ=='link' else None,'object_url':None,'object_key':None,'original_name':None,'mime_type':None,'size':None})
-                    else:
-                        value,error,upload=await resolve(con,item['ref'],u['id'],typ,id,retained)
-                        if error:
-                            await release(con,claimed)
-                            return core.j({'error':error},400)
-                        if upload:claimed.append(upload)
-                        blocks.append({'type':typ,'position':pos,'text_content':None,'link_url':None,'object_url':'/api/resources/'+value['objectKey'],'object_key':value['objectKey'],'original_name':value['originalName'],'mime_type':value['mimeType'],'size':value['size']})
-            existing_keys=[r['object_key'] for r in retained if r['object_key']]
-            kept={r['object_key'] for r in blocks if r['object_key']} if blocks is not None else set(existing_keys)
-            removed=[key for key in existing_keys if key not in kept] if blocks is not None else []
-            old_key=m['primary_object_key']
-            if primary and old_key and old_key!=primary['primary_object_key']:removed.append(old_key)
-            try:
-                async with con.transaction():
-                    cols={}
-                    if 'title' in b:cols['title']=b['title']
-                    if 'isActive' in b:cols['is_active']=b['isActive']
-                    cols.update(primary or {})
-                    if cols:
-                        sql=', '.join(f'{key}=${i+2}' for i,key in enumerate(cols))
-                        await con.execute(f'UPDATE speaking_materials SET {sql},updated_at=NOW() WHERE id=$1',target,*cols.values())
-                    if blocks is not None:
-                        await con.execute('DELETE FROM material_blocks WHERE material_id=$1',target)
-                        for block in blocks:
-                            await con.execute('''INSERT INTO material_blocks(material_id,type,position,text_content,link_url,object_url,object_key,original_name,mime_type,size)
-                            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)''',target,*block.values())
-            except Exception:
-                await release(con,claimed)
-                return core.j({'error':'update_failed'},500)
-            for key in removed:
-                try:await delete_object(key)
-                except Exception:pass
-            return core.j({'ok':True})
+                    blocks.append({'type':typ,'position':pos,'text_content':None,'link_url':None,'object_url':'/api/resources/'+value['objectKey'],'object_key':value['objectKey'],'original_name':value['originalName'],'mime_type':value['mimeType'],'size':value['size']})
+        existing_keys=[r['object_key'] for r in retained if r['object_key']]
+        kept={r['object_key'] for r in blocks if r['object_key']} if blocks is not None else set(existing_keys)
+        removed=[key for key in existing_keys if key not in kept] if blocks is not None else []
+        old_key=m['primary_object_key']
+        if primary and old_key and old_key!=primary['primary_object_key']:removed.append(old_key)
+        try:
+            async with con.transaction():
+                cols={}
+                if 'title' in b:cols['title']=b['title']
+                if 'isActive' in b:cols['is_active']=b['isActive']
+                cols.update(primary or {})
+                if cols:
+                    sql=', '.join(f'{key}=${i+2}' for i,key in enumerate(cols))
+                    await con.execute(f'UPDATE speaking_materials SET {sql},updated_at=NOW() WHERE id=$1',target,*cols.values())
+                if blocks is not None:
+                    await con.execute('DELETE FROM material_blocks WHERE material_id=$1',target)
+                    for block in blocks:
+                        await con.execute('''INSERT INTO material_blocks(material_id,type,position,text_content,link_url,object_url,object_key,original_name,mime_type,size)
+                        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)''',target,*block.values())
         except Exception:
             await release(con,claimed)
-            raise
+            return core.j({'error':'update_failed'},500)
+    for key in removed:
+        try:await delete_object(key)
+        except Exception:pass
+    return core.j({'ok':True})
 
 def install():core.app.include_router(router)

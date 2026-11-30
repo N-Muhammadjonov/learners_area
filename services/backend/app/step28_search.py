@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Request
 from . import main as core
+from .course_lesson_access import published_lesson_access
 from .rate_limit import RULES, async_counter as counter
 from .step17_dictionary_read_port import pinned
 from .step26_dictionary_owner_read import search as search_dict
@@ -100,7 +101,7 @@ def escape_like(query):
     return '%'+re.sub(r'([\\%_])',r'\\\1',query)+'%'
 
 
-async def category(con,kind,like,user_id):
+async def category(con,kind,like,user_id,role):
     # Each category's query is independent: Promise.allSettled preserves useful
     # categories even when another table is temporarily unavailable.
     if kind==0:
@@ -142,8 +143,9 @@ async def category(con,kind,like,user_id):
         WHERE v.user_id=$1 AND (l.term ILIKE $2 OR l.translation_uz ILIKE $2) ORDER BY l.term,v.id LIMIT 5''',user_id,like)
         return [hit('vocabulary',r['term'],excerpt(r['definition_en']),'/app/vocabulary?q='+quote(r['term'],safe='')) for r in rows]
     if kind==4:
-        rows=await con.fetch(f'''SELECT l.id,l.title,l.learning_area FROM lessons l WHERE {pub('l')} AND l.title ILIKE $1
-        ORDER BY l.title,l.id LIMIT 5''',like)
+        rows=await con.fetch(f'''SELECT l.id,l.title,l.learning_area FROM lessons l
+        WHERE {DELETED.format(alias='l')} AND {published_lesson_access('l','$2','$3')} AND l.title ILIKE $1
+        ORDER BY l.title,l.id LIMIT 5''',like,user_id,role)
         return [hit('lesson',r['title'],r['learning_area'],f"/app/{r['learning_area']}/lessons/{r['id']}" if r['learning_area'] in ('reading','listening','grammar') else f"/app/courses/ielts/lessons/{r['id']}") for r in rows]
     if kind==5:
         rows=await con.fetch(f"SELECT t.id,t.title FROM grammar_topics t WHERE t.publication_state='published' AND {DELETED.format(alias='t')} AND t.title ILIKE $1 ORDER BY t.title,t.id LIMIT 5",like)
@@ -165,12 +167,20 @@ async def category(con,kind,like,user_id):
             return '/app/speaking/practice?'+urlencode({'part':r['part'],'topic':r['topic'].strip().lower() if r['topic'] and r['topic'].strip() else '__untitled__'})
         return [hit('speaking',excerpt(r['prompt_text']),r['topic'],context_href(r)) for r in rows]
     if kind==9:
-        rows=await con.fetch(f'''SELECT v.id,v.title FROM video_lessons v WHERE {pub('v')} AND v.title ILIKE $1 ORDER BY v.title,v.id LIMIT 5''',like)
+        rows=await con.fetch(f'''SELECT v.id,v.title FROM video_lessons v
+            WHERE {pub('v')} AND v.lesson_id IS NULL AND v.title ILIKE $1 ORDER BY v.title,v.id LIMIT 5''',like)
         return [hit('video',r['title'],'TED / Podcast',f"/app/video-lessons/{r['id']}") for r in rows]
     if kind==10:
-        rows=await con.fetch('''SELECT c.title,c.status FROM live_classes c JOIN courses s ON s.id=c.course_id
-        WHERE s.slug='ielts' AND c.status<>'cancelled' AND c.title ILIKE $1 ORDER BY c.id LIMIT 5''',like)
-        return [hit('liveClass',r['title'],r['status'],'/app/live-classes') for r in rows]
+        from .live_classes_port import can_user_access_class
+        rows=await con.fetch('''SELECT c.* FROM live_classes c JOIN courses s ON s.id=c.course_id
+        WHERE s.slug='ielts' AND c.status<>'cancelled' AND c.title ILIKE $1 ORDER BY c.id LIMIT 25''',like)
+        user={'id':user_id,'role':role,'account_status':'active'}
+        results=[]
+        for row in rows:
+            if await can_user_access_class(con,user,dict(row)):
+                results.append(hit('liveClass',row['title'],row['status'],'/app/live-classes'))
+                if len(results)==5:break
+        return results
     if kind==11:
         rows=await con.fetch('''SELECT a.id,a.title FROM assignments a WHERE a.target_user_id=$1
         AND (a.title ILIKE $2 OR a.description ILIKE $2) ORDER BY a.id LIMIT 5''',user_id,like)
@@ -178,12 +188,12 @@ async def category(con,kind,like,user_id):
     raise ValueError('unknown category')
 
 
-async def content_search(query,user_id):
+async def content_search(query,user_id,role):
     like=escape_like(query)
     db=await core.pool()
     async def run(kind):
         async with db.acquire() as con:
-            return await category(con,kind,like,user_id)
+            return await category(con,kind,like,user_id,role)
     settled=await asyncio.gather(*(run(i) for i in range(12)),return_exceptions=True)
     return {'results':[e for v in settled if not isinstance(v,BaseException) for e in v],
             'failedCategories':sum(isinstance(v,BaseException) for v in settled)}
@@ -218,7 +228,7 @@ async def global_search(req:Request):
     lang=req.cookies.get('la_locale')
     locale=lang if lang in ('en','uz') else 'uz'
     nav=navigation_search(q,locale)
-    content,dict_result=await asyncio.gather(content_search(q,str(user['id'])),dictionary_search_hits(q),return_exceptions=True)
+    content,dict_result=await asyncio.gather(content_search(q,user['id'],user['role']),dictionary_search_hits(q),return_exceptions=True)
     partial=isinstance(content,BaseException) or (not isinstance(content,BaseException) and content['failedCategories']>0) or isinstance(dict_result,BaseException)
     combined=nav+(content['results'] if not isinstance(content,BaseException) else [])+(dict_result if not isinstance(dict_result,BaseException) else [])
     ranked=rank_search(combined,q)

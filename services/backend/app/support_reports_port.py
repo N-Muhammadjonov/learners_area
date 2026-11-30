@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
 from .notification_events import create_notification
+from .support_report_scope import REPORT_SCOPE
 
 router=APIRouter()
 
@@ -56,11 +57,11 @@ async def list_problem_reports(req:Request):
         return core.j({'error':'forbidden'},403)
     db=await core.pool()
     async with db.acquire() as conn:
-        rows=await conn.fetch('''SELECT r.id,r.route,r.module,r.message,r.viewport,r.build,
+        rows=await conn.fetch(f'''SELECT r.id,r.route,r.module,r.message,r.viewport,r.build,
           r.last_error_code AS "lastErrorCode",r.status,r.created_at AS "createdAt",
           r.resolved_at AS "resolvedAt",u.name AS "reporterName",u.role AS "reporterRole"
           FROM problem_reports r INNER JOIN users u ON u.id=r.user_id
-          ORDER BY r.created_at DESC LIMIT 50''')
+          WHERE {REPORT_SCOPE} ORDER BY r.created_at DESC LIMIT 50''',user['id'],user['role'])
     return core.j({'reports':[row_to_dict(row) for row in rows]})
 
 

@@ -11,7 +11,7 @@ from .frontend_static import StaticFrontend
 from fastapi import HTTPException
 from .seo import IndexingPolicy
 from .origin_boundary import OriginBoundary
-from .request_lifecycle import RequestBudget
+from .request_lifecycle import RequestBudget, bounded_setting
 from . import live_partner_signaling
 
 browser = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -46,4 +46,6 @@ async def dispatch(scope, receive, send):
     await target(scope, receive, send)
 
 
-application = IndexingPolicy(OriginBoundary(RequestBudget(dispatch)))
+application = IndexingPolicy(OriginBoundary(RequestBudget(
+    dispatch, ordinary_wait=bounded_setting('REQUEST_ORDINARY_WAIT_SECONDS', 0.75, 0, 2),
+)))

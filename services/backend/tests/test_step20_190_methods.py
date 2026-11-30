@@ -3,7 +3,7 @@
 No live PostgreSQL/S3/Telegram/Worker tests run here; they remain a parity gap.
 """
 from __future__ import annotations
-import json, hashlib, hmac, time, sys
+import json, time, sys
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from uuid import UUID
@@ -16,7 +16,6 @@ from app.step20_upload_finalize_port import (signature,mime_match)
 from app.step20_retention_transitions_port import (phase,word_count,learner_payload)
 from app.step20_lesson_editor_port import from_snapshot,from_row
 from app.step19_vocab_games_port import normalize,input_valid
-from app.step18_telegram_auth_port import telegram_verified
 
 ID=UUID('11111111-1111-4111-8111-111111111111')
 RID=UUID('22222222-2222-4222-8222-222222222222')
@@ -250,14 +249,6 @@ def test_vocab_games_invalid_untrusted_submissions():
     assert not input_valid({'entryId':str(RID),'set':'due','gameId':'cards',
            'submission':{'kind':'self','known':'true'}})
     assert normalize("Learning's state-of-the-art") == "learning's state of the art"
-
-def test_telegram_callback_signature_requires_verified_hmac(monkeypatch):
-    monkeypatch.setenv('TELEGRAM_BOT_TOKEN','123:telegram-secret')
-    p={'id':'12345678','auth_date':str(int(time.time())),'first_name':'User'}
-    key=hashlib.sha256(b'123:telegram-secret').digest()
-    signed=hmac.new(key,'\n'.join(f'{k}={p[k]}' for k in sorted(p)).encode(),hashlib.sha256).hexdigest()
-    assert telegram_verified({**p,'hash':signed})
-    assert not telegram_verified({**p,'hash':'0'*64})
 
 def test_upload_finalize_confirms_storage_and_commits_once(monkeypatch,env):
     import app.step20_upload_finalize_port as upload_port

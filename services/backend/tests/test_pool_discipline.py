@@ -143,6 +143,7 @@ async def test_transient_storage_read_failure_does_not_abort_or_delete_upload(mo
 @pytest.mark.asyncio
 async def test_pooler_compatibility_and_tls_verification_are_preserved(monkeypatch):
     import ssl
+    monkeypatch.setenv('DATABASE_DIRECT_STATEMENT_CACHE','1')
     monkeypatch.setenv('DATABASE_URL','postgresql://test:isolated-fixture@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require')
     monkeypatch.delenv('DATABASE_POOL_MAX',raising=False);monkeypatch.delenv('DATABASE_POOL_ACQUIRE_TIMEOUT',raising=False)
     raw=object();create=AsyncMock(return_value=raw)
@@ -153,6 +154,14 @@ async def test_pooler_compatibility_and_tls_verification_are_preserved(monkeypat
     assert settings['statement_cache_size']==0 and settings['init'] is db.initialize_connection
     assert settings['ssl'].verify_mode==ssl.CERT_REQUIRED and settings['ssl'].check_hostname
     assert 'sslmode' not in settings['dsn']
+
+
+def test_statement_cache_is_an_explicit_direct_database_setting(monkeypatch):
+    dsn='postgresql://fixture@127.0.0.1:5432/fixture'
+    monkeypatch.delenv('DATABASE_DIRECT_STATEMENT_CACHE',raising=False)
+    assert db.statement_cache_size(dsn)==0
+    monkeypatch.setenv('DATABASE_DIRECT_STATEMENT_CACHE','1')
+    assert db.statement_cache_size(dsn)==100
 
 
 def test_listen_uses_session_mode_without_changing_credentials_or_tls():

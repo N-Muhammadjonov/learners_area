@@ -10,6 +10,7 @@ from datetime import datetime,timezone
 from fastapi import APIRouter,Request
 from . import main as core
 from .step29_lesson_revision_blocks import reconcile_blocks
+from .content_history import LearnerHistoryConflict
 
 router=APIRouter()
 STATES=('draft','scheduled','published','archived')
@@ -70,12 +71,12 @@ async def update_state(con,table,key,value,state,date):
 
 async def listening_materialize(con,row):
     tid=row['target_id'];vid=row['id'];data=snapshot_of(row)
-    counts=await con.fetchrow('''SELECT count(*)::int AS total,count(*) FILTER(WHERE content_version_id IS NULL)::int AS legacy
-       FROM listening_questions WHERE test_id=$1''',tid)
+    counts=await con.fetchrow('''SELECT count(*) FILTER(WHERE content_version_id=$2)::int AS materialized,
+           count(*) FILTER(WHERE content_version_id IS NULL)::int AS legacy
+       FROM listening_questions WHERE test_id=$1''',tid,vid)
     if counts and counts['legacy']>0:return
     questions=data.get('questions',[]) if isinstance(data,dict) else []
-    await con.execute('DELETE FROM listening_questions WHERE test_id=$1 AND content_version_id=$2',tid,vid)
-    for ix,q in enumerate(questions):
+    for ix,q in enumerate(questions if not counts or not counts['materialized'] else []):
         if not isinstance(q,dict):continue
         qtype=q.get('type');storage=q.get('storageType')
         if not storage:
@@ -138,6 +139,8 @@ async def materialize_lesson(con,row):
 async def publish(con,row,state,date,actor,*,system_schedule=False):
     """Atomic domain write + version switch; raised refusal rolls the entire transaction back."""
     current=row['publication_state']
+    if actor['role']=='teacher':
+        bad('publish_forbidden','An owner or administrator must change the publication state.')
     if current not in STATES or state not in TRANSITIONS[current]:
         bad('publication_transition_refused',f'A {current} revision cannot become {state}.','to')
     if state=='scheduled' and not date:bad('missing_publish_at','A scheduled revision needs the moment it opens.','publishAt')
@@ -152,7 +155,13 @@ async def publish(con,row,state,date,actor,*,system_schedule=False):
     key=(row['module'],row['content_type'])
     if key in AUTHORS and row['target_id']:
         if key[0]=='listening' and state in ('published','scheduled'):await listening_materialize(con,row)
-        await update_state(con,AUTHORS[key],'id',row['target_id'],state,date)
+        live_sibling = current in ('draft','archived') and state in ('draft','archived') and await con.fetchval(
+            """SELECT EXISTS(SELECT 1 FROM content_versions WHERE module=$1 AND content_type=$2
+                 AND target_id=$3 AND id<>$4 AND publication_state IN ('published','scheduled'))""",
+            row['module'],row['content_type'],row['target_id'],row['id'],
+        )
+        if not live_sibling:
+            await update_state(con,AUTHORS[key],'id',row['target_id'],state,date)
     elif key in READING and row['target_id']:
         await reading_update(con,row,state,date)
     if state=='published':
@@ -161,7 +170,11 @@ async def publish(con,row,state,date,actor,*,system_schedule=False):
     updated=await con.fetchrow('''UPDATE content_versions SET publication_state=$2::publication_state,status=$3,
        published_at=CASE WHEN $2::text='published' THEN NOW() ELSE published_at END WHERE id=$1 RETURNING *''',
        row['id'],state,'published' if state=='published' else 'archived' if state=='archived' else 'draft')
-    if state=='published' and key==('lesson','lesson'):await materialize_lesson(con,dict(updated))
+    if state=='published' and key==('lesson','lesson'):
+        try:
+            await materialize_lesson(con,dict(updated))
+        except LearnerHistoryConflict as conflict:
+            bad('learner_history_conflict',str(conflict))
     return {'ok':True,'versionId':str(row['id']),'publicationState':state}
 
 @router.post('/api/admin/content/versions/{id}/publication')
@@ -174,20 +187,19 @@ async def version_publication(req:Request,id:str):
     state,date=body
     db=await core.pool()
     async with db.acquire() as con:
-        # nextjs looks up `versionById` outside the write transaction.
-        row=await con.fetchrow('''SELECT * FROM content_versions WHERE id=$1 AND NOT EXISTS
-          (SELECT 1 FROM activity_events deleted_content WHERE
-          deleted_content.id=md5('deleted-content:' || content_versions.id::text)::uuid
-          AND deleted_content.type='CONTENT_DELETED')''',core.uuid_value(id)) if core.uuid_value(id) else None
-        if row is None:return core.j({'error':'not_found'},404)
-        row=dict(row);key=(row['module'],row['content_type'])
-        if key not in AUTHORS and key not in READING:return core.j({'error':'forbidden'},403)
-        if user['role']=='teacher' and key!=('lesson','lesson'):return core.j({'error':'forbidden'},403)
         try:
             async with con.transaction():
+                row=await con.fetchrow('''SELECT * FROM content_versions WHERE id=$1 AND NOT EXISTS
+                  (SELECT 1 FROM activity_events deleted_content WHERE
+                  deleted_content.id=md5('deleted-content:' || content_versions.id::text)::uuid
+                  AND deleted_content.type='CONTENT_DELETED') FOR UPDATE''',core.uuid_value(id)) if core.uuid_value(id) else None
+                if row is None:return core.j({'error':'not_found'},404)
+                row=dict(row);key=(row['module'],row['content_type'])
+                if key not in AUTHORS and key not in READING:return core.j({'error':'forbidden'},403)
                 answer=await publish(con,row,state,date,user)
         except PublicationRefusal as refusal:
-            return core.j({'ok':False,'issues':[refusal.issue]},403 if refusal.issue['code']=='publish_forbidden' else 422)
+            status={'publish_forbidden':403,'learner_history_conflict':409}.get(refusal.issue['code'],422)
+            return core.j({'ok':False,'issues':[refusal.issue]},status)
         return core.j(answer)
 
 def install():core.app.include_router(router)

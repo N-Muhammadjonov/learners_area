@@ -87,11 +87,12 @@ OPEN_DOCUMENT = "status = 'posted'"
 class LedgerError(Exception):
     """A domain rule refused the command. `code` is stable and safe to return to a client."""
 
-    def __init__(self, code: str, http_status: int = 400, **details):
+    def __init__(self, code: str, http_status: int = 400, *, refusal_audit=None, **details):
         super().__init__(code)
         self.code = code
         self.status = http_status
         self.details = details
+        self.refusal_audit = refusal_audit
 
 
 BUSINESS_TIMEZONE = ZoneInfo('Asia/Tashkent')
@@ -182,24 +183,22 @@ def install_refusal_audit(sink) -> None:
     REFUSAL_AUDIT_SINK = sink
 
 
-async def _audit_refusal(*, actor_user_id, action, subject_type, subject_id=None, period=None,
-                         amount_minor=None, reason=None, request_id=None, detail=None):
-    """Record a REFUSED sensitive action on a transaction that will not roll back.
-
-    Deliberately separate from `_audit`: a refusal raises, the caller's transaction unwinds,
-    and an audit row written inside it would vanish - which is exactly the evidence an owner
-    needs when someone replays a payment reference with a different amount.
-    """
-    if REFUSAL_AUDIT_SINK is None:
-        return
-    await REFUSAL_AUDIT_SINK({
+def _refusal_event(*, actor_user_id, action, subject_type, subject_id=None, period=None,
+                   amount_minor=None, reason=None, request_id=None, detail=None):
+    return {
         'actorUserId': str(actor_user_id) if actor_user_id else None, 'action': action,
         'subjectType': subject_type, 'subjectId': str(subject_id) if subject_id else None,
         'periodKey': period, 'amountMinor': amount_minor, 'currency': CURRENCY,
         'reason': (reason or '')[:300] or None,
         'requestId': (str(request_id) if request_id else '')[:80] or None,
         'detail': detail or {},
-    })
+    }
+
+
+async def flush_refusal_audit(error: LedgerError):
+    """Call only after the refused command has rolled back and released its connection."""
+    if error.refusal_audit and REFUSAL_AUDIT_SINK:
+        await REFUSAL_AUDIT_SINK(error.refusal_audit)
 
 
 async def audit_event(conn, *, actor_user_id, action, subject_type, subject_id=None, period=None,
@@ -466,6 +465,15 @@ async def add_discount(conn, *, actor_user_id, contract_id, period, amount_minor
 
 
 # ─────────────────────────────── charges ───────────────────────────────
+def _validate_installment_dates(contract, period, due_date):
+    start = contract['starts_on']
+    end = contract['ends_on']
+    year, month = (int(part) for part in period.split('-'))
+    offset = 12 * (year - start.year) + month - start.month
+    _require(0 <= offset < contract['term_months'] and period_key(due_date)==period
+             and (end is None or due_date <= end), 'installment_outside_contract', 409)
+
+
 @transactional
 async def create_charge(conn, *, actor_user_id, student_user_id, period, due_date,
                         gross_amount_minor, contract_id=None, adjustment_reason=None):
@@ -488,6 +496,7 @@ async def create_charge(conn, *, actor_user_id, student_user_id, period, due_dat
         _require(not contract.get('service_policy_id'),'service_consumption_required')
         _require(contract['status'] in ('approved', 'active'), 'invalid_state', 409,
                  status=contract['status'])
+        _validate_installment_dates(contract, period, due_date)
         if gross != contract['monthly_amount_minor']:
             _require(bool(adjustment_reason and adjustment_reason.strip()),
                      'charge_amount_conflicts_with_contract', 409,
@@ -548,12 +557,6 @@ async def generate_installment(conn, *, actor_user_id, contract_id, period, due_
         _require(existing['gross_amount_minor'] == monthly, 'installment_amount_mismatch', 409,
                  contractMinor=monthly, chargeMinor=existing['gross_amount_minor'])
         return dict(existing), False
-    start = contract['starts_on']
-    end = contract['ends_on']
-    year, month = (int(part) for part in period.split('-'))
-    offset = 12 * (year - start.year) + month - start.month
-    _require(0 <= offset < contract['term_months'] and period_key(due_date)==period
-             and (end is None or due_date <= end), 'installment_outside_contract', 409)
     try:
         charge = await create_charge(conn, actor_user_id=actor_user_id,
                                      student_user_id=contract['student_user_id'], period=period,
@@ -760,6 +763,10 @@ async def post_credit_note(conn, *, actor_user_id, credit_note_id):
 async def reverse_charge(conn, *, actor_user_id, charge_id, reason):
     """Correct a posted charge with a NEW reversing document; the original is never edited."""
     _require(bool(reason and reason.strip()), 'reason_required')
+    from .prepaid_services import finance_lock
+    student_id = await conn.fetchval('SELECT student_user_id FROM tuition_charges WHERE id=$1', charge_id)
+    _require(student_id is not None, 'charge_not_found', 404)
+    await finance_lock(conn, student_id)
     charge = await conn.fetchrow('SELECT * FROM tuition_charges WHERE id=$1 FOR UPDATE', charge_id)
     _require(charge is not None, 'charge_not_found', 404)
     _require(charge['status'] == 'posted', 'invalid_state', 409, status=charge['status'])
@@ -773,6 +780,12 @@ async def reverse_charge(conn, *, actor_user_id, charge_id, reason):
         'SELECT coalesce(sum(amount_minor),0) FROM tuition_credit_notes'
         " WHERE charge_id=$1 AND status='posted'", charge_id) or 0
     _require(credited == 0, 'charge_has_credit_notes', 409, creditedMinor=credited)
+    if charge['net_amount_minor']:
+        # Existing recognition journals track the student and date, with no invoice allocation.
+        recognized = await conn.fetchval('''SELECT EXISTS(
+            SELECT 1 FROM finance_journal_entries WHERE student_user_id=$1
+            AND source_type='revenue_recognition' AND created_at >= $2)''', student_id, charge['posted_at'])
+        _require(not recognized, 'charge_requires_revenue_correction', 409)
     today = business_date(datetime.now(timezone.utc))
     await _assert_period_open(conn, period_key(today))
     # period_key is the accounting period of the correction (today); due_date is inherited
@@ -826,21 +839,20 @@ async def record_payment(conn, *, actor_user_id, student_user_id, amount_minor, 
         # confirm_provider_payment() with an adapter-produced proof.
         confirm = False
     await _student_exists(conn, student_user_id)
-    moment = occurred_at or datetime.now(timezone.utc)
-    if isinstance(moment, str):
-        moment = datetime.fromisoformat(moment)
+    requested_moment = datetime.fromisoformat(occurred_at) if isinstance(occurred_at, str) else occurred_at
+    moment = requested_moment or datetime.now(timezone.utc)
     await _lock_cash_day(conn, business_date(moment))
 
     async def check_identity(existing):
         mismatched = identity_mismatch(
             existing, student_user_id=student_user_id, amount_minor=amount, method=method,
             provider=provider, provider_transaction_id=provider_transaction_id,
-            occurred_at=moment)
+            occurred_at=requested_moment)
         if existing.get('service_policy_id')!=service_policy_id:mismatched.append('servicePolicyId')
         if mismatched:
             # FIN-09: the same key describing a different event. Returning the old row here
             # would silently swallow this one - the family pays and nothing is recorded.
-            await _audit_refusal(actor_user_id=actor_user_id, action='idempotency_conflict',
+            event = _refusal_event(actor_user_id=actor_user_id, action='idempotency_conflict',
                                  subject_type='tuition_payment', subject_id=existing['id'],
                                  period=period_key(moment), amount_minor=amount,
                                  reason='replayed reference with different financial semantic keys',
@@ -849,7 +861,7 @@ async def record_payment(conn, *, actor_user_id, student_user_id, amount_minor, 
                                          'provider': provider,
                                          'providerTransactionId': provider_transaction_id})
             raise LedgerError('idempotency_conflict', 409, mismatched=mismatched,
-                              existingPaymentId=str(existing['id']))
+                              existingPaymentId=str(existing['id']), refusal_audit=event)
 
     # Lock any existing row first so two concurrent callbacks serialise instead of both
     # trying to insert and one losing to the unique index mid-flight.
@@ -1166,7 +1178,7 @@ async def request_refund(conn, *, actor_user_id, payment_id, amount_minor, reaso
                 ('paymentId', str(existing['payment_id']) == str(payment['id'])),
             ) if not matches]
             if mismatched:
-                await _audit_refusal(actor_user_id=actor_user_id, action='idempotency_conflict',
+                event = _refusal_event(actor_user_id=actor_user_id, action='idempotency_conflict',
                                      subject_type='tuition_refund', subject_id=existing['id'],
                                      amount_minor=amount,
                                      reason='replayed provider refund id with different'
@@ -1174,7 +1186,7 @@ async def request_refund(conn, *, actor_user_id, payment_id, amount_minor, reaso
                                      detail={'mismatched': mismatched,
                                              'providerRefundId': provider_refund_id})
                 raise LedgerError('idempotency_conflict', 409, mismatched=mismatched,
-                                  existingRefundId=str(existing['id']))
+                                  existingRefundId=str(existing['id']), refusal_audit=event)
             return dict(existing), True
     _require(payment['status'] in ('confirmed', 'partially_refunded'), 'invalid_state', 409,
              status=payment['status'])
@@ -1217,7 +1229,7 @@ async def approve_refund(conn, *, actor_user_id, refund_id):
 
 
 @transactional
-async def settle_refund(conn, *, actor_user_id, refund_id):
+async def settle_refund(conn, *, actor_user_id, refund_id, provider_proof=None):
     """Move the money, in the refund's OWN period, never in the original receipt's day.
 
     The only gate on timing is that TODAY is open: the historical day the receipt belongs to
@@ -1236,6 +1248,12 @@ async def settle_refund(conn, *, actor_user_id, refund_id):
     _require(row['status'] != 'settled', 'refund_already_settled', 409,
              settledAt=str(row['settled_at']))
     _require(row['status'] == 'approved', 'refund_not_approved', 409, status=row['status'])
+    if row['method'] == 'provider':
+        _require(provider_proof is not None, 'provider_refund_proof_required', 409)
+        _require(row['approved_by'] and row['authorized_by'] != row['approved_by']
+                 and provider_proof == (original['provider'], original['provider_transaction_id'],
+                                        row['amount_minor'], row['currency_code']),
+                 'provider_refund_proof_mismatch', 409)
     moment = datetime.now(timezone.utc)
     effective_day = business_date(moment)
     effective_period = period_key(effective_day)
@@ -1252,8 +1270,9 @@ async def settle_refund(conn, *, actor_user_id, refund_id):
         lines=[('customer_advance', 'debit', row['amount_minor']),
                (CASH_METHODS[row['method']], 'credit', row['amount_minor'])])
     updated = await conn.fetchrow(
-        "UPDATE tuition_refunds SET status='settled', settled_at=$2,"
-        " effective_on=$3, effective_period=$4 WHERE id=$1 RETURNING *",
+        "UPDATE tuition_refunds SET status='settled', settled_at=$2, effective_on=$3,"
+        " effective_period=$4, provider_refund_state=CASE WHEN method='provider' THEN 'verified' "
+        " ELSE provider_refund_state END WHERE id=$1 RETURNING *",
         refund_id, moment, effective_day, effective_period)
     await _audit(conn, actor_user_id=actor_user_id, action='refund_settled',
                  subject_type='tuition_refund', subject_id=refund_id,
@@ -1268,7 +1287,34 @@ async def settle_refund(conn, *, actor_user_id, refund_id):
         'UPDATE tuition_payments SET status=$2 WHERE id=$1', row['payment_id'],
         'refunded' if remaining_net == 0 and allocated == 0 else 'partially_refunded')
     await payment_changed(conn,original,reason='refund',source=row['id'])
+    if row['method'] == 'provider':
+        await _publish_outbox(conn, topic='provider.refunded', aggregate_type='tuition_refund',
+                              aggregate_id=row['id'], payload={'provider':original['provider'],
+                              'amountMinor':row['amount_minor'], 'currency':row['currency_code']})
     return dict(updated)
+
+
+@transactional
+async def record_provider_refund(conn, *, payment_id, provider, transaction_id, total_minor, currency):
+    """Book a confirmed provider total against one unambiguous approved refund."""
+    from .prepaid_services import finance_lock
+    original = await conn.fetchrow('SELECT * FROM tuition_payments WHERE id=$1', payment_id)
+    _require(original and original['method']=='provider' and original['provider']==provider
+             and original['provider_transaction_id']==transaction_id and original['currency_code']==currency
+             and 0 < total_minor <= original['amount_minor'], 'provider_refund_proof_mismatch', 409)
+    await finance_lock(conn, original['student_user_id'])
+    settled = await conn.fetchval("""SELECT coalesce(sum(amount_minor),0) FROM tuition_refunds
+        WHERE payment_id=$1 AND method='provider' AND status='settled' AND provider_refund_state='verified'""",
+        payment_id)
+    if total_minor <= settled:
+        return False
+    delta = total_minor - int(settled)
+    approved = await conn.fetch("""SELECT id FROM tuition_refunds WHERE payment_id=$1
+        AND method='provider' AND status='approved' AND amount_minor=$2 LIMIT 2""", payment_id, delta)
+    _require(len(approved)==1, 'provider_refund_requires_approved_document', 409)
+    await settle_refund(conn,actor_user_id=None,refund_id=approved[0]['id'],
+                        provider_proof=(provider,transaction_id,delta,currency))
+    return True
 
 
 @transactional
@@ -1304,7 +1350,7 @@ async def fail_refund(conn, *, actor_user_id, refund_id, reason):
 
 @transactional
 async def add_cash_adjustment(conn, *, actor_user_id, business_date, amount_minor, reason):
-    """An approved intraday cash movement that is neither a receipt nor a refund."""
+    """Record a correction to the expected drawer count without posting a journal entry."""
     amount = _minor(amount_minor)
     _require(amount != 0, 'amount_must_be_non_zero')
     _require(bool(reason and reason.strip()), 'reason_required')
@@ -1329,8 +1375,8 @@ async def recognize_revenue(conn, *, actor_user_id, student_user_id, amount_mino
     amount = _minor(amount_minor)
     _require(amount > 0, 'amount_must_be_positive')
     target_period = period or period_key(datetime.now(timezone.utc))
-    await conn.execute("SELECT 1 FROM users WHERE id=$1 AND role='student' FOR NO KEY UPDATE",
-                       student_user_id)
+    from .prepaid_services import finance_lock
+    await finance_lock(conn, student_user_id)
     await _student_exists(conn, student_user_id)
     await _assert_period_open(conn, target_period)
     deferred = await conn.fetchval(
@@ -1362,12 +1408,18 @@ async def student_position(conn, student_user_id) -> dict:
     ``receivable = posted charges (net, reversals included) - applied allocations``
     ``balance_due = max(receivable, 0)`` and the surplus stays visible as an advance.
     """
+    position, _, _ = await student_account_snapshot(conn, student_user_id)
+    return position
+
+
+async def student_account_snapshot(conn, student_user_id) -> tuple[dict, str | None, date | None]:
+    """Read the position, beneficiary name and next unpaid due date together."""
     # One PostgreSQL statement gives every component the same MVCC snapshot.
     # Separate READ COMMITTED queries could straddle a settlement/refund commit,
     # and six network round trips held a scarce pool lease for every account read.
     row = await conn.fetchrow(
         f"""WITH charges AS MATERIALIZED (
-            SELECT c.net_amount_minor,c.posted_at,c.due_date,
+            SELECT c.net_amount_minor,c.posted_at,c.due_date,c.status,c.is_reversal,
               (SELECT coalesce(sum(a.amount_minor),0) FROM tuition_payment_allocations a
                 WHERE a.charge_id=c.id) AS applied,
               (SELECT coalesce(sum(n.amount_minor),0) FROM tuition_credit_notes n
@@ -1384,12 +1436,15 @@ async def student_position(conn, student_user_id) -> dict:
               WHERE student_user_id=$1 AND status='settled') AS refunded,
             greatest(coalesce(sum(net_amount_minor-relieved-applied)
               FILTER(WHERE {POSTED_EVENT}
-                AND due_date<(now() AT TIME ZONE 'Asia/Tashkent')::date),0),0) AS overdue
+                AND due_date<(now() AT TIME ZONE 'Asia/Tashkent')::date),0),0) AS overdue,
+            (SELECT name FROM users WHERE id=$1) AS beneficiary_name,
+            min(due_date) FILTER (WHERE status='posted' AND NOT is_reversal
+                                   AND net_amount_minor>applied+relieved) AS next_due
           FROM charges""", student_user_id, list(SETTLED_PAYMENT_STATES))
     charged, allocated, credited = row['charged'], row['allocated'], row['credited']
     collected, refunded, overdue = row['collected'], row['refunded'], row['overdue']
     receivable = charged - credited - allocated
-    return {
+    position = {
         'studentUserId': str(student_user_id),
         'currency': CURRENCY,
         'chargedMinor': int(charged),
@@ -1403,6 +1458,7 @@ async def student_position(conn, student_user_id) -> dict:
         'overdueMinor': int(overdue),
         'asOf': datetime.now(timezone.utc).isoformat(),
     }
+    return position, row['beneficiary_name'], row['next_due']
 
 
 async def student_payment_statuses(conn, student_ids: list[UUID]) -> dict[UUID, str]:
@@ -1487,7 +1543,7 @@ SUMMARY_SEMANTICS = {
     'collectedTotalMinor': 'sum of the three method totals, gross of refunds',
     'collectedNetMinor': 'collectedTotalMinor minus refunds settled in the same window',
     'refundsMinor': 'refunds SETTLED with an effective date in the window',
-    'invoicedTuitionMinor': 'posted charges net of discount and relief, by DUE date',
+    'invoicedTuitionMinor': 'posted charges net of invoice discounts and reversals, by DUE date; credit notes are reported separately',
     'creditedTuitionMinor': 'posted credit notes, by posting date (Asia/Tashkent)',
     'recognizedRevenueMinor': 'tuition revenue credited in the journal, by entry date',
     'providerFeesMinor': 'provider commission expensed, by entry date',

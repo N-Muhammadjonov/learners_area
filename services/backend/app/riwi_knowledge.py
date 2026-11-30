@@ -515,7 +515,7 @@ async def approve_knowledge_candidate(
         raise KnowledgeServiceError("unresolved_conflict")
 
     src = await conn.fetchrow(
-        "SELECT id::text AS id, state::text AS state, rights_class, version FROM riwi_knowledge_sources WHERE id = $1::uuid LIMIT 1",
+        "SELECT id::text AS id, state::text AS state, rights_class, version FROM riwi_knowledge_sources WHERE id = $1::uuid FOR UPDATE",
         source_id,
     )
     if not src:
@@ -564,7 +564,7 @@ async def promote_knowledge_candidate(
         raise KnowledgeServiceError("not_found")
 
     src = await conn.fetchrow(
-        "SELECT id::text AS id, state::text AS state, rights_class, checksum, version FROM riwi_knowledge_sources WHERE id = $1::uuid LIMIT 1",
+        "SELECT id::text AS id, state::text AS state, rights_class, checksum, version FROM riwi_knowledge_sources WHERE id = $1::uuid FOR UPDATE",
         source_id,
     )
     if not src:

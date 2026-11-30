@@ -73,7 +73,7 @@ class _Strict(BaseModel):
 
 
 class RetryableDocument(_Strict):
-    commandId: UUID | None = None
+    commandId: UUID
 
 
 class RevenueRecognition(RetryableDocument):
@@ -114,7 +114,7 @@ class ContractCreate(RetryableDocument):
         return value
 
 
-class DiscountCreate(_Strict):
+class DiscountCreate(RetryableDocument):
     periodKey: str
     amountMinor: MoneyMinor
     reason: str = Field(min_length=1, max_length=200)
@@ -158,7 +158,7 @@ class ChargeCreate(RetryableDocument):
         return value
 
 
-class InstallmentCreate(_Strict):
+class InstallmentCreate(RetryableDocument):
     dueDate: date
     periodKey: str | None = None
 
@@ -170,7 +170,7 @@ class InstallmentCreate(_Strict):
         return value
 
 
-class CreditNoteCreate(_Strict):
+class CreditNoteCreate(RetryableDocument):
     chargeId: UUID
     amountMinor: MoneyMinor
     reason: str = Field(min_length=1, max_length=300)
@@ -190,7 +190,7 @@ class PaymentCreate(_Strict):
     method: str = 'cash'
     provider: str | None = Field(default=None, max_length=20)
     providerTransactionId: str | None = Field(default=None, max_length=80)
-    idempotencyKey: str | None = Field(default=None, max_length=120)
+    idempotencyKey: str = Field(min_length=1, max_length=120)
     receiptPurpose: str | None = Field(default=None, max_length=120)
     payerName: str | None = Field(default=None, max_length=160)
     #: The client may state when money changed hands; whether it may state a PAST date is
@@ -303,7 +303,7 @@ class PeriodClose(_Strict):
         return value
 
 
-class ReasonOnly(_Strict):
+class ReasonOnly(RetryableDocument):
     reason: str = Field(min_length=1, max_length=300)
 
 

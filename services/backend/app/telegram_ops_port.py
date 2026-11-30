@@ -4,21 +4,13 @@ import json
 from fastapi import APIRouter,Request
 from . import main as core
 from .internal_bot_ready_port import verify_bot
-from .telegram_settings_port import bot_owner
-from .telegram_preferences_port import valid_actor, jsonb
+from .telegram_admins_port import actor_for
+from .telegram_preferences_port import jsonb
 
 router=APIRouter()
-ALLOW_PERMS={'VIEW_STATS','VIEW_AUDIT'}
-
 async def actor_guard(conn, actor, permission):
-    if not valid_actor(actor):return None,'invalid_actor'
-    audit_id,error=await bot_owner(conn,actor)
-    if not error:return audit_id,None
-    if permission=='BOT_SETTINGS':return None,'forbidden'
-    admin=await conn.fetchrow('''SELECT permissions, linked_user_id FROM telegram_bot_admins
-          WHERE telegram_user_id=$1 AND is_active=TRUE AND deactivated_at IS NULL LIMIT 1''',actor)
-    if not admin or permission not in (jsonb(admin['permissions']) or []):return None,'forbidden'
-    return admin['linked_user_id'],None
+    authority,error=await actor_for(conn,actor,permission)
+    return (authority['auditUserId'],None) if authority else (None,error)
 
 @router.get('/api/internal/telegram/ops')
 async def get_ops(req:Request):
@@ -68,7 +60,8 @@ async def patch_ops(req:Request):
     body=body if isinstance(body,dict) else {}
     actor=body.get('actorTelegramId')
     db=await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction():
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtext('learners-area-owner-authority'))")
         audit_id,error=await actor_guard(conn,actor,'BOT_SETTINGS')
         if error:return core.j({'error':error},400 if error=='invalid_actor' else 403)
         key=body.get('key');val=body.get('value')

@@ -116,15 +116,12 @@ def test_readiness_rejects_missing_counter_signing_key(monkeypatch):
     con.fetchval.assert_not_awaited()
 
 
-def test_signed_telegram_callback_has_a_shared_identity_limit(monkeypatch):
-    from app import step18_telegram_auth_port as telegram
+def test_legacy_telegram_callback_leaves_existing_session_alone(monkeypatch):
     monkeypatch.setenv('RATE_LIMIT_BACKEND','memory');monkeypatch.setenv('APP_ENV','development')
     monkeypatch.delenv('RAILWAY_ENVIRONMENT_NAME',raising=False);monkeypatch.delenv('CLOUDFLARE_ORIGIN_SECRET',raising=False)
-    monkeypatch.setenv('RATE_LIMIT_TELEGRAM_CALLBACK','1');monkeypatch.setattr(limits,'BUCKETS',{})
-    monkeypatch.setattr(telegram,'telegram_verified',lambda p:True)
-    no_db=AsyncMock(side_effect=AssertionError('limited callback reached database'))
+    no_db=AsyncMock(side_effect=AssertionError('retired callback reached database'))
     monkeypatch.setattr(core,'pool',no_db)
-    asyncio.run(limits.async_counter('telegram_callback','tg:12345',True))
     r=TestClient(application).get('/api/auth/telegram/callback?id=12345',follow_redirects=False)
-    assert r.status_code==429 and int(r.headers['Retry-After'])>0
+    assert r.status_code==303 and r.headers['location'].endswith('/login?error=telegram_intent_required')
+    assert 'set-cookie' not in r.headers
     no_db.assert_not_awaited()

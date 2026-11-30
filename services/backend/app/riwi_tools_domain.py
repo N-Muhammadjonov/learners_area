@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from .riwi_audit import record_riwi_audit
+from .course_lesson_access import published_lesson_access
 from .riwi_capabilities import RiwiActor, authorize_capability
 from .riwi_contracts import UUID_RE
 from .riwi_role_surface import RiwiTargetScopeError, authorize_target_learner_access
@@ -337,12 +338,10 @@ async def read_course_lesson_excerpt(conn: Any, actor: RiwiActor, data: dict[str
     row = None
     if conn is not None and hasattr(conn, "fetchrow"):
         row = await conn.fetchrow(
-            """
+            f"""
             SELECT l.id::text AS id, l.title, l.summary AS summary_text
-            FROM lessons l JOIN units u ON u.id=l.unit_id
-            JOIN course_modules m ON m.id=u.module_id
-            WHERE l.id=$1::uuid AND l.publication_state='published'
-              AND ($2::text='owner' OR EXISTS(SELECT 1 FROM enrollments e WHERE e.course_id=m.course_id AND e.user_id=$3::uuid))
+            FROM lessons l
+            WHERE l.id=$1::uuid AND {published_lesson_access('l','$3','$2')}
             LIMIT 1
             """,
             lesson_id,actor.role,actor.id,

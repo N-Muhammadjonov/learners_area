@@ -368,8 +368,8 @@ async def test_held_roster_bulk_marks_are_atomic_and_guardian_can_read_only_link
 
 @pytest.mark.parametrize('invalid', [True, 1.0, 1.5, '100'])
 def test_finance_entry_contracts_do_not_coerce_unsigned_money(invalid):
-    payment = {'studentUserId': str(uuid4()), 'amountMinor': invalid}
-    other = {'amountMinor': invalid, 'reason': 'Fixture note'}
+    payment = {'studentUserId': str(uuid4()), 'amountMinor': invalid, 'idempotencyKey': str(uuid4())}
+    other = {'amountMinor': invalid, 'reason': 'Fixture note', 'commandId': str(uuid4())}
     for model, body in ((finance_contracts.PaymentCreate, payment),
                         (finance_contracts.RefundRequest, other),
                         (finance_contracts.CashAdjustment, other)):

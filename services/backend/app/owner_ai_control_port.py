@@ -68,7 +68,7 @@ async def control():
         db=await core.pool()
         async with db.acquire() as conn:
             r=await conn.fetchrow('''SELECT metadata,created_at AS "createdAt",actor_user_id AS "actorUserId"
-                FROM audit_log WHERE action='ai.control.set' ORDER BY created_at DESC LIMIT 1''')
+                FROM audit_log WHERE action='ai.control.set' ORDER BY created_at DESC,id DESC LIMIT 1''')
         if r is None:return {**fallback,'externalEnabled':True,'fallback':'riwi','source':'default'}
         meta=r['metadata'];at=row_to_dict({'value':r['createdAt']})['value']
         if (not isinstance(meta,dict) or type(meta.get('externalEnabled')) is not bool or

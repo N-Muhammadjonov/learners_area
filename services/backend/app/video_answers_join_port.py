@@ -12,8 +12,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Request
 from . import main as core
-from .lesson_writing_port import is_js_uuid, js_length, lesson_live
-from .video_progress_port import _video, _progress
+from .lesson_writing_port import is_js_uuid, js_length
+from .video_progress_port import _video, _progress, can_read_video
 from .rate_limit import RULES, async_counter as counter, too_many
 
 router = APIRouter()
@@ -121,9 +121,9 @@ async def submit_video_answers(req: Request, id: str):
             not isinstance(v,str) or js_length(v)>500 for k,v in answers.items())):
         return core.j({'error':'invalid_input'},400)
     db=await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction():
         video=await _video(conn,id)
-        if not lesson_live(video):
+        if not await can_read_video(conn,user,video):
             return core.j({'error':'not_found'},404)
         questions=await conn.fetch('''SELECT id,accepted_answers FROM video_lesson_questions
             WHERE video_lesson_id=$1''',id)
@@ -164,9 +164,9 @@ async def submit_video_response(req: Request, id: str):
     ):
         return core.j({'error':'invalid_input'},400)
     db=await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction():
         video=await _video(conn,id)
-        if not lesson_live(video):
+        if not await can_read_video(conn,user,video):
             return core.j({'error':'not_found'},404)
         await _progress(conn,user['id'],id,True)
         if 'responseText' in body or 'summaryText' in body:

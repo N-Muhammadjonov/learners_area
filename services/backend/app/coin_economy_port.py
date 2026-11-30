@@ -353,11 +353,13 @@ async def purchase_gift(req: Request, gift_id: str):
                     "SELECT id FROM users WHERE id=$1 AND account_status='active' FOR UPDATE",
                     user["id"])
                 existing = await con.fetchrow(
-                    "SELECT id,status FROM coin_gift_purchases WHERE user_id=$1 AND request_id=$2",
+                    "SELECT id,gift_id,status FROM coin_gift_purchases WHERE user_id=$1 AND request_id=$2",
                     user["id"], request_id)
                 if existing:
+                    if str(existing["gift_id"]) != str(parsed):
+                        return error("idempotency_conflict", 409)
                     return core.j({"ok": True, "alreadyPurchased": True,
-                                   "status": existing["status"],
+                                   "status": existing["status"], "receiptId": str(existing["id"]),
                                    "wallet": await wallet(con, user["id"])}, headers=PRIVATE)
                 gift = await con.fetchrow(
                     "SELECT * FROM coin_gifts WHERE id=$1 AND is_active=true FOR UPDATE", parsed)

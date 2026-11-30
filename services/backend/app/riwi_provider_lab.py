@@ -155,6 +155,40 @@ async def run_riwi_provider_experiment(
 
     now = datetime.now(timezone.utc)
     experiment_id = str(uuid.uuid4())
+    if conn is not None:
+        idempotency_key = str(uuid.UUID(idempotency_key))
+        claimed = await conn.fetchrow("""INSERT INTO riwi_provider_experiments
+            (id,actor_user_id,task_profile,fixture_id,providers,state,idempotency_key,created_at)
+            VALUES($1::uuid,$2::uuid,$3,$4,$5::jsonb,'running',$6,$7)
+            ON CONFLICT(actor_user_id,idempotency_key) DO NOTHING RETURNING id""",
+            experiment_id,actor.id,fixture['taskProfile'],fixture_id,json.dumps(provider_ids),idempotency_key,now)
+        if not claimed:
+            stored = await conn.fetchrow("""SELECT id::text,task_profile,fixture_id,providers,
+                state::text,created_at,completed_at FROM riwi_provider_experiments
+                WHERE actor_user_id=$1::uuid AND idempotency_key=$2""",actor.id,idempotency_key)
+            providers=stored['providers']
+            providers=json.loads(providers) if isinstance(providers,str) else providers
+            if stored['fixture_id']!=fixture_id or providers!=provider_ids:
+                raise RiwiProviderLabError('idempotency_conflict')
+            if stored['completed_at'] is None:
+                raise RiwiProviderLabError('experiment_in_progress')
+            rows=await conn.fetch("""SELECT provider_id AS "providerId",model,state,
+                normalized_result AS "normalizedResult",duration_ms AS "durationMs",
+                input_tokens AS "inputTokens",output_tokens AS "outputTokens",
+                estimated_cost_micros AS "estimatedCostMicros",safe_error_code AS "safeErrorCode"
+                FROM riwi_provider_experiment_results WHERE experiment_id=$1::uuid""",stored['id'])
+            by_provider={row['providerId']:dict(row) for row in rows}
+            results=[]
+            for provider in providers:
+                result=by_provider[provider]
+                if isinstance(result['normalizedResult'],str):
+                    result['normalizedResult']=json.loads(result['normalizedResult'])
+                results.append(result)
+            return {'ok':True,'replay':True,'experiment':_project_experiment({
+                'id':stored['id'],'taskProfile':stored['task_profile'],'fixtureId':stored['fixture_id'],
+                'providers':providers,'state':stored['state'],'createdAt':stored['created_at'].isoformat(),
+                'completedAt':stored['completed_at'].isoformat(),
+            },results)}
     allowed_refs = {str(k["ref"]) for k in fixture["payload"]["knowledge"]}
     results: list[dict[str, Any]] = []
 
@@ -216,6 +250,7 @@ async def run_riwi_provider_experiment(
         else "partial" if succeeded_count > 0
         else "failed"
     )
+    completed = datetime.now(timezone.utc)
     experiment = _project_experiment(
         {
             "id": experiment_id,
@@ -224,12 +259,23 @@ async def run_riwi_provider_experiment(
             "providers": list(provider_ids),
             "state": exp_state,
             "createdAt": now.isoformat(),
-            "completedAt": now.isoformat(),
+            "completedAt": completed.isoformat(),
         },
         results,
     )
 
     if conn is not None and hasattr(conn, "execute"):
+        await conn.executemany("""INSERT INTO riwi_provider_experiment_results
+            (experiment_id,provider_id,model,state,normalized_result,duration_ms,
+             input_tokens,output_tokens,estimated_cost_micros,safe_error_code)
+            VALUES($1::uuid,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)""", [
+                (experiment_id,r['providerId'],r['model'],r['state'],
+                 json.dumps(r['normalizedResult']) if r['normalizedResult'] is not None else None,
+                 r['durationMs'],r['inputTokens'],r['outputTokens'],r['estimatedCostMicros'],r['safeErrorCode'])
+                for r in results
+            ])
+        await conn.execute("""UPDATE riwi_provider_experiments SET state=$2::riwi_experiment_state,
+            completed_at=$3 WHERE id=$1::uuid""",experiment_id,exp_state,completed)
         await record_riwi_audit(
             conn,
             actor_user_id=actor.id,

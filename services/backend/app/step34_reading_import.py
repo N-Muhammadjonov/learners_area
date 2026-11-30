@@ -187,8 +187,11 @@ async def reading_import(req:Request):
             return core.j({'error':'invalid_bundle','detail':detail},400)
         async with db.acquire() as con:
             if isinstance(body,dict) and body.get('dryRun') is True:
-                async with con.transaction() as tr:
+                tr = con.transaction()
+                await tr.start()
+                try:
                     outcome=await import_set(con,bundle)
+                finally:
                     await tr.rollback()
                 return core.j({**outcome,'dryRun':True})
             async with con.transaction():outcome=await import_set(con,bundle)

@@ -307,14 +307,15 @@ async def update_live_class(req:Request,id:str):
         fields=list(updates)
         clause=', '.join(f'{k}=${i+2}' for i,k in enumerate(fields))
         args=[_uuid.UUID(id)]+[updates[k] for k in fields]
-        updated_row=await conn.fetchrow(f'UPDATE live_classes SET {clause} WHERE id=$1 RETURNING *',*args)
-        if clean_student_ids is not None:
-            await conn.execute('DELETE FROM live_class_enrollments WHERE live_class_id=$1',_uuid.UUID(id))
-            for sid in clean_student_ids:
-                await conn.execute(
-                    '''INSERT INTO live_class_enrollments(live_class_id,user_id,assigned_by_user_id)
-                       VALUES($1,$2,$3) ON CONFLICT(live_class_id,user_id) DO NOTHING''',
-                    _uuid.UUID(id),_uuid.UUID(sid),u['id'])
+        async with conn.transaction():
+            updated_row=await conn.fetchrow(f'UPDATE live_classes SET {clause} WHERE id=$1 RETURNING *',*args)
+            if clean_student_ids is not None:
+                await conn.execute('DELETE FROM live_class_enrollments WHERE live_class_id=$1',_uuid.UUID(id))
+                for sid in clean_student_ids:
+                    await conn.execute(
+                        '''INSERT INTO live_class_enrollments(live_class_id,user_id,assigned_by_user_id)
+                           VALUES($1,$2,$3) ON CONFLICT(live_class_id,user_id) DO NOTHING''',
+                        _uuid.UUID(id),_uuid.UUID(sid),u['id'])
         if clean_student_ids is not None or 'access_scope' in updates:
             await chat_bus.broadcast(conn, id, {'type': '_access_recheck', 'classId': id})
             access_bus.notify()

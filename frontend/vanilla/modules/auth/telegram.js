@@ -13,8 +13,7 @@ export function telegram(context,auth,purpose){
  const providerLabel=purpose==='register'&&auth.telegramIntentEnabled?t.continueWithTelegramRegister:t.continueWithTelegram;
  const buttonClass=['login','register'].includes(purpose)?'btn-secondary auth-telegram-pill':'btn-secondary';
  const unavailable=()=>el('div',{},el('button',{type:'button',disabled:true,class:buttonClass+' w-full opacity-50'},providerLabel),el('p',{class:'mt-1.5 text-xs text-ink-300'},t.telegramUnavailable));
- if(!auth.telegramConfigured||!auth.botUsername)return unavailable();
- if(!auth.telegramIntentEnabled){const target=el('div',{'aria-label':t.continueWithTelegram,'data-telegram-widget':''});const script=el('script',{src:'https://telegram.org/js/telegram-widget.js?22',async:true,'data-telegram-login':auth.botUsername,'data-size':'large','data-auth-url':'/api/auth/telegram/callback','data-request-access':'write',nonce:auth.nonce});listen(script,'error',()=>{if(!signal.aborted)target.replaceChildren(unavailable());},signal);target.append(script);signal.addEventListener('abort',()=>target.replaceChildren(),{once:true});return target;}
+ if(!auth.telegramConfigured||!auth.botUsername||!auth.telegramIntentEnabled)return unavailable();
  const label=['link','replace'].includes(purpose)?t.telegramLink:purpose==='register'?t.continueWithTelegramRegister:t.continueWithTelegram;
  const holder=el('div',{class:'flex flex-col gap-2'}),button=el('button',{type:'button',class:buttonClass},label),errorNode=el('p',{role:'alert',class:'text-xs text-band-bad'});
  const nameInput=purpose==='register'&&!auth.passwordEnabled?el('input',{type:'text',name:'telegramFullName',autocomplete:'name',required:true,minlength:3,maxlength:200,pattern:'\\S+(?:\\s+\\S+)+',class:'input w-full','aria-label':t.name}):null;
@@ -26,7 +25,7 @@ export function telegram(context,auth,purpose){
  let genderInvalid=false;
  for(const input of genderInputs)listen(input,'change',()=>{if(input.checked){genderInvalid=false;genderGroup.setAttribute('aria-invalid','false');genderGroup.removeAttribute('aria-describedby');genderErrorNode.remove();}},signal);
  let controller,pending,revision=0,waiting=false,link=null,error='';const now=context.now??Date.now,sleep=context.sleep??delay;
- const known={not_subscribed:t.telegramNotSubscribed,phone_required:t.telegramPhoneRequired,membership_unavailable:t.telegramMembershipUnavailable,full_name_required:t.telegramFullNameRequired,gender_required:t.errorGenderRequired,telegram_already_linked:t.telegramConflict,no_linked_account:t.telegramNoAccount,already_signed_in:t.telegramAlreadySignedIn,already_consumed:t.telegramExpired,expired:t.telegramExpired,intent_not_confirmed:t.telegramExpired};
+ const known={not_subscribed:t.telegramNotSubscribed,phone_required:t.telegramPhoneRequired,membership_unavailable:t.telegramMembershipUnavailable,full_name_required:t.telegramFullNameRequired,gender_required:t.errorGenderRequired,telegram_already_linked:t.telegramConflict,no_linked_account:t.telegramNoAccount,already_signed_in:t.telegramAlreadySignedIn,already_consumed:t.telegramExpired,expired:t.telegramExpired,intent_not_confirmed:t.telegramExpired,intent_required:t.telegramExpired};
  const callbackError=url.searchParams.get('error');if(callbackError?.startsWith('telegram_'))error=known[callbackError.slice(9)]??'';
  function paint(){if(signal.aborted)return;button.disabled=waiting;button.textContent=waiting?(purpose==='register'?t.telegramRegisterWaiting:t.telegramWaiting):label;holder.replaceChildren(...(nameField?[nameField,genderField]:[]),button);if(nameInput)nameInput.disabled=waiting;
   for(const input of genderInputs)input.disabled=waiting;

@@ -90,6 +90,33 @@ async def balances(con, code):
             WHERE l.account_id = (SELECT id FROM finance_accounts WHERE code=$1)""", code)
 
 
+@pytest.mark.asyncio
+async def test_charge_with_recognized_revenue_requires_explicit_correction(database):
+    con, _, people = database
+    charge = await posted_charge(con, people)
+    await ledger.recognize_revenue(con, actor_user_id=people['owner'], student_user_id=people['student'],
+                                   amount_minor=125_000)
+    with pytest.raises(LedgerError) as refused:
+        await ledger.reverse_charge(con, actor_user_id=people['owner'], charge_id=charge['id'], reason='Correction')
+    assert refused.value.code == 'charge_requires_revenue_correction'
+    assert await balances(con, 'deferred_tuition_revenue') == -675_000
+    assert await balances(con, 'tuition_revenue') == -125_000
+    assert await con.fetchval("SELECT status FROM tuition_charges WHERE id=$1", charge['id']) == 'posted'
+
+
+@pytest.mark.asyncio
+async def test_payment_retry_without_a_date_uses_the_recorded_business_day(database):
+    con, _, people = database
+    params = {
+        'actor_user_id': people['admin'], 'student_user_id': people['student'],
+        'amount_minor': 100_000, 'idempotency_key': str(uuid4()),
+    }
+    first, _, _ = await ledger.record_payment(con, **params, occurred_at=datetime.now(timezone.utc)-timedelta(days=1))
+    replay, _, duplicate = await ledger.record_payment(con, **params)
+    assert duplicate and replay['id'] == first['id']
+    assert replay['occurred_at'] == first['occurred_at']
+
+
 # ───────────────────── worked example A: one student, one month ─────────────────────
 @pytest.mark.asyncio
 async def test_worked_example_a_discount_partial_payment_and_recognition(database):
@@ -1293,7 +1320,10 @@ async def test_collection_is_reported_per_payment_method(database):
                                             payment_id=provider['id'], amount_minor=100_000,
                                             reason='Family withdrew')
     await ledger.approve_refund(con, actor_user_id=people['owner'], refund_id=refund['id'])
-    await ledger.settle_refund(con, actor_user_id=people['admin'], refund_id=refund['id'])
+    with pytest.raises(LedgerError, match='provider_refund_proof_required'):
+        await ledger.settle_refund(con, actor_user_id=people['admin'], refund_id=refund['id'])
+    assert await ledger.record_provider_refund(con, payment_id=provider['id'], provider='payme',
+        transaction_id=provider['provider_transaction_id'], total_minor=100_000, currency='UZS')
     summary = await ledger.finance_summary(con, start=TODAY - timedelta(days=60),
                                            end=TODAY + timedelta(days=60))
     assert summary['collectedTotalMinor'] == 500_000

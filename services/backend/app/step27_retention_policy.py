@@ -163,7 +163,9 @@ async def run_policy(con,dry,actor,now=None):
             return {'config':cfg,'dryRun':False,'locked':False,'results':[{'rule':'run','affected':0,'applied':False,'note':'another retention run holds the lock'}]}
     raw=months_ago(cfg['rawEventMonths'],now)
     structured=months_ago(cfg['structuredResultMonths'],now)
-    add('learning_history',await standard_purge(con,'activity_events','t.created_at<$1',structured,dry,size))
+    # These markers are the current deletion state used by publication and read paths.
+    add('learning_history',await standard_purge(
+        con,'activity_events',"t.created_at<$1 AND t.type<>'CONTENT_DELETED'",structured,dry,size))
     add('read_notifications',await standard_purge(con,'notifications','t.created_at<$1 AND t.read_at IS NOT NULL',raw,dry,size))
     removed,objects=await stale_uploads(con,dry,now)
     add('abandoned_uploads',removed,note='counted for the preview; the upload module performs the sweep' if dry else f'{objects} objects removed from object storage')
@@ -173,7 +175,10 @@ async def run_policy(con,dry,actor,now=None):
     n,note=await old_work(con,dry,structured,now,size)
     add('evaluated_work_past_window',n,note=note)
     audit_cutoff=months_ago(cfg['auditMonths'],now)
-    add('audit_history',await standard_purge(con,'audit_log','t.created_at<$1',audit_cutoff,dry,size))
+    add('audit_history',await standard_purge(con,'audit_log',"""t.created_at<$1 AND
+      (t.action IS DISTINCT FROM 'ai.control.set' OR t.id IS DISTINCT FROM (
+        SELECT id FROM audit_log WHERE action='ai.control.set' ORDER BY created_at DESC,id DESC LIMIT 1
+      ))""",audit_cutoff,dry,size))
     add('generated_exports',0,False,'no export generation is enabled in this phase')
     app_cutoff=months_ago(cfg['inactiveStudentMonths'],now)
     candidates=await con.fetch('''SELECT id FROM access_requests WHERE decided_at IS NOT NULL

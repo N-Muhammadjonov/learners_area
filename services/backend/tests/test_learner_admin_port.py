@@ -56,8 +56,9 @@ def test_report_resolution_once_and_auth(monkeypatch):
     response=client.patch(path,json={'ignored':'yes'})
     assert response.status_code==200 and response.json()=={'ok':True,'status':'resolved'}
     query=[c for c in conn.calls if c[0]=='fetchrow'][0]
-    assert query[2]==(VERSION,UID)
+    assert query[2]==(UID,'teacher',VERSION)
     assert 'resolved_at IS NULL' in query[1]
+    assert 'teacher_student_links' in query[1]
     conn.next_updated=None
     assert client.patch(path).json()=={'error':'already_resolved'}
     conn.next_exists=None

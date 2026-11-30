@@ -204,30 +204,65 @@ async def validate_activation(conn: Connection,contract: Mapping) -> None:
     ledger._require(not overlaps,'service_contract_dates_overlap')
 
 
-async def wallet(conn: Connection,policy: Mapping) -> dict:
-    money=await conn.fetchrow('''SELECT coalesce(sum(p.amount_minor-coalesce(a.used,0)-coalesce(r.refunded,0)),0)::bigint AS cash
-        FROM tuition_payments p
-        LEFT JOIN LATERAL(SELECT sum(amount_minor) AS used FROM tuition_payment_allocations WHERE payment_id=p.id)a ON true
-        LEFT JOIN LATERAL(SELECT sum(amount_minor) AS refunded FROM tuition_refunds WHERE payment_id=p.id AND status='settled')r ON true
-        WHERE p.service_policy_id=$1 AND p.status=ANY($2::varchar[])''',policy['id'],list(ledger.SETTLED_PAYMENT_STATES))
-    rows=await conn.fetchrow('''SELECT coalesce(sum(c.net_amount_minor-coalesce(a.used,0)-coalesce(n.credited,0)),0)::bigint AS debt
-        FROM tuition_charges c
-        LEFT JOIN LATERAL(SELECT sum(amount_minor) AS used FROM tuition_payment_allocations WHERE charge_id=c.id)a ON true
-        LEFT JOIN LATERAL(SELECT sum(amount_minor) AS credited FROM tuition_credit_notes WHERE charge_id=c.id AND status='posted')n ON true
-        WHERE c.service_policy_id=$1 AND c.status='posted' AND NOT c.is_reversal''',policy['id'])
-    consumption=await conn.fetchrow('''SELECT coalesce(sum(units),0)::bigint AS units,
-        coalesce(array_agg(service_date) FILTER(WHERE service_date>=$2),ARRAY[]::date[]) AS future_dates
-        FROM tuition_service_consumptions WHERE policy_id=$1''',policy['id'],ledger.business_date(datetime.now(timezone.utc)))
-    consumed=int(consumption['units'])
-    pauses=[dict(r) for r in await conn.fetch('SELECT starts_on,ends_on FROM tuition_service_pauses WHERE policy_id=$1 AND approved_at IS NOT NULL',policy['id'])]
-    cash=int(money['cash']);debt=max(0,int(rows['debt']))
+async def wallet_inputs(conn: Connection, policy_ids: list[UUID], day: date) -> dict:
+    if not policy_ids:
+        return {}
+    rows = await conn.fetch('''SELECT ids.policy_id, money.*, invoice.debt, consumption.*, pauses.*
+        FROM unnest($1::uuid[]) AS ids(policy_id)
+        CROSS JOIN LATERAL (
+          SELECT coalesce(sum(p.amount_minor-coalesce(a.used,0)-coalesce(r.refunded,0)),0)::bigint AS cash,
+                 coalesce(sum(r.reserved),0)::bigint AS reserved
+          FROM tuition_payments p
+          LEFT JOIN LATERAL (SELECT sum(amount_minor) AS used FROM tuition_payment_allocations WHERE payment_id=p.id) a ON true
+          LEFT JOIN LATERAL (
+            SELECT sum(amount_minor) FILTER (WHERE status='settled') AS refunded,
+                   sum(amount_minor) FILTER (WHERE status IN ('requested','approved')) AS reserved
+            FROM tuition_refunds WHERE payment_id=p.id
+          ) r ON true
+          WHERE p.service_policy_id=ids.policy_id AND p.status=ANY($2::varchar[])
+        ) money
+        CROSS JOIN LATERAL (
+          SELECT coalesce(sum(c.net_amount_minor-coalesce(a.used,0)-coalesce(n.credited,0)),0)::bigint AS debt
+          FROM tuition_charges c
+          LEFT JOIN LATERAL (SELECT sum(amount_minor) AS used FROM tuition_payment_allocations WHERE charge_id=c.id) a ON true
+          LEFT JOIN LATERAL (SELECT sum(amount_minor) AS credited FROM tuition_credit_notes WHERE charge_id=c.id AND status='posted') n ON true
+          WHERE c.service_policy_id=ids.policy_id AND c.status='posted' AND NOT c.is_reversal
+        ) invoice
+        CROSS JOIN LATERAL (
+          SELECT coalesce(sum(units),0)::bigint AS units,
+                 array_agg(service_date) FILTER (WHERE service_date >= $3) AS future_dates
+          FROM tuition_service_consumptions WHERE policy_id=ids.policy_id
+        ) consumption
+        CROSS JOIN LATERAL (
+          SELECT array_agg(starts_on ORDER BY starts_on,ends_on) AS pause_starts,
+                 array_agg(ends_on ORDER BY starts_on,ends_on) AS pause_ends
+          FROM tuition_service_pauses WHERE policy_id=ids.policy_id AND approved_at IS NOT NULL
+        ) pauses''', policy_ids, list(ledger.SETTLED_PAYMENT_STATES), day)
+    return {row['policy_id']: row for row in rows}
+
+
+def wallet_value(policy: Mapping, inputs: Mapping, day: date) -> dict:
+    cash = inputs['cash']
+    reserved = inputs['reserved']
+    debt = max(0, inputs['debt'])
+    consumed = inputs['units']
     ledger._require(cash>=0,'service_wallet_negative')
-    units,residue=affordable_units(policy,consumed,cash) if not debt else (0,cash)
-    remaining,last=coverage(policy,units,ledger.business_date(datetime.now(timezone.utc)),pauses,set(consumption['future_dates']))
-    capacity,_=coverage(policy,policy['max_units'],ledger.business_date(datetime.now(timezone.utc)),pauses,set(consumption['future_dates']))
-    residue=cash-cost_for_units(policy,consumed,remaining)
-    return {'cash':cash,'debt':debt,'consumed':consumed,'remaining':remaining,'residue':residue,
+    spendable = max(0, cash - reserved)
+    pauses = [{'starts_on': start, 'ends_on': end}
+              for start, end in zip(inputs['pause_starts'] or [], inputs['pause_ends'] or [])]
+    dates = set(inputs['future_dates'] or [])
+    units = affordable_units(policy, consumed, spendable)[0] if not debt else 0
+    remaining, last = coverage(policy, units, day, pauses, dates)
+    capacity, _ = coverage(policy, policy['max_units'], day, pauses, dates)
+    residue = spendable - cost_for_units(policy, consumed, remaining)
+    return {'cash':cash,'reserved':reserved,'spendable':spendable,'debt':debt,'consumed':consumed,'remaining':remaining,'residue':residue,
         'coveredUntil':last,'eligibleCapacity':capacity,'nextUnitCost':cost_for_units(policy,consumed,1)}
+
+
+async def wallet(conn: Connection,policy: Mapping) -> dict:
+    day = ledger.business_date(datetime.now(timezone.utc))
+    inputs = await wallet_inputs(conn, [policy['id']], day)
+    return wallet_value(policy, inputs[policy['id']], day)
 
 
 async def synchronize(conn: Connection,policy_id: UUID,reason: str,source: UUID) -> dict:
@@ -253,7 +288,7 @@ async def payment_changed(conn: Connection,payment: Mapping, *, reason: str='pay
 
 async def validate_purchase_amount(conn: Connection,policy: Mapping,amount: int) -> None:
     value=await wallet(conn,policy)
-    unspent=max(0,amount-value['debt'])+value['cash']
+    unspent=max(0,amount-value['debt'])+value['spendable']
     ledger._require(unspent<=cost_for_units(policy,value['consumed'],policy['max_units'])+value['nextUnitCost']-1,
         'service_purchase_limit',422)
 
@@ -265,11 +300,14 @@ async def accounts(conn: Connection,student: UUID) -> list[dict]:
         JOIN courses co ON co.id=p.course_id WHERE p.student_user_id=$1
         ORDER BY p.created_at,p.id LIMIT 50''',student)
     result=[]
-    for row in rows:
-        p=dict(row);value=await wallet(conn,p)
+    day = ledger.business_date(datetime.now(timezone.utc))
+    inputs = await wallet_inputs(conn, [row['id'] for row in rows], day)
+    for p in rows:
+        value=wallet_value(p, inputs[p['id']], day)
         result.append({'id':str(p['id']),'contractId':str(p['contract_id']),'label':p['label'],'course':p['course_title'],
             'mode':p['mode'],'version':'svc1:'+str(p['id']),'priceAmountMinor':p['price_amount_minor'],'priceUnits':p['price_units'],
-            'unspentMinor':value['cash'],'balanceDueMinor':value['debt'],'remainingUnits':value['remaining'],
+            'unspentMinor':value['cash'],'reservedRefundMinor':value['reserved'],'spendableMinor':value['spendable'],
+            'balanceDueMinor':value['debt'],'remainingUnits':value['remaining'],
             'unappliedCreditMinor':value['residue'],'consumedUnits':value['consumed'],
             'maxUnits':p['max_units'],'eligibleCapacity':value['eligibleCapacity'],
             'coveredUntil':value['coveredUntil'].isoformat() if value['coveredUntil'] else None,

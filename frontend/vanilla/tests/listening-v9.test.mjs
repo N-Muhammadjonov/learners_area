@@ -17,3 +17,17 @@ test('General result ungraded remains distinct and offers retake/catalogue, neve
 test('revision populated map/keywords/vocabulary and empty variants; YouTube speed unsupported',()=>{setup();const p=revisionFixture();p.mistakeMap={byType:[{type:'mcq',correct:1,total:2,accuracy:.5}],weakest:{type:'mcq',correct:1,total:2,accuracy:.5},recent:[{questionId:qid,questionText:'Synthetic mistake',userAnswer:'Own',correctAnswer:'Authorized key',explanation:'Synthetic explanation'}]};p.keywords=[{id:qid,order:1,questionText:'Synthetic question',keywords:['Synthetic keyword'],paraphrases:[{heard:'Synthetic heard',asked:'Synthetic asked'}]}];p.vocabulary=[{id:qid,term:'Synthetic word',translationUz:'Synthetic translation'}];const h=mount(listeningRevision(ctx,p));assert(h.querySelector('[data-keyword-row]'));assert(h.querySelector('[data-test-word]'));assert(h.textContent.includes('Synthetic heard'));p.test.audioUrl='https://youtu.be/abcDEF12345';p.test.audioClassification='external';p.test.audioType='video';const other=mount(listeningRevision(ctx,p));assert(other.querySelector('[data-speed-unsupported]'));assert(!other.querySelector('audio'));});
 
 test('General section map is shown with all single-section questions, independent of Academic Part2 tab',()=>{setup();const p=exercise();p.mapDiagram={viewBox:[0,0,100,100],label:'Synthetic plan',shapes:[{tag:'rect',x:0,y:0,width:100,height:100}]};const h=mount(sectionActivity(ctx,p));assert(h.querySelector('svg[role=img]'));});
+
+test('a new General Listening section starts after the learner clicks', async () => {
+ setup();
+ const requests=[];
+ let destination;
+ ctx.navigate=async path=>{destination=path;};
+ api.request=async (path,options)=>{requests.push([path,options.method,options.body]);return {id};};
+ const page=mount(listeningSection(ctx,{kind:'start',testId,title:'Section practice'},{testId}));
+ assert.deepEqual(requests,[]);
+ page.querySelector('[data-listening-start]').click();
+ await tick();
+ assert.deepEqual(requests,[['/api/listening/attempts','POST',{testId}]]);
+ assert.equal(destination,'/app/listening/attempts/'+id);
+});

@@ -64,15 +64,22 @@ async def end_session(con,sid,now,reason):
     return session
 
 async def sweep(con,now):
-    expired=await con.fetch('''UPDATE live_partner_invites SET status='expired',responded_at=$1 WHERE status='pending' AND expires_at<$1 RETURNING from_user_id,to_user_id''',now)
+    expired=await con.fetch('''WITH due AS (
+        SELECT id FROM live_partner_invites WHERE status='pending' AND expires_at<$1
+        ORDER BY expires_at,id LIMIT 50
+      )
+      UPDATE live_partner_invites SET status='expired',responded_at=$1
+      WHERE id IN (SELECT id FROM due) RETURNING from_user_id,to_user_id''',now)
     for inv in expired:
         a,b=str(inv['from_user_id']),str(inv['to_user_id'])
         rows=await lock_presence(con,[a,b],now)
         for uid in (a,b):
             if rows[uid]['state'] in ('outgoing_invite','incoming_invite'):await release(con,uid,rows[uid]['heartbeat_at'],now)
-    stale=await con.fetch('''SELECT s.id FROM live_partner_sessions s JOIN live_partner_presence pa ON pa.user_id=s.user_a JOIN live_partner_presence pb ON pb.user_id=s.user_b WHERE s.ended_at IS NULL AND (pa.heartbeat_at<$1 OR pb.heartbeat_at<$1 OR pa.heartbeat_at IS NULL OR pb.heartbeat_at IS NULL)''',now-GRACE)
+    stale=await con.fetch('''SELECT s.id FROM live_partner_sessions s JOIN live_partner_presence pa ON pa.user_id=s.user_a JOIN live_partner_presence pb ON pb.user_id=s.user_b WHERE s.ended_at IS NULL AND (pa.heartbeat_at<$1 OR pb.heartbeat_at<$1 OR pa.heartbeat_at IS NULL OR pb.heartbeat_at IS NULL)
+      ORDER BY s.started_at,s.id LIMIT 50''',now-GRACE)
     for row in stale:await end_session(con,row['id'],now,'reconnect_timeout')
-    stuck=await con.fetch('''SELECT s.id, CASE WHEN s.connected_at IS NULL THEN 'connect_timeout' ELSE 'reconnect_timeout' END AS reason FROM live_partner_sessions s WHERE s.ended_at IS NULL AND ((s.connected_at IS NULL AND s.started_at<$1) OR EXISTS (SELECT 1 FROM live_partner_presence p WHERE p.session_id=s.id AND p.state='reconnecting' AND p.updated_at<$2))''',now-CONNECT,now-GRACE)
+    stuck=await con.fetch('''SELECT s.id, CASE WHEN s.connected_at IS NULL THEN 'connect_timeout' ELSE 'reconnect_timeout' END AS reason FROM live_partner_sessions s WHERE s.ended_at IS NULL AND ((s.connected_at IS NULL AND s.started_at<$1) OR EXISTS (SELECT 1 FROM live_partner_presence p WHERE p.session_id=s.id AND p.state='reconnecting' AND p.updated_at<$2))
+      ORDER BY s.started_at,s.id LIMIT 50''',now-CONNECT,now-GRACE)
     for row in stuck:await end_session(con,row['id'],now,row['reason'])
 
 async def scores(con,ids):
@@ -264,7 +271,10 @@ async def get_partner(req:Request):
         enabled=await features.available(con)
         if view=='history':
             return core.j(await features.history(con,u['id']),headers=H) if enabled else core.j({'error':'partner_upgrade_pending'},503,H)
-        async with con.transaction():await sweep(con,now);s=await state(con,u['id'],now)
+        async with con.transaction():
+            if await con.fetchval("SELECT pg_try_advisory_xact_lock(hashtextextended('live-partner-state',2812))"):
+                await sweep(con,now)
+            s=await state(con,u['id'],now)
         on=[] if s['sessionId'] else await online(con,u['id'],now,enabled)
         extra=await features.details(con,u['id'],s,now) if enabled else {'enabled':False}
     ready=await readiness()
@@ -328,6 +338,7 @@ async def post_partner(req:Request):
             return core.j({'token':token,'url':os.getenv('LIVE_PARTNER_SIGNAL_URL'),'role':role,**turn},headers=H)
         async with db.acquire() as con:
             async with con.transaction():
+                await con.execute("SELECT pg_advisory_xact_lock(hashtextextended('live-partner-state',2812))")
                 enabled=await features.available(con)
                 if b['action'] in features.ACTIONS:
                     if not enabled:return core.j({'error':'partner_upgrade_pending'},503,H)

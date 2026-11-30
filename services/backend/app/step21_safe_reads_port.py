@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
+from .course_lesson_access import can_read_course_lesson
 from .step17_mcq_port import staff,live,sequence
 
 router=APIRouter()
@@ -37,12 +38,18 @@ async def can_read_owner(con, user, kind, owner):
     if kind == 'live_class':
         from .live_classes_port import can_user_access_class
         return await can_user_access_class(con, user, dict(record))
+    if kind == 'lesson':
+        if user['role'] in ('owner','admin') or (
+            user['role']=='teacher' and owner['creatorId']==user['id']
+        ):
+            return True
+        return await can_read_course_lesson(con,user,record['id'])
     if kind == 'speaking' and not owner['studentVisible']:
         return user['role'] in ('owner','admin') or (
             user['role']=='teacher' and owner['creatorId']==user['id'])
     if staff(user):
-        if kind in ('assignment', 'lesson') and user['role'] == 'teacher':
-            return owner['creatorId'] == user['id'] or (kind == 'lesson' and owner['studentVisible'])
+        if kind == 'assignment' and user['role'] == 'teacher':
+            return owner['creatorId'] == user['id']
         return True
     if user['role'] != 'student' or not owner['studentVisible']:
         return False

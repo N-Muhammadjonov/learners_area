@@ -60,10 +60,10 @@ async def handover(req:Request):
                      WHERE from_telegram_id=$1 AND status IN ('pending','current_confirmed')''',actor)
                 new=await c.fetchrow('''INSERT INTO telegram_owner_handovers(from_telegram_id,to_telegram_id,expires_at)
                     VALUES($1,$2,NOW()+interval '5 minutes') RETURNING id,expires_at''',actor,target)
-            await audit(c,None,'telegram.owner_handover_started',target,
-               {'handoverId':str(new['id']),'fromTelegramId':actor,'toTelegramId':target})
-            await notice(c,actor,'telegram.owner_handover_current','Transfer bot control',
-                f'Target Telegram ID: {target}\nThis is Learners Area bot control, not @BotFather ownership.\nExpires in 5 minutes.',new['id'])
+                await audit(c,None,'telegram.owner_handover_started',target,
+                   {'handoverId':str(new['id']),'fromTelegramId':actor,'toTelegramId':target})
+                await notice(c,actor,'telegram.owner_handover_current','Transfer bot control',
+                    f'Target Telegram ID: {target}\nThis is Learners Area bot control, not @BotFather ownership.\nExpires in 5 minutes.',new['id'])
         return core.j({'ok':True,'handoverId':str(new['id']),'expiresAt':new['expires_at'].isoformat().replace('+00:00','Z')},202)
     hid=core.uuid_value(b.get('handoverId'))
     if action not in ('current_confirm','target_accept','reject') or not hid:return core.j({'error':'invalid_input'},400)
@@ -110,15 +110,15 @@ async def handover(req:Request):
                     json.dumps({'telegramUserId':toid,'previousTelegramUserId':fromid}),actor)
                 await c.execute("UPDATE telegram_owner_handovers SET status='consumed',target_confirmed_at=NOW(),consumed_at=NOW() WHERE id=$1",hid)
                 result={'ok':True,'committed':True};event='telegram.owner_transferred'
-        await audit(c,row['initiated_by_user_id'],event,toid,{'handoverId':str(hid),'fromTelegramId':fromid,'toTelegramId':toid})
-        if action=='current_confirm':
-            await notice(c,toid,'telegram.owner_handover_target','Accept bot control',
-             'Accept Learners Area bot control. This does not detect or change @BotFather ownership. Expires in 5 minutes.',hid)
-        if action=='target_accept':
-            await notice(c,fromid,'telegram.owner_transferred','Bot control transferred',
-             'You are no longer the Learners Area bot owner. @BotFather ownership is unchanged.',hid)
-            await notice(c,toid,'telegram.owner_transferred','Bot control is yours',
-             'You are now the Learners Area bot owner. This is not @BotFather ownership.',hid)
+            await audit(c,row['initiated_by_user_id'],event,toid,{'handoverId':str(hid),'fromTelegramId':fromid,'toTelegramId':toid})
+            if action=='current_confirm':
+                await notice(c,toid,'telegram.owner_handover_target','Accept bot control',
+                 'Accept Learners Area bot control. This does not detect or change @BotFather ownership. Expires in 5 minutes.',hid)
+            if action=='target_accept':
+                await notice(c,fromid,'telegram.owner_transferred','Bot control transferred',
+                 'You are no longer the Learners Area bot owner. @BotFather ownership is unchanged.',hid)
+                await notice(c,toid,'telegram.owner_transferred','Bot control is yours',
+                 'You are now the Learners Area bot owner. This is not @BotFather ownership.',hid)
     return core.j(result)
 
 def install():core.app.include_router(router)

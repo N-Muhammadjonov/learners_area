@@ -43,7 +43,13 @@ async def test_contract_credit_and_charge_commands_survive_retries_and_reload(ht
     charge = bill.json()['charge']['id']
     assert bill.json()['charge']['net_amount_minor'] == 500_000
     assert (await post(http, f'/charges/{charge}/approve', {}, 'owner')).status_code == 200
-    assert (await post(http, f'/charges/{charge}/post', {})).status_code == 200
+    posting = f'/charges/{charge}/post'
+    missing = await staff(http, 'admin', 'POST', BASE + posting, json_body={}, auto_command=False)
+    assert missing.status_code == 422
+    post_command = {'commandId':str(uuid4())}
+    posted = await post(http, posting, post_command)
+    assert posted.status_code == 200
+    assert (await post(http, posting, post_command)).json() == posted.json()
     note = await post(http, '/credit-notes',
                       {'chargeId': charge, 'amountMinor': 50_000, 'reason': 'Published adjustment'})
     assert note.status_code == 200, note.text

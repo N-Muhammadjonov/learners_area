@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
+from .course_lesson_access import can_read_course_lesson
 
 router = APIRouter()
 
@@ -57,7 +58,8 @@ async def read_lesson(req:Request,id:str):
     db=await core.pool()
     async with db.acquire() as con:
         lesson=await con.fetchrow('SELECT * FROM lessons WHERE id=$1',core.uuid_value(id))
-        if not lesson or not live(lesson):return core.j({'error':'not_found'},404)
+        if not lesson or not await can_read_course_lesson(con,user,lesson['id']):
+            return core.j({'error':'not_found'},404)
         rows=await con.fetch('SELECT * FROM lesson_blocks WHERE lesson_id=$1 ORDER BY position',lesson['id'])
         answers=await con.fetch('SELECT * FROM lesson_block_responses WHERE lesson_id=$1 AND user_id=$2',lesson['id'],user['id'])
         by_block={str(r['block_id']):r for r in answers}
@@ -106,8 +108,8 @@ async def answer_lesson(req:Request,blockId:str):
             if not block:return core.j({'error':'block_not_found'},404)
             if block['type']!='quiz' or not block['quiz_question_type'] or not block['quiz_payload']:
                 return core.j({'error':'not_a_quiz'},409)
-            lesson=await con.fetchrow('SELECT publication_state,publish_at FROM lessons WHERE id=$1',block['lesson_id'])
-            if not lesson or not live(lesson):return core.j({'error':'lesson_not_live'},409)
+            if not await can_read_course_lesson(con,user,block['lesson_id']):
+                return core.j({'error':'lesson_not_live'},409)
             question=block['quiz_payload']
             score=grade(block['quiz_question_type'],answer,question)
             if score is None:return core.j({'error':'unknown_question_type'},409)

@@ -4,7 +4,6 @@ from fastapi import HTTPException
 from . import main as core
 from .browser_common import camel, material_blocks, safe_resource
 from .browser_listening import content, mcq_rows
-from .step17_listening_start_port import begin
 from .step22_listening_submit import assigned_questions
 from .step17_listening_work_port import exam_results, speed_allowed
 from .listening_draft import listening_draft_hash
@@ -53,9 +52,7 @@ async def section_view(con, user, test, p, row=None):
     if row is None:
         row = await con.fetchrow('SELECT * FROM listening_attempts WHERE user_id=$1 AND test_id=$2 ORDER BY started_at DESC LIMIT 1',user['id'],test['id'])
     if row is None:
-        id = await begin(con,user,str(test['id']))
-        row = await con.fetchrow('SELECT * FROM listening_attempts WHERE id=$1 AND user_id=$2',id,user['id'])
-    if not row: raise HTTPException(404,'not_found')
+        return {'kind':'section','section':{'kind':'start','testId':str(test['id']),'title':test['title']}}
     if row['status']=='completed':
         value = await report(con,user,row,test,True)
         return {'kind':'section','section':{'kind':'result','attemptId':str(row['id']),'testId':str(test['id']),'title':test['title'],'score':row['score'],'total':row['total_questions'],'questions':value['questions'],'answers':value['answers']}}

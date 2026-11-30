@@ -174,12 +174,17 @@ def upload_backup(client: Any, bucket: str, archive: Path, key: str, sha256: str
 
 
 async def release(project: str, account: str, bucket: str, pg_bin: Path, *, scope: str = 'academy') -> dict[str, Any]:
-    if scope not in ('academy', 'payments'):
+    if scope not in ('academy', 'payments', 'part1'):
         raise ValueError('Unknown migration scope')
     inspect_upgrade, check_upgrade, files = upgrade, verify_upgrade, migration_files
+    count_openings = None
     if scope == 'payments':
         from tools import payments_release_plan as feature
         inspect_upgrade, check_upgrade, files = feature.upgrade, feature.verify_upgrade, feature.migration_files
+    elif scope == 'part1':
+        from tools import part1_release_plan as part1
+        inspect_upgrade, check_upgrade, files = part1.upgrade, part1.verify_upgrade, part1.migration_files
+        count_openings = part1.opening_count
     raw_dsn = os.environ.get('ACADEMY_MIGRATION_DATABASE_URL') or os.environ['DATABASE_URL']
     dsn, tls = connection_settings(raw_dsn)
     host = validate_target(dsn, project)
@@ -193,10 +198,10 @@ async def release(project: str, account: str, bucket: str, pg_bin: Path, *, scop
         if not pending:
             return {'result': 'already_applied', 'verification': await check_upgrade(conn)}
         schemas = SCHEMAS
-        if scope == 'payments':
+        if scope in ('payments', 'part1'):
             journals = await conn.fetch('''SELECT nspname FROM pg_namespace
                 WHERE nspname=ANY($1::text[]) ORDER BY nspname''',
-                ['la_academy_migrations','la_payments_migrations','la_prepaid_migrations'])
+                ['la_academy_migrations','la_payments_migrations','la_prepaid_migrations','la_part1_migrations'])
             schemas = SCHEMAS + tuple(row['nspname'] for row in journals)
         endpoint = os.environ.get('R2_ENDPOINT', '').rstrip('/')
         if endpoint != f'https://{account}.r2.cloudflarestorage.com':
@@ -254,10 +259,14 @@ async def release(project: str, account: str, bucket: str, pg_bin: Path, *, scop
             print(json.dumps({'event': 'academy_restore_rehearsal_passed', **rehearsal}), flush=True)
             async with conn.transaction(isolation='repeatable_read'):
                 before = await snapshot_state(conn, schemas)
+                openings_before = await count_openings(conn) if count_openings else 0
                 await inspect_upgrade(conn, apply=True)
                 verification = await check_upgrade(conn)
                 after = await snapshot_state(conn, schemas)
-                if any(after['tables'].get(table) != count for table, count in before['tables'].items()):
+                openings_added = verification.get('branch_openings', 0) - openings_before
+                if openings_added < 0 or any(after['tables'].get(table) != count + (
+                        openings_added if table == 'public.finance_audit_events' else 0)
+                        for table, count in before['tables'].items()):
                     raise ValueError('Existing table row counts changed during the upgrade')
             return {'result': 'applied', 'project': project, 'backup_object': object_key,
                     'backup_sha256': receipt['sha256'], 'restore_rehearsal': 'passed',
@@ -273,10 +282,12 @@ def main() -> None:
     parser.add_argument('--account', required=True)
     parser.add_argument('--bucket', required=True)
     parser.add_argument('--pg-bin', type=Path, default=Path('/usr/lib/postgresql/17/bin'))
-    parser.add_argument('--scope', choices=('academy','payments'), default='academy')
+    parser.add_argument('--scope', choices=('academy','payments','part1'), default='academy')
     args = parser.parse_args()
+    scope = ('part1' if args.scope == 'payments' and os.getenv('ACADEMY_PART1_MIGRATIONS_ENABLED') == '1'
+             else args.scope)
     try:
-        report = asyncio.run(release(args.project, args.account, args.bucket, args.pg_bin, scope=args.scope))
+        report = asyncio.run(release(args.project, args.account, args.bucket, args.pg_bin, scope=scope))
         print(json.dumps({'event': 'academy_release_complete', **report}), flush=True)
     except Exception as exc:
         # SQL, DSNs, object credentials and student data must never enter logs.

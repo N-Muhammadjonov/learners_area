@@ -8,8 +8,10 @@ import threading
 import zipfile
 from pathlib import Path
 
+from .request_body_limits import MAX_RIWI_DOCUMENT_BYTES
+
 MAX_TEXT = 120_000
-MAX_SOURCE_BYTES = 3_000_000
+MAX_SOURCE_BYTES = MAX_RIWI_DOCUMENT_BYTES
 KINDS = ('pdf', 'docx', 'txt', 'md', 'html', 'csv', 'json', 'image')
 _EXPORT_LOCK = threading.Lock()  # PDFium's process-wide native state is not thread safe.
 

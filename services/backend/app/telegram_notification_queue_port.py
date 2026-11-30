@@ -4,8 +4,6 @@ Intended behavioral match: Telegram notifications POST, `notifications.ts`.
 The route is service-token-only and never delivers Telegram messages itself.
 """
 from __future__ import annotations
-from datetime import timedelta, datetime, timezone
-from uuid import UUID
 from fastapi import APIRouter,Request
 from . import main as core
 from .internal_bot_ready_port import verify_bot
@@ -25,36 +23,41 @@ async def queue_notifications(req:Request):
             cleaned=[]
             for value in body['results']:
                 if not isinstance(value,dict):continue
-                if not isinstance(value.get('id'),str) or value.get('status') not in ('sent','failed','blocked'):continue
+                if (not core.uuid_value(value.get('id')) or value.get('status') not in ('sent','failed','blocked')
+                    or type(value.get('leaseVersion')) is not int or not 1<=value['leaseVersion']<=2147483647):
+                    continue
                 cleaned.append(value)
             for value in cleaned[:50]:
-                # DB uuid type errors for malformed id in original are propagated.
                 retry_seconds=value.get('retryAfterSeconds')
                 retry=(value['status']=='failed' and type(retry_seconds) in (int,float)
                        and 0<retry_seconds<3600)
                 if retry:
                     await conn.execute('''UPDATE telegram_notifications SET status='queued',
                       error_message=$2,sent_at=NULL,next_attempt_at=NOW()+($3 * interval '1 second'),lease_until=NULL
-                      WHERE id=$1::uuid''',value['id'],value.get('error')[:300] if isinstance(value.get('error'),str) else None,retry_seconds)
+                      WHERE id=$1::uuid AND status='sending' AND attempts=$4''',
+                      value['id'],value.get('error')[:300] if isinstance(value.get('error'),str) else None,
+                      retry_seconds,value['leaseVersion'])
                 else:
                     await conn.execute('''UPDATE telegram_notifications SET status=$2,
                       error_message=$3,sent_at=(CASE WHEN $2='sent' THEN NOW() ELSE NULL END),
-                      next_attempt_at=NULL,lease_until=NULL WHERE id=$1::uuid''',
-                      value['id'],value['status'],value.get('error')[:300] if isinstance(value.get('error'),str) else None)
+                      next_attempt_at=NULL,lease_until=NULL WHERE id=$1::uuid AND status='sending' AND attempts=$4''',
+                      value['id'],value['status'],value.get('error')[:300] if isinstance(value.get('error'),str) else None,
+                      value['leaseVersion'])
             return core.j({'ok':True})
         requested=body.get('limit')
         # Number type in JS includes floating point; size coerced by SQL query limit.
         if type(requested) not in (int,float) or not (float('-inf')<requested<float('inf')): requested=15
         size=int(min(max(requested,1),30))
-        rows=await conn.fetch('''SELECT id FROM telegram_notifications WHERE
-           (status='queued' AND (next_attempt_at IS NULL OR next_attempt_at <= NOW()))
-           OR (status='sending' AND lease_until <= NOW()) LIMIT $1''',size)
-        if not rows:return core.j({'notices':[]})
-        ids=[r['id'] for r in rows]
-        claimed=await conn.fetch('''UPDATE telegram_notifications SET status='sending',
+        claimed=await conn.fetch('''WITH due AS (
+           SELECT id FROM telegram_notifications WHERE
+             (status='queued' AND (next_attempt_at IS NULL OR next_attempt_at<=NOW()))
+             OR (status='sending' AND lease_until<=NOW())
+           ORDER BY COALESCE(next_attempt_at,lease_until),id LIMIT $1 FOR UPDATE SKIP LOCKED
+        )
+        UPDATE telegram_notifications SET status='sending',
           lease_until=NOW()+INTERVAL '90 seconds', attempts=attempts+1
-          WHERE id=ANY($1::uuid[]) AND status IN ('queued','sending')
-          RETURNING id,telegram_user_id,title,body,category,type,correlation_id''',ids)
+          WHERE id IN (SELECT id FROM due)
+          RETURNING id,telegram_user_id,title,body,category,type,correlation_id,attempts''',size)
         contacts=await conn.fetch('''SELECT telegram_user_id,chat_id,bot_blocked_at,removed_at
           FROM telegram_contacts WHERE telegram_user_id=ANY($1::text[])''',
           [row['telegram_user_id'] for row in claimed]) if claimed else []
@@ -63,7 +66,7 @@ async def queue_notifications(req:Request):
         for row in claimed:
             c=contacts_by_user.get(row['telegram_user_id'])
             unavailable=(not c or bool(c['bot_blocked_at']) or bool(c['removed_at']))
-            notices.append({'id':str(row['id']),
+            notices.append({'id':str(row['id']),'leaseVersion':row['attempts'],
                             'chatId':None if unavailable else c['chat_id'] or row['telegram_user_id'],
                             'title':row['title'],'body':row['body'],
                             'category':row['category'],'type':row['type'],

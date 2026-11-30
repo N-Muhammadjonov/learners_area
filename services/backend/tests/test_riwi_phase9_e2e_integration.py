@@ -117,6 +117,7 @@ class InMemoryE2EConn:
         self.policy_versions: dict[str, dict] = {}
         self.policy_parents = {}
         self.audits: list[dict] = []
+        self.provider_experiments = {}
 
     async def __aenter__(self):
         return self
@@ -136,6 +137,11 @@ class InMemoryE2EConn:
         raise AssertionError(sql)
 
     async def fetchrow(self, sql: str, *args):
+        if 'INSERT INTO riwi_provider_experiments' in sql:
+            ident,actor,task,fixture,providers,key,created=args
+            self.provider_experiments[ident]={'state':'running','fixtureId':fixture,'results':[]}
+            return {'id':ident}
+
         from riwi_domain_fixtures import dictionary_row
         handled,row=dictionary_row(sql,args,'resilient','dddd1111-1111-4111-8111-111111111111',
             'Able to recover quickly from difficult conditions.','Qiyinchiliklardan tez tiklanadigan.','She is a resilient learner.')
@@ -264,7 +270,15 @@ class InMemoryE2EConn:
             return list(self.audits)
         return []
 
+    async def executemany(self, sql, rows):
+        assert 'INSERT INTO riwi_provider_experiment_results' in sql
+        for ident,*values in rows:
+            self.provider_experiments[ident]['results'].append(values)
+
     async def execute(self, sql: str, *args):
+        if 'UPDATE riwi_provider_experiments' in sql:
+            self.provider_experiments[args[0]]['state']=args[1]
+            return 'UPDATE 1'
         if 'INSERT INTO riwi_assessment_policies' in sql:
             from uuid import uuid4
             if not any(p['scope']==args[0] for p in self.policy_parents.values()):

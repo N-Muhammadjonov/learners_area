@@ -237,7 +237,10 @@ async def directory_detail(req:Request,userId:str):
         if not user or user['role']=='guardian':return core.j({'error':'not_found'},404)
         contact=await conn.fetchrow('''SELECT username,bot_blocked_at,removed_at,chat_id FROM telegram_contacts
           WHERE telegram_user_id=$1 AND chat_id=telegram_user_id LIMIT 1''',user['telegram_id']) if user['telegram_id'] else await conn.fetchrow('''SELECT username,bot_blocked_at,removed_at,chat_id FROM telegram_contacts WHERE linked_user_id=$1 LIMIT 1''',userId)
-        audits=await conn.fetch('''SELECT action,created_at,metadata FROM audit_log WHERE target_id=$1 ORDER BY created_at DESC LIMIT 8''',userId)
+        audit_actor=actor if actor['isPrimaryOwner'] else (
+            await actor_for(conn, actor['telegramUserId'], 'VIEW_AUDIT'))[0]
+        audits=await conn.fetch('''SELECT action,created_at,metadata FROM audit_log
+            WHERE target_id=$1 ORDER BY created_at DESC LIMIT 8''',userId) if audit_actor else []
         return core.j({'user':{'id':str(user['id']),'name':user['name'],'email':user['email'],
           'role':user['role'],'accountStatus':user['account_status'],'statusReason':user['status_reason'],
           'locale':user['locale'],'telegramId':user['telegram_id'],'createdAt':jsiso(user['created_at']),

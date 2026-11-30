@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import signal
 from contextlib import suppress
@@ -67,15 +68,16 @@ async def _deliver_broadcasts(bot: Bot) -> None:
     deliveries = await api_client.claim_broadcasts()
     results = []
     for item in deliveries:
+        delivery = {"deliveryId": item["deliveryId"], "leaseVersion": item.get("leaseVersion")}
         try:
             sent = await bot.send_message(int(item["chatId"]), _esc(item.get("text") or ""))
-            results.append({"deliveryId": item["deliveryId"], "status": "sent", "telegramMessageId": str(sent.message_id)})
+            results.append({**delivery, "status": "sent", "telegramMessageId": str(sent.message_id)})
         except Exception as exc:
             text = str(exc).lower()
             retry = getattr(exc, "retry_after", None)
             blocked = "blocked" in text or "chat not found" in text or "user is deactivated" in text
             results.append({
-                "deliveryId": item["deliveryId"],
+                **delivery,
                 "status": "blocked" if blocked else "failed",
                 "error": "delivery_failed",
                 "retryAfterSeconds": retry,
@@ -131,8 +133,9 @@ async def _deliver_notices(bot: Bot) -> None:
     notices = await api_client.claim_notices()
     notice_results = []
     for notice in notices:
+        delivery = {"id": notice["id"], "leaseVersion": notice.get("leaseVersion")}
         if notice.get("unavailable") or not notice.get("chatId"):
-            notice_results.append({"id": notice["id"], "status": "blocked", "error": "unavailable"})
+            notice_results.append({**delivery, "status": "blocked", "error": "unavailable"})
             continue
         try:
             body = notice.get("body") or ""
@@ -142,10 +145,10 @@ async def _deliver_notices(bot: Bot) -> None:
                 f"{_esc(notice.get('title'))}\n{_esc(body)}".strip(),
                 reply_markup=markup,
             )
-            notice_results.append({"id": notice["id"], "status": "sent"})
+            notice_results.append({**delivery, "status": "sent"})
         except Exception as exc:
             blocked = "blocked" in str(exc).lower()
-            notice_results.append({"id": notice["id"], "status": "blocked" if blocked else "failed", "error": "delivery_failed"})
+            notice_results.append({**delivery, "status": "blocked" if blocked else "failed", "error": "delivery_failed"})
     if notice_results:
         await api_client.report_notices(notice_results)
 
@@ -195,10 +198,21 @@ async def _install_webhook(bot: Bot) -> None:
     )
 
 
+class CompletingWebhookHandler(SimpleRequestHandler):
+    async def _handle_request(self, bot: Bot, request: web.Request) -> web.Response:
+        try:
+            async with asyncio.timeout(45):
+                update = json.loads((await request.read()).decode("utf-8"))
+                result = await self.dispatcher.feed_raw_update(bot=bot, update=update, **self.data)
+        except TimeoutError:
+            raise web.HTTPServiceUnavailable(text="update processing deadline reached") from None
+        return web.Response(body=self._build_response_writer(bot=bot, result=result))
+
+
 def webhook_handler(dispatcher: Dispatcher, bot: Bot) -> SimpleRequestHandler:
     secret = config.WEBHOOK_SECRET.get_secret_value() if config.WEBHOOK_SECRET else None
-    return SimpleRequestHandler(dispatcher=dispatcher, bot=bot, secret_token=secret,
-                                handle_in_background=False)
+    return CompletingWebhookHandler(dispatcher=dispatcher, bot=bot, secret_token=secret,
+                                    handle_in_background=False)
 
 
 async def main() -> None:

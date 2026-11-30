@@ -338,6 +338,31 @@ async def test_partial_refund_preserves_remaining_advance(family,payme_config):
 
 
 @pytest.mark.asyncio
+async def test_payme_paid_cancel_needs_approval_and_records_a_single_balanced_refund(family,payme_config,monkeypatch):
+    conn,client,a,_=family
+    monkeypatch.setenv('PAYME_REFUND_CALLBACKS_ENABLED','1')
+    intent=await new_intent(client,a['outsider'])
+    await pay(client,payme_config,intent,tx='isolated-approved-cancel')
+    params={'id':'isolated-approved-cancel','reason':1}
+    refused=await rpc(client,payme_config,'CancelTransaction',params)
+    assert refused['error']['code']==-31007
+    payment=await conn.fetchval('SELECT payment_id FROM tuition_payment_intents WHERE id=$1',UUID(intent['intentId']))
+    refund,_=await ledger.request_refund(conn,actor_user_id=a['admin']['id'],payment_id=payment,
+        amount_minor=150000,reason='Isolated approved refund')
+    await ledger.approve_refund(conn,actor_user_id=a['owner']['id'],refund_id=refund['id'])
+    assert (await rpc(client,'Basic invalid','CancelTransaction',params))['error']['code']==-32504
+    canceled=await rpc(client,payme_config,'CancelTransaction',params)
+    assert canceled['result']['state']==-2 and canceled['result']['cancel_time']>0
+    assert await rpc(client,payme_config,'CancelTransaction',params)==canceled
+    assert (await rpc(client,payme_config,'CheckTransaction',{'id':params['id']}))['result']['state']==-2
+    assert (await rpc(client,payme_config,'PerformTransaction',{'id':params['id']}))['error']['code']==-31008
+    assert await conn.fetchval("SELECT count(*) FROM finance_outbox_events WHERE topic='provider.refunded'")==1
+    assert await conn.fetchval('SELECT provider_refund_state FROM tuition_refunds WHERE id=$1',refund['id'])=='verified'
+    assert (await ledger.student_position(conn,a['outsider']['id']))['advanceMinor']==0
+    assert (await ledger.journal_is_balanced(conn))['balanced']
+
+
+@pytest.mark.asyncio
 async def test_credit_note_reduces_payment_allocation_ceiling(family,payme_config):
     conn,client,a,_=family
     charge=await conn.fetchval('SELECT id FROM tuition_charges WHERE student_user_id=$1',a['second']['id'])
@@ -462,6 +487,49 @@ async def test_uzum_unauthenticated_wakeup_requires_authenticated_exact_status(f
 
 
 @pytest.mark.asyncio
+async def test_paid_uzum_reconciliation_requires_canonical_amount_and_an_approved_refund(family,monkeypatch):
+    from app import payment_providers as vendors, payment_reconciliation
+    conn,client,a,_=family
+    for key,value in {'UZUM_LIVE_VERIFIED':'1','UZUM_TERMINAL_ID':str(uuid4()),'UZUM_API_KEY':'isolated-key',
+        'UZUM_BASE_URL':'https://isolated.uzumbank.uz','UZUM_CHECKOUT_ORIGIN':'https://checkout.uzumbank.uz',
+        'PAYMENTS_RETURN_ORIGIN':'https://journey.test','UZUM_REFUND_RECONCILIATION_ENABLED':'1',
+        'PAYMENT_RECONCILIATION_ENABLED':'1'}.items():monkeypatch.setenv(key,value)
+    vendor,order,refunded=str(uuid4()),None,0
+
+    async def transport(config,path,body):
+        nonlocal order
+        if path.endswith('/register'):
+            order=body['orderNumber']
+            return {'orderId':vendor,'paymentRedirectUrl':'https://checkout.uzumbank.uz/isolated'}
+        assert body=={'orderId':vendor}
+        return {'orderId':vendor,'merchantOrderId':order,'status':'REFUNDED' if refunded else 'COMPLETED',
+                'amount':50000000,'completedAmount':50000000,'refundedAmount':refunded,'reversedAmount':0}
+
+    monkeypatch.setattr(vendors,'uzum_request',transport)
+    intent=await new_intent(client,a['second'],provider='uzum',amountMinor=500000)
+    body={'orderId':vendor,'orderNumber':intent['intentId']}
+    path='/api/payments/callbacks/uzum'
+    assert (await client.post(path,json=body)).status_code==200
+    refunded=10000000
+    assert (await client.post(path,json=body)).status_code==409
+    payment=await conn.fetchval('SELECT payment_id FROM tuition_payment_intents WHERE id=$1',UUID(order))
+    refund,_=await ledger.request_refund(conn,actor_user_id=a['admin']['id'],payment_id=payment,
+        amount_minor=100000,reason='Isolated verified partial refund')
+    await ledger.approve_refund(conn,actor_user_id=a['owner']['id'],refund_id=refund['id'])
+    refunded=10000001
+    assert (await client.post(path,json=body)).status_code==409
+    refunded=10000000
+    from app import main as core
+    assert (await payment_reconciliation.reconcile_batch(await core.pool()))['checked']==1
+    assert (await client.post(path,json=body)).status_code==200
+    refunded=0
+    assert (await client.post(path,json=body)).status_code==200
+    assert (await ledger.student_position(conn,a['second']['id']))['advanceMinor']==100000
+    assert await conn.fetchval("SELECT count(*) FROM finance_outbox_events WHERE topic='provider.refunded'")==1
+    assert (await ledger.journal_is_balanced(conn))['balanced']
+
+
+@pytest.mark.asyncio
 async def test_reconciliation_equals_independent_journal(family,payme_config):
     conn,client,a,_=family
     intent=await new_intent(client,a['guardian'],child_path(a,'second')+'/intents',amountMinor=500000)
@@ -540,6 +608,45 @@ def test_sandbox_flags_never_enable_production_checkout_or_callbacks(monkeypatch
     monkeypatch.setenv('PAYME_CALLBACKS_ENABLED','1')
     config=provider_config('payme')
     assert not config['available'] and not config['callbacksAvailable']
+
+
+@pytest.mark.asyncio
+async def test_owner_recovers_unknown_uzum_order_without_registering_it_again(family,monkeypatch):
+    from app import payment_providers as vendors
+    conn,client,actors,_=family
+    for key,value in {'UZUM_LIVE_VERIFIED':'1','UZUM_TERMINAL_ID':str(uuid4()),
+        'UZUM_API_KEY':'isolated-uzum-key','UZUM_BASE_URL':'https://isolated.uzumbank.uz',
+        'UZUM_CHECKOUT_ORIGIN':'https://checkout.uzumbank.uz',
+        'PAYMENTS_RETURN_ORIGIN':'https://journey.test'}.items():
+        monkeypatch.setenv(key,value)
+    canonical={}
+    calls=[]
+
+    async def transport(config,path,body):
+        calls.append(path)
+        if path.endswith('/register'):
+            raise ledger.LedgerError('provider_temporarily_unavailable',503)
+        return {**canonical,'orderId':body['orderId']}
+
+    monkeypatch.setattr(vendors,'uzum_request',transport)
+    result=await new_intent(client,actors['student'],provider='uzum')
+    intent_id=result['intentId']
+    vendor=str(uuid4())
+    base='/api/staff/finance/provider-review'
+    path=f'{base}/{intent_id}/recover'
+    await request(client,actors['admin'],'POST',path,403,json={'orderId':vendor})
+    queue=await request(client,actors['owner'],'GET',base)
+    assert queue['items'][0]['id']==intent_id
+    assert queue['items'][0]['checkout_state']=='unknown'
+    canonical.update(merchantOrderId=str(uuid4()),amount=15000000,status='CREATED')
+    await request(client,actors['owner'],'POST',path,409,json={'orderId':vendor})
+    canonical['merchantOrderId']=intent_id
+    await request(client,actors['owner'],'POST',path,json={'orderId':vendor})
+    await request(client,actors['owner'],'POST',path,json={'orderId':vendor})
+    assert await conn.fetchval('SELECT provider_transaction_id FROM tuition_payment_intents')==vendor
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments')==0
+    assert await conn.fetchval("SELECT count(*) FROM finance_audit_events WHERE action='provider_order_recovered'")==1
+    assert sum(path.endswith('/register') for path in calls)==1
 
 
 @pytest.mark.asyncio

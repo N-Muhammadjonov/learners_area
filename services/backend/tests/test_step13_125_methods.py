@@ -30,9 +30,14 @@ class DB:
                    'duration_minutes':60}
         self.attendance=None
         self.lock=True
+        self.lesson_access=True
     async def __aenter__(self): return self
     async def __aexit__(self,*args): return False
     def transaction(self): return self
+    async def fetchval(self,sql,*args):
+        self.calls.append(('fetchval',sql,args))
+        if 'SELECT 1 FROM lessons lesson' in sql:return self.lesson_access
+        return None
     async def fetchrow(self,sql,*args):
         self.calls.append(('fetchrow',sql,args))
         if 'SELECT id,lesson_id,duration_seconds' in sql: return self.video

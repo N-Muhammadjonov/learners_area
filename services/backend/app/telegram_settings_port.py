@@ -128,7 +128,7 @@ async def post_required_channels(req:Request):
                 VALUES('required_channels',$1::jsonb,$2,NOW())
                 ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,
                 updated_by_telegram_id=EXCLUDED.updated_by_telegram_id,updated_at=EXCLUDED.updated_at''',json.dumps(next_channels),actor)
-        await conn.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
+            await conn.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
                 VALUES($1,'bot_settings.changed','telegram_bot_setting','required_channels',$2::jsonb)''',
                 audit_id,json.dumps({'actorTelegramId':actor,'action':action,'channelId':c['id']}))
     return core.j({'success':True,'channels':next_channels})

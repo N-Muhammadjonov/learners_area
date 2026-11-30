@@ -257,21 +257,21 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
     learner_id = str(learner['id'])
     period = today_date.strftime('%Y-%m')
     contract = (await request(client,admin,'POST',finance+'/contracts',json={
-        'studentUserId':learner_id,'courseId':str(course),
+        'commandId':str(uuid4()),'studentUserId':learner_id,'courseId':str(course),
         'monthlyAmountMinor':800000,'startsOn':str(today_date),
     }))['contract']
     contract_path = finance+'/contracts/'+contract['id']
     await request(client,owner,'POST',contract_path+'/approve')
     await request(client,admin,'POST',contract_path+'/activate')
     await request(client,owner,'POST',contract_path+'/discounts',json={
-        'periodKey':period,'amountMinor':200000,'reason':'Approved pilot discount',
+        'commandId':str(uuid4()),'periodKey':period,'amountMinor':200000,'reason':'Approved pilot discount',
     })
     created_charge = (await request(client,admin,'POST',contract_path+'/installment',json={
-        'periodKey':period,'dueDate':str(today_date),
+        'commandId':str(uuid4()),'periodKey':period,'dueDate':str(today_date),
     }))['charge']
     charge_path = finance+'/charges/'+created_charge['id']
     await request(client,owner,'POST',charge_path+'/approve')
-    await request(client,admin,'POST',charge_path+'/post')
+    await request(client,admin,'POST',charge_path+'/post',json={'commandId':str(uuid4())})
     receipt_body = {'studentUserId':learner_id,'amountMinor':250000,'method':'cash',
                     'idempotencyKey':str(uuid4())}
     receipt = await request(client,admin,'POST',finance+'/payments',json=receipt_body)

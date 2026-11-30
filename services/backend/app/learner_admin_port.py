@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
 from .admin_authoring_port import uuid_val
+from .support_report_scope import REPORT_SCOPE
 
 router=APIRouter()
 PRIV={'Cache-Control':'private, no-store'}
@@ -47,11 +48,12 @@ async def resolve_problem_report(req:Request,id:str):
         return core.j({'error':'forbidden'},403)
     db=await core.pool()
     async with db.acquire() as conn:
-        updated=await conn.fetchrow('''UPDATE problem_reports SET status='resolved',
-          resolved_by_user_id=$2,resolved_at=now() WHERE id=$1 AND resolved_at IS NULL
-          RETURNING status''',ident,user['id'])
+        updated=await conn.fetchrow(f'''UPDATE problem_reports r SET status='resolved',
+          resolved_by_user_id=$1,resolved_at=now() WHERE r.id=$3 AND r.resolved_at IS NULL
+          AND {REPORT_SCOPE} RETURNING status''',user['id'],user['role'],ident)
         if not updated:
-            found=await conn.fetchval('SELECT id FROM problem_reports WHERE id=$1 LIMIT 1',ident)
+            found=await conn.fetchval(f'SELECT r.id FROM problem_reports r WHERE r.id=$3 AND {REPORT_SCOPE}',
+                                      user['id'],user['role'],ident)
             if not found:return core.j({'error':'not_found'},404)
             return core.j({'error':'already_resolved'},409)
     return core.j({'ok':True,'status':updated['status']})

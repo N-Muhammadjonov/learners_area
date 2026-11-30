@@ -110,10 +110,12 @@ async def listening_question(req:Request,id:str):
     if b['type']=='multiple_choice' and (not b.get('options') or len(b['options'])<2):
         return core.j({'error':'multiple_choice needs at least 2 options'},400)
     db=await core.pool()
-    async with db.acquire() as conn:
-        state=await conn.fetchval('SELECT publication_state FROM listening_tests WHERE id=$1 LIMIT 1',ident)
-        if state is None:return core.j({'error':'not_found'},404)
-        if state in ('published','scheduled'):return core.j({'error':'revision_managed'},409)
+    async with db.acquire() as conn, conn.transaction():
+        test=await conn.fetchrow('SELECT publication_state,created_by_user_id FROM listening_tests WHERE id=$1 FOR UPDATE',ident)
+        if not test:return core.j({'error':'not_found'},404)
+        if user['role']=='teacher' and test['created_by_user_id']!=user['id']:
+            return core.j({'error':'forbidden'},403)
+        if test['publication_state']!='draft':return core.j({'error':'revision_managed'},409)
         count=await conn.fetchval('SELECT count(*)::int FROM listening_questions WHERE test_id=$1',ident)
         created=await conn.fetchrow('''INSERT INTO listening_questions
           (test_id,"order",type,question_text,options,correct_answer,explanation)

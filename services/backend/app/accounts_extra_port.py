@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 import math
+from asyncpg import ForeignKeyViolationError, ObjectNotInPrerequisiteStateError
 from datetime import datetime,timezone
 from fastapi import APIRouter, Request
 from . import main as core
@@ -91,7 +92,11 @@ async def delete_suspended_student(req:Request,id:str):
             if not target:return core.j({'error':'not_found'},404)
             if target['role']!='student' or target['account_status']!='suspended':
                 return core.j({'error':'account_not_deletable'},409)
-            await conn.execute('DELETE FROM users WHERE id=$1',id)
+            try:
+                async with conn.transaction():
+                    await conn.execute('DELETE FROM users WHERE id=$1',id)
+            except (ForeignKeyViolationError,ObjectNotInPrerequisiteStateError):
+                return core.j({'error':'account_has_retained_history'},409)
             await conn.execute("""INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
               VALUES($1,'account.deleted','user',$2,$3::jsonb)""",
               actor['id'],id,json.dumps({'previousStatus':'suspended','role':'student'}))
@@ -102,25 +107,27 @@ async def purge_rejected_accounts():
     """Delete rejected student accounts at or after seven full days, in bounded batches."""
     db=await core.pool()
     removed=0
+    retained=[]
     for _ in range(5):
         async with db.acquire() as conn:
             async with conn.transaction():
-                deleted=await conn.fetch("""
-                    WITH expired AS (
-                      SELECT id FROM users
-                      WHERE role='student' AND account_status='rejected'
-                        AND status_updated_at <= NOW()-INTERVAL '7 days'
-                      ORDER BY status_updated_at,id LIMIT 100 FOR UPDATE SKIP LOCKED
-                    ), removed AS (
-                      DELETE FROM users u USING expired e WHERE u.id=e.id RETURNING u.id
-                    )
-                    INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-                    SELECT NULL,'account.rejected.expired','user',id::text,
-                           '{"policy":"rejected_after_7_days"}'::jsonb FROM removed
-                    RETURNING target_id
-                """)
-        removed+=len(deleted)
-        if len(deleted)<100:break
+                expired=await conn.fetch("""SELECT id FROM users
+                    WHERE role='student' AND account_status='rejected'
+                      AND status_updated_at<=NOW()-INTERVAL '7 days' AND NOT (id=ANY($1::uuid[]))
+                    ORDER BY status_updated_at,id LIMIT 100 FOR UPDATE SKIP LOCKED""",retained)
+                for row in expired:
+                    ident=row['id']
+                    try:
+                        async with conn.transaction():
+                            await conn.execute('DELETE FROM users WHERE id=$1',ident)
+                            await conn.execute("""INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
+                                VALUES(NULL,'account.rejected.expired','user',$1::text,
+                                       '{"policy":"rejected_after_7_days"}'::jsonb)""",str(ident))
+                    except (ForeignKeyViolationError,ObjectNotInPrerequisiteStateError):
+                        retained.append(ident)
+                    else:
+                        removed+=1
+        if len(expired)<100:break
     return removed
 
 

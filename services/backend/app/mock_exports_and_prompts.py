@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .request_body_limits import MAX_MOCK_GRADING_JSON_BYTES
+
 from .mock_scoring_engine import (
     SPEAKING_CRITERIA,
     TASHKENT_TZ,
@@ -36,7 +38,7 @@ from .mock_scoring_engine import (
 XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 BATCH_SCHEMA_VERSION = 'la.mock.batch.v1'
 GRADING_SCHEMA_VERSION = 'la.mock.grading.v1'
-MAX_IMPORT_JSON_BYTES = 5 * 1024 * 1024  # 5 MiB bound
+MAX_IMPORT_JSON_BYTES = MAX_MOCK_GRADING_JSON_BYTES
 MAX_BATCH_SIZE_DEFAULT = 10
 
 WRITING_GEMINI_PROMPT = """ROLE: You are a strict IELTS Writing grading assistant for Learners Area.
@@ -644,6 +646,8 @@ def validate_gemini_grading_json(
         raw_str = raw_input
     elif isinstance(raw_input, dict):
         raw_str = json.dumps(raw_input, ensure_ascii=False)
+        if len(raw_str.encode('utf-8')) > MAX_IMPORT_JSON_BYTES:
+            return {'ok': False, 'errorCode': 'file_too_large', 'issues': [{'rowNumber': None, 'errorCode': 'file_too_large', 'details': 'JSON exceeds 5 MiB limit.'}]}
     else:
         return {'ok': False, 'errorCode': 'malformed_json', 'issues': [{'rowNumber': None, 'errorCode': 'malformed_json', 'details': 'Expected JSON object.'}]}
 

@@ -192,7 +192,7 @@ def intent_view(row) -> dict:
 
 async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
                   status: str | None = None) -> dict:
-    position = await ledger.student_position(conn, student_id)
+    position, name, due = await ledger.student_account_snapshot(conn, student_id)
     # Existing monetary obligations retain their monthly presentation. Explicitly
     # approved service contracts appear separately, with their own exact conversion.
     rows = await conn.fetch("""SELECT * FROM (
@@ -216,11 +216,6 @@ async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
     intents={r['id']:intent_view(r) for r in await conn.fetch(INTENT_VIEW_SQL+' WHERE i.id=ANY($1::uuid[])',intent_ids)} if intent_ids else {}
     legacy={r['id']:legacy_view(r) for r in await conn.fetch(LEGACY_VIEW_SQL+' WHERE p.id=ANY($1::uuid[])',legacy_ids)} if legacy_ids else {}
     history=[(intents if r['kind']=='intent' else legacy)[r['id']] for r in rows[:limit]]
-    name = await conn.fetchval('SELECT name FROM users WHERE id=$1',student_id)
-    due = await conn.fetchval('''SELECT min(c.due_date) FROM tuition_charges c
-        WHERE c.student_user_id=$1 AND c.status='posted' AND NOT c.is_reversal
-          AND c.net_amount_minor > coalesce((SELECT sum(a.amount_minor) FROM tuition_payment_allocations a WHERE a.charge_id=c.id),0)
-               +coalesce((SELECT sum(n.amount_minor) FROM tuition_credit_notes n WHERE n.charge_id=c.id AND n.status='posted'),0)''',student_id)
     from .prepaid_services import accounts
     service_accounts=await accounts(conn,student_id)
     return {'beneficiaryStudentId':str(student_id),'beneficiaryName':name,'position':position,'serviceAccounts':service_accounts,

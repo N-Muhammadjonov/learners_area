@@ -9,6 +9,7 @@ from .browser_writing import evaluation
 from .browser_reading import re_escape_like
 from .runtime_config import academy_enabled
 from .tuition_ledger import student_payment_statuses
+from .support_report_scope import REPORT_SCOPE
 
 
 async def student(con, user, id):
@@ -186,7 +187,9 @@ async def read(req, user, kind, q):
             id=identifier(q.get('id'))
             return await teacher_student_detail(con,req,user,id,q)
         if kind == 'support-inbox':
-            rows = await con.fetch('SELECT p.id,p.route,p.module,p.status,p.message,u.name reporter_name,p.created_at,p.viewport,p.last_error_code FROM problem_reports p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 50')
+            rows = await con.fetch(f'''SELECT r.id,r.route,r.module,r.status,r.message,u.name reporter_name,
+                r.created_at,r.viewport,r.last_error_code FROM problem_reports r JOIN users u ON u.id=r.user_id
+                WHERE {REPORT_SCOPE} ORDER BY r.created_at DESC LIMIT 50''',user['id'],user['role'])
             return {'reports':[camel(r) for r in rows]}
         if kind == 'teacher-live-classes':
             from .live_classes_port import can_user_manage_class, compute_lifecycle_status, extract_youtube_video_id, has_extended_live_schema

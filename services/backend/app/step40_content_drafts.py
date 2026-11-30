@@ -12,6 +12,7 @@ from . import main as core
 from .step25_content_version import version_hashes
 from .step34_reading_import import TYPE_MAP
 from .step29_lesson_revision import validate_blocks
+from .content_history import LearnerHistoryConflict, save_grammar_exercises, save_translation_sentences
 
 router=APIRouter()
 REGISTERED={('listening','full_test'),('listening','section'),('reading','general_set'),('reading','passage'),
@@ -262,10 +263,7 @@ async def persist(con,module,typ,p,ctx):
         if typ=='translation_set':
             vals={'title':title,'topic':p['topic'],'question_type':p['questionType'],'task_type':p['taskType'],'target_band':p['targetBand'],'prompt_text':p['promptText'],'provenance':p['provenance']}
             ident=await upsert(con,'writing_translation_sets','source_ref',source,vals)
-            await con.execute('DELETE FROM writing_translation_sentences WHERE set_id=$1',ident)
-            for x in p['sentences']:
-                await con.execute('''INSERT INTO writing_translation_sentences(set_id,position,uzbek_source,model_english,accepted_alternatives,notes,target_lexical_items)
-                 VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb)''',ident,x['position'],x['uzbekSource'],x['modelEnglish'],json.dumps(x['acceptedAlternatives']),json.dumps(x['notes']),json.dumps(x['targetLexicalItems']))
+            await save_translation_sentences(con,ident,p['sentences'])
             return 'writing_translation_set',ident,{'title':title,'topic':p['topic'],'questionType':p['questionType'],'taskType':p['taskType'],'targetBand':p['targetBand'],'promptText':p['promptText'],'sentences':p['sentences']},f'Translation set with {len(p["sentences"])} sentence(s)'
     if module=='speaking':
         if typ!='material':
@@ -287,10 +285,7 @@ async def persist(con,module,typ,p,ctx):
         return 'speaking_material',ident,{'title':p['title'],'category':p['category'],'primaryType':p['primaryType'],'primaryUrl':p.get('primaryUrl') if p['primaryType']=='link' else None,'description':p.get('description')},f'Speaking material ({p["category"]})'
     if module=='grammar':
         ident=await upsert(con,'grammar_topics','source_ref',source,{'title':p['title'],'explanation':p['explanation'],'skill_area':p['skillArea'],'"order"':p['order']})
-        await con.execute('DELETE FROM grammar_exercises WHERE topic_id=$1',ident)
-        for i,x in enumerate(p['exercises']):
-            await con.execute('''INSERT INTO grammar_exercises(topic_id,"order",prompt_text,options,correct_option,explanation)
-              VALUES($1,$2,$3,$4::jsonb,$5,$6)''',ident,i+1,x['promptText'],json.dumps(x['options']),x['correctOption'],x['explanation'])
+        await save_grammar_exercises(con,ident,p['exercises'])
         return 'grammar_topic',ident,{'title':p['title'],'explanation':p['explanation'],'exercises':p['exercises']},f'Grammar topic with {len(p["exercises"])} exercise(s)'
     if module=='reading':
         # Each revision owns NEW physical rows. Historical answer FKs remain intact.
@@ -386,13 +381,12 @@ async def pin_draft(con,ctx,content,target_type,target_id,summary):
     provenance=ctx.get('_provenance',{'origin':'authored','summary':summary})
     semantic=not latest or latest['semantic_hash']!=hashes['semantic_hash']
     kind='created' if not latest else 'metadata' if not semantic else 'answer_key' if latest['answer_key_hash']!=hashes['answer_key_hash'] else 'semantic'
-    if ctx.get('_updateVersionId') and latest and str(latest['id'])==ctx['_updateVersionId'] and latest['status']=='draft' and latest['publication_state']=='draft':
+    force=module=='reading' or ctx.get('_forceNewVersion',False)
+    if latest and latest['status']=='draft' and latest['publication_state']=='draft' and (
+        str(latest['id']) == ctx.get('_updateVersionId') or (not semantic and not force)
+    ):
         await con.execute('''UPDATE content_versions SET title=$2,track=$3,content_hash=$4,semantic_hash=$5,answer_key_hash=$6,
           content_snapshot=$7::jsonb,provenance=$8::jsonb,note=$9,change_kind=$10 WHERE id=$1''',latest['id'],title,track,*hashes.values(),json.dumps(content,ensure_ascii=False),json.dumps(provenance),ctx.get('note'),kind)
-        return latest['id'],latest['version_no'],False
-    force=module=='reading' or ctx.get('_forceNewVersion',False)
-    if latest and not semantic and not force:
-        await con.execute('''UPDATE content_versions SET title=$2,track=$3,publication_state='draft',note=$4 WHERE id=$1''',latest['id'],title,track,ctx.get('note'))
         return latest['id'],latest['version_no'],False
     num=(latest['version_no'] if latest else 0)+1
     row=await con.fetchrow('''INSERT INTO content_versions(module,content_type,source_ref,version_no,status,title,track,content_hash,semantic_hash,
@@ -443,11 +437,13 @@ async def content_drafts(req:Request):
                 if (row['module'],row['content_type'],row['source_ref'])!=(module,typ,source):
                     return core.j({'ok':False,'issues':[{'code':'version_identity_mismatch','message':'That revision belongs to different content.'}]},422)
             try:
-                target,ident,content,summary=await persist(con,module,typ,parsed,ctx)
-                version,no,created=await pin_draft(con,ctx,content,target,ident,summary)
+                async with con.transaction():
+                    target,ident,content,summary=await persist(con,module,typ,parsed,ctx)
+                    version,no,created=await pin_draft(con,ctx,content,target,ident,summary)
             except DraftInvalid as e:
-                # Validation happens before any writes for this exception type.
                 return core.j({'ok':False,'issues':[{'code':'invalid_payload','message':e.message,'field':e.field}]},422)
+            except LearnerHistoryConflict as e:
+                return core.j({'ok':False,'issues':[{'code':'learner_history_conflict','message':str(e)}]},409)
     return core.j({'ok':True,'versionId':str(version),'versionNo':no,'created':created,'targetId':str(ident)},201 if created else 200)
 
 def install():core.app.include_router(router)

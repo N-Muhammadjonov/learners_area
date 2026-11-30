@@ -45,8 +45,9 @@ def version_hashes(module,typ,content):
     # Exact semanticProjection from src/lib/content/versions.ts: metadata is
     # excluded unless this is an unknown payload (the conservative fallback).
     fields = None
-    if module == 'listening' and typ == 'full_test':
-        fields = ('questions','sections','audio','image','imagePath','mapDiagram','keyword1','keyword2','collection')
+    if module == 'listening' and typ in ('full_test', 'section'):
+        fields = ('questions','sections','audio','audioType','audioUrl','transcript','sectionNo',
+                  'image','imagePath','mapDiagram','keyword1','keyword2','collection')
     elif module == 'reading' and typ in ('general_set','passage','full_test'):
         fields = ('passages','questions','timeLimitMinutes')
     elif module == 'writing' and typ in ('task1','task2'):
@@ -56,7 +57,7 @@ def version_hashes(module,typ,content):
     elif module == 'speaking':
         fields = ('part','promptText','cueCard','followUps','prepSeconds','answerSeconds','questions')
     elif module == 'grammar':
-        fields = ('promptText','options','correctOption','targetStructures','translatePromptUz')
+        fields = ('promptText','options','correctOption','targetStructures','translatePromptUz','exercises','explanation')
     elif module == 'vocabulary':
         fields = ('words','items','text')
     elif module in ('ted','media'):

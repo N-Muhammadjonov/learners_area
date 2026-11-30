@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from . import main as core
 from .browser_common import camel, identifier, live
 from .coin_rewards import media_coins_earned
+from .course_lesson_access import can_read_course_lesson, published_lesson_access
 from .security import normalize_origin, request_origin
 
 
@@ -40,6 +41,8 @@ async def studio(con, user, video, req, *, standalone: bool = False):
 async def course_video(req,user,lesson_id):
     db=await core.pool()
     async with db.acquire() as con:
+        if not await can_read_course_lesson(con,user,lesson_id):
+            return None
         video=await con.fetchrow(f'SELECT * FROM video_lessons WHERE lesson_id=$1 AND {live()} ORDER BY created_at,id LIMIT 1',lesson_id)
         return await studio(con,user,video,req) if video else None
 
@@ -57,8 +60,8 @@ async def read(req,user,path,q):
                 JOIN course_modules m ON m.id=u.module_id JOIN courses c ON c.id=m.course_id
                 LEFT JOIN lesson_progress p ON p.lesson_id=l.id AND p.user_id=$1
                 LEFT JOIN video_lesson_progress vp ON vp.video_lesson_id=v.id AND vp.user_id=$1
-                WHERE {live('v')} AND {live('l')} AND coalesce(p.state,l.default_state) IN ('available','assigned','in_progress')
-                ORDER BY v.created_at,v.id''',user['id'])
+                WHERE {live('v')} AND {published_lesson_access('l','$1','$2')}
+                ORDER BY v.created_at,v.id''',user['id'],user['role'])
             return {'standalone':[camel(r) for r in standalone],'course':[camel(r) for r in course]}
         video_id=identifier(path.rsplit('/',1)[-1])
         video=await con.fetchrow(f'SELECT * FROM video_lessons WHERE id=$1 AND lesson_id IS NULL AND {live()}',video_id)

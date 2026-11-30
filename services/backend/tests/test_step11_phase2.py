@@ -104,7 +104,7 @@ def test_telegram_readiness_schema_and_secret(monkeypatch):
  monkeypatch.setenv('TELEGRAM_BOT_TOKEN','bot')
  monkeypatch.setenv('TELEGRAM_BOT_USERNAME','learner')
  r=C.get('/api/internal/telegram/ready',headers=h)
- assert r.status_code==503 and len([q for typ,q,_ in db.calls if typ=='execute'])==7
+ assert r.status_code==503 and len([q for typ,q,_ in db.calls if typ=='execute'])==8
 
 def test_dictionary_recent_delete_own_only(monkeypatch):
  db=setup(monkeypatch,role=None)

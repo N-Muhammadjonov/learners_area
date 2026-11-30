@@ -19,7 +19,7 @@ async def test_webhook_secret_and_outage_response_are_not_background_acknowledge
     from pydantic import SecretStr
     monkeypatch.setattr(service.config, 'WEBHOOK_SECRET', SecretStr('fixture-secret'))
     dispatcher = MagicMock()
-    dispatcher.feed_webhook_update = AsyncMock(side_effect=HTTPServiceUnavailable(text='temporarily unavailable'))
+    dispatcher.feed_raw_update = AsyncMock(side_effect=HTTPServiceUnavailable(text='temporarily unavailable'))
     bot = Bot('123456:fixture-token')
     handler = service.webhook_handler(dispatcher, bot)
     payload = MagicMock()
@@ -29,13 +29,13 @@ async def test_webhook_secret_and_outage_response_are_not_background_acknowledge
         request = make_mocked_request('POST', '/webhook', headers, payload=payload)
         assert (await handler.handle(request)).status == 401
         payload.readany.assert_not_awaited()
-        dispatcher.feed_webhook_update.assert_not_awaited()
+        dispatcher.feed_raw_update.assert_not_awaited()
 
         headers['X-Telegram-Bot-Api-Secret-Token'] = 'fixture-secret'
         request = make_mocked_request('POST', '/webhook', headers, payload=payload)
         with pytest.raises(HTTPServiceUnavailable):
             await handler.handle(request)
-        dispatcher.feed_webhook_update.assert_awaited_once_with(bot, {'update_id': 903})
+        dispatcher.feed_raw_update.assert_awaited_once_with(bot=bot, update={'update_id': 903})
     finally:
         await bot.session.close()
 
@@ -52,26 +52,28 @@ def reset_seen():
 async def test_backend_outage_is_retryable_without_poisoning_memory(fresh):
     handler = AsyncMock()
     event = Update(update_id=900)
-    with patch('middlewares.auth.api_client.claim_update', AsyncMock(side_effect=[None, fresh])) as claim:
+    replies=[None,'claimed','completed'] if fresh else [None,'completed']
+    with patch('middlewares.auth.api_client.update_lease', AsyncMock(side_effect=replies)) as lease:
         with pytest.raises(HTTPServiceUnavailable):
             await DedupMiddleware()(handler, event, {})
         assert 900 not in _SEEN
         await DedupMiddleware()(handler, event, {})
         assert handler.await_count == int(fresh)
-        assert claim.await_count == 2
+        assert lease.await_count == len(replies)
 
 
 @pytest.mark.asyncio
 async def test_duplicate_after_restart_uses_durable_inbox():
     handler = AsyncMock()
     event = Update(update_id=901)
-    with patch('middlewares.auth.api_client.claim_update', AsyncMock(side_effect=[True, False])) as claim:
+    with patch('middlewares.auth.api_client.update_lease',
+               AsyncMock(side_effect=['claimed','completed','completed'])) as lease:
         await DedupMiddleware()(handler, event, {})
         await DedupMiddleware()(handler, event, {})
         _SEEN.clear()  # new process has no memory
         await DedupMiddleware()(handler, event, {})
         handler.assert_awaited_once()
-        assert claim.await_count == 2
+        assert lease.await_count == 3
 
 
 @pytest.mark.asyncio
@@ -81,13 +83,27 @@ async def test_duplicate_during_inflight_handler_has_no_second_action():
         await gate.wait()
     handler = AsyncMock(side_effect=handle)
     event = Update(update_id=902)
-    with patch('middlewares.auth.api_client.claim_update', AsyncMock(return_value=True)):
+    with patch('middlewares.auth.api_client.update_lease', AsyncMock(side_effect=['claimed','completed'])):
         first = asyncio.create_task(DedupMiddleware()(handler, event, {}))
         await asyncio.sleep(0)
-        await DedupMiddleware()(handler, event, {})
+        with pytest.raises(HTTPServiceUnavailable):
+            await DedupMiddleware()(handler, event, {})
         gate.set()
         await first
     handler.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_handler_failure_does_not_complete_the_inbox_row():
+    handler = AsyncMock(side_effect=[RuntimeError('process interrupted'),None])
+    with patch('middlewares.auth.api_client.update_lease',
+               AsyncMock(side_effect=['claimed','claimed','completed'])) as lease:
+        with pytest.raises(RuntimeError):
+            await DedupMiddleware()(handler, Update(update_id=904), {})
+        assert 904 not in _SEEN
+        assert [call.args[1] for call in lease.await_args_list] == ['claim']
+        await DedupMiddleware()(handler, Update(update_id=904), {})
+        assert [call.args[1] for call in lease.await_args_list] == ['claim','claim','complete']
 
 
 @pytest.mark.asyncio
