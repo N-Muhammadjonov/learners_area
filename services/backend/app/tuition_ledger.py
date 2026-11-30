@@ -1553,16 +1553,6 @@ SUMMARY_SEMANTICS = {
 }
 
 
-async def _collected_by_method(conn, start, end) -> dict[str, int]:
-    rows = await conn.fetch(
-        """SELECT method, coalesce(sum(amount_minor),0) AS total FROM tuition_payments
-            WHERE status = ANY($3::varchar[])
-              AND ((CASE WHEN method='provider' THEN confirmed_at ELSE occurred_at END)
-                   AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2
-            GROUP BY method""", start, end, list(SETTLED_PAYMENT_STATES))
-    return {row['method']: int(row['total']) for row in rows}
-
-
 async def _journal_total(conn, account_code, direction, start, end) -> int:
     return await conn.fetchval(
         '''SELECT coalesce(sum(l.amount_minor),0) FROM finance_journal_lines l
@@ -1627,90 +1617,87 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
     "how much did we earn" (journal entry date) answer three different questions. Day
     boundaries follow Asia/Tashkent, which is the calendar the centre operates on.
     """
-    by_method = await _collected_by_method(conn, start, end)
-    collected_cash = by_method.get('cash', 0)
-    collected_bank = by_method.get('bank', 0)
-    collected_provider = by_method.get('provider', 0)
-    collected_total = collected_cash + collected_bank + collected_provider
-    # Net accrual in the window: a charge and its reversal cancel when both fall inside it,
-    # and a reversal dated in a later window correctly moves the accrual there.
-    invoiced = await conn.fetchval(
-        f'''SELECT coalesce(sum(net_amount_minor),0) FROM tuition_charges
-            WHERE {POSTED_EVENT} AND due_date BETWEEN $1 AND $2''', start, end) or 0
-    recognized = await _journal_total(conn, 'tuition_revenue', 'credit', start, end)
-    fees = await _journal_total(conn, 'payment_fees_expense', 'debit', start, end)
-    # Only SETTLED refunds, matched by their effective date: a request that was refused or a
-    # provider that declined the reversal never took cash out of the drawer.
-    refunds = await conn.fetchval(
-        "SELECT coalesce(sum(amount_minor),0) FROM tuition_refunds"
-        " WHERE status='settled' AND effective_on BETWEEN $1 AND $2", start, end) or 0
-    credited = await conn.fetchval(
-        "SELECT coalesce(sum(amount_minor),0) FROM tuition_credit_notes"
-        " WHERE status='posted' AND (posted_at AT TIME ZONE 'Asia/Tashkent')::date"
-        ' BETWEEN $1 AND $2', start, end) or 0
-    outstanding = await conn.fetchval(
-        f'''SELECT coalesce(sum(balance),0) FROM (
-             SELECT c.student_user_id,
-                    sum(c.net_amount_minor - coalesce(n.credited,0))
-                      - coalesce(sum(a.applied),0) AS balance
-               FROM tuition_charges c
-               LEFT JOIN (SELECT charge_id, sum(amount_minor) AS applied
-                            FROM tuition_payment_allocations GROUP BY charge_id) a
-                 ON a.charge_id = c.id
-               LEFT JOIN (SELECT charge_id, sum(amount_minor) AS credited
-                            FROM tuition_credit_notes WHERE status='posted'
-                           GROUP BY charge_id) n
-                 ON n.charge_id = c.id
-              WHERE c.{POSTED_EVENT}
-              GROUP BY c.student_user_id) t WHERE balance > 0''') or 0
-    overdue = await conn.fetchval(
-        f'''SELECT coalesce(sum(balance),0) FROM (
-             SELECT c.student_user_id,
-                    sum(c.net_amount_minor - coalesce(n.credited,0)
-                        - coalesce(a.applied,0)) AS balance
-               FROM tuition_charges c
-               LEFT JOIN (SELECT charge_id, sum(amount_minor) AS applied
-                            FROM tuition_payment_allocations GROUP BY charge_id) a
-                 ON a.charge_id = c.id
-               LEFT JOIN (SELECT charge_id, sum(amount_minor) AS credited
-                            FROM tuition_credit_notes WHERE status='posted'
-                           GROUP BY charge_id) n
-                 ON n.charge_id = c.id
-              WHERE c.{POSTED_EVENT} AND c.due_date < (now() AT TIME ZONE 'Asia/Tashkent')::date
-              GROUP BY c.student_user_id) t WHERE balance > 0''') or 0
-    advances = await conn.fetchval(
-        '''SELECT coalesce(sum(balance),0) FROM (
-             SELECT p.student_user_id, sum(p.amount_minor)
-                    - coalesce(sum(a.applied),0) - coalesce(sum(r.refunded),0) AS balance
-               FROM tuition_payments p
-               LEFT JOIN (SELECT payment_id, sum(amount_minor) AS applied
-                            FROM tuition_payment_allocations GROUP BY payment_id) a
-                 ON a.payment_id = p.id
-               LEFT JOIN (SELECT payment_id, sum(amount_minor) AS refunded
-                            FROM tuition_refunds WHERE status='settled' GROUP BY payment_id) r
-                 ON r.payment_id = p.id
-              WHERE p.status = ANY($1::varchar[])
-              GROUP BY p.student_user_id) t WHERE balance > 0''',
-        list(SETTLED_PAYMENT_STATES)) or 0
+    # Read all totals in a single snapshot. The owner dashboard otherwise holds a
+    # pool lease across ten round trips and scans the centre-wide invoices twice.
+    totals = await conn.fetchrow(
+        f"""WITH collections AS (
+            SELECT sum(amount_minor) FILTER (WHERE method='cash') AS cash,
+                   sum(amount_minor) FILTER (WHERE method='bank') AS bank,
+                   sum(amount_minor) FILTER (WHERE method='provider') AS provider
+              FROM tuition_payments
+             WHERE status=ANY($3::varchar[])
+               AND ((CASE WHEN method='provider' THEN confirmed_at ELSE occurred_at END)
+                    AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2
+        ), journal AS (
+            SELECT sum(l.amount_minor) FILTER (WHERE a.code='tuition_revenue' AND l.direction='credit') AS revenue,
+                   sum(l.amount_minor) FILTER (WHERE a.code='payment_fees_expense' AND l.direction='debit') AS fees
+              FROM finance_accounts a
+              JOIN finance_journal_lines l ON l.account_id=a.id
+              JOIN finance_journal_entries e ON e.transaction_id=l.transaction_id
+             WHERE ((a.code='tuition_revenue' AND l.direction='credit')
+                OR (a.code='payment_fees_expense' AND l.direction='debit'))
+               AND (e.occurred_at AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2
+        ), charge_positions AS (
+            SELECT c.student_user_id,
+                   sum(c.net_amount_minor) FILTER (WHERE c.due_date BETWEEN $1 AND $2) AS invoiced,
+                   sum(c.net_amount_minor-coalesce(n.credited,0)-coalesce(a.applied,0)) AS balance,
+                   sum(c.net_amount_minor-coalesce(n.credited,0)-coalesce(a.applied,0))
+                       FILTER (WHERE c.due_date<(now() AT TIME ZONE 'Asia/Tashkent')::date) AS overdue
+              FROM tuition_charges c
+              LEFT JOIN (SELECT charge_id,sum(amount_minor) AS applied
+                           FROM tuition_payment_allocations GROUP BY charge_id) a ON a.charge_id=c.id
+              LEFT JOIN (SELECT charge_id,sum(amount_minor) AS credited
+                           FROM tuition_credit_notes WHERE status='posted' GROUP BY charge_id) n ON n.charge_id=c.id
+             WHERE c.{POSTED_EVENT}
+             GROUP BY c.student_user_id
+        ), charge_totals AS (
+            SELECT sum(invoiced) AS invoiced,
+                   sum(balance) FILTER (WHERE balance>0) AS outstanding,
+                   sum(overdue) FILTER (WHERE overdue>0) AS overdue
+              FROM charge_positions
+        ), advance_positions AS (
+            SELECT sum(p.amount_minor)-coalesce(sum(a.applied),0)-coalesce(sum(r.refunded),0) AS balance
+              FROM tuition_payments p
+              LEFT JOIN (SELECT payment_id,sum(amount_minor) AS applied
+                           FROM tuition_payment_allocations GROUP BY payment_id) a ON a.payment_id=p.id
+              LEFT JOIN (SELECT payment_id,sum(amount_minor) AS refunded
+                           FROM tuition_refunds WHERE status='settled' GROUP BY payment_id) r ON r.payment_id=p.id
+             WHERE p.status=ANY($3::varchar[])
+             GROUP BY p.student_user_id
+        )
+        SELECT collections.*,journal.*,charge_totals.*,
+               (SELECT sum(balance) FROM advance_positions WHERE balance>0) AS advances,
+               (SELECT sum(amount_minor) FROM tuition_refunds
+                 WHERE status='settled' AND effective_on BETWEEN $1 AND $2) AS refunds,
+               (SELECT sum(amount_minor) FROM tuition_credit_notes
+                 WHERE status='posted' AND (posted_at AT TIME ZONE 'Asia/Tashkent')::date
+                   BETWEEN $1 AND $2) AS credited,
+               transaction_timestamp() AS observed_at
+          FROM collections CROSS JOIN journal CROSS JOIN charge_totals""",
+        start, end, list(SETTLED_PAYMENT_STATES),
+    )
+    cash, bank, provider = (int(totals[method] or 0) for method in ('cash', 'bank', 'provider'))
+    collected = cash + bank + provider
+    refunds = int(totals['refunds'] or 0)
     return {
         'currency': CURRENCY,
         'calendar': REPORT_TIMEZONE,
         'range': {'start': start.isoformat(), 'end': end.isoformat()},
         'semantics': SUMMARY_SEMANTICS,
-        'collectedCashMinor': int(collected_cash),
-        'collectedBankMinor': int(collected_bank),
-        'collectedProviderMinor': int(collected_provider),
-        'collectedTotalMinor': int(collected_total),
-        'collectedNetMinor': int(collected_total - refunds),
-        'invoicedTuitionMinor': int(invoiced),
-        'creditedTuitionMinor': int(credited),
-        'recognizedRevenueMinor': int(recognized),
-        'providerFeesMinor': int(fees),
-        'outstandingReceivableMinor': int(outstanding),
-        'overdueReceivableMinor': int(overdue),
-        'customerAdvanceMinor': int(advances),
-        'refundsMinor': int(refunds),
-        'asOf': (await conn.fetchval('SELECT transaction_timestamp()')).isoformat(),
+        'collectedCashMinor': cash,
+        'collectedBankMinor': bank,
+        'collectedProviderMinor': provider,
+        'collectedTotalMinor': collected,
+        'collectedNetMinor': collected - refunds,
+        'invoicedTuitionMinor': int(totals['invoiced'] or 0),
+        'creditedTuitionMinor': int(totals['credited'] or 0),
+        'recognizedRevenueMinor': int(totals['revenue'] or 0),
+        'providerFeesMinor': int(totals['fees'] or 0),
+        'outstandingReceivableMinor': int(totals['outstanding'] or 0),
+        'overdueReceivableMinor': int(totals['overdue'] or 0),
+        'customerAdvanceMinor': int(totals['advances'] or 0),
+        'refundsMinor': refunds,
+        'asOf': totals['observed_at'].isoformat(),
     }
 
 
