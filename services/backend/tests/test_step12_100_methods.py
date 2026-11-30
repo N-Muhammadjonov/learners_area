@@ -281,14 +281,13 @@ def test_flow_draft_create_read_claim_is_owner_scoped(monkeypatch):
 
 def test_broadcast_claim_returns_only_claimed_payload(monkeypatch):
     db=setup(monkeypatch)
-    db.many['SELECT d.id FROM telegram_broadcast_deliveries']=[{'id':U}]
     db.many['UPDATE telegram_broadcast_deliveries SET status=']=[
-        {'id':U,'broadcast_id':V,'chat_id':'321','telegram_user_id':'654'}]
+        {'id':U,'broadcast_id':V,'chat_id':'321','telegram_user_id':'654','attempts':2}]
     db.many['SELECT id,content,message_type FROM telegram_broadcasts']=[
         {'id':V,'content':'Hello there','message_type':'text'}]
     r=C.post('/api/internal/telegram/broadcasts/claim',headers=H,json={'limit':999})
     assert r.status_code==200
-    assert r.json()=={'deliveries':[{'deliveryId':str(U),'chatId':'321',
+    assert r.json()=={'deliveries':[{'deliveryId':str(U),'leaseVersion':2,'chatId':'321',
                                    'text':'Hello there','messageType':'text'}]}
     assert any('LIMIT $1' in query and args==(30,) for _,query,args in db.calls)
     assert any('lease_until=NOW()+' in query for _,query,_ in db.calls)

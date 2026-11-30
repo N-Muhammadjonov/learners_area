@@ -74,6 +74,33 @@ def test_streams_and_large_work_do_not_consume_every_navigation_slot():
     asyncio.run(run())
 
 
+def test_ordinary_queue_is_bounded_and_admits_a_waiter_when_capacity_returns():
+    async def run():
+        control = WorkerControl()
+        release = asyncio.Event()
+
+        async def slow(scope, receive, send):
+            if scope['path'] == '/api/slow':
+                await release.wait()
+            await ok(scope, receive, send)
+
+        app = RequestBudget(slow, controller=control, ordinary=1, ordinary_wait=.25)
+        state = control.state()
+        active = asyncio.create_task(request(app, '/api/slow'))
+        await asyncio.sleep(0)
+        waiting = asyncio.create_task(request(app))
+        await asyncio.sleep(0)
+        try:
+            assert state.active == state.ordinary_waiters == 1
+            assert status(await request(app)) == 503
+        finally:
+            release.set()
+            first, second = await asyncio.gather(active, waiting)
+        assert status(first) == status(second) == 200
+        assert state.active == state.ordinary_waiters == 0
+    asyncio.run(run())
+
+
 def test_cancelled_request_releases_admission_without_replaying_work():
     async def run():
         control=WorkerControl();state=control.state();cancelled=[]

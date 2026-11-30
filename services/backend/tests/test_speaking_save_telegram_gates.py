@@ -74,16 +74,3 @@ def test_confirm_does_not_consume_intent_before_membership_passes(monkeypatch):
         r=client.post('/api/internal/telegram/auth/confirm',headers={'Authorization':'Bearer demo_bot_token'},json={'token':'valid-token','telegramUserId':'12345'})
     assert r.status_code==403 and r.json()['error']=='not_subscribed'
     assert not any('UPDATE telegram_login_intents' in q for _,q,_ in con.calls)
-
-
-def test_legacy_signed_callback_also_refuses_membership_bypass(monkeypatch):
-    from app import step18_telegram_auth_port as auth
-    con=DB()
-    monkeypatch.setattr(auth,'telegram_verified',lambda p:True)
-    monkeypatch.setattr(core,'pool',AsyncMock(return_value=FakePool(con)))
-    monkeypatch.setattr(admission,'gates',AsyncMock(return_value={'error':'not_subscribed'}))
-    issue=AsyncMock();monkeypatch.setattr(core,'issue_token',issue)
-    response=TestClient(core.app).get('/api/auth/telegram/callback?id=12345',follow_redirects=False)
-    assert response.status_code==307
-    assert response.headers['location'].endswith('/login?error=telegram_not_subscribed')
-    issue.assert_not_called()

@@ -107,13 +107,23 @@ async def branch_finance(req: Request, branch_id: UUID):
         row = await con.fetchrow("""SELECT b.id,b.name,b.slug,
             (SELECT count(*) FROM users s WHERE s.academy_branch_id=b.id
                 AND s.role='student' AND s.account_status='active') AS "activeStudents",
-            (SELECT coalesce(sum(CASE WHEN l.direction='debit' THEN l.amount_minor ELSE -l.amount_minor END),0)::text
+            movement.total::text AS "receivableMovementMinor",
+            opening.total::text AS "openingReceivableMinor",
+            (opening.total+movement.total)::text AS "receivableBalanceMinor"
+            FROM academy_branches b JOIN users u ON u.id=$1 AND u.account_status='active'
+            CROSS JOIN LATERAL (
+                SELECT coalesce(sum(CASE WHEN l.direction='debit' THEN l.amount_minor ELSE -l.amount_minor END),0) total
                 FROM finance_journal_entries e
                 JOIN finance_journal_lines l ON l.entry_id=e.id
                 JOIN finance_accounts a ON a.id=l.account_id
                 WHERE e.academy_branch_id=b.id AND a.code='accounts_receivable'
-                  AND l.currency_code='UZS') AS "receivableMovementMinor"
-            FROM academy_branches b JOIN users u ON u.id=$1 AND u.account_status='active'
+                  AND l.currency_code='UZS'
+            ) movement
+            CROSS JOIN LATERAL (
+                SELECT coalesce(sum(amount_minor),0) total FROM finance_audit_events
+                WHERE action='branch_receivable_opened' AND subject_type='academy_branch_opening'
+                  AND detail->>'branchId'=b.id::text AND currency_code='UZS'
+            ) opening
             WHERE b.id=$2 AND (u.role='owner' OR (u.role='branch_admin' AND u.academy_branch_id=b.id))
         """, user['id'], branch_id)
     if not row:

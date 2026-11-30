@@ -1,3 +1,4 @@
+import asyncio
 import json
 import pytest
 from unittest.mock import AsyncMock
@@ -40,3 +41,14 @@ async def test_health_and_readiness_do_not_expose_credentials(monkeypatch):
     response = await bot.ready(None)
     assert response.status == 503
     assert b"private" not in response.body
+
+
+@pytest.mark.asyncio
+async def test_new_bot_waits_for_backend_with_update_leases(monkeypatch):
+    requests = AsyncMock(side_effect=[(200, {"ok": True}),
+                                      (200, {"ok": True, "updateLeases": True})])
+    monkeypatch.setattr(bot.api_client, "_request", requests)
+    monkeypatch.setattr(bot, "BACKEND_RELEASE_POLL", 0.001)
+    assert await bot.wait_for_backend_release(asyncio.Event())
+    assert requests.await_count == 2
+    assert all(call.args == ("GET", "/ready") for call in requests.await_args_list)

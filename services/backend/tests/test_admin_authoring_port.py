@@ -37,6 +37,9 @@ class AuthoringConn(Conn):
     async def fetchrow(self,sql,*args):
         self.calls.append(('fetchrow',sql,args))
         if 'FROM upload_intents' in sql:return self.rows.get('upload')
+        if 'FROM listening_tests WHERE' in sql:
+            state=self.values.get('publication','draft')
+            return {'publication_state':state,'created_by_user_id':self.values.get('creator',UID)} if state else None
         return {'id':PASS}
 
 
@@ -102,6 +105,9 @@ def test_listening_question_and_published_guard(monkeypatch):
     conn.values['publication']=None
     assert client.post(path,json=body).status_code==404
     conn.values['publication']='draft'
+    conn.values['creator']=PASS
+    assert client.post(path,json=body).status_code==403
+    conn.values['creator']=UID
     r=client.post(path,json=body)
     assert r.status_code==200 and r.json()=={'ok':True,'id':str(PASS)}
     insert=[c for c in conn.calls if c[0]=='fetchrow' and 'INSERT INTO listening_questions' in c[1]][0]

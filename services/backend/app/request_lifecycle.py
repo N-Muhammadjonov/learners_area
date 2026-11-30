@@ -11,6 +11,8 @@ from starlette.responses import JSONResponse
 from starlette.datastructures import QueryParams
 from starlette.exceptions import HTTPException
 
+from .request_body_limits import MIB, MAX_MOCK_GRADING_JSON_BYTES, MAX_MOCK_SPEAKING_AUDIO_BYTES, MAX_RIWI_DOCUMENT_BYTES
+
 LOG = logging.getLogger('uvicorn.error')
 _busy_log_at: dict[str, tuple[float, int]] = {}
 
@@ -54,6 +56,7 @@ def unavailable(reason='busy'):
 @dataclass
 class WorkerState:
     active: int = 0
+    ordinary_waiters: int = 0
     bulk: int = 0
     streams: int = 0
     media: int = 0
@@ -63,6 +66,7 @@ class WorkerState:
     work_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(2))
     hash_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(hash_concurrency()))
     io_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(4))
+    ordinary_slot_released: asyncio.Event = field(default_factory=asyncio.Event)
     jobs: set = field(default_factory=set)
 
 
@@ -126,6 +130,8 @@ class WorkerControl:
     async def drain(self, timeout=5, *, state=None):
         state = state or self.state()
         state.draining = True
+        state.ordinary_slot_released.set()
+        state.ordinary_slot_released = asyncio.Event()
         if state.jobs:
             _, pending = await asyncio.wait(tuple(state.jobs), timeout=timeout)
             if pending:
@@ -139,16 +145,29 @@ run_io = control.run_io
 
 class RequestBudget:
     def __init__(self, app, *, controller=control, ordinary=None, bulk=4, streams=256,media=64,
-                 read_timeout=30, body_timeout=30, probe_timeout=5):
+                 ordinary_wait=0, read_timeout=30, body_timeout=30, probe_timeout=5):
         self.app = app
         self.control = controller
         self.ordinary = ordinary_budget() if ordinary is None else ordinary
+        self.ordinary_wait = ordinary_wait
         self.bulk = bulk
         self.streams = streams
         self.media = media
         self.read_timeout = read_timeout
         self.body_timeout = body_timeout
         self.probe_timeout = probe_timeout
+
+    async def _wait_for_ordinary_slot(self, state):
+        state.ordinary_waiters += 1
+        try:
+            async with asyncio.timeout(self.ordinary_wait):
+                while state.active >= self.ordinary and not state.draining:
+                    await state.ordinary_slot_released.wait()
+        except TimeoutError:
+            return False
+        finally:
+            state.ordinary_waiters -= 1
+        return not state.draining
 
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http':
@@ -161,16 +180,27 @@ class RequestBudget:
         export = method=='GET' and path.startswith('/api/staff/mocks/exports/') and path.endswith('/download')
         directory_export = method=='GET' and path.startswith(
             ('/api/staff/academy/directory/export/','/api/staff/academy/directory/imports/'))
+        mock_audio_upload = (method == 'PUT' and path.startswith('/api/mocks/attempts/')
+                             and '/speaking/uploads/' in path and len(path.split('/')) == 8)
+        mock_grading_upload = method == 'POST' and path in (
+            '/api/staff/mocks/grade-imports/validate', '/api/staff/mocks/grade-imports/commit')
+        riwi_document = method == 'POST' and path == '/api/riwi/documents/export'
         bulk = (path == '/api/reports' or path.startswith('/api/uploads') or path.endswith('/import')
                 or path.startswith('/api/staff/academy/directory/import/')
-                or path=='/api/staff/mocks/materials' or path.endswith('/speaking/responses') or export or directory_export)
+                or path=='/api/staff/mocks/materials' or path.endswith('/speaking/responses') or export
+                or directory_export or mock_audio_upload or mock_grading_upload or riwi_document)
         if path in ('/health', '/healthz'):
             return await self.app(scope, receive, send)
+        ordinary = not (probe or stream or media or bulk)
+        wait_for_slot = (ordinary and self.ordinary_wait > 0 and not state.draining
+                         and state.active >= self.ordinary and state.ordinary_waiters < self.ordinary)
         rejected = state.draining or (probe and (state.probes >= 2 or state.active >= self.ordinary))
         if not probe:
             rejected |= state.streams >= self.streams if stream else state.media >= self.media if media else (
                 state.active >= self.ordinary or bulk and state.bulk >= self.bulk)
             rejected |= export and state.exports>=1
+        if wait_for_slot:
+            rejected = not await self._wait_for_ordinary_slot(state)
         if rejected:
             return await unavailable('draining' if state.draining else 'busy')(scope, receive, send)
         if probe:
@@ -194,6 +224,14 @@ class RequestBudget:
             upload_limit=61*1024*1024
         elif path=='/api/profile/photo':
             upload_limit=320000
+        elif mock_audio_upload:
+            upload_limit = MAX_MOCK_SPEAKING_AUDIO_BYTES
+        elif mock_grading_upload:
+            # The grading result can also arrive as a JSON-escaped string.
+            upload_limit = MAX_MOCK_GRADING_JSON_BYTES * 6 + MIB // 4
+        elif riwi_document:
+            # Base64 source bytes plus the JSON envelope and replacement text.
+            upload_limit = ((MAX_RIWI_DOCUMENT_BYTES + 2) // 3) * 4 + MIB
         elif upload_limit is None and path.startswith('/api/'):
             upload_limit=(8 if '/import' in path else 2)*1024*1024
         over_limit = False
@@ -271,3 +309,6 @@ class RequestBudget:
                 state.active -= 1
                 state.bulk -= int(bulk)
                 state.exports -= int(export)
+                if state.ordinary_waiters:
+                    state.ordinary_slot_released.set()
+                    state.ordinary_slot_released = asyncio.Event()

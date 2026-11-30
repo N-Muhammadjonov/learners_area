@@ -30,6 +30,7 @@ function translations(ctx){
   day_closed:'Kassa kuni yopilgan.',finance_period_locked:'Moliya davri yopilgan.',
   closeDay:'Kassa kunini yopish', day:'Kassa sanasi', opening:'Boshlang‘ich qoldiq', counted:'Sanalgan mablag‘',
   expected:'Hisob bo‘yicha qoldiq', variance:'Farq', closeConfirm:'Sanalgan mablag‘ni tekshirdim va kassani yopishga tayyorman',
+  cashCountPurpose:'Bu yerda kassadagi mablag‘ sanog‘i va hisobdagi qoldiqdan farqi qayd etiladi. Pul o‘tkazmalari va xarajatlar moliyaviy jurnalda alohida yoziladi.',
   notes:'Izoh', closedDay:'Kassa kuni yopildi', day_already_closed:'Bu kassa kuni avval yopilgan.',
  }:{
   title:'Academy finance',journal:'Journal CSV',period:'Journal month',start:'Start',end:'End',report:'Report',statement:'Student statement',
@@ -47,6 +48,7 @@ function translations(ctx){
   day_closed:'The cash day is closed.',finance_period_locked:'The financial period is locked.',
   closeDay:'Close cash day', day:'Business date', opening:'Opening cash', counted:'Counted cash',
   expected:'Expected cash', variance:'Variance', closeConfirm:'I checked the cash count and am ready to close the day',
+  cashCountPurpose:'Record the cash count and its difference from the expected balance here. Cash transfers and expenses are recorded separately in the financial journal.',
   notes:'Note', closedDay:'Cash day closed', day_already_closed:'This cash day was already closed.',
  };
 }
@@ -357,6 +359,7 @@ function cashClose(ctx,today){
  const confirm=el('input',{type:'checkbox',required:true});
  const save=button(t.closeDay,{type:'submit',class:'btn-primary'}),feedback=el('div',{'aria-live':'polite'});
  const form=el('form',{class:'space-y-3','data-academy-cash-close':''},
+  el('p',{class:'text-sm'},t.cashCountPurpose),
   el('div',{class:'grid gap-3 sm:grid-cols-2'},label(t.day,date),label(t.opening,opening),
    label(t.counted,counted),label(t.notes,note)),el('label',{class:'flex gap-2'},confirm,t.closeConfirm),save,feedback);
  listen(form,'submit',async event=>{

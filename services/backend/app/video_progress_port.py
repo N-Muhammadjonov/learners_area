@@ -6,6 +6,7 @@ from datetime import datetime,timezone
 from fastapi import APIRouter,Request
 from . import main as core
 from .lesson_writing_port import lesson_live,is_js_uuid
+from .course_lesson_access import can_read_course_lesson
 
 router=APIRouter()
 
@@ -13,13 +14,18 @@ async def _video(conn,id):
     return await conn.fetchrow('''SELECT id,lesson_id,duration_seconds,publication_state,publish_at FROM video_lessons
             WHERE id=$1 LIMIT 1''',id)
 
+async def can_read_video(conn,user,video):
+    return lesson_live(video) and (
+        video['lesson_id'] is None or await can_read_course_lesson(conn,user,video['lesson_id'])
+    )
+
 async def _progress(conn,uid,id,create):
-    row=await conn.fetchrow('''SELECT id,state,watched_seconds,answers,response_text,summary_text,completed_at,playback_duration_seconds
-        FROM video_lesson_progress WHERE user_id=$1 AND video_lesson_id=$2 LIMIT 1''',uid,id)
-    if not row and create:
-        row=await conn.fetchrow('''INSERT INTO video_lesson_progress(user_id,video_lesson_id,state)
-          VALUES($1,$2,'not_started') RETURNING id,state,watched_seconds,answers,response_text,summary_text,completed_at,playback_duration_seconds''',uid,id)
-    return row
+    if create:
+        await conn.execute('''INSERT INTO video_lesson_progress(user_id,video_lesson_id,state)
+          VALUES($1,$2,'not_started') ON CONFLICT(user_id,video_lesson_id) DO NOTHING''',uid,id)
+    lock = ' FOR UPDATE' if create else ''
+    return await conn.fetchrow('''SELECT id,state,watched_seconds,answers,response_text,summary_text,completed_at,playback_duration_seconds
+        FROM video_lesson_progress WHERE user_id=$1 AND video_lesson_id=$2'''+lock,uid,id)
 
 @router.get('/api/video-lessons/{id}/progress')
 async def get_progress(req:Request,id:str):
@@ -29,18 +35,8 @@ async def get_progress(req:Request,id:str):
     db=await core.pool()
     async with db.acquire() as conn:
         video=await _video(conn,id)
-        if not lesson_live(video):return core.j({'error':'not_found'},404)
-        # Source getStandaloneVideoLesson() rejects non-standalone videos, while
-        # getVideoLessonForLesson() resolves the course lesson's published video.
-        if video['lesson_id']:
-            linked=await conn.fetchval('''SELECT id FROM video_lessons WHERE lesson_id=$1
-                    AND (publication_state='published' OR (publication_state='scheduled' AND publish_at<=now()))
-                    LIMIT 1''',video['lesson_id'])
-            if not linked:return core.j({'error':'not_found'},404)
-            target=str(linked)
-        else: target=id
-        p=await _progress(conn,u['id'],target,False)
-        if not video['lesson_id'] and target!=id:return core.j({'error':'not_found'},404)
+        if not await can_read_video(conn,u,video):return core.j({'error':'not_found'},404)
+        p=await _progress(conn,u['id'],id,False)
         return core.j({'state':p['state'] if p else 'not_started',
                        'watchedSeconds':p['watched_seconds'] if p else 0,
                        'durationSeconds':video['duration_seconds'] or (p.get('playback_duration_seconds') if p else None),
@@ -60,9 +56,9 @@ async def watched_progress(req:Request,id:str):
         (duration is not None and (type(duration) not in (int,float) or not math.isfinite(duration) or not 1<=duration<=43200))):
         return core.j({'error':'invalid_input'},400)
     db=await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction():
         video=await _video(conn,id)
-        if not lesson_live(video):return core.j({'error':'not_found'},404)
+        if not await can_read_video(conn,u,video):return core.j({'error':'not_found'},404)
         p=await _progress(conn,u['id'],id,True)
         if not p:return core.j({'error':'not_found'},404)
         playback_duration=p.get('playback_duration_seconds')

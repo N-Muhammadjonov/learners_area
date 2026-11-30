@@ -10,6 +10,11 @@
     "name": "academy_student_journey"
   },
   {
+    "method": "GET",
+    "path": "/api/staff/finance/provider-review",
+    "name": "provider_review"
+  },
+  {
     "method": "POST",
     "path": "/api/admin/admission/{id}/decide",
     "name": "decide"
@@ -243,6 +248,11 @@
     "method": "POST",
     "path": "/api/admin/writing/{kind}",
     "name": "create_writing"
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff/finance/provider-review/{intent_id}/recover",
+    "name": "recover_uzum_order"
   },
   {
     "method": "PUT",

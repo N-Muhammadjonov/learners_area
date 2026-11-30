@@ -130,7 +130,8 @@ class ApiClient:
 
     async def ready(self) -> bool:
         status, data = await self._request("GET", "/ready")
-        return status == 200 and bool(data.get("ok"))
+        return (status == 200 and isinstance(data, dict)
+                and data.get("ok") is True and data.get("updateLeases") is True)
 
     async def save_draft(self, actor: str, kind: str, payload: dict[str, Any]) -> tuple[int, Any]:
         return await self._request("POST", "/drafts", json={"action": "create", "actorTelegramId": actor, "kind": kind, "payload": payload})
@@ -163,14 +164,14 @@ class ApiClient:
         )
         return status == 200
 
-    async def claim_update(self, update_id: int) -> bool | None:
+    async def update_lease(self, update_id: int, action: str, lease: str) -> str | None:
         try:
-            status, data = await self._request("POST", "/updates", json={"updateId": str(update_id)})
+            status, data = await self._request("POST", "/updates", json={
+                "updateId": str(update_id), "action": action, "leaseToken": lease,
+            })
         except Exception:
             return None
-        if status != 200:
-            return None
-        return bool(data.get("fresh"))
+        return data.get("state") if status == 200 and isinstance(data, dict) else None
 
     async def open_support(self, payload: dict[str, Any]) -> tuple[int, Any]:
         return await self._request("POST", "/support/threads", json=payload)

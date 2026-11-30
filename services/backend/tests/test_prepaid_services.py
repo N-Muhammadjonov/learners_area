@@ -89,18 +89,21 @@ async def test_seven_days_configured_bundle_consumes_exact_total_once(family,mon
 
 
 @pytest.mark.asyncio
-async def test_refund_approval_does_not_remove_units_settlement_does(family,monkeypatch,payme_config):
+async def test_pending_refund_reserves_coverage_and_settlement_updates_book_cash(family,monkeypatch,payme_config):
     conn,client,a,_=family
     p,_=await policy(family,monkeypatch)
     intent=await new_intent(client,a['student'],amountMinor=200000,servicePolicyId=p['id'])
     await pay(client,payme_config,intent)
     payment=await conn.fetchval('SELECT payment_id FROM tuition_payment_intents WHERE id=$1',UUID(intent['intentId']))
     refund,_=await ledger.request_refund(conn,actor_user_id=a['admin']['id'],payment_id=payment,amount_minor=50000,reason='Returned unused funds',method='bank')
+    pending,_=await account(client,a)
+    assert (pending['remainingUnits'],pending['unspentMinor'],pending['reservedRefundMinor'],pending['spendableMinor'])==(5,200000,50000,150000)
     await ledger.approve_refund(conn,actor_user_id=a['owner']['id'],refund_id=refund['id'])
-    assert (await account(client,a))[0]['remainingUnits']==7
+    assert (await account(client,a))[0]['remainingUnits']==5
     await ledger.settle_refund(conn,actor_user_id=a['admin']['id'],refund_id=refund['id'])
     value,_=await account(client,a)
     assert (value['remainingUnits'],value['unappliedCreditMinor'],value['unspentMinor'])==(5,17500,150000)
+    assert (value['reservedRefundMinor'],value['spendableMinor'])==(0,150000)
     assert await conn.fetchval("SELECT count(*) FROM tuition_service_events WHERE reason_type='refund'")==1
 
 

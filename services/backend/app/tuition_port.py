@@ -119,8 +119,6 @@ async def _write_gate(req: Request, user, rule='finance_write'):
 async def _retryable_document(conn, actor_id: UUID, action: str, body: schemas.RetryableDocument,
                               execute: Callable[[], Awaitable[dict]]) -> tuple[dict, bool]:
     """Serialize one client command and store its result atomically with the document."""
-    if body.commandId is None:
-        return await execute(), False
     fingerprint = hashlib.sha256(json.dumps(body.model_dump(mode='json'),
                                              sort_keys=True).encode()).hexdigest()
     await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 1125))",
@@ -236,9 +234,10 @@ async def add_discount(req: Request, contractId: str):
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            discount = await ledger.add_discount(
-                conn, actor_user_id=user['id'], contract_id=ident,
-                period=body.periodKey, amount_minor=body.amountMinor, reason=body.reason)
+            discount, _ = await _retryable_document(
+                conn,user['id'],'discount.create:'+str(ident),body,
+                lambda: ledger.add_discount(conn,actor_user_id=user['id'],contract_id=ident,
+                    period=body.periodKey,amount_minor=body.amountMinor,reason=body.reason))
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'discount': serialize(discount)}, headers=PRIVATE)
@@ -298,12 +297,17 @@ async def generate_installment(req: Request, contractId: str):
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            charge, created = await ledger.generate_installment(
-                conn, actor_user_id=user['id'], contract_id=contract_id, period=period,
-                due_date=due)
+            async def bill():
+                charge, created = await ledger.generate_installment(
+                    conn,actor_user_id=user['id'],contract_id=contract_id,period=period,due_date=due)
+                return {'charge':charge,'created':created}
+
+            result, replayed = await _retryable_document(
+                conn,user['id'],'installment.create:'+str(contract_id),body,bill)
         except LedgerError as exc:
             return failure(exc)
-    return core.j({'ok': True, 'created': created, 'charge': serialize(charge)}, headers=PRIVATE)
+    return core.j({'ok':True,'created':result['created'] and not replayed,
+                   'charge':serialize(result['charge'])},headers=PRIVATE)
 
 
 @router.post('/api/staff/finance/charges/{chargeId}/approve')
@@ -339,13 +343,19 @@ async def post_charge(req: Request, chargeId: str):
     ident = uuid_val(chargeId)
     if not ident:
         return err('charge_not_found', 404)
+    try:
+        body = typed(schemas.RetryableDocument,await payload(req))
+    except ValidationError as exc:
+        return invalid(exc)
     limited = await _write_gate(req, user)
     if limited:
         return limited
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            charge = await ledger.post_charge(conn, actor_user_id=user['id'], charge_id=ident)
+            charge, _ = await _retryable_document(
+                conn,user['id'],'charge.post:'+str(ident),body,
+                lambda: ledger.post_charge(conn,actor_user_id=user['id'],charge_id=ident))
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'charge': serialize(charge)}, headers=PRIVATE)
@@ -357,17 +367,21 @@ async def reverse_charge(req: Request, chargeId: str):
     if denied:
         return denied
     ident = uuid_val(chargeId)
-    body = await payload(req)
-    if not ident or body is None:
+    if not ident:
         return err('invalid_payload')
+    try:
+        body = typed(schemas.ReasonOnly,await payload(req))
+    except ValidationError as exc:
+        return invalid(exc)
     limited = await _write_gate(req, user)
     if limited:
         return limited
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            reversal = await ledger.reverse_charge(conn, actor_user_id=user['id'], charge_id=ident,
-                                                   reason=str(body.get('reason') or ''))
+            reversal, _ = await _retryable_document(
+                conn,user['id'],'charge.reverse:'+str(ident),body,
+                lambda: ledger.reverse_charge(conn,actor_user_id=user['id'],charge_id=ident,reason=body.reason))
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'reversal': serialize(reversal)}, headers=PRIVATE)
@@ -395,9 +409,10 @@ async def create_credit_note(req: Request):
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            note = await ledger.create_credit_note(
-                conn, actor_user_id=user['id'], charge_id=charge_id,
-                amount_minor=body.amountMinor, reason=body.reason)
+            note, _ = await _retryable_document(
+                conn,user['id'],'credit_note.create',body,
+                lambda: ledger.create_credit_note(conn,actor_user_id=user['id'],charge_id=charge_id,
+                    amount_minor=body.amountMinor,reason=body.reason))
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'creditNote': serialize(note)}, headers=PRIVATE)
@@ -433,14 +448,19 @@ async def post_credit_note(req: Request, creditNoteId: str):
     ident = uuid_val(creditNoteId)
     if not ident:
         return err('credit_note_not_found', 404)
+    try:
+        body = typed(schemas.RetryableDocument,await payload(req))
+    except ValidationError as exc:
+        return invalid(exc)
     limited = await _write_gate(req, user)
     if limited:
         return limited
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
         try:
-            note = await ledger.post_credit_note(conn, actor_user_id=user['id'],
-                                                 credit_note_id=ident)
+            note, _ = await _retryable_document(
+                conn,user['id'],'credit_note.post:'+str(ident),body,
+                lambda: ledger.post_credit_note(conn,actor_user_id=user['id'],credit_note_id=ident))
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'creditNote': serialize(note)}, headers=PRIVATE)
@@ -472,8 +492,8 @@ async def record_payment(req: Request):
     if limited:
         return limited
     db = await core.pool()
-    async with db.acquire() as conn, conn.transaction():
-        try:
+    try:
+        async with db.acquire() as conn, conn.transaction():
             payment, allocations, duplicate = await ledger.record_payment(
                 conn, actor_user_id=user['id'], student_user_id=body.studentUserId,
                 amount_minor=body.amountMinor, method=body.method, provider=body.provider,
@@ -481,7 +501,7 @@ async def record_payment(req: Request):
                 idempotency_key=body.idempotencyKey, receipt_purpose=body.receiptPurpose,
                 payer_name=body.payerName, occurred_at=body.occurredAt, confirm=body.confirm,
                 service_policy_id=body.servicePolicyId,new_service_purchase=body.servicePolicyId is not None)
-            if backdated > schemas.BACKDATE_GRACE_DAYS:
+            if not duplicate and backdated > schemas.BACKDATE_GRACE_DAYS:
                 await ledger.audit_event(
                     conn, actor_user_id=user['id'], action='backdated_payment',
                     subject_type='tuition_payment', subject_id=payment['id'],
@@ -490,9 +510,10 @@ async def record_payment(req: Request):
                     request_id=getattr(req.state, 'request_id', None),
                     detail={'occurredAt': body.occurredAt.isoformat(),
                             'backdatedDays': backdated, 'method': body.method})
-        except LedgerError as exc:
-            return failure(exc)
-        position = await ledger.student_position(conn, body.studentUserId)
+            position = await ledger.student_position(conn, body.studentUserId)
+    except LedgerError as exc:
+        await ledger.flush_refusal_audit(exc)
+        return failure(exc)
     return core.j({'ok': True, 'duplicate': duplicate, 'payment': serialize(payment),
                    'allocations': [serialize(row) for row in allocations],
                    'position': position}, headers=PRIVATE)
@@ -514,8 +535,8 @@ async def refund_payment(req: Request, paymentId: str):
     if limited:
         return limited
     db = await core.pool()
-    async with db.acquire() as conn, conn.transaction():
-        try:
+    try:
+        async with db.acquire() as conn, conn.transaction():
             # FIN-08: this OPENS a refund request. Money leaves only after an owner approves
             # and a cashier settles it, and it leaves in today's period - the closed cash day
             # the original receipt belongs to is never reopened or rewritten.
@@ -532,8 +553,9 @@ async def refund_payment(req: Request, paymentId: str):
             refund, repeated = await _retryable_document(
                 conn, user['id'], 'refund.request:' + str(ident), body, open_refund)
             duplicate = repeated or provider_duplicate
-        except LedgerError as exc:
-            return failure(exc)
+    except LedgerError as exc:
+        await ledger.flush_refusal_audit(exc)
+        return failure(exc)
     return core.j({'ok': True, 'duplicate': duplicate, 'refund': serialize(refund)},
                   status=202 if not duplicate else 200, headers=PRIVATE)
 
@@ -545,27 +567,31 @@ async def _refund_transition(req, refund_id, action, roles):
     ident = uuid_val(refund_id)
     if not ident:
         return err('refund_not_found', 404)
-    body = await payload(req) or {}
+    try:
+        body = typed(schemas.ReasonOnly if action in ('reject','fail') else schemas.RetryableDocument,
+                     await payload(req))
+    except ValidationError as exc:
+        return invalid(exc)
     limited = await _write_gate(req, user)
     if limited:
         return limited
     db = await core.pool()
     async with db.acquire() as conn, conn.transaction():
-        try:
+        async def transition():
             if action == 'approve':
-                refund = await ledger.approve_refund(conn, actor_user_id=user['id'],
-                                                     refund_id=ident)
-            elif action == 'settle':
+                return await ledger.approve_refund(conn,actor_user_id=user['id'],refund_id=ident)
+            if action == 'settle':
                 external = await conn.fetchval("""SELECT 1 FROM tuition_refunds
                     WHERE id=$1 AND method='provider'""", ident)
                 if external:
                     raise LedgerError('provider_refund_proof_required', 409)
-                refund = await ledger.settle_refund(conn, actor_user_id=user['id'],
-                                                    refund_id=ident)
-            else:
-                reason = str(body.get('reason') or '')
-                refund = await (ledger.reject_refund if action == 'reject' else ledger.fail_refund)(
-                    conn, actor_user_id=user['id'], refund_id=ident, reason=reason)
+                return await ledger.settle_refund(conn,actor_user_id=user['id'],refund_id=ident)
+            apply = ledger.reject_refund if action == 'reject' else ledger.fail_refund
+            return await apply(conn,actor_user_id=user['id'],refund_id=ident,reason=body.reason)
+
+        try:
+            refund, _ = await _retryable_document(
+                conn,user['id'],f'refund.{action}:{ident}',body,transition)
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'refund': serialize(refund)}, headers=PRIVATE)
@@ -597,7 +623,7 @@ async def fail_refund(req: Request, refundId: str):
 
 @router.post('/api/staff/finance/days/{businessDate}/adjustments')
 async def add_cash_adjustment(req: Request, businessDate: str):
-    """An approved intraday cash movement that is neither a receipt nor a refund."""
+    """Record an approved correction to the cash count used when closing the day."""
     user, denied = await actor(req, OWNER_ONLY)
     if denied:
         return denied

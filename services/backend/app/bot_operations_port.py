@@ -20,10 +20,37 @@ async def webhook_update(req:Request):
     update_id=str(val) if isinstance(val,str) else (str(val) if type(val) is int else str(val).removesuffix('.0') if type(val) is float else '')
     if not _ID.fullmatch(update_id):return core.j({'error':'invalid_input'},400)
     db=await core.pool()
+    action=b.get('action')
+    if action is None:
+        # A rolling deployment still accepts the previous worker's contract.
+        async with db.acquire() as conn:
+            row=await conn.fetchrow('''INSERT INTO telegram_processed_updates(update_id) VALUES($1)
+                 ON CONFLICT DO NOTHING RETURNING update_id''',update_id)
+        return core.j({'fresh':bool(row)})
+    lease=core.uuid_value(b.get('leaseToken'))
+    if action not in ('claim','complete') or not lease:
+        return core.j({'error':'invalid_input'},400)
     async with db.acquire() as conn:
-        row=await conn.fetchrow('''INSERT INTO telegram_processed_updates(update_id) VALUES($1)
-           ON CONFLICT DO NOTHING RETURNING update_id''',update_id)
-    return core.j({'fresh':bool(row)})
+        if action=='complete':
+            completed=await conn.fetchval('''UPDATE telegram_processed_updates SET completed_at=now(),
+                lease_token=NULL,lease_expires_at=NULL WHERE update_id=$1 AND lease_token=$2
+                AND completed_at IS NULL RETURNING completed_at''',update_id,lease)
+            if completed is None:
+                completed=await conn.fetchval('SELECT completed_at FROM telegram_processed_updates WHERE update_id=$1',update_id)
+            return core.j({'state':'completed' if completed else 'busy'})
+        claimed=await conn.fetchval('''INSERT INTO telegram_processed_updates
+                (update_id,completed_at,lease_token,lease_expires_at)
+            VALUES($1,NULL,$2,now()+interval '2 minutes')
+            ON CONFLICT(update_id) DO UPDATE SET lease_token=EXCLUDED.lease_token,
+                lease_expires_at=EXCLUDED.lease_expires_at
+            WHERE telegram_processed_updates.completed_at IS NULL
+              AND (telegram_processed_updates.lease_expires_at<=now()
+                   OR telegram_processed_updates.lease_token=EXCLUDED.lease_token)
+            RETURNING lease_token''',update_id,lease)
+        if claimed:
+            return core.j({'state':'claimed'})
+        completed=await conn.fetchval('SELECT completed_at FROM telegram_processed_updates WHERE update_id=$1',update_id)
+        return core.j({'state':'completed' if completed else 'busy'})
 
 @router.post('/api/internal/telegram/contacts/phone')
 async def bot_contact_phone(req:Request):

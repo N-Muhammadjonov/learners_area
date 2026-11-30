@@ -506,7 +506,7 @@ def format_class_for_student(
     # or when the recording is Ready (never while Scheduled or Recording Processing).
     playable = status == 'live' or lifecycle == 'recording_ready' or expose_video_for_preview
     video_id = raw_vid if playable else None
-    thumb = youtube_thumbnail_url(raw_vid)
+    thumb = youtube_thumbnail_url(video_id)
 
     description = row.get('description') if row.get('description') is not None else row.get('topic')
     chat_read_only = status != 'live'
@@ -2014,53 +2014,56 @@ async def check_live_class_recording(req: Request, id: str):
         if not video_id:
             return core.j({'error': 'youtube_video_required'}, 400)
 
-        yt_check = await verify_youtube_video_status(video_id)
-        status = class_dict.get('status') or 'upcoming'
-        recording_status = class_dict.get('recording_status') or 'none'
-        duration_sec = class_dict.get('recording_duration_seconds')
+    yt_check = await verify_youtube_video_status(video_id)
+    status = class_dict.get('status') or 'upcoming'
+    recording_status = class_dict.get('recording_status') or 'none'
+    duration_sec = class_dict.get('recording_duration_seconds')
 
-        if yt_check.get('verified'):
-            if not yt_check.get('found') or yt_check.get('privacyStatus') == 'private' or not yt_check.get('embeddable'):
-                recording_status = 'unavailable'
-                if status == 'recorded':
-                    status = 'completed'
-            elif yt_check.get('recordingReady'):
-                recording_status = 'ready'
-                status = 'recorded'
-                if yt_check.get('durationSeconds'):
-                    duration_sec = yt_check['durationSeconds']
-            elif yt_check.get('hasEnded') and not yt_check.get('recordingReady'):
-                recording_status = 'processing'
-                if status == 'live':
-                    status = 'completed'
+    if yt_check.get('verified'):
+        if not yt_check.get('found') or yt_check.get('privacyStatus') == 'private' or not yt_check.get('embeddable'):
+            recording_status = 'unavailable'
+            if status == 'recorded':
+                status = 'completed'
+        elif yt_check.get('recordingReady'):
+            recording_status = 'ready'
+            status = 'recorded'
+            if yt_check.get('durationSeconds'):
+                duration_sec = yt_check['durationSeconds']
+        elif yt_check.get('hasEnded') and not yt_check.get('recordingReady'):
+            recording_status = 'processing'
+            if status == 'live':
+                status = 'completed'
 
+        async with db.acquire() as con, con.transaction():
+            current = await con.fetchrow('SELECT * FROM live_classes WHERE id=$1 FOR UPDATE', class_dict['id'])
+            if current is None:
+                return core.j({'error': 'not_found'}, 404)
+            if not can_user_manage_class(user, dict(current)):
+                return core.j({'error': 'forbidden'}, 403)
+            if current['updated_at'] != class_dict['updated_at']:
+                return core.j({'error': 'recording_state_changed'}, 409, headers=core.PRIVATE)
             if await has_extended_live_schema(con):
                 await con.execute(
-                    '''UPDATE live_classes
-                       SET status = $2,
-                           recording_status = $3,
-                           recording_duration_seconds = COALESCE($4, recording_duration_seconds),
-                           updated_at = NOW()
-                       WHERE id = $1''',
-                    class_dict['id'],
-                    status,
-                    recording_status,
-                    duration_sec,
+                    """UPDATE live_classes
+                       SET status=$2, recording_status=$3,
+                           recording_duration_seconds=COALESCE($4,recording_duration_seconds), updated_at=NOW()
+                       WHERE id=$1""",
+                    class_dict['id'], status, recording_status, duration_sec,
                 )
 
-        lifecycle = compute_lifecycle_status(status, recording_status)
-        return core.j(
-            {
-                'ok': True,
-                'status': status,
-                'recordingStatus': recording_status,
-                'lifecycleStatus': lifecycle,
-                'youtubeVideoId': video_id,
-                'recordingDurationSeconds': duration_sec,
-                'youtubeCheck': yt_check,
-            },
-            headers=core.PRIVATE,
-        )
+    lifecycle = compute_lifecycle_status(status, recording_status)
+    return core.j(
+        {
+            'ok': True,
+            'status': status,
+            'recordingStatus': recording_status,
+            'lifecycleStatus': lifecycle,
+            'youtubeVideoId': video_id,
+            'recordingDurationSeconds': duration_sec,
+            'youtubeCheck': yt_check,
+        },
+        headers=core.PRIVATE,
+    )
 
 
 @router.get('/api/teacher/live-classes/{id}/attendance')

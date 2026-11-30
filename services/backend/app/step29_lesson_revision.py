@@ -8,6 +8,7 @@ import json,re
 from pathlib import Path
 from datetime import datetime,timezone
 from fastapi import APIRouter, Request
+from .content_history import LearnerHistoryConflict
 from . import main as core
 from .step20_lesson_editor_port import from_row,from_snapshot,revision_ref,area
 from .step25_content_version import pin
@@ -169,13 +170,14 @@ async def revise(req:Request,id:str):
                      'summary':payload['summary'],'teacherNotes':payload['teacherNotes'] if isinstance(payload['teacherNotes'],str) and payload['teacherNotes'].strip() else None,
                      'estimatedMinutes':payload['estimatedMinutes'],'blocks':blocks}
             if not model['live']:
+                from .step29_lesson_revision_blocks import reconcile_blocks
+                try:
+                    await reconcile_blocks(con,uid,payload['blocks'])
+                except LearnerHistoryConflict as conflict:
+                    return core.j({'ok':False,'issues':[issue('learner_history_conflict',str(conflict))]},409)
                 await con.execute('''UPDATE lessons SET unit_id=$2,slug=$3,title=$4,summary=$5,learning_area=$6,teacher_notes=$7,
                       estimated_minutes=$8,updated_at=NOW() WHERE id=$1''',uid,core.uuid_value(payload['unitId']),payload['slug'],model['title'],
                       content['summary'],content['learningArea'],content['teacherNotes'],content['estimatedMinutes'])
-                # SaveLessonStructure preserves block IDs for identical content; this
-                # branch must never bulk-delete responses from unchanged blocks.
-                from .step29_lesson_revision_blocks import reconcile_blocks
-                await reconcile_blocks(con,uid,payload['blocks'])
             version_id,version_no,created=await pin(con,'lesson','lesson',model['sourceRef'],model['title'],content,u['id'],
                                                       target_type='lesson',target_id=uid,provenance={'origin':'authored','blockCount':len(blocks),'learningArea':content['learningArea']},force=model['live'])
             parent=f'lesson:lesson:{model["sourceRef"]}@v{model["published"]["versionNo"]}' if model['published'] else None

@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from . import main as core
 from .browser_common import camel, existing, identifier, live, number, safe_resource, material_blocks
+from .course_lesson_access import can_read_course_lesson, published_lesson_access
 
 AREAS = frozenset(('listening', 'reading', 'grammar'))
 
@@ -81,8 +82,8 @@ async def lessons(req, user, path, q):
                 (coalesce(length(trim(l.teacher_notes))>0,false) OR EXISTS(
                   SELECT 1 FROM video_lessons v WHERE v.lesson_id=l.id AND length(trim(v.notes))>0)) AS "hasTeacherNotes",
                 EXISTS(SELECT 1 FROM lesson_blocks b WHERE b.lesson_id=l.id AND b.type IN ('audio','video','image','file')) AS "hasMedia"
-                FROM lessons l WHERE l.learning_area=$1 AND {live('l')}
-                ORDER BY l.updated_at DESC,l.id LIMIT $2 OFFSET $3''', area, size+1, (page-1)*size)
+                FROM lessons l WHERE l.learning_area=$1 AND {published_lesson_access('l','$4','$5')}
+                ORDER BY l.updated_at DESC,l.id LIMIT $2 OFFSET $3''', area, size+1, (page-1)*size,user['id'],user['role'])
         has_more = len(rows) > size
         return {'library': {'rows': [camel(r) for r in rows[:size]], 'hasMore': has_more}}
     if len(parts) != 4:
@@ -143,7 +144,7 @@ async def course(req, user, path, q):
             WHERE l.id=$1 AND {live('l')}''', lesson_id,user['id'])
         if not row:
             return {'detail': None}
-        opened = row['state'] in ('available','assigned','in_progress')
+        opened = await can_read_course_lesson(con,user,lesson_id)
         note = await con.fetchval('SELECT body FROM lesson_notes WHERE user_id=$1 AND lesson_id=$2',user['id'],lesson_id) if opened else None
         blocks = await material_blocks(con,'lesson',lesson_id) if opened else []
         detail={'ownerId':str(user['id']),'lesson':{'id':str(row['id']),'title':row['title'],'summary':row['summary'],

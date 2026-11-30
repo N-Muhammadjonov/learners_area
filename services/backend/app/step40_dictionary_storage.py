@@ -34,9 +34,11 @@ async def read_immutable(key,max_bytes):
     def task():
         client,bucket=_client_required()
         response=client.get_object(Bucket=bucket,Key=key)
-        if int(response.get('ContentLength',max_bytes+1))>max_bytes:raise ValueError('dictionary_object_limit')
         body=response['Body']
-        try:result=body.read(max_bytes+1)
+        try:
+            if int(response.get('ContentLength',max_bytes+1))>max_bytes:
+                raise ValueError('dictionary_object_limit')
+            result=body.read(max_bytes+1)
         finally:body.close()
         if len(result)>max_bytes:raise ValueError('dictionary_object_limit')
         return result
@@ -280,7 +282,8 @@ def _is_missing_r2_object(error):
 
 async def write_shard(con,entries,keep_preview):
     if not entries:return None
-    release=entries[0]['release_id'];body,descriptor,ranges=encode_shard(release,entries,packed=not keep_preview)
+    release=entries[0]['release_id']
+    body,descriptor,ranges=await run_blocking(encode_shard,release,entries,packed=not keep_preview)
     key=shard_key(release,descriptor['shard'])
     # A prior Node.js publish may have used different zlib bytes for the same
     # educational payload. Do not overwrite it or attach a mismatched SHA.
@@ -290,8 +293,8 @@ async def write_shard(con,entries,keep_preview):
         if not _is_missing_r2_object(ex):raise
         previous=None
     if previous is not None:
-        descriptor,ranges=_prepared_remote_shard(release,sorted(entries,key=lambda e:e['lexeme_id']),
-                                                    previous,packed=not keep_preview)
+        descriptor,ranges=await run_blocking(_prepared_remote_shard,release,
+            sorted(entries,key=lambda e:e['lexeme_id']),previous,packed=not keep_preview)
     else:
         try:
             await put_immutable(key,body)
@@ -300,8 +303,8 @@ async def write_shard(con,entries,keep_preview):
             # A concurrent writer won the immutable key; accept only exactly
             # the same validated entries and preserve the winning descriptor.
             previous=await read_immutable(key,SHARD_LIMIT)
-            descriptor,ranges=_prepared_remote_shard(release,sorted(entries,key=lambda e:e['lexeme_id']),
-                                                        previous,packed=not keep_preview)
+            descriptor,ranges=await run_blocking(_prepared_remote_shard,release,
+                sorted(entries,key=lambda e:e['lexeme_id']),previous,packed=not keep_preview)
     # Upload before the database transition: an unreferenced immutable object is
     # safe if the transaction fails. Retries verify identical bytes.
     from .step39_dictionary_publish import content_hash,normalize_search

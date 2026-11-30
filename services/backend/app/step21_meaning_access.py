@@ -2,14 +2,10 @@
 from __future__ import annotations
 from datetime import datetime,timezone
 from fastapi import APIRouter,Request
-from . import main as core
 from .db import PooledReads
 from .rate_limit import async_counter as counter,RULES
 from .reading_lexical_policy import outside_reading_glosses
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses
-from .step21_vocab_batch import sense_key
-from .step17_mcq_port import live,staff
-from .step20_retention_transitions_port import phase
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
 RULES.setdefault('vocabulary_search',(300,60))
@@ -109,13 +105,21 @@ async def meaning(req:Request):
                 try:part=int(section or '0')
                 except ValueError:part=0
                 body=parts[part-1].get('transcript') if 1<=part<=len(parts) and isinstance(parts[part-1],dict) else None
-            if not isinstance(body,str):
-                return core.j({'status':'unresolved','contextual':None,'known':None},headers=PRIVATE)
-            from .retention_meaning import lookup_source_text
-            result=await lookup_source_text(con,user,body,term,start,end,source_type=source,source_id=core.uuid_value(id),section=part if source=='listening' else None)
-            if result is None:return core.j({'status':'unresolved','contextual':None,'known':None},headers=PRIVATE)
-            return core.j({'status':'resolved' if result.get('contextual') else 'unresolved',
-                           'known':None,**result},headers=PRIVATE)
+        if not isinstance(body,str):
+            return core.j({'status':'unresolved','contextual':None,'known':None},headers=PRIVATE)
+        from .retention_meaning import lookup_source_text
+        source_id=core.uuid_value(id)
+        result=await lookup_source_text(PooledReads(db),user,body,term,start,end,
+                                        source_type=source,source_id=source_id,
+                                        section=part if source=='listening' else None)
+        async with db.acquire() as con:
+            access=await text_access(con,user,source,source_id)
+        if access!='allowed':
+            return core.j({'error':'lexical_assistance_locked' if access=='locked' else 'source_not_found'},
+                          403 if access=='locked' else 404,PRIVATE)
+        if result is None:return core.j({'status':'unresolved','contextual':None,'known':None},headers=PRIVATE)
+        return core.j({'status':'resolved' if result.get('contextual') else 'unresolved',
+                       'known':None,**result},headers=PRIVATE)
     except Exception:return core.j({'error':'temporarily_unavailable'},503,PRIVATE)
 
 
@@ -189,4 +193,12 @@ async def source_saved(req:Request):
         return core.j({'error':'temporarily_unavailable'},503,PRIVATE)
 
 
-def install():core.app.include_router(router)
+def install():
+    from . import main as core
+    core.app.include_router(router)
+
+
+from . import main as core
+from .step21_vocab_batch import sense_key
+from .step17_mcq_port import live,staff
+from .step20_retention_transitions_port import phase

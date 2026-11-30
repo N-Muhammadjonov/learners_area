@@ -24,7 +24,7 @@ export function validatePaymentSummary(value){
 /** Exact configurable X UZS / N units. Only a confirmed server result grants service. */
 export function projectServicePayment(policy,amount){
  if(!Number.isSafeInteger(amount)||amount<0)throw new RangeError('invalid_money_projection');
- const cash=BigInt(policy.unspentMinor)+BigInt(amount)-BigInt(Math.min(amount,policy.balanceDueMinor));
+ const cash=BigInt(policy.spendableMinor??policy.unspentMinor)+BigInt(amount)-BigInt(Math.min(amount,policy.balanceDueMinor));
  const x=BigInt(policy.priceAmountMinor),n=BigInt(policy.priceUnits),used=BigInt(policy.consumedUnits);
  const cost=units=>((used+BigInt(units))*x+n-1n)/n-(used*x+n-1n)/n;
  let low=0,high=amount<policy.balanceDueMinor?0:Math.min(policy.maxUnits,policy.eligibleCapacity);

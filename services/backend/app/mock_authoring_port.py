@@ -206,27 +206,31 @@ async def bind_existing_exam_material(req: Request):
                 return mock._err('unavailable_exam_material','The selected published Exam material is not complete.',422)
             # A teacher's immutable clone is owned by that teacher. Reusing a
             # different teacher's clone fails the draft ownership gate.
-            source_ref=f'exam:{slot}:{uuid.uuid5(source_id,str(user["id"]))}'
+            legacy_ref=f'exam:{slot}:{uuid.uuid5(source_id,str(user["id"]))}'
+            source_ref=f'exam:{slot}:{uuid.uuid5(source_id,f"{user['id']}:{track}")}'
+            await con.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,2811))', source_ref)
             old=await con.fetchrow("""SELECT id FROM content_versions WHERE module='mock'
-                 AND content_type=$1 AND track=$2 AND source_ref=$3
+                 AND content_type=$1 AND track=$2 AND source_ref IN ($3,$7)
                  AND publication_state='published' AND content_hash=$4
-                 AND ($5::bool OR created_by_user_id=$6) LIMIT 1""",
-                 MOCK_MATERIAL_TYPES[slot],track,source_ref,_content_hash(snapshot),user['role']=='owner',user['id'])
+                 AND ($5::bool OR created_by_user_id=$6) ORDER BY version_no DESC LIMIT 1""",
+                 MOCK_MATERIAL_TYPES[slot],track,source_ref,_content_hash(snapshot),user['role']=='owner',user['id'],legacy_ref)
             if old:
                 vid=old['id']
             else:
                 vid=uuid.uuid4()
                 digest=_content_hash(snapshot)
+                version=await con.fetchval("""SELECT COALESCE(MAX(version_no),0)+1 FROM content_versions
+                    WHERE module='mock' AND content_type=$1 AND source_ref=$2""",MOCK_MATERIAL_TYPES[slot],source_ref)
                 await con.execute("""INSERT INTO content_versions
                    (id,module,content_type,source_ref,version_no,status,title,track,
                     content_hash,semantic_hash,answer_key_hash,publication_state,
                     created_by_user_id,change_kind,provenance,published_at,content_snapshot)
-                   VALUES ($1,'mock',$2,$3,1,'published',$4,$5,$6,$6,$6,
+                   VALUES ($1,'mock',$2,$3,$10,'published',$4,$5,$6,$6,$6,
                      'published',$7,'created',$8::jsonb,NOW(),$9::jsonb)""",
                    vid,MOCK_MATERIAL_TYPES[slot],source_ref,
                    snapshot['title'][:160],track,digest,user['id'],
                    json.dumps({'origin':'exam_mode','sourceId':str(source_id),'dedicated':True}),
-                   json.dumps(snapshot,ensure_ascii=False))
+                   json.dumps(snapshot,ensure_ascii=False),version)
     return core.j({'ok':True,'id':str(vid)},headers=mock.PRIVATE_HEADERS)
 
 
@@ -333,7 +337,7 @@ async def _speaking_version(con, user, topics: dict, track: str, title: str):
     for part in ('P1','P2','P3'):
         part_no=part[-1]
         rows=await con.fetch("""SELECT id, part::text AS part, topic, prompt_text, cue_card
-          FROM speaking_prompts WHERE is_active=TRUE
+          FROM speaking_prompts WHERE is_active=TRUE AND publication_state='published'
           AND part::text IN ($1,$2) AND topic=$3 ORDER BY id LIMIT 60""",
           'part'+part_no,part_no,topics[part])
         if not rows: return None
@@ -433,6 +437,8 @@ async def save_mock_draft(req: Request):
     if any(key not in SLOT_BY_KEY for key in selected):
         return mock._err('invalid_section', 'Unsupported section binding.', 422)
     speaking_topics=body.get('speakingTopics') or {}
+    if not isinstance(speaking_topics,dict):
+        return mock._err('invalid_speaking_topics','Expected a Speaking topic object.',422)
     speaking_mode=body.get('speakingMode','fixed')
     if speaking_mode not in ('fixed','auto'):
         return mock._err('invalid_speaking_mode','Unknown Speaking assignment mode.',422)
@@ -454,18 +460,24 @@ async def save_mock_draft(req: Request):
     if len(bindings.values()) != len(set(bindings.values())):
         return mock._err('duplicate_version', 'Each Mock section must use its own content version.', 422)
 
+    class DraftRefusal(Exception):
+        pass
+
+    def refuse(code, message, status):
+        raise DraftRefusal(mock._err(code, message, status))
+
     db = await core.pool()
-    async with db.acquire() as con:
-        async with con.transaction():
+    try:
+        async with db.acquire() as con, con.transaction():
             if test_id:
                 existing=await con.fetchrow('SELECT created_by_user_id, publication_state,version FROM mock_tests WHERE id=$1 FOR UPDATE',test_id)
-                if not existing: return mock._err('not_found','Mock draft not found.',404)
+                if not existing: refuse('not_found','Mock draft not found.',404)
                 if user['role']!='owner' and existing['created_by_user_id']!=user['id']:
-                    return mock._err('forbidden','Only your own Mock drafts can be edited.',403)
+                    refuse('forbidden','Only your own Mock drafts can be edited.',403)
                 if existing['publication_state']!='draft':
-                    return mock._err('published_immutable','Published mocks cannot be edited.',409)
+                    refuse('published_immutable','Published mocks cannot be edited.',409)
                 if expected is not None and existing['version']!=expected:
-                    return mock._err('draft_conflict','The draft opened in this editor has changed. Reopen it before saving.',409)
+                    refuse('draft_conflict','The draft opened in this editor has changed. Reopen it before saving.',409)
                 saved_version=existing['version']+1
             source_rows = await con.fetch(
                 """SELECT id, title, module, content_type, track, source_ref,
@@ -480,7 +492,7 @@ async def save_mock_draft(req: Request):
                 speak_vid=(await _auto_speaking_version(con,user,track,title) if speaking_mode=='auto'
                            else await _speaking_version(con,user,speaking_topics,track,title))
                 if not speak_vid:
-                    return mock._err('missing_speaking_bank', 'The selected Speaking topic has no active questions.', 422)
+                    refuse('missing_speaking_bank', 'The selected Speaking topic has no active questions.', 422)
                 bindings['speaking']=speak_vid
                 source_rows=await con.fetch(
                     """SELECT id,title,module,content_type,track,source_ref,publication_state,content_snapshot,created_by_user_id
@@ -494,41 +506,41 @@ async def save_mock_draft(req: Request):
                 source = source_map.get(vid)
                 if (not source or not _eligible_version(source, skill, subtype, track) or
                     (user['role'] != 'owner' and source['created_by_user_id'] != user['id'])):
-                    return mock._err('unpublished_or_mismatched_material',
+                    refuse('unpublished_or_mismatched_material',
                                      f'{key} must reference a published {track} content version.', 422)
                 if key=='speaking':
                     content=source['content_snapshot']
                     content=json.loads(content) if isinstance(content,str) else content
                     if (content.get('speakingMode')=='auto') != (speaking_mode=='auto'):
-                        return mock._err('speaking_mode_mismatch','Save a new Speaking selection for this mode.',422)
+                        refuse('speaking_mode_mismatch','Save a new Speaking selection for this mode.',422)
                 ref = str(source['source_ref'] or vid)
                 if len(ref) > 80:
-                    return mock._err('invalid_source_ref', f'{key} source reference is too long.', 422)
+                    refuse('invalid_source_ref', f'{key} source reference is too long.', 422)
                 new_sections.append({'position': position, 'skill': skill, 'module': skill,
                                      'content_type': subtype or source['content_type'],
                                      'source_ref': ref, 'content_version_id': vid,
                                      'question_count': count, 'seconds': seconds})
             if publish and len(new_sections)!=5:
-                return mock._err('missing_sections','Complete all five Mock materials before publication.',422)
+                refuse('missing_sections','Complete all five Mock materials before publication.',422)
             if publish:
                 for section in new_sections:
                     valid, code, msg, _ = await mock._verify_section_material_integrity(
                         con, section, expected_track=track)
                     if not valid:
-                        return mock._err(code or 'invalid_material', msg or 'Material is incomplete.', 422)
+                        refuse(code or 'invalid_material', msg or 'Material is incomplete.', 422)
             if test_id:
                 existing = await con.fetchrow(
                     """SELECT id, created_by_user_id, publication_state
                        FROM mock_tests WHERE id = $1 FOR UPDATE""", test_id)
                 if not existing:
-                    return mock._err('not_found', 'Mock draft not found.', 404)
+                    refuse('not_found', 'Mock draft not found.', 404)
                 if user['role'] != 'owner' and existing['created_by_user_id'] != user['id']:
-                    return mock._err('forbidden', 'You can only edit your own Mock drafts.', 403)
+                    refuse('forbidden', 'You can only edit your own Mock drafts.', 403)
                 if existing['publication_state'] != 'draft':
-                    return mock._err('published_immutable', 'Published mocks cannot be modified.', 409)
+                    refuse('published_immutable', 'Published mocks cannot be modified.', 409)
                 used = await con.fetchval('SELECT count(*)::int FROM mock_attempts WHERE mock_test_id = $1', test_id)
                 if used:
-                    return mock._err('attempts_exist', 'A Mock with attempts cannot be edited.', 409)
+                    refuse('attempts_exist', 'A Mock with attempts cannot be edited.', 409)
             else:
                 course_id = await con.fetchval("SELECT id FROM courses WHERE slug = 'ielts'")
                 if not course_id:
@@ -560,6 +572,8 @@ async def save_mock_draft(req: Request):
                     """UPDATE mock_tests SET publication_state = 'published',
                            provenance = COALESCE(provenance, '{}'::jsonb) || jsonb_build_object('accessLocked', $2::bool),
                            updated_at = NOW() WHERE id = $1""", test_id, locked)
+    except DraftRefusal as refused:
+        return refused.args[0]
     return core.j({'ok': True, 'testId': str(test_id),'version':saved_version,
                    'speakingMode': speaking_mode,
                    'speakingVersionId': str(bindings.get('speaking')) if bindings.get('speaking') else None,

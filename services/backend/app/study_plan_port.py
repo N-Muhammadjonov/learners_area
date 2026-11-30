@@ -229,7 +229,7 @@ WITH participants AS (
          coalesce(nullif(btrim(u.name),''),'O‘quvchi') AS alias,
          coalesce(sum(l.points),0)::int points
   FROM users u
-  LEFT JOIN study_leaderboard_participants p ON p.user_id=u.id
+  JOIN study_leaderboard_participants p ON p.user_id=u.id
   LEFT JOIN study_reward_ledger l ON l.user_id=u.id AND l.earned_at >= $2
   WHERE u.role IN ('student','teacher','admin','owner') AND u.account_status='active' AND (
       NOT $3 OR EXISTS(SELECT 1 FROM teacher_student_links mine JOIN teacher_student_links other
@@ -251,7 +251,7 @@ WITH participants AS (
          EXISTS(SELECT 1 FROM subscriptions s WHERE s.user_id=u.id AND s.status='active'
                 AND (s.current_period_end IS NULL OR s.current_period_end > now())) premium
   FROM users u
-  LEFT JOIN study_leaderboard_participants p ON p.user_id=u.id
+  JOIN study_leaderboard_participants p ON p.user_id=u.id
   LEFT JOIN study_reward_ledger l ON l.user_id=u.id AND l.earned_at >= $2
   WHERE u.role IN ('student','teacher','admin','owner') AND u.account_status='active' AND (
       NOT $3 OR EXISTS(SELECT 1 FROM teacher_student_links mine JOIN teacher_student_links other
@@ -306,7 +306,12 @@ async def leaderboard(req: Request, period: str = "week", scope: str = "all", pa
                         JOIN users u ON u.id=p.user_id
                         WHERE u.role='student' AND u.account_status='active'
                           AND u.last_meaningful_activity_at > now() - interval '3 minutes'
-                        ORDER BY u.last_meaningful_activity_at DESC LIMIT 8""")
+                          AND (NOT $2 OR EXISTS (
+                            SELECT 1 FROM teacher_student_links mine JOIN teacher_student_links peer
+                              ON peer.teacher_user_id=mine.teacher_user_id
+                            WHERE mine.student_user_id=$1 AND peer.student_user_id=u.id
+                          ))
+                        ORDER BY u.last_meaningful_activity_at DESC,u.id LIMIT 8""",uid,scope=="class")
                     practising = [row["alias"] for row in live]
             except Exception:
                 practising = []

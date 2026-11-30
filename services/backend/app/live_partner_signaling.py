@@ -1,6 +1,7 @@
 """Host the existing signalling protocol in the single-worker Railway process."""
 from __future__ import annotations
 
+import asyncio
 from functools import lru_cache
 import importlib.util
 import os
@@ -10,6 +11,25 @@ from urllib.parse import urlsplit
 from starlette.responses import JSONResponse
 
 PREFIX = '/api/live-partner/signaling'
+
+
+async def session_authorized(identity):
+    from .db import pool
+    from uuid import UUID
+    try:
+        session_id, user_id, peer_id = (UUID(identity[key]) for key in ('sessionId','userId','peerId'))
+        async with asyncio.timeout(2):
+            db=await pool()
+            async with db.acquire() as con:
+                return bool(await con.fetchval("""SELECT EXISTS(
+                    SELECT 1 FROM live_partner_sessions s
+                    JOIN users a ON a.id=s.user_a JOIN users b ON b.id=s.user_b
+                    WHERE s.id=$1 AND s.ended_at IS NULL
+                      AND ((s.user_a=$2 AND s.user_b=$3) OR (s.user_a=$3 AND s.user_b=$2))
+                      AND a.account_status='active' AND b.account_status='active'
+                )""",session_id,user_id,peer_id))
+    except Exception:
+        return False
 
 
 def configuration() -> tuple[str, str] | None:
@@ -34,7 +54,7 @@ def relay(secret: str, origin: str):
     spec = importlib.util.spec_from_file_location('learners_area_signal', source)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.create_app(secret=secret, allowed_origins=[origin])
+    return module.create_app(secret=secret, allowed_origins=[origin], authorize=session_authorized)
 
 
 async def dispatch(scope, receive, send):

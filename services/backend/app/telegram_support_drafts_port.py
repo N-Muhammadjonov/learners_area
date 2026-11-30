@@ -194,19 +194,19 @@ async def support_action(req:Request,id:str):
     if not core.uuid_value(id):return core.j({'error':'not_found'},404)
     body=body_obj(await core.payload(req));action=body.get('action')
     db=await core.pool()
-    async with db.acquire() as conn:
+    async with db.acquire() as conn, conn.transaction():
         if action=='delivery':
             message_id=body.get('messageId');status=body.get('status')
             if not core.uuid_value(message_id) or status not in ('sent','failed','blocked'):
                 return core.j({'error':'invalid_input'},400)
             err=body.get('error')[:300] if isinstance(body.get('error'),str) else None
             result=await conn.fetchrow('''UPDATE telegram_support_messages SET delivery_status=$2,
-              delivery_error=$3 WHERE id=$1 RETURNING id,delivery_status''',message_id,status,err)
+              delivery_error=$3 WHERE id=$1 AND thread_id=$4 RETURNING id,delivery_status''',message_id,status,err,id)
             return core.j({'ok':True,'deliveryStatus':result['delivery_status']}) if result else core.j({'error':'not_found'},404)
         actor,error=await actor_for(conn,body.get('actorTelegramId'),'SUPPORT')
         if error:return denied_response(error)
         if action not in ('assign','close','reopen'):return core.j({'error':'invalid_input'},400)
-        row=await conn.fetchrow('''SELECT id,status FROM telegram_support_threads WHERE id=$1''',id)
+        row=await conn.fetchrow('''SELECT id,status FROM telegram_support_threads WHERE id=$1 FOR UPDATE''',id)
         if not row:return core.j({'error':'not_found'},404)
         if action=='assign':
             who=body.get('assigneeTelegramId')

@@ -7,10 +7,12 @@ Checkout spec does not define a callback signature. Return URLs never settle pay
 from __future__ import annotations
 
 import base64
+import asyncio
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
+import os
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
@@ -32,7 +34,9 @@ def reference(value) -> str:
 
 async def uzum_request(config: dict, path: str, body: dict) -> dict:
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(8,connect=3),follow_redirects=False,trust_env=False) as client:
+        async with asyncio.timeout(12), httpx.AsyncClient(
+            timeout=httpx.Timeout(8,connect=3),follow_redirects=False,trust_env=False,
+        ) as client:
             response=await client.post(config['BASE_URL'].rstrip('/')+path,json=body,
                 headers={'X-Terminal-Id':config['TERMINAL_ID'],'X-API-Key':config['API_KEY'],'Content-Language':'uz-UZ'})
             response.raise_for_status()
@@ -40,7 +44,7 @@ async def uzum_request(config: dict, path: str, body: dict) -> dict:
         domain.require(type(data) is dict and type(data.get('errorCode')) is int and data['errorCode']==0 and type(data.get('result')) is dict,
                        'provider_temporarily_unavailable',503)
         return data['result']
-    except (httpx.HTTPError,ValueError,KeyError) as exc:
+    except (TimeoutError,httpx.HTTPError,ValueError,KeyError) as exc:
         raise LedgerError('provider_temporarily_unavailable',503) from exc
 
 
@@ -138,6 +142,8 @@ def payme_authorized(header: str,config: dict) -> bool:
 
 
 def payme_state(row) -> int:
+    if row['status']=='paid' and row['cancelled_ms']:
+        return -2
     return 2 if row['status']=='paid' else 1 if row['status']=='pending' else -1
 
 
@@ -187,28 +193,60 @@ async def payme(conn, method: str, params: dict, *, environment: str) -> dict:
             # a protocol error must not roll this cancellation back.
             await close(conn,row,reason=4)
             return {'_error':{'code':-31008,'message':'Transaction expired'}}
-        if row['status'] not in ('pending','paid'):payme_error(-31008,'Transaction cannot be performed')
+        if row['status'] not in ('pending','paid') or row['cancelled_ms']:
+            payme_error(-31008,'Transaction cannot be performed')
         row=await domain.settle(conn,row,transaction_id=transaction,amount_minor=row['amount_minor'],
             currency='UZS',order_ref=str(row['id']),student_id=str(row['student_user_id']),event_key=transaction+':perform')
         return {k:v for k,v in payme_transaction(row).items() if k in ('perform_time','transaction','state')}
     reason=integer(params.get('reason'),minimum=1,maximum=10)
-    if row['status']=='paid':
-        # Tuition already credited: refunds follow the existing maker/checker + settlement
-        # workflow. A provider cancel cannot silently reverse paid tuition.
-        payme_error(-31007,'Payment credited; use the approved refund process')
+    if row['status']=='paid' and not row['cancelled_ms']:
+        if os.getenv('PAYME_REFUND_CALLBACKS_ENABLED')!='1':
+            payme_error(-31007,'Payment credited; use the approved refund process')
+        from . import tuition_ledger as ledger
+        try:
+            await ledger.record_provider_refund(conn,payment_id=row['payment_id'],provider='payme',
+                transaction_id=transaction,total_minor=row['amount_minor'],currency=row['currency_code'])
+        except LedgerError as exc:
+            payme_error(-31007,exc.code)
+        row=await conn.fetchrow('''UPDATE tuition_payment_intents
+            SET cancelled_ms=$2,cancellation_reason=$3,updated_at=now() WHERE id=$1 RETURNING *''',
+            row['id'],int(datetime.now(timezone.utc).timestamp()*1000),reason)
     if row['status'] in ('created','pending'):row=await close(conn,row,reason=reason)
     return {k:v for k,v in payme_transaction(row).items() if k in ('cancel_time','transaction','state')}
 
 
-async def verify_uzum(conn, row, config: dict, *, candidate_vendor: str | None = None):
-    """Only an authenticated canonical status response is allowed to move money."""
+def _uzum_reference(row, config, candidate_vendor):
     domain.require(row['provider_environment']==config['environment'],'provider_environment_mismatch')
+    domain.require(row['provider']=='uzum','provider_order_not_found',404)
+    if candidate_vendor is not None:
+        domain.require(row['provider_transaction_id'] in (None,candidate_vendor),'provider_reference_mismatch')
     vendor=row['provider_transaction_id'] or candidate_vendor
     domain.require(bool(vendor),'provider_reference_missing')
-    result=await uzum_request(config,'/api/v1/payment/getOrderStatus',{'orderId':vendor})
+    return vendor
+
+
+async def fetch_uzum_status(row, config: dict, *, candidate_vendor: str | None = None):
+    vendor=_uzum_reference(row,config,candidate_vendor)
+    return await uzum_request(config,'/api/v1/payment/getOrderStatus',{'orderId':vendor})
+
+
+async def apply_uzum_status(conn, row, config: dict, result: dict, *, candidate_vendor: str | None = None):
+    """Revalidate canonical status against the current intent locked by the caller."""
+    vendor=_uzum_reference(row,config,candidate_vendor)
     domain.require(result.get('orderId')==vendor and result.get('merchantOrderId')==str(row['id'])
         and type(result.get('amount')) is int and result['amount']==row['amount_minor']*100,'provider_proof_mismatch')
-    if result.get('status')=='COMPLETED':
+    status=result.get('status')
+    refunded=result.get('refundedAmount')
+    if (status in ('COMPLETED','REFUNDED') and type(refunded) is int and refunded>0):
+        domain.require(row['status']=='paid' and row['payment_id'] is not None
+            and type(result.get('completedAmount')) is int and result['completedAmount']==row['amount_minor']*100
+            and type(result.get('reversedAmount')) is int and result['reversedAmount']==0
+            and refunded%100==0 and refunded<=result['completedAmount'],'provider_refund_proof_mismatch')
+        domain.require(os.getenv('UZUM_REFUND_RECONCILIATION_ENABLED')=='1','provider_refund_review_required')
+        from . import tuition_ledger as ledger
+        await ledger.record_provider_refund(conn,payment_id=row['payment_id'],provider='uzum',
+            transaction_id=vendor,total_minor=refunded//100,currency=row['currency_code'])
+    elif status=='COMPLETED':
         domain.require(type(result.get('completedAmount')) is int and result['completedAmount']==row['amount_minor']*100
             and type(result.get('refundedAmount')) is int and result['refundedAmount']==0
             and type(result.get('reversedAmount')) is int and result['reversedAmount']==0,'provider_proof_mismatch')
@@ -216,14 +254,22 @@ async def verify_uzum(conn, row, config: dict, *, candidate_vendor: str | None =
         row=await domain.settle(conn,row,transaction_id=row['provider_transaction_id'],amount_minor=row['amount_minor'],
             currency='UZS',order_ref=str(row['id']),student_id=str(row['student_user_id']),
             event_key=row['provider_transaction_id']+':complete')
-    elif result.get('status')=='DECLINED' and row['status'] not in domain.TERMINAL:
+    elif status=='DECLINED' and row['status'] not in domain.TERMINAL:
         row=await close(conn,row,status='failed')
-    elif result.get('status') in ('REFUNDED','REVERSED'):
+    elif status in ('REFUNDED','REVERSED'):
         # Do not fabricate a local refund from a status field. Reconciliation must match
         # the approved refund documents and independently settled amounts first.
         from . import tuition_ledger as ledger
         await ledger.audit_event(conn,actor_user_id=None,action='provider_refund_review_required',
             subject_type='payment_intent',subject_id=row['id'],detail={'provider':'uzum','status':result['status']})
+    if row['provider_transaction_id'] is None and row['checkout_state'] in ('registering','unknown'):
+        domain.require(isinstance(result.get('status'),str) and bool(result['status']),
+                       'provider_proof_mismatch')
+        # The canonical response verifies the merchant reference without recreating
+        # the order or creating a checkout link for a registration of unknown outcome.
+        row=await conn.fetchrow('''UPDATE tuition_payment_intents
+            SET provider_transaction_id=$2,next_check_at=now(),updated_at=now()
+            WHERE id=$1 RETURNING *''',row['id'],vendor)
     return row
 
 

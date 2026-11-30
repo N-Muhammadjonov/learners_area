@@ -105,6 +105,12 @@ def connection_mode(dsn):
     return 'supabase_direct' if host.endswith('.supabase.co') else 'custom'
 
 
+def statement_cache_size(dsn):
+    if os.getenv('DATABASE_DIRECT_STATEMENT_CACHE')!='1' or connection_mode(dsn).endswith('pooler'):
+        return 0
+    return 100
+
+
 def encode_json(value):
     # Existing ports already serialize documents; newer selectors may pass objects.
     # Preserve serialized documents instead of encoding them a second time.
@@ -142,7 +148,23 @@ async def _create_pool():
     size,wait=pool_settings()
     raw = await asyncpg.create_pool(dsn=dsn, min_size=1, max_size=size,
                                       timeout=8, command_timeout=20, ssl=tls, init=initialize_connection,
-                                      statement_cache_size=0)
+                                      statement_cache_size=statement_cache_size(dsn))
+    expected_role=os.getenv('DATABASE_EXPECTED_ROLE')
+    if expected_role or os.getenv('DATABASE_ROLE_AUDIT')=='1':
+        try:
+            async with raw.acquire(timeout=wait) as con:
+                role=await con.fetchrow("""SELECT rolname,rolsuper,rolbypassrls,rolcreaterole,
+                    rolcreatedb,rolreplication FROM pg_roles WHERE rolname=current_user""")
+            elevated=any(role[key] for key in
+                         ('rolsuper','rolbypassrls','rolcreaterole','rolcreatedb','rolreplication'))
+            deployment=os.getenv('RAILWAY_DEPLOYMENT_ID','local')
+            logging.getLogger('uvicorn.error').info('DB runtime identity: deployment=%s role=%s elevated=%s',
+                                                   deployment,role['rolname'],elevated)
+            if expected_role and (role['rolname']!=expected_role or elevated):
+                raise RuntimeError('database_runtime_role_mismatch')
+        except BaseException:
+            raw.terminate()
+            raise
     logging.getLogger('uvicorn.error').info('Database pool ready: max=%s acquire_timeout=%ss transport=%s verified_tls=%s',
                                           size,wait,connection_mode(dsn),bool(tls and tls.check_hostname))
     return BoundedPool(raw,wait)

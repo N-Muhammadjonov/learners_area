@@ -10,7 +10,7 @@ from . import main as core
 from . import guardian_port as guardian
 from . import self_service_payments as payments
 from . import tuition_port as finance
-from .tuition_ledger import LedgerError
+from .tuition_ledger import LedgerError, flush_refusal_audit
 from .tuition_schemas import ValidationError, parse
 
 
@@ -20,6 +20,12 @@ async def require_payments() -> None:
 
 
 router=APIRouter(dependencies=[Depends(require_payments)])
+
+
+async def _guardian_link(conn, profile, child_id):
+    return await conn.fetchval('''SELECT l.id FROM guardian_links l JOIN users u ON u.id=l.student_id
+        WHERE l.guardian_profile_id=$1 AND l.student_id=$2 AND l.status='linked'
+          AND u.role='student' AND u.account_status='active' FOR SHARE OF l,u''',profile['id'],child_id)
 
 
 async def portal(req: Request, child_id: UUID | None, *, body=None,
@@ -41,40 +47,53 @@ async def portal(req: Request, child_id: UUID | None, *, body=None,
         if limited:
             return limited
     db=await core.pool()
+    status_snapshot=None
     try:
         async with db.acquire() as conn, conn.transaction():
             if profile:
                 # The row lock establishes one ordering with link revocation and prevents
                 # a successful authorization followed by a write after revocation.
-                link=await conn.fetchrow('''SELECT l.id FROM guardian_links l JOIN users u ON u.id=l.student_id
-                    WHERE l.guardian_profile_id=$1 AND l.student_id=$2 AND l.status='linked'
-                      AND u.role='student' AND u.account_status='active' FOR SHARE OF l,u''',profile['id'],child_id)
-                if not link:
+                link_id=await _guardian_link(conn,profile,child_id)
+                if not link_id:
                     return finance.err('forbidden',403)
-                student_id,link_id=child_id,link['id']
+                student_id=child_id
             else:
                 student_id,link_id=user['id'],None
             if body is not None:
                 result=await payments.create_intent(conn,payer=user,student_id=student_id,link_id=link_id,body=body)
             elif intent_id:
-                row=await payments.intent_row(conn,intent_id,lock=refresh)
+                row=await payments.intent_row(conn,intent_id)
                 if not row or row['student_user_id']!=student_id:
                     return finance.err('intent_not_found',404)
                 if refresh and row['provider']=='uzum' and row['provider_transaction_id'] and row['status'] not in payments.TERMINAL:
-                    from .payment_providers import verify_uzum
-                    limited=await finance._write_gate(req,user,'payment_status')
-                    if limited:return limited
-                    config=payments.provider_config('uzum')
-                    payments.require(config['available'],'provider_unavailable')
-                    row=await verify_uzum(conn,row,config)
-                result=await payments.public_intent(conn,row)
+                    status_snapshot=row
+                else:
+                    result=await payments.public_intent(conn,row)
             else:
                 result=await payments.summary(conn,student_id,offset=offset,limit=limit,status=status)
-        if body is not None and body.provider=='uzum':
+        if status_snapshot is not None:
+            from .payment_providers import fetch_uzum_status, apply_uzum_status
+            limited=await finance._write_gate(req,user,'payment_status')
+            if limited:return limited
+            config=payments.provider_config('uzum')
+            payments.require(config['available'],'provider_unavailable')
+            proof=await fetch_uzum_status(status_snapshot,config)
+            async with db.acquire() as conn, conn.transaction():
+                if profile and await _guardian_link(conn,profile,child_id)!=link_id:
+                    return finance.err('forbidden',403)
+                row=await payments.intent_row(conn,intent_id,lock=True)
+                if not row or row['student_user_id']!=student_id:
+                    return finance.err('intent_not_found',404)
+                if row['status'] not in payments.TERMINAL:
+                    row=await apply_uzum_status(conn,row,config,proof)
+                result=await payments.public_intent(conn,row)
+        elif body is not None and body.provider=='uzum':
             from .payment_providers import register_uzum
             ident=UUID(result['intentId'])
             await register_uzum(db,ident,payments.provider_config('uzum'))
-            async with db.acquire() as conn:
+            async with db.acquire() as conn, conn.transaction():
+                if profile and await _guardian_link(conn,profile,child_id)!=link_id:
+                    return finance.err('forbidden',403)
                 row=await payments.intent_row(conn,ident)
                 result=await payments.public_intent(conn,row)
     except LedgerError as exc:
@@ -152,6 +171,7 @@ async def payme_callback(req: Request):
     except vendors.PaymeError as exc:
         response={'error':{'code':exc.code,'message':exc.message,**({'data':exc.data} if exc.data else {})}}
     except LedgerError as exc:
+        await flush_refusal_audit(exc)
         response={'error':{'code':-31008,'message':exc.code}}
     return core.j({'id':rpc_id,**response},headers=finance.PRIVATE)
 
@@ -174,6 +194,7 @@ async def click_callback(req: Request):
         async with db.acquire() as conn, conn.transaction():
             result=await vendors.click(conn,body,config)
     except LedgerError as exc:
+        await flush_refusal_audit(exc)
         code={'provider_signature_invalid':-1,'provider_amount_mismatch':-2,
               'provider_order_not_found':-5,'provider_declined':-9}.get(exc.code,-8)
         result={'error':code,'error_note':exc.code}
@@ -196,10 +217,72 @@ async def uzum_callback(req: Request):
     if limited:return limited
     try:
         db=await core.pool()
+        async with db.acquire() as conn:
+            snapshot=await payments.intent_row(conn,order)
+        payments.require(snapshot is not None,'provider_order_not_found',404)
+        proof=await vendors.fetch_uzum_status(snapshot,config,candidate_vendor=str(vendor))
         async with db.acquire() as conn, conn.transaction():
             row=await payments.intent_row(conn,order,lock=True)
-            payments.require(row is not None and row['provider']=='uzum','provider_order_not_found',404)
-            payments.require(row['provider_transaction_id'] in (None,str(vendor)),'provider_reference_mismatch')
-            row=await vendors.verify_uzum(conn,row,config,candidate_vendor=str(vendor))
-    except LedgerError as exc:return finance.failure(exc)
+            payments.require(row is not None,'provider_order_not_found',404)
+            await vendors.apply_uzum_status(conn,row,config,proof,candidate_vendor=str(vendor))
+    except LedgerError as exc:
+        await flush_refusal_audit(exc)
+        return finance.failure(exc)
     return core.j({'accepted':True},headers=finance.PRIVATE)
+
+
+@router.get('/api/staff/finance/provider-review')
+async def provider_review(req: Request):
+    user,denied=await finance.actor(req,finance.OWNER_ONLY)
+    if denied:return denied
+    db=await core.pool()
+    async with db.acquire() as conn:
+        rows=await conn.fetch("""SELECT id,provider,provider_environment,status,
+             provider_transaction_id,checkout_state,updated_at,verification_error_code
+            FROM tuition_payment_intents WHERE provider='uzum'
+              AND (checkout_state='unknown' OR verification_error_code IS NOT NULL)
+            ORDER BY updated_at DESC,id DESC LIMIT 50""")
+    return core.j({'items':[finance.serialize(row) for row in rows]},headers=finance.PRIVATE)
+
+
+@router.post('/api/staff/finance/provider-review/{intent_id}/recover')
+async def recover_uzum_order(req: Request, intent_id: UUID):
+    user,denied=await finance.actor(req,finance.OWNER_ONLY)
+    if denied:return denied
+    body=await finance.payload(req)
+    try:
+        if set(body or {})!={'orderId'}:raise ValueError()
+        vendor=str(UUID(body['orderId']))
+    except (ValueError,TypeError,AttributeError):
+        return finance.err('invalid_provider_payload',422)
+    limited=await finance._write_gate(req,user,'provider_recovery')
+    if limited:return limited
+    from . import payment_providers as vendors
+    config=payments.provider_config('uzum')
+    db=await core.pool()
+    try:
+        payments.require(config['available'],'provider_unavailable')
+        async with db.acquire() as conn:
+            snapshot=await payments.intent_row(conn,intent_id)
+        payments.require(snapshot is not None,'provider_order_not_found',404)
+        payments.require(snapshot['checkout_state']=='unknown','order_recovery_not_required')
+        proof=await vendors.fetch_uzum_status(snapshot,config,candidate_vendor=vendor)
+        async with db.acquire() as conn, conn.transaction():
+            active=await conn.fetchval("""SELECT id FROM users WHERE id=$1 AND role='owner'
+                AND account_status='active' FOR SHARE""",user['id'])
+            payments.require(active is not None,'forbidden',403)
+            row=await payments.intent_row(conn,intent_id,lock=True)
+            payments.require(row is not None,'provider_order_not_found',404)
+            payments.require(row['checkout_state']=='unknown','order_recovery_not_required')
+            was_unknown=row['provider_transaction_id'] is None
+            row=await vendors.apply_uzum_status(conn,row,config,proof,candidate_vendor=vendor)
+            if was_unknown:
+                from .tuition_ledger import audit_event
+                await audit_event(conn,actor_user_id=user['id'],action='provider_order_recovered',
+                    subject_type='payment_intent',subject_id=intent_id,
+                    detail={'provider':'uzum','providerOrderId':vendor})
+            result=await payments.public_intent(conn,row)
+    except LedgerError as exc:
+        await flush_refusal_audit(exc)
+        return finance.failure(exc)
+    return core.j({'intent':result},headers=finance.PRIVATE)

@@ -42,7 +42,7 @@ async def delete_from_bot(req:Request,userId:str):
                 if not claimed:return core.j({'error':'challenge_invalid'},409)
                 await con.execute('''UPDATE users SET name='Former student',email=NULL,telegram_id=NULL,
                    password_hash=NULL,account_status='suspended',status_reason='anonymised_by_owner',
-                   status_updated_at=NOW() WHERE id=$1''',userId)
+                   status_updated_at=NOW(),auth_version=auth_version+1 WHERE id=$1''',userId)
                 if user['telegram_id']:
                     await con.execute('''UPDATE telegram_contacts SET linked_user_id=NULL,username=NULL,
                       first_name=NULL,last_name=NULL,phone_number=NULL,phone_verified_at=NULL,

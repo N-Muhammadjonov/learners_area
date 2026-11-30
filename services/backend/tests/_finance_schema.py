@@ -8,6 +8,7 @@ for a defect fix is exercised everywhere at once.
 from __future__ import annotations
 
 import os
+from contextvars import ContextVar
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,6 +19,7 @@ import pytest_asyncio
 from httpx import ASGITransport
 
 MIGRATION_DIR = Path(__file__).resolve().parents[1] / 'migrations'
+REQUEST_ACTOR = ContextVar('finance_http_actor',default=None)
 FINANCE_MIGRATIONS = (
     '1115_tuition_finance.sql',
     '1116_tuition_finance_corrections.sql',
@@ -98,6 +100,20 @@ async def http(monkeypatch):
         return pool
 
     monkeypatch.setattr(core, 'pool', app_pool)
+    from app import tuition_port as port
+    original_user,original_gate=core.current_user,port._write_gate
+
+    async def request_user(req,active=False):
+        user=REQUEST_ACTOR.get()
+        return user if user is not None else await original_user(req,active=active)
+
+    async def request_gate(req,user,rule='finance_write'):
+        if REQUEST_ACTOR.get() is None:
+            return await original_gate(req,user,rule)
+        return None
+
+    monkeypatch.setattr(core,'current_user',request_user)
+    monkeypatch.setattr(port,'_write_gate',request_gate)
     transport = ASGITransport(app=core.app)
     async with httpx.AsyncClient(transport=transport, base_url='https://t.test') as client:
         client.con = con
@@ -111,22 +127,22 @@ async def http(monkeypatch):
     await con.close()
 
 
-async def staff(client, role, method, path, *, json_body=None, params=None, monkeypatch=None):
+async def staff(client, role, method, path, *, json_body=None, params=None, monkeypatch=None, auto_command=True):
     """Call a finance route as one staff role with the write gate open."""
-    from app import main as core
-    from app import tuition_port as port
-
     user = {'id': client.people[role], 'role': role, 'account_status': 'active'}
+    base='/api/staff/finance/'
+    if auto_command and method=='POST' and path.startswith(base):
+        route=path[len(base):]
+        suffix=route.rsplit('/',1)[-1]
+        if route=='payments':
+            json_body={'idempotencyKey':str(uuid4()),**(json_body or {})}
+        elif (route in ('contracts','charges','credit-notes','revenue/recognize')
+                or suffix in ('discounts','installment','post','reverse','refund','adjustments')
+                or route.startswith('refunds/')):
+            json_body={'commandId':str(uuid4()),**(json_body or {})}
 
-    async def current_user(_req, active=False):
-        return user
-
-    async def no_limit(req, usr, rule='finance_write'):
-        return None
-
-    previous_user, previous_gate = core.current_user, port._write_gate
-    core.current_user, port._write_gate = current_user, no_limit
+    token=REQUEST_ACTOR.set(user)
     try:
         return await client.request(method, path, json=json_body, params=params)
     finally:
-        core.current_user, port._write_gate = previous_user, previous_gate
+        REQUEST_ACTOR.reset(token)

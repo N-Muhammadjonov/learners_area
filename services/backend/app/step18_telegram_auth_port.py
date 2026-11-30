@@ -1,58 +1,17 @@
-"""Two legacy Telegram auth routes. Direct conversion of callback and bot confirmation.
-
-Do not treat browser-provided Telegram fields as authenticated; HMAC signature required.
-"""
+"""Telegram bot confirmation for browser-bound login intents."""
 from __future__ import annotations
-import os,re,json,hashlib,hmac,time
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 from . import main as core
 from .db import PooledReads
 from .internal_bot_ready_port import verify_bot
-from .rate_limit import RULES,async_counter as counter,too_many
 from .security import request_origin
 router=APIRouter()
-RULES.setdefault('telegram_callback',(40,900))
-
-
-def telegram_verified(p):
-    token=os.environ.get('TELEGRAM_BOT_TOKEN')
-    if not token:return False
-    try:
-        uid=int(p['id']);ts=int(p['auth_date']);digest=p.get('hash','')
-        if uid<=0 or ts<=0 or uid>2**53-1 or ts>2**53-1 or not re.fullmatch('[a-f0-9]{64}',digest):return False
-        delta=time.time()-ts
-        if not (-30<=delta<300):return False
-        # Callback query strings are strings but the TS handler casts id/auth_date to numbers.
-        values={**p,'id':uid,'auth_date':ts};values.pop('hash',None)
-        check='\n'.join(f'{k}={values[k]}' for k in sorted(values))
-        secret=hashlib.sha256(token.encode()).digest()
-        expected=hmac.new(secret,check.encode(),hashlib.sha256).hexdigest()
-        return hmac.compare_digest(expected,digest)
-    except (ValueError,TypeError,KeyError):return False
 
 @router.get('/api/auth/telegram/callback')
 async def telegram_callback(req:Request):
-    params=dict(req.query_params)
-    root=request_origin(req)
-    def redirect(path):return RedirectResponse(root+path,status_code=307)
-    if not telegram_verified(params):return redirect('/login?error=telegram')
-    delay=await counter('telegram_callback','tg:'+str(int(params['id'])),consume=True)
-    if delay:return too_many(delay)
-    db=await core.pool()
-    from .step18_telegram_admission_port import gates
-    gated=await gates(PooledReads(db),str(int(params['id'])))
-    if gated:return redirect('/login?error=telegram_'+gated['error'])
-    async with db.acquire() as con:
-        row=await con.fetchrow('''SELECT id,auth_version,role,name,locale,onboarding_completed_at
-          FROM users WHERE telegram_id=$1 LIMIT 1''',str(int(params['id'])))
-    if not row:return redirect('/register?error=telegram_no_account')
-    token=core.issue_token({'id':row['id'],'auth_version':row['auth_version'],'role':row['role'],
-       'name':row['name'],'locale':row['locale'],'onboarding_completed_at':row['onboarding_completed_at']})
-    resp=redirect('/app' if row['onboarding_completed_at'] else '/onboarding')
-    core.clear_session_cookie(resp,req)
-    core.write_cookie(resp,req,core.SESSION_COOKIE,token,core.SESSION_TTL,http_only=True)
-    return resp
+    return RedirectResponse(request_origin(req)+'/login?error=telegram_intent_required',status_code=303,
+                            headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 
 @router.post('/api/internal/telegram/auth/confirm')
 async def telegram_auth_confirm(req:Request):

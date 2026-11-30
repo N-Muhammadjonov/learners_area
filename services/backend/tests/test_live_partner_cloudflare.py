@@ -28,6 +28,7 @@ def configured(monkeypatch):
     monkeypatch.setenv('PUBLIC_BASE_URL', ORIGIN)
     monkeypatch.setenv('LIVE_PARTNER_SIGNAL_URL', 'wss://partner.example.test' + signaling.PREFIX + '/signal')
     monkeypatch.delenv('CLOUDFLARE_ORIGIN_SECRET', raising=False)
+    monkeypatch.setattr(signaling, 'session_authorized', AsyncMock(return_value=True))
     signaling.relay.cache_clear()
     yield
     signaling.relay.cache_clear()

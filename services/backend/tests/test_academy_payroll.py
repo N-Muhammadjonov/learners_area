@@ -11,7 +11,6 @@ import pytest_asyncio
 
 from _finance_schema import http, staff  # noqa: F401
 from test_academy_groups import BASE
-from app import main, tuition_port
 from app import academy_payroll as payroll
 from app import tuition_ledger as ledger
 
@@ -20,18 +19,10 @@ API = '/api/staff/finance/payroll'
 
 
 @pytest_asyncio.fixture
-async def payroll_http(http, monkeypatch):
+async def payroll_http(http):
     await http.con.execute(BASE)
     for number in (1122, 1123, 1124, 1126):
         await http.con.execute(next(MIGRATIONS.glob(f'{number}_*.sql')).read_text())
-    async def signed_in(req, active=False):
-        return {'id': http.people['owner'], 'role': 'owner'}
-
-    async def no_limit(*args, **kwargs):
-        return None
-
-    monkeypatch.setattr(main, 'current_user', signed_in)
-    monkeypatch.setattr(tuition_port, '_write_gate', no_limit)
     return http
 
 
@@ -124,7 +115,7 @@ async def test_payroll_hybrid_attendance_revenue_accrual_adjustment_and_payout(p
     data = (await staff(http, 'owner', 'GET', API, params=query)).json()
     finalize.update(expectedAmountMinor=1_550_000, expectedCalculation=data['calculationHash'])
     first, duplicate = await asyncio.gather(
-        *(http.post(API+'/finalize', json=finalize) for _ in range(2)))
+        *(staff(http, 'owner', 'POST', API+'/finalize', json_body=finalize) for _ in range(2)))
     assert first.status_code == duplicate.status_code == 200, (first.text, duplicate.text)
     run = first.json()
     assert run['id'] == duplicate.json()['id'] and run['accruedMinor'] == 1_550_000
@@ -177,9 +168,9 @@ async def test_payroll_effective_dates_and_accounting_close_serialize(payroll_ht
     finalize = {**request,'expectedAmountMinor':35_000,'expectedCalculation':estimate['calculationHash']}
     async with http.con.transaction():
         await ledger.close_period(http.con,actor_user_id=http.people['owner'],period=period)
-        closing = await asyncio.wait_for(http.post(API+'/finalize',json=finalize), timeout=2)
+        closing = await asyncio.wait_for(staff(http, 'owner', 'POST', API+'/finalize', json_body=finalize), timeout=2)
         assert closing.status_code == 409 and closing.json()['error'] == 'period_closing'
-    blocked = await http.post(API+'/finalize',json=finalize)
+    blocked = await staff(http, 'owner', 'POST', API+'/finalize', json_body=finalize)
     assert blocked.status_code == 409 and blocked.json()['error'] == 'period_closed'
     assert not await http.con.fetchval('SELECT 1 FROM academy_payroll_runs')
 

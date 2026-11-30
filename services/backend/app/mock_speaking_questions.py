@@ -2,7 +2,7 @@
 import hashlib,json,uuid
 from fastapi import APIRouter,Request
 from starlette.datastructures import UploadFile
-from . import main as core
+from .step19_storage import delete_object
 
 router=APIRouter()
 MAX_BYTES=10*1024*1024
@@ -98,8 +98,9 @@ async def upload_response(req:Request,id:str):
     key=f'mock/responses/{aid}/{qid}/{uuid.uuid4()}.{ext}'
     try:await mock._write_storage_object(key,raw,mime)
     except Exception:return mock._err('storage_unavailable','Audio is retained locally; retry upload.',503)
-    async with db.acquire() as con:
-        async with con.transaction():
+    row_written=False
+    try:
+        async with db.acquire() as con, con.transaction():
             current,denied=await mock._check_attempt_ownership(con,aid,user,for_update=True)
             if denied:return denied
             if current['status']!='in_progress':return mock._err('attempt_closed','Attempt is closed.',409)
@@ -114,4 +115,14 @@ async def upload_response(req:Request,id:str):
               (attempt_id,part,question_id,question_ids,object_key,codec,mime_type,bytes,duration_ms,sha256,transcript_capture)
               VALUES($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11::jsonb) RETURNING *""",
               aid,part,qid,json.dumps([str(qid)]),key,ext,mime,len(raw),duration,digest,json.dumps(transcript,ensure_ascii=False))
+            row_written=True
+    finally:
+        if not row_written:
+            try:
+                await delete_object(key)
+            except Exception:
+                core.LOG.warning('mock_question_audio_orphan_cleanup_failed')
     return core.j({'ok':True,**public_row(saved)},headers=mock.PRIVATE_HEADERS)
+
+
+from . import main as core

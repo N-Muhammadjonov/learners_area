@@ -377,6 +377,8 @@ def _riwi_error_response(exc: Exception):
             return _core().j({"ok": False, "error": "forbidden"}, 403, _core().PRIVATE)
         if code == "not_found":
             return _core().j({"ok": False, "error": "not_found"}, 404, _core().PRIVATE)
+        if code in ('idempotency_conflict','experiment_in_progress'):
+            return _core().j({"ok":False,"error":code},409,_core().PRIVATE)
         if code=='conversation_limit_reached':
             return _core().j({'ok':False,'error':code},409,_core().PRIVATE)
         return _core().j({"ok": False, "error": code}, 400, _core().PRIVATE)
@@ -675,7 +677,7 @@ async def _http_post_riwi_owner_knowledge(req: Request):
         return _core().j({"ok": False, "error": "invalid_input"}, 400, _core().PRIVATE)
     try:
         db = await _core().pool()
-        async with db.acquire() as conn:
+        async with db.acquire() as conn, conn.transaction():
             res = await post_riwi_owner_knowledge(conn, actor, body)
         return _core().j(res, 200, _core().PRIVATE)
     except Exception as exc:
@@ -692,7 +694,10 @@ async def _http_get_riwi_owner_knowledge_conflicts(req: Request):
     db = await _core().pool()
     async with db.acquire() as conn:
         rows = await conn.fetch(
-            "SELECT id::text AS id, candidate_source_id::text AS candidate_source_id, active_source_id::text AS active_source_id, state::text AS state, summary, created_at FROM riwi_knowledge_conflicts ORDER BY created_at DESC LIMIT 50"
+            """SELECT id::text AS id, candidate_source_id::text AS candidate_source_id,
+                      active_source_id::text AS active_source_id, state::text AS state,
+                      reason AS summary, created_at
+               FROM riwi_knowledge_conflicts ORDER BY created_at DESC LIMIT 50"""
         )
     return _core().j({"ok": True, "items": [_core().row_to_dict(r) for r in rows]}, 200, _core().PRIVATE)
 
@@ -721,7 +726,7 @@ async def _http_post_riwi_owner_knowledge_approve(req: Request, source_id: str):
         return _core().auth_error()
     try:
         db = await _core().pool()
-        async with db.acquire() as conn:
+        async with db.acquire() as conn, conn.transaction():
             res = await post_riwi_owner_knowledge_approve(conn, actor, source_id)
         return _core().j(res, 200, _core().PRIVATE)
     except Exception as exc:
@@ -738,8 +743,20 @@ async def _http_post_riwi_owner_knowledge_reject(req: Request, source_id: str):
     if not UUID_RE.match(source_id):
         return _core().j({"ok": False, "error": "invalid_input"}, 400, _core().PRIVATE)
     db = await _core().pool()
-    async with db.acquire() as conn:
-        await conn.execute("UPDATE riwi_knowledge_sources SET state = 'rejected', updated_at = NOW() WHERE id = $1::uuid", source_id)
+    async with db.acquire() as conn, conn.transaction():
+        source = await conn.fetchrow("""SELECT state::text AS state, version
+            FROM riwi_knowledge_sources WHERE id=$1::uuid FOR UPDATE""", source_id)
+        if source is None:
+            return _core().j({"ok": False, "error": "not_found"}, 404, _core().PRIVATE)
+        if source["state"] == "rejected":
+            return _core().j({"ok": True, "sourceId": source_id, "state": "rejected"}, 200, _core().PRIVATE)
+        if source["state"] != "candidate":
+            return _core().j({"ok": False, "error": "invalid_state"}, 409, _core().PRIVATE)
+        await conn.execute("""UPDATE riwi_knowledge_sources SET state='rejected',
+            reviewed_by_user_id=$2::uuid, updated_at=NOW() WHERE id=$1::uuid""", source_id, actor.id)
+        await record_riwi_audit(conn, actor_user_id=actor.id, action="riwi.knowledge.rejected",
+            target_type="riwi_knowledge_source", target_id=source_id,
+            metadata={"sourceId": source_id, "version": source["version"], "status": "rejected", "decision": "reject"})
     return _core().j({"ok": True, "sourceId": source_id, "state": "rejected"}, 200, _core().PRIVATE)
 
 
@@ -753,7 +770,7 @@ async def _http_post_riwi_owner_knowledge_promote(req: Request, source_id: str):
         return _core().j({"ok": False, "error": "invalid_input"}, 400, _core().PRIVATE)
     try:
         db = await _core().pool()
-        async with db.acquire() as conn:
+        async with db.acquire() as conn, conn.transaction():
             res = await post_riwi_owner_knowledge_promote(conn, actor, source_id, body)
         return _core().j(res, 200, _core().PRIVATE)
     except Exception as exc:
@@ -785,7 +802,7 @@ async def _http_post_riwi_owner_provider_lab(req: Request):
         return _core().j({"ok": False, "error": "invalid_input"}, 400, _core().PRIVATE)
     try:
         db = await _core().pool()
-        async with db.acquire() as conn:
+        async with db.acquire() as conn, conn.transaction():
             res = await post_riwi_owner_provider_lab(conn, actor, body)
         return _core().j(res, 200, _core().PRIVATE)
     except Exception as exc:

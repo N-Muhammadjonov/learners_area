@@ -114,15 +114,16 @@ def test_notification_post_claim_and_result(monkeypatch):
     db=stub(monkeypatch)
     assert C.post('/api/internal/telegram/notifications',headers=H,json={}).json()=={'notices':[]}
     assert C.post('/api/internal/telegram/notifications',headers=H,json={'results':[]}).json()=={'ok':True}
-    r=C.post('/api/internal/telegram/notifications',headers=H,json={'results':[{'id':str(U),'status':'failed','retryAfterSeconds':30}]})
+    r=C.post('/api/internal/telegram/notifications',headers=H,json={'results':[{'id':str(U),'leaseVersion':1,'status':'failed','retryAfterSeconds':30}]})
     assert r.status_code==200 and r.json()=={'ok':True}
     assert "status='queued'" in db.calls[-1][1]
-    db.many['SELECT id FROM telegram_notifications']=[{'id':U}]
-    db.many['UPDATE telegram_notifications SET status']=[{'id':U,'telegram_user_id':'567','title':'Hello','body':'Test','category':'critical','type':'account.approved','correlation_id':None}]
+    assert db.calls[-1][2][-1]==1
+    db.many['UPDATE telegram_notifications SET status']=[{'id':U,'telegram_user_id':'567','title':'Hello','body':'Test','category':'critical','type':'account.approved','correlation_id':None,'attempts':2}]
     db.many['SELECT telegram_user_id,chat_id,bot_blocked_at']=[{'telegram_user_id':'567','chat_id':'5566','bot_blocked_at':None,'removed_at':None}]
     r=C.post('/api/internal/telegram/notifications',headers=H,json={'limit':10})
     assert r.status_code==200 and r.json()['notices'][0]['chatId']=='5566'
     assert r.json()['notices'][0]['id']==str(U)
+    assert r.json()['notices'][0]['leaseVersion']==2
 
 
 def test_ops_owner_audit_settings_and_config_write(monkeypatch):
@@ -141,6 +142,7 @@ def test_ops_owner_audit_settings_and_config_write(monkeypatch):
     assert r.status_code==200 and r.json()['page']==2
     assert r.json()['entries'][0]['createdAt']=='2026-01-01T00:00:00.000Z'
     db.rows['SELECT id FROM users WHERE telegram_id']=None
+    db.rows['SELECT id,role,account_status FROM users WHERE telegram_id']=None
     db.rows["SELECT id FROM users WHERE role='owner'"]=None
     db.rows['FROM users']={'pending':1,'active':2,'rejected':0,'suspended':0}
     db.rows['FROM telegram_contacts']={'contacts':3,'blocked':0,'removed':0}

@@ -29,22 +29,6 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
-
-
-
-
-
-router = APIRouter()
-
-
-def install(app=None):
-    from . import main as _core
-    target_app = app if app is not None else getattr(_core, 'app', None)
-    if target_app is not None:
-        target_app.include_router(router)
-
-
-from . import main as core
 from .mock_exports_and_prompts import (
     BATCH_SCHEMA_VERSION,
     GRADING_SCHEMA_VERSION,
@@ -81,6 +65,9 @@ from .mock_scoring_engine import (
 )
 from .step19_storage import head_object, local_object_path, provider, read_object, valid_key, _client
 from .request_lifecycle import run_io
+from .request_body_limits import MAX_MOCK_SPEAKING_AUDIO_BYTES
+
+router = APIRouter()
 
 ALLOWED_SPEAKING_MIMES = frozenset((
     'audio/webm',
@@ -94,7 +81,7 @@ ALLOWED_SPEAKING_MIMES = frozenset((
 ))
 ALLOWED_SPEAKING_CODECS = frozenset(('webm', 'ogg', 'mp4', 'm4a', 'aac', 'wav', 'mp3', 'mpeg', 'opus'))
 MIN_SPEAKING_AUDIO_BYTES = 64
-MAX_SPEAKING_AUDIO_BYTES = 60 * 1024 * 1024
+MAX_SPEAKING_AUDIO_BYTES = MAX_MOCK_SPEAKING_AUDIO_BYTES
 LISTENING_TAB_LOCK_SECONDS = 35
 
 
@@ -1100,7 +1087,7 @@ async def update_mock_listening_playback(req: Request, id: str):
             await con.execute(
                 """UPDATE mock_section_submissions
                    SET result_details = $3::jsonb, updated_at = NOW()
-                   WHERE attempt_id = $1 AND skill = 'listening'""",
+                   WHERE attempt_id = $1 AND skill = $2""",
                 aid,
                 'listening',
                 json.dumps(details, ensure_ascii=False),
@@ -2484,7 +2471,11 @@ async def create_staff_mock_export_batch(req: Request):
 
             slot_code = current_weekly_slot()
             prefix = 'W' if section == 'writing' else 'S'
-            seq_num = await con.fetchval('SELECT count(*)::int + 1 FROM mock_grading_batches WHERE section = $1', section)
+            await con.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,2810))',
+                              f'mock-export:{section}:{slot_code}')
+            seq_num = await con.fetchval('''SELECT COALESCE(MAX(split_part(batch_code,'-',4)::int),0)+1
+                FROM mock_grading_batches WHERE section=$1 AND batch_code ~ $2''',
+                section, f'^{prefix}-{slot_code}-[0-9]+(-[A-Z][0-9]*)?$')
             base_code = f'{prefix}-{slot_code}-{int(seq_num or 1):03d}'
             try:
                 split_batches = split_into_stable_batches(base_code, entries_raw, max_per_batch=max_per_batch,
@@ -3273,8 +3264,12 @@ async def publish_staff_mock_batch(req: Request, batchId: str):
 
 
 def install():
+    from . import main as core
     core.app.include_router(router)
     from .mock_authoring_port import router as authoring_router
     core.app.include_router(authoring_router)
     from .mock_speaking_questions import router as question_capture_router
     core.app.include_router(question_capture_router)
+
+
+from . import main as core

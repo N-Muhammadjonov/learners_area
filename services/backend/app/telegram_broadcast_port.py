@@ -85,7 +85,9 @@ async def claim(req:Request):
         if isinstance(body.get('results'),list):
             touched=set()
             for item in body['results'][:50]:
-                if not isinstance(item,dict) or not isinstance(item.get('deliveryId'),str) or item.get('status') not in ('sent','failed','blocked'):
+                if (not isinstance(item,dict) or not core.uuid_value(item.get('deliveryId'))
+                    or item.get('status') not in ('sent','failed','blocked')
+                    or type(item.get('leaseVersion')) is not int or not 1<=item['leaseVersion']<=2147483647):
                     continue
                 status=item['status']
                 seconds=item.get('retryAfterSeconds')
@@ -95,8 +97,9 @@ async def claim(req:Request):
                 next_at=datetime.now(timezone.utc)+timedelta(seconds=seconds) if retry else None
                 row=await conn.fetchrow('''UPDATE telegram_broadcast_deliveries SET status=$2,
                   error_message=$3,telegram_message_id=$4,delivered_at=CASE WHEN $5 THEN NOW() ELSE NULL END,
-                  next_attempt_at=$6,lease_until=NULL WHERE id=$1 RETURNING broadcast_id''',item['deliveryId'],
-                  'queued' if retry else status,error[:300] if error else None,telegram_id,status=='sent',next_at)
+                  next_attempt_at=$6,lease_until=NULL WHERE id=$1 AND status='sending' AND attempts=$7
+                  RETURNING broadcast_id''',item['deliveryId'],
+                  'queued' if retry else status,error[:300] if error else None,telegram_id,status=='sent',next_at,item['leaseVersion'])
                 if row:touched.add(str(row['broadcast_id']))
             for bid in touched:
                 counts=await conn.fetchrow('''SELECT count(*) FILTER(WHERE status='sent')::int sent,
@@ -114,24 +117,23 @@ async def claim(req:Request):
         size=body.get('limit')
         if type(size) not in (int,float) or math.isnan(size) or math.isinf(size):size=15
         size=max(1,min(30,int(size)))
-        due=await conn.fetch('''SELECT d.id FROM telegram_broadcast_deliveries d
+        claimed=await conn.fetch('''WITH due AS (SELECT d.id FROM telegram_broadcast_deliveries d
           JOIN telegram_broadcasts b ON b.id=d.broadcast_id
           WHERE b.status IN ('queued','sending')
             AND ((d.status='queued' AND (d.next_attempt_at IS NULL OR d.next_attempt_at<=NOW()))
                  OR (d.status='sending' AND d.lease_until<=NOW()))
-          LIMIT $1''',size)
-        if not due:return core.j({'deliveries':[]})
-        claimed=await conn.fetch('''UPDATE telegram_broadcast_deliveries SET status='sending',
+          ORDER BY COALESCE(d.next_attempt_at,d.lease_until),d.id LIMIT $1 FOR UPDATE OF d SKIP LOCKED)
+        UPDATE telegram_broadcast_deliveries SET status='sending',
           lease_until=NOW()+INTERVAL '90 seconds',attempts=attempts+1
-          WHERE id=ANY($1::uuid[]) AND status IN ('queued','sending')
-          RETURNING id,broadcast_id,chat_id,telegram_user_id''',[r['id'] for r in due])
+          WHERE id IN (SELECT id FROM due)
+          RETURNING id,broadcast_id,chat_id,telegram_user_id,attempts''',size)
         if not claimed:return core.j({'deliveries':[]})
         bids=list(set(r['broadcast_id'] for r in claimed))
         broadcasts=await conn.fetch('''SELECT id,content,message_type FROM telegram_broadcasts WHERE id=ANY($1::uuid[])''',bids)
         contents={r['id']:r for r in broadcasts}
         await conn.execute('''UPDATE telegram_broadcasts SET status='sending',updated_at=NOW()
          WHERE id=ANY($1::uuid[]) AND status='queued' ''',bids)
-        return core.j({'deliveries':[{'deliveryId':str(r['id']),'chatId':r['chat_id'] or r['telegram_user_id'],
+        return core.j({'deliveries':[{'deliveryId':str(r['id']),'leaseVersion':r['attempts'],'chatId':r['chat_id'] or r['telegram_user_id'],
          'text':contents[r['broadcast_id']]['content'] if r['broadcast_id'] in contents else '',
          'messageType':contents[r['broadcast_id']]['message_type'] if r['broadcast_id'] in contents else 'text'} for r in claimed]})
 

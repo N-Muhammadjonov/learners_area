@@ -19,6 +19,7 @@ class FakeQueries:
     def __init__(self):
         self.calls = []
         self.lesson = {'publication_state': 'published', 'publish_at': None}
+        self.enrolled = True
         self.note = None
         self.writing_live = LESSON
         self.typing_rows = []
@@ -34,6 +35,9 @@ class FakeQueries:
         raise AssertionError(f'Unexpected fetchrow: {query}')
     async def fetchval(self, query, *args):
         self.calls.append(('fetchval', query, args))
+        if 'FROM lessons lesson' in query:
+            assert args == (LESSON, UID, 'student') and 'enrollments' in query
+            return self.enrolled and lesson_live(self.lesson)
         assert 'deleted-content:' in query and 'w.id::text' in query
         return self.writing_live
     async def fetch(self, query, *args):
@@ -59,6 +63,8 @@ def test_note_get_own_only_and_null_fields(monkeypatch):
     db.note = {'body': 'My private note', 'updatedAt': datetime(2026, 10, 22, tzinfo=timezone.utc)}
     result = client.get(f'/api/lessons/{LESSON}/notes')
     assert result.json() == {'notes': 'My private note', 'updatedAt': '2026-10-22T00:00:00.000Z'}
+    db.enrolled = False
+    assert client.get(f'/api/lessons/{LESSON}/notes').status_code == 404
     assert [a for op, q, a in db.calls if op == 'fetchrow' and 'FROM lesson_notes' in q] == [(UID, LESSON), (UID, LESSON)]
 
 

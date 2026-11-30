@@ -13,6 +13,7 @@ import pytest
 
 from tools import academy_release as release
 from tools import payments_release_plan as feature
+from tools import part1_release_plan as audit
 
 PROJECT = 'tuoeabrrnsiuxpjmslxp'
 ACCOUNT = 'd953f7ff0eedad092d7059969125244d'
@@ -263,3 +264,38 @@ async def test_second_feature_failure_rolls_back_both_migrations(source: str, tm
 def test_backup_schema_scope_refuses_platform_or_unvalidated_names(tmp_path: Path, schemas: tuple[str, ...]) -> None:
     with pytest.raises(ValueError, match='schemas'):
         release.recovery.backup_db('unused','unused',tmp_path/'backup',tmp_path/'key',schemas=schemas)
+
+
+@pytest.mark.asyncio
+async def test_audit_release_rehearses_protected_history_and_branch_backfill(
+    source: str, pg_bin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage = FileStorage(tmp_path/'offsite')
+    monkeypatch.setenv('DATABASE_URL', source)
+    monkeypatch.delenv('ACADEMY_MIGRATION_DATABASE_URL', raising=False)
+    monkeypatch.setenv('R2_ENDPOINT', f'https://{ACCOUNT}.r2.cloudflarestorage.com')
+    monkeypatch.setenv('ACADEMY_BACKUP_KEY', os.urandom(32).hex())
+    monkeypatch.setattr(release, '_client', lambda: (storage, 'fixture'))
+    monkeypatch.setattr(release, 'connection_settings', lambda value: (value, False))
+    monkeypatch.setattr(release, 'validate_target', lambda value, project: '127.0.0.1')
+    conn = await asyncpg.connect(source)
+    try:
+        await release.upgrade(conn, apply=True)
+        await feature.upgrade(conn, apply=True)
+        manifest = json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text())
+        for name in manifest:
+            path = BACKEND.parents[1]/name
+            if path.name not in audit.MIGRATIONS:
+                await conn.execute(path.read_text())
+        branch = await conn.fetchval("INSERT INTO academy_branches(slug,name) VALUES('qa-branch','Test branch') RETURNING id")
+        await conn.execute("UPDATE users SET academy_branch_id=$1 WHERE role='student'", branch)
+        assert await audit.upgrade(conn) == list(audit.MIGRATIONS)
+        report = await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part1')
+        assert report['result'] == 'applied' and report['restore_rehearsal'] == 'passed'
+        assert report['verification']['part1_migrations'] == 4
+        assert report['verification']['branch_openings'] == 1
+        assert await audit.upgrade(conn) == []
+        assert (await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part1'))['result'] == 'already_applied'
+        assert storage.uploads == 1
+    finally:
+        await conn.close()

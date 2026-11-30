@@ -6,6 +6,7 @@ import json, math, re
 from decimal import Decimal
 from fastapi import APIRouter,Request
 from . import main as core
+from .content_history import LearnerHistoryConflict, save_translation_sentences
 from .lesson_writing_port import js_length
 
 router=APIRouter()
@@ -151,18 +152,16 @@ async def save_content(kind,ident,raw,user):
                     params=','.join([ph(x) for x in names]+["'draft'"])
                     saved_id=await con.fetchval(f'INSERT INTO {table} ({cols}) VALUES ({params}) RETURNING id',*values)
                 if kind=='translation':
-                    await con.execute('DELETE FROM writing_translation_sentences WHERE set_id=$1',saved_id)
-                    for item in data['sentences']:
-                        await con.execute('''INSERT INTO writing_translation_sentences(set_id,position,uzbek_source,model_english,
-                             accepted_alternatives,notes,target_lexical_items) VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb)''',
-                             saved_id,item['position'],item['uzbekSource'],item['modelEnglish'],json.dumps(item['acceptedAlternatives']),json.dumps(item['notes']),json.dumps(item['targetLexicalItems']))
+                    await save_translation_sentences(con,saved_id,data['sentences'])
+                await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
+                  VALUES($1,'content.updated',$2,$3,$4::jsonb)''',user['id'],'writing_'+kind.replace('-','_'),saved_id,
+                  json.dumps({'operation':'edit' if ident else 'create'}))
+        except LearnerHistoryConflict:
+            return {'ok':False,'issues':['learner_history_conflict']}
         except Exception as exc:
             if getattr(exc,'constraint_name',None)=='writing_language_patterns_model_capacity':
                 return {'ok':False,'issues':['Bitta essayga ko‘pi bilan 70 ta ibora bog‘lash mumkin.' if user.get('locale')=='uz' else 'One essay can contain at most 70 chunks.']}
             return {'ok':False,'issues':['write_failed']}
-        await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-          VALUES($1,'content.updated',$2,$3,$4::jsonb)''',user['id'],'writing_'+kind.replace('-','_'),saved_id,
-          json.dumps({'operation':'edit' if ident else 'create'}))
         return {'ok':True,'id':str(saved_id)}
 
 @router.post('/api/admin/writing-prompts')
@@ -191,7 +190,9 @@ async def update_writing(req:Request,kind:str,id:str):
     if u['role'] not in ('owner','admin'):return core.j({'error':{'code':'forbidden'}},403)
     if kind not in KINDS or not core.uuid_value(id):return core.j({'error':{'code':'not_found'}},404)
     r=await save_content(kind,id,await core.payload(req),u)
-    if not r['ok']:return core.j({'error':{'code':'invalid','issues':r['issues']}},404 if 'not_found' in r['issues'] else 500 if 'write_failed' in r['issues'] else 400)
+    if not r['ok']:
+        status={'not_found':404,'write_failed':500,'learner_history_conflict':409}.get(r['issues'][0],400)
+        return core.j({'error':{'code':'invalid','issues':r['issues']}},status)
     return core.j(r)
 
 def install():core.app.include_router(router)

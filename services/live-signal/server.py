@@ -15,6 +15,7 @@ ISSUER='learners-area'
 MAX_MESSAGE=16*1024
 IDLE_TIMEOUT=180
 SESSION_TIMEOUT=30*60
+AUTHORITY_INTERVAL=15
 RELAY_TYPES={'offer','answer','candidate','bye','restart'}
 
 
@@ -37,7 +38,7 @@ def is_relay_candidate(candidate):
     return line=='' or isinstance(line,str) and len(line)<1024 and re.search(r' typ relay( |$)',line) is not None
 
 
-def create_app(*,secret,allowed_origins,now=time.time):
+def create_app(*,secret,allowed_origins,now=time.time,authorize=None):
     if not secret or len(secret)<32: raise ValueError('LIVE_PARTNER_SIGNAL_SECRET must be at least 32 characters')
     if not allowed_origins: raise ValueError('ALLOWED_ORIGINS must explicitly name the app origins')
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
@@ -71,6 +72,8 @@ def create_app(*,secret,allowed_origins,now=time.time):
             if message.get('type')!='auth': await reject('auth_required');return
             try: identity=verify_token(message.get('token'),secret,now())
             except ValueError as exc: await reject('token_'+str(exc));return
+            if authorize and not await authorize(identity):
+                await reject('session_ended');return
             room=rooms.get(identity['sessionId'])
             if room is None:
                 room={'allowed':{identity['userId'],identity['peerId']},'members':{}}
@@ -84,19 +87,28 @@ def create_app(*,secret,allowed_origins,now=time.time):
             for user,other in list(room['members'].items()):
                 if user!=identity['userId']: await other.send_json({'type':'peer-joined'})
             tokens=60.;last=now()
-            deadline=asyncio.get_running_loop().time()+SESSION_TIMEOUT
+            clock=asyncio.get_running_loop().time
+            deadline=clock()+SESSION_TIMEOUT
+            activity=clock()
+            next_authority=activity+AUTHORITY_INTERVAL if authorize else deadline
             while True:
-                remaining=deadline-asyncio.get_running_loop().time()
-                if remaining<=0:
+                current_time=clock()
+                if current_time>=deadline:
                     await socket.close(code=4001,reason='session_timeout')
                     return
-                try:
-                    message=await receive(min(IDLE_TIMEOUT,remaining))
-                except asyncio.TimeoutError:
-                    reason='session_timeout' if remaining<=IDLE_TIMEOUT else 'idle_timeout'
-                    await socket.close(code=4001,reason=reason)
+                if current_time>=activity+IDLE_TIMEOUT:
+                    await socket.close(code=4001,reason='idle_timeout')
                     return
+                if current_time>=next_authority:
+                    if not await authorize(identity):
+                        await reject('session_ended');return
+                    next_authority=clock()+AUTHORITY_INTERVAL
+                try:
+                    message=await receive(max(.01,min(deadline,activity+IDLE_TIMEOUT,next_authority)-clock()))
+                except asyncio.TimeoutError:
+                    continue
                 if message is None:return
+                activity=clock()
                 current=now();tokens=min(60,tokens+max(0,current-last)*6);last=current
                 if tokens<1: await reject('rate_limited');return
                 tokens-=1

@@ -13,6 +13,7 @@ import re
 
 from .riwi_capabilities import authorize_capability
 from .riwi_contracts import UUID_RE
+from .course_lesson_access import published_lesson_access
 
 KINDS = ('reading', 'listening', 'writing', 'language-stealing', 'speaking', 'podcast', 'retention')
 CAPABILITIES = {'reading': 'riwi.reading.explain', 'listening': 'riwi.listening.explain',
@@ -74,14 +75,13 @@ def selection(kind):
           source_class AS attribution FROM speaking_prompts
           WHERE publication_state='published' AND is_active AND available_in @> '["practice_alone"]'::jsonb"""
     if kind == 'podcast':
-        return """SELECT v.id,v.title,coalesce(CASE WHEN v.transcript_text ~ '[^[:space:]]' THEN v.transcript_text END,
+        return f"""SELECT v.id,v.title,coalesce(CASE WHEN v.transcript_text ~ '[^[:space:]]' THEN v.transcript_text END,
           (SELECT string_agg(segment->>'text',E'\\n') FROM jsonb_array_elements(
             CASE WHEN jsonb_typeof(v.transcript)='array' THEN v.transcript ELSE '[]'::jsonb END) segment),'') AS text,
           v.transcript_attribution AS attribution FROM video_lessons v
           WHERE v.publication_state='published' AND v.is_active
-          AND (v.lesson_id IS NULL OR EXISTS(SELECT 1 FROM lessons l JOIN units u ON u.id=l.unit_id
-            JOIN course_modules m ON m.id=u.module_id WHERE l.id=v.lesson_id AND l.publication_state='published'
-            AND ($2::text='owner' OR EXISTS(SELECT 1 FROM enrollments e WHERE e.course_id=m.course_id AND e.user_id=$1::uuid))))"""
+          AND (v.lesson_id IS NULL OR EXISTS(SELECT 1 FROM lessons l
+            WHERE l.id=v.lesson_id AND {published_lesson_access('l','$1','$2')}))"""
     if kind == 'retention':
         # Each learner sees only the version they have already finished. The
         # active memory-test bank and its scoring claims remain hidden.

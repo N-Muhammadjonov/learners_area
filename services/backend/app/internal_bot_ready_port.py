@@ -31,6 +31,7 @@ async def telegram_ready(req:Request):
                         '''select key, value from telegram_bot_settings limit 0''',
                         '''select status from ownership_transfer_challenges limit 0''',
                         '''select status from telegram_owner_handovers limit 0''',
+                        '''select completed_at,lease_token,lease_expires_at from telegram_processed_updates limit 0''',
                         '''select payload from telegram_flow_drafts limit 0'''):
                 await conn.execute(sql)
             n=await conn.fetchval('''select count(*)::int from pg_class where relkind='r' and relrowsecurity
@@ -41,6 +42,6 @@ async def telegram_ready(req:Request):
               'telegram_flow_drafts','ownership_transfer_challenges','telegram_owner_handovers')''')
             if int(n)!=15:return core.j({'ok':False},503)
     except Exception:return core.j({'ok':False},503)
-    return core.j({'ok':True})
+    return core.j({'ok':True,'updateLeases':True})
 
 def install():core.app.include_router(router)

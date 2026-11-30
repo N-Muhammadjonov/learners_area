@@ -1,5 +1,6 @@
 """Provider duration is display-only, owned telemetry and cannot decide completion."""
 import asyncio
+from contextlib import nullcontext
 import json
 from uuid import UUID
 from unittest.mock import AsyncMock
@@ -17,6 +18,7 @@ class Connection:
                 'summary_text':None,'completed_at':None,'playback_duration_seconds':None}
     async def __aenter__(self):return self
     async def __aexit__(self,*args):pass
+    def transaction(self):return nullcontext()
     async def fetchrow(self,sql,*args):
         self.calls.append((sql,args))
         if 'FROM video_lessons' in sql:
@@ -28,6 +30,7 @@ class Connection:
         raise AssertionError(sql)
     async def execute(self,sql,*args):
         self.calls.append((sql,args));assert args[:2]==(USER,str(VIDEO))
+        if 'INSERT INTO video_lesson_progress' in sql:return 'INSERT 0 0'
         if 'SET playback_duration_seconds' in sql:self.p['playback_duration_seconds']=args[2]
         elif 'SET watched_seconds' in sql:self.p['watched_seconds']=args[2]
         else:raise AssertionError(sql)

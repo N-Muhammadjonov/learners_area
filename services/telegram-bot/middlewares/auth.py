@@ -1,5 +1,6 @@
 from collections import OrderedDict
 from typing import Any, Awaitable, Callable
+from uuid import uuid4
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject, Update
@@ -8,6 +9,7 @@ from aiohttp.web import HTTPServiceUnavailable
 from services.api_client import api_client
 
 _SEEN: OrderedDict[int, None] = OrderedDict()
+_INFLIGHT: set[int] = set()
 
 
 def _remember(update_id: int) -> bool:
@@ -29,18 +31,29 @@ class DedupMiddleware(BaseMiddleware):
         update_id = getattr(event, "update_id", None)
         if isinstance(event, Update):
             update_id = event.update_id
-        if isinstance(update_id, int):
-            if update_id in _SEEN:
+        if not isinstance(update_id,int):
+            return await handler(event,data)
+        if update_id in _SEEN:
+            return None
+        if update_id in _INFLIGHT:
+            raise HTTPServiceUnavailable(text="update is still processing")
+        _INFLIGHT.add(update_id)
+        lease=str(uuid4())
+        try:
+            state=await api_client.update_lease(update_id,"claim",lease)
+            if state=="completed":
+                _remember(update_id)
                 return None
-            fresh = await api_client.claim_update(update_id)
-            if fresh is None:
-                # No local tombstone and no successful webhook acknowledgement:
-                # Telegram can retry once the durable inbox is available again.
+            if state!="claimed":
+                raise HTTPServiceUnavailable(text="temporarily unavailable")
+            result=await handler(event,data)
+            completed=await api_client.update_lease(update_id,"complete",lease)
+            if completed!="completed":
                 raise HTTPServiceUnavailable(text="temporarily unavailable")
             _remember(update_id)
-            if fresh is False:
-                return None
-        return await handler(event, data)
+            return result
+        finally:
+            _INFLIGHT.discard(update_id)
 
 
 class AuthMiddleware(BaseMiddleware):

@@ -11,6 +11,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
+from .course_lesson_access import can_read_course_lesson
 
 router = APIRouter()
 _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.I)
@@ -53,8 +54,7 @@ async def lesson_note_read(req: Request, id: str):
         return core.j({'error': 'not_found'}, 404)
     db = await core.pool()
     async with db.acquire() as conn:
-        lesson = await note_lesson(conn, id)
-        if not lesson_live(lesson):
+        if not await can_read_course_lesson(conn,user,id):
             return core.j({'error': 'not_found'}, 404)
         note = await conn.fetchrow('''SELECT body, updated_at AS "updatedAt" FROM lesson_notes
             WHERE user_id=$1 AND lesson_id=$2 LIMIT 1''', user['id'], id)
@@ -82,7 +82,7 @@ async def lesson_note_save(req: Request, id: str):
     db = await core.pool()
     async with db.acquire() as conn:
         lesson = await note_lesson(conn, id)
-        if not lesson_live(lesson):
+        if not lesson or not await can_read_course_lesson(conn,user,id):
             return core.j({'error': 'lesson_not_open' if lesson else 'lesson_not_found'},
                           403 if lesson else 404)
         if not note_body.strip():

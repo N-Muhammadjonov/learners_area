@@ -135,8 +135,8 @@ export function financeDocuments(ctx, studentId, data, format, day, onSaved) {
    row.status==='draft'&&owner?draw(t.approve,base+'/approve'):null,
    row.status==='approved'?draw(t.activate,base+'/activate'):null,
    !row.service_policy_id&&['approved','active'].includes(row.status)?[
-    draw(t.discount,base+'/discounts',[month(),money('amountMinor',t.amount),reason(t)]),
-    draw(t.installment,base+'/installment',[month(),due()]),
+    draw(t.discount,base+'/discounts',[month(),money('amountMinor',t.amount),reason(t)],{}, {retryKey:true}),
+    draw(t.installment,base+'/installment',[month(),due()],{}, {retryKey:true}),
    ]:null,
    discounts.map(d=>el('p',{class:'text-sm'},[t.discount,d.period_key,format(d.amount_minor),d.reason].join(' · '))),
   ]);
@@ -146,16 +146,16 @@ export function financeDocuments(ctx, studentId, data, format, day, onSaved) {
   const postable=!row.is_reversal;
   return line([row.period_key,state(row),format(row.net_amount_minor)].filter(Boolean).join(' · '),[
    postable&&row.status==='draft'&&owner&&!sameActor(ctx,row.created_by)?draw(t.approve,base+'/approve'):null,
-   postable&&row.status==='approved'?draw(t.post,base+'/post'):null,
+   postable&&row.status==='approved'?draw(t.post,base+'/post',[],{}, {retryKey:true}):null,
    postable&&row.status==='posted'?[
-    row.service_policy_id?null:draw(t.reverse,base+'/reverse',[reason(t)]),
-    draw(t.credit,'/credit-notes',[money('amountMinor',t.amount),reason(t)],{chargeId:row.id}),
+    row.service_policy_id?null:draw(t.reverse,base+'/reverse',[reason(t)],{}, {retryKey:true}),
+    draw(t.credit,'/credit-notes',[money('amountMinor',t.amount),reason(t)],{chargeId:row.id},{retryKey:true}),
    ]:null,
   ]);
  });
  const notes=(data.creditNotes??[]).map(row=>line([row.period_key,state(row),format(row.amount_minor),row.reason].filter(Boolean).join(' · '),[
   row.status==='draft'&&owner&&!sameActor(ctx,row.requested_by)?draw(t.approve,'/credit-notes/'+row.id+'/approve'):null,
-  row.status==='approved'?draw(t.post,'/credit-notes/'+row.id+'/post'):null,
+  row.status==='approved'?draw(t.post,'/credit-notes/'+row.id+'/post',[],{}, {retryKey:true}):null,
  ]));
  const requests=(data.payments??[]).filter(row=>row.id&&['cash','bank'].includes(row.method)&&
   ['confirmed','partially_refunded'].includes(row.status)).map(row=>line(
@@ -164,10 +164,10 @@ export function financeDocuments(ctx, studentId, data, format, day, onSaved) {
  const refunds=(data.refunds??[]).map(row=>{
   const base='/refunds/'+row.id;
   return line([row.effective_on,state(row),format(row.amount_minor),row.reason].filter(Boolean).join(' · '),[
-   row.status==='requested'&&owner&&!sameActor(ctx,row.authorized_by)?draw(t.approve,base+'/approve'):null,
-   row.status==='requested'&&owner?draw(t.reject,base+'/reject',[reason(t)]):null,
-   row.status==='approved'&&['cash','bank'].includes(row.method)?draw(t.settle,base+'/settle'):null,
-   row.status==='approved'?draw(t.fail,base+'/fail',[reason(t)]):null,
+   row.status==='requested'&&owner&&!sameActor(ctx,row.authorized_by)?draw(t.approve,base+'/approve',[],{}, {retryKey:true}):null,
+   row.status==='requested'&&owner?draw(t.reject,base+'/reject',[reason(t)],{}, {retryKey:true}):null,
+   row.status==='approved'&&['cash','bank'].includes(row.method)?draw(t.settle,base+'/settle',[],{}, {retryKey:true}):null,
+   row.status==='approved'?draw(t.fail,base+'/fail',[reason(t)],{}, {retryKey:true}):null,
   ]);
  });
  return el('section',{class:'card space-y-4 p-4','data-finance-documents':''},

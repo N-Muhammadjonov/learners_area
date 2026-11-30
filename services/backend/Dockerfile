@@ -36,6 +36,10 @@ COPY services/backend/migrate_self_service_payments.py ./services/backend/migrat
 COPY services/backend/migrate_prepaid_services.py ./services/backend/migrate_prepaid_services.py
 COPY services/backend/migrations/ ./services/backend/migrations/
 COPY services/backend/tools/ ./services/backend/tools/
+COPY supabase/migrations/20261130024500_preserve_assessment_history_and_index_writing.sql ./supabase/migrations/20261130024500_preserve_assessment_history_and_index_writing.sql
+COPY supabase/migrations/20261130025000_finance_audit_append_only.sql ./supabase/migrations/20261130025000_finance_audit_append_only.sql
+COPY supabase/migrations/20261130032500_branch_receivable_openings.sql ./supabase/migrations/20261130032500_branch_receivable_openings.sql
+COPY supabase/migrations/20261130033000_telegram_update_leases.sql ./supabase/migrations/20261130033000_telegram_update_leases.sql
 # Ship the generated same-commit site guide, never the stale checkout snapshot.
 COPY --from=assets /build/services/backend/app/data/riwi_site_catalog.json ./services/backend/app/data/riwi_site_catalog.json
 COPY services/backend/assets/ ./services/backend/assets/

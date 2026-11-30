@@ -20,7 +20,7 @@ def test_both_origin_consumers_share_explicit_proxy_trust(monkeypatch, trusted, 
     monkeypatch.setenv('TRUST_PROXY_HEADERS', 'true' if trusted else 'false')
     req = request([(b'x-forwarded-proto', b'https'), (b'x-forwarded-host', b'proxy.example')])
     redirect = asyncio.run(telegram.telegram_callback(req))
-    assert redirect.headers['location'] == expected + '/login?error=telegram'
+    assert redirect.headers['location'] == expected + '/login?error=telegram_intent_required'
     con = AsyncMock()
     con.fetch.return_value = []
     con.fetchrow.return_value = None
@@ -46,7 +46,8 @@ def test_startup_warnings_once_without_changing_hard_minimum(monkeypatch, caplog
     monkeypatch.delenv('VERCEL_ENV', raising=False)
     monkeypatch.delenv('RAILWAY_ENVIRONMENT_NAME', raising=False)
     log = logging.getLogger('uvicorn.error')
-    monkeypatch.setattr(log, 'propagate', True)
+    monkeypatch.setattr(log, 'propagate', False)
+    monkeypatch.setattr(log, 'handlers', [caplog.handler])
     monkeypatch.setattr(log, 'disabled', False)
     caplog.set_level(logging.WARNING, logger=log.name)
     monkeypatch.delenv('CLOUDFLARE_ORIGIN_SECRET', raising=False)
@@ -68,7 +69,8 @@ def test_verified_origin_and_long_secret_need_no_warning(monkeypatch, caplog):
     monkeypatch.delenv('VERCEL_ENV', raising=False)
     monkeypatch.delenv('RAILWAY_ENVIRONMENT_NAME', raising=False)
     log = logging.getLogger('uvicorn.error')
-    monkeypatch.setattr(log, 'propagate', True)
+    monkeypatch.setattr(log, 'propagate', False)
+    monkeypatch.setattr(log, 'handlers', [caplog.handler])
     monkeypatch.setattr(log, 'disabled', False)
     caplog.set_level(logging.WARNING, logger=log.name)
     monkeypatch.setenv('AUTH_SECRET', 'x'*32)
