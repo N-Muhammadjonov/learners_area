@@ -1,6 +1,6 @@
 """FastAPI APIs and the native browser application in one Python process."""
 from fastapi import FastAPI
-from .main import app, secure_transport, j
+from .main import app, SecureTransport, j
 from .browser import router as browser_router
 from .study_plan_port import router as study_plan_router
 from .study_plan_month_port import router as study_plan_month_router
@@ -21,7 +21,7 @@ browser.include_router(study_plan_month_router)
 browser.include_router(study_plan_sequence_router)
 browser.include_router(study_plan_level_router)
 browser.include_router(study_plan_staff_router)
-browser.middleware('http')(secure_transport)
+browser.add_middleware(SecureTransport)
 
 
 @browser.exception_handler(HTTPException)

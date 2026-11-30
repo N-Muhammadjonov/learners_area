@@ -580,19 +580,36 @@ async def bot_check_channel(req: Request):
 
 
 # ───────────────────────── guardian-scoped reads (role 'guardian', read-only) ─────────────────────────
-async def guardian_actor(req):
+async def guardian_identity(req, connection=None):
     user = await core.current_user(req, active=True)
     if not user:
         return None, None, err('unauthenticated', 401)
     if user['role'] != 'guardian':
         return None, None, err('forbidden', 403)
-    db = await core.pool()
-    async with db.acquire() as con:
-        profile = await con.fetchrow('SELECT * FROM guardian_profiles WHERE user_id=$1', user['id'])
+    query = 'SELECT * FROM guardian_profiles WHERE user_id=$1'
+    if connection is None:
+        db = await core.pool()
+        async with db.acquire() as con:
+            profile = await con.fetchrow(query, user['id'])
+    else:
+        con = await connection()
+        profile = await con.fetchrow(query, user['id'])
     if not profile:
         return None, None, err('forbidden', 403)
-    fresh = profile['channel_verified_at'] and profile['channel_verified_at'] > datetime.now(timezone.utc) - recheck_window()
-    if not fresh:
+    return user, profile, None
+
+
+def channel_verification_fresh(profile):
+    verified = profile['channel_verified_at']
+    return verified is not None and verified > datetime.now(timezone.utc) - recheck_window()
+
+
+async def guardian_actor(req):
+    user, profile, denied = await guardian_identity(req)
+    if denied:
+        return user, profile, denied
+    if not channel_verification_fresh(profile):
+        db = await core.pool()
         state = await channel_status(profile['telegram_user_id'])
         async with db.acquire() as con:
             if state == 'ok':

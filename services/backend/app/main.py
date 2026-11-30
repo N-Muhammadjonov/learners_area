@@ -10,18 +10,20 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlsplit
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import MutableHeaders
 from starlette.requests import ClientDisconnect
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .db import db_failure, pool, row_to_dict, close_pool
 from .runtime_config import academy_enabled, environment as runtime_environment
 from .auth_validation import validate as validate_auth
 from .request_lifecycle import control, run_blocking, WorkBusy, unavailable
 from .rate_limit import client_key, async_counter as counter, too_many, async_reset as reset, reserve, release
-from .security import (SESSION_COOKIE, SESSION_TTL, add_security_headers,
+from .security import (SESSION_COOKIE, SESSION_TTL, apply_security_headers,
                        check_origin, clear_session_cookie, issue_token, normalize_origin,
                        verify_token, write_cookie)
 
@@ -123,16 +125,22 @@ async def _load_authority(req: Request):
     if not token: return None
     identifier = uuid_value(token['sub'])
     if identifier is None: return None
-    conn_pool = await pool()
-    async with conn_pool.acquire() as conn:
-        row = await conn.fetchrow('''
-          SELECT id, name, email, role, account_status, locale,
-                 onboarding_completed_at, status_reason, auth_version
-          FROM users
-          WHERE id = $1 AND auth_version = $2
-            AND NOT EXISTS (SELECT 1 FROM auth_session_revocations r
-              WHERE r.token_hash = $3 AND r.user_id = $1 AND r.expires_at > NOW())
-          LIMIT 1''', identifier, token['authVersion'], token['sessionKey'])
+    query = """SELECT id, name, email, role, account_status, locale,
+                       onboarding_completed_at, status_reason, auth_version
+                FROM users
+                WHERE id = $1 AND auth_version = $2
+                  AND NOT EXISTS (SELECT 1 FROM auth_session_revocations r
+                    WHERE r.token_hash = $3 AND r.user_id = $1 AND r.expires_at > NOW())
+                LIMIT 1"""
+    params = identifier, token['authVersion'], token['sessionKey']
+    shared_connection = getattr(req, 'scope', {}).get('state', {}).get('_la_read_connection')
+    if shared_connection is None:
+        conn_pool = await pool()
+        async with conn_pool.acquire() as conn:
+            row = await conn.fetchrow(query, *params)
+    else:
+        conn = await shared_connection()
+        row = await conn.fetchrow(query, *params)
     if not row: return None
     from fastapi import HTTPException
     user = dict(row)
@@ -169,6 +177,26 @@ async def current_authority(req: Request):
     return await cached[1]
 
 
+@asynccontextmanager
+async def authenticated_read(req: Request):
+    """Lend one connection to authorization and a bounded SQL-only read."""
+    state = req.scope.setdefault('state', {})
+    async with AsyncExitStack() as resources:
+        conn = None
+
+        async def connection():
+            nonlocal conn
+            if conn is None:
+                conn = await resources.enter_async_context((await pool()).acquire())
+            return conn
+
+        state['_la_read_connection'] = connection
+        try:
+            yield connection
+        finally:
+            del state['_la_read_connection']
+
+
 async def current_user(req: Request, active=False):
     authority = await current_authority(req)
     if not authority: return None
@@ -181,30 +209,51 @@ def auth_error():
     return j({'error': 'unauthenticated'}, 401)
 
 
-@app.middleware('http')
-async def secure_transport(request: Request, call_next):
-    if request.url.path.startswith('/api/'):
-        allowed, reason = check_origin(request)
-        if not allowed:
-            response = j({'error': 'invalid_origin', 'reason': reason}, 403)
-            add_security_headers(response, request)
-            return response
-    try:
-        response = await call_next(request)
-    except Exception as exc:
-        # The original has narrow database outage classification. Avoid leaking
-        # credentials / connection strings from any pooled asyncpg exception.
-        code = getattr(exc, 'sqlstate', None)
-        from .db import is_database_unavailable
-        if isinstance(exc, WorkBusy):
-            response = unavailable()
-        elif isinstance(exc, (OSError, ConnectionError, TimeoutError)) or is_database_unavailable(exc):
-            response = db_failure(exc)
-        else:
-            LOG.exception('Unhandled API exception')
-            response = j({'error': 'internal_server_error'}, 500)
-    add_security_headers(response, request)
-    return response
+class SecureTransport:
+    """Enforce API origins and headers without wrapping streaming responses."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope['type'] != 'http':
+            await self.app(scope, receive, send)
+            return
+
+        request = Request(scope)
+        started = False
+
+        async def send_secured(message: Message) -> None:
+            nonlocal started
+            if message['type'] == 'http.response.start':
+                apply_security_headers(MutableHeaders(scope=message), request)
+                started = True
+            await send(message)
+
+        if scope['path'].startswith('/api/'):
+            allowed, reason = check_origin(request)
+            if not allowed:
+                response = j({'error': 'invalid_origin', 'reason': reason}, 403)
+                await response(scope, receive, send_secured)
+                return
+
+        try:
+            await self.app(scope, receive, send_secured)
+        except Exception as exc:
+            if started:
+                raise
+            from .db import is_database_unavailable
+            if isinstance(exc, WorkBusy):
+                response = unavailable()
+            elif isinstance(exc, (OSError, TimeoutError)) or is_database_unavailable(exc):
+                response = db_failure(exc)
+            else:
+                LOG.exception('Unhandled API exception')
+                response = j({'error': 'internal_server_error'}, 500)
+            await response(scope, receive, send_secured)
+
+
+app.add_middleware(SecureTransport)
 
 
 @app.get('/api/version')
