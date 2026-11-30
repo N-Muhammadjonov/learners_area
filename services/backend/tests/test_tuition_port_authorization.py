@@ -67,7 +67,8 @@ class Conn:
         if 'count(*) FROM issues' in sql:
             return {'detail':None,'transactions':0,'currencies':None,'issue_count':0}
         if 'WITH charges AS MATERIALIZED' in sql:
-            return {key: 0 for key in ('charged', 'allocated', 'credited', 'collected', 'refunded', 'overdue')}
+            return {'charged': 0, 'allocated': 0, 'credited': 0, 'collected': 0,
+                    'refunded': 0, 'overdue': 0, 'beneficiary_name': None, 'next_due': None}
         return None
 
     async def fetch(self, *args):
