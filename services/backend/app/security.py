@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 from .runtime_config import environment, development
 from fastapi import Request
 from fastapi.responses import Response
+from starlette.datastructures import MutableHeaders
 
 SESSION_COOKIE = 'la_session'
 SESSION_TTL = 60 * 60 * 24 * 30
@@ -246,13 +247,17 @@ def build_csp(req: Request, nonce: str) -> str:
 
 
 def add_security_headers(response: Response, req: Request) -> None:
+    apply_security_headers(response.headers, req)
+
+
+def apply_security_headers(headers: MutableHeaders, req: Request) -> None:
     # The authenticated Listening launcher has a stricter opaque-origin sandbox
     # policy with its own inline bootstrap. Do not overwrite that route policy.
-    if 'content-security-policy' not in response.headers:
-        response.headers['content-security-policy'] = build_csp(req, uuid.uuid4().hex)
-    response.headers['x-content-type-options'] = 'nosniff'
-    response.headers['referrer-policy'] = 'strict-origin-when-cross-origin'
-    response.headers['permissions-policy'] = 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)'
-    response.headers['x-dns-prefetch-control'] = 'off'
+    if 'content-security-policy' not in headers:
+        headers['content-security-policy'] = build_csp(req, uuid.uuid4().hex)
+    headers['x-content-type-options'] = 'nosniff'
+    headers['referrer-policy'] = 'strict-origin-when-cross-origin'
+    headers['permissions-policy'] = 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)'
+    headers['x-dns-prefetch-control'] = 'off'
     if is_https(req) and environment() == 'production':
-        response.headers['strict-transport-security'] = 'max-age=15552000; includeSubDomains'
+        headers['strict-transport-security'] = 'max-age=15552000; includeSubDomains'

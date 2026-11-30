@@ -1,6 +1,8 @@
 """Role/beneficiary boundaries and durable payment facts on real PostgreSQL."""
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from uuid import UUID, uuid4
 
 import pytest
@@ -74,6 +76,43 @@ async def test_guardian_linked_child_can_get_finance_summary(family):
     assert result['position']['balanceDueMinor']==900000
     assert result['billingPolicy']['mode']=='MONTHLY_INVOICE'
     assert 'daysLeft' not in result
+
+
+@pytest.mark.asyncio
+async def test_stale_guardian_channel_is_rechecked_outside_the_database_lease(family, monkeypatch):
+    from app import guardian_port, main
+
+    conn, client, actors, _ = family
+    await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
+                       actors['guardian']['id'])
+    pool = await main.pool()
+    active = checks = 0
+
+    class ObservedPool:
+        @asynccontextmanager
+        async def acquire(self):
+            nonlocal active
+            async with pool.acquire() as connection:
+                active += 1
+                try:
+                    yield connection
+                finally:
+                    active -= 1
+
+    async def observed_pool():
+        return ObservedPool()
+
+    async def verify_channel(_telegram_user_id):
+        nonlocal checks
+        checks += 1
+        assert active == 0
+        return 'ok'
+
+    monkeypatch.setattr(main, 'pool', observed_pool)
+    monkeypatch.setattr(guardian_port, 'channel_status', verify_channel)
+    result = await request(client, actors['guardian'], 'GET', child_path(actors))
+    assert result['position']['balanceDueMinor'] == 900000
+    assert checks == 1 and active == 0
 
 
 @pytest.mark.asyncio

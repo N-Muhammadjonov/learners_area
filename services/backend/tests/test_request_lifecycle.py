@@ -257,8 +257,8 @@ def test_lifespan_cleanup_runs_even_when_listener_shutdown_fails(monkeypatch):
 
 def test_deadline_wraps_real_fastapi_middleware_without_leaking_exception(monkeypatch):
     from fastapi import FastAPI
-    from app.main import secure_transport
-    app=FastAPI();app.middleware('http')(secure_transport)
+    from app.main import SecureTransport
+    app=FastAPI();app.add_middleware(SecureTransport)
     @app.get('/api/view')
     async def view():await asyncio.Event().wait()
     async def run():
@@ -267,6 +267,26 @@ def test_deadline_wraps_real_fastapi_middleware_without_leaking_exception(monkey
             assert response.status_code==503
             assert response.json()=={'error':'service_unavailable','reason':'request_timeout'}
     asyncio.run(run())
+
+
+def test_secure_transport_keeps_stream_chunks_and_route_security_policy():
+    from starlette.responses import StreamingResponse
+    from app.main import SecureTransport
+
+    policy = b"default-src 'none'"
+
+    async def stream():
+        yield b'first'
+        yield b'second'
+
+    async def view(scope, receive, send):
+        response = StreamingResponse(stream(), headers={'Content-Security-Policy': policy.decode()})
+        await response(scope, receive, send)
+
+    messages = asyncio.run(request(SecureTransport(view)))
+    assert dict(messages[0]['headers'])[b'content-security-policy'] == policy
+    assert dict(messages[0]['headers'])[b'x-content-type-options'] == b'nosniff'
+    assert [m['body'] for m in messages[1:]] == [b'first', b'second', b'']
 
 
 def test_storage_work_has_its_own_bound_and_does_not_starve_crypto():

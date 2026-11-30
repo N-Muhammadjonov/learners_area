@@ -127,7 +127,22 @@ async def refresh_my_intent(req: Request,intent_id: UUID):
 async def child_payments(req: Request,child_id: UUID,offset: int=Query(0,ge=0,le=100000),
                          limit: int=Query(20,ge=1,le=50),
                          status: Literal['created','pending','paid','failed','cancelled','expired','partially_refunded','refunded'] | None=None):
-    return await portal(req,child_id,offset=offset,limit=limit,status=status)
+    try:
+        async with core.authenticated_read(req) as connection:
+            user, profile, denied = await guardian.guardian_identity(req, connection)
+            if denied:
+                return denied
+            if guardian.channel_verification_fresh(profile):
+                conn = await connection()
+                async with conn.transaction():
+                    if not await _guardian_link(conn, profile, child_id):
+                        return finance.err('forbidden', 403)
+                    result = await payments.summary(conn, child_id, offset=offset, limit=limit, status=status)
+                return core.j(result, headers=finance.PRIVATE)
+        # The stale-channel path can call Telegram after the read lease has ended.
+        return await portal(req, child_id, offset=offset, limit=limit, status=status)
+    except LedgerError as exc:
+        return finance.failure(exc)
 
 
 @router.post('/api/guardian/children/{child_id}/payments/intents')
