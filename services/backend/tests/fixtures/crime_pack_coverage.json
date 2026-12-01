@@ -1,0 +1,1446 @@
+{
+  "packId": "crime",
+  "wordCount": 271,
+  "sectionCount": 12,
+  "sourceCardCount": 219,
+  "additionalTerms": [
+    "theft",
+    "robber",
+    "pickpocket",
+    "mugger",
+    "arsonist",
+    "property crime",
+    "trespassing",
+    "trespass",
+    "manslaughter",
+    "human trafficking",
+    "money laundering",
+    "evidence",
+    "testimony",
+    "alibi",
+    "presumption of innocence",
+    "beyond reasonable doubt",
+    "wrongful conviction",
+    "miscarriage of justice",
+    "fair trial",
+    "suspended sentence",
+    "probation",
+    "parole",
+    "rehabilitation",
+    "reintegrate into society",
+    "prison overcrowding",
+    "vocational training",
+    "restorative justice",
+    "victim support",
+    "compensation",
+    "deterrence",
+    "recidivism",
+    "imprisonment",
+    "inmate",
+    "bring someone to justice",
+    "rule of law",
+    "legal aid",
+    "bail",
+    "search warrant",
+    "cybercrime",
+    "identity theft",
+    "phishing",
+    "online scam",
+    "bribery",
+    "corruption",
+    "embezzlement",
+    "blackmail",
+    "extortion",
+    "forgery",
+    "counterfeiting",
+    "domestic violence",
+    "stalking",
+    "harassment"
+  ],
+  "sources": [
+    {
+      "file": "crime-glossary.html",
+      "items": [
+        {
+          "id": "h1",
+          "source": "1. crime",
+          "terms": [
+            "crime"
+          ]
+        },
+        {
+          "id": "h2",
+          "source": "2. commit / perpetrate a crime",
+          "terms": [
+            "commit a crime",
+            "perpetrate a crime"
+          ]
+        },
+        {
+          "id": "h3",
+          "source": "3. petty crime / felony",
+          "terms": [
+            "petty crime",
+            "felony"
+          ],
+          "note": "Petty crime and felony are different categories, not synonyms."
+        },
+        {
+          "id": "h4",
+          "source": "4. criminal behaviour / act / offence",
+          "terms": [
+            "offence",
+            "criminal act",
+            "criminal behaviour"
+          ]
+        },
+        {
+          "id": "h5",
+          "source": "5. criminal / offender",
+          "terms": [
+            "criminal",
+            "offender"
+          ]
+        },
+        {
+          "id": "h6",
+          "source": "6. knife crime / gun crime",
+          "terms": [
+            "knife crime",
+            "gun crime"
+          ]
+        },
+        {
+          "id": "h7",
+          "source": "7. crime rate",
+          "terms": [
+            "crime rate"
+          ]
+        },
+        {
+          "id": "h8",
+          "source": "8. crime statistics / crime figures",
+          "terms": [
+            "crime statistics"
+          ]
+        },
+        {
+          "id": "h9",
+          "source": "9. crime prevention",
+          "terms": [
+            "crime prevention"
+          ]
+        },
+        {
+          "id": "h10",
+          "source": "10. unsolved crime",
+          "terms": [
+            "unsolved crime"
+          ]
+        },
+        {
+          "id": "h11",
+          "source": "11. organized crime",
+          "terms": [
+            "organised crime"
+          ]
+        },
+        {
+          "id": "h12",
+          "source": "12. juvenile crime",
+          "terms": [
+            "juvenile crime"
+          ]
+        },
+        {
+          "id": "h13",
+          "source": "13. armed crime",
+          "terms": [
+            "armed crime"
+          ]
+        },
+        {
+          "id": "h14",
+          "source": "14. prevent / combat / reduce crime",
+          "terms": [
+            "prevent crime",
+            "combat crime",
+            "reduce crime"
+          ]
+        },
+        {
+          "id": "h15",
+          "source": "15. serious / violent crime",
+          "terms": [
+            "serious crime",
+            "violent crime"
+          ]
+        },
+        {
+          "id": "h16",
+          "source": "16. a crime wave",
+          "terms": [
+            "crime wave"
+          ]
+        },
+        {
+          "id": "h17",
+          "source": "17. a crime spree",
+          "terms": [
+            "crime spree"
+          ]
+        },
+        {
+          "id": "h18",
+          "source": "18. criminal prosecution / criminal charges",
+          "terms": [
+            "criminal charges",
+            "criminal prosecution"
+          ]
+        },
+        {
+          "id": "h19",
+          "source": "19. law enforcement",
+          "terms": [
+            "law enforcement"
+          ]
+        },
+        {
+          "id": "h20",
+          "source": "20. the criminal justice system",
+          "terms": [
+            "criminal justice system"
+          ]
+        },
+        {
+          "id": "h21",
+          "source": "21. murder / murderer",
+          "terms": [
+            "murder",
+            "murderer"
+          ]
+        },
+        {
+          "id": "h22",
+          "source": "22. shoplifting / shoplifter / shoplift",
+          "terms": [
+            "shoplifting",
+            "shoplifter",
+            "shoplift"
+          ]
+        },
+        {
+          "id": "h23",
+          "source": "23. burglar / burgle",
+          "terms": [
+            "burglar",
+            "burgle"
+          ]
+        },
+        {
+          "id": "h24",
+          "source": "24. smuggling / smuggler / smuggle",
+          "terms": [
+            "smuggling",
+            "smuggler",
+            "smuggle"
+          ]
+        },
+        {
+          "id": "h25",
+          "source": "25. kidnapping / kidnapper / kidnap",
+          "terms": [
+            "kidnapping",
+            "kidnapper",
+            "kidnap"
+          ]
+        },
+        {
+          "id": "h26",
+          "source": "26. terrorism / terrorist",
+          "terms": [
+            "terrorism",
+            "terrorist"
+          ]
+        },
+        {
+          "id": "h27",
+          "source": "27. terrorise",
+          "terms": [
+            "terrorise"
+          ]
+        },
+        {
+          "id": "h28",
+          "source": "28. fraud / fraudster / defraud",
+          "terms": [
+            "fraud",
+            "fraudster",
+            "defraud"
+          ]
+        },
+        {
+          "id": "h29",
+          "source": "29. abduction / abductor / abduct",
+          "terms": [
+            "abduction",
+            "abductor",
+            "abduct"
+          ]
+        },
+        {
+          "id": "h30",
+          "source": "30. robbery / rob someone",
+          "terms": [
+            "rob",
+            "robbery"
+          ]
+        },
+        {
+          "id": "h31",
+          "source": "31. a criminal investigation into something",
+          "terms": [
+            "criminal investigation"
+          ]
+        },
+        {
+          "id": "h32",
+          "source": "32. get a criminal record",
+          "terms": [
+            "criminal record",
+            "get a criminal record"
+          ]
+        },
+        {
+          "id": "h33",
+          "source": "33. convicted criminal",
+          "terms": [
+            "convicted criminal"
+          ]
+        },
+        {
+          "id": "h34",
+          "source": "34. petty criminal",
+          "terms": [
+            "petty criminal"
+          ]
+        },
+        {
+          "id": "h35",
+          "source": "35. juvenile offender / juvenile criminal",
+          "terms": [
+            "juvenile offender"
+          ]
+        },
+        {
+          "id": "h36",
+          "source": "36. hardened criminal",
+          "terms": [
+            "hardened criminal"
+          ]
+        },
+        {
+          "id": "h37",
+          "source": "37. armed criminal",
+          "terms": [
+            "armed criminal"
+          ]
+        },
+        {
+          "id": "h38",
+          "source": "38. offence / offense",
+          "terms": [
+            "offence"
+          ],
+          "note": "Offence and offense are accepted spelling variants of one entry."
+        },
+        {
+          "id": "h39",
+          "source": "39. be held responsible for one's actions",
+          "terms": [
+            "be held responsible for your actions"
+          ]
+        },
+        {
+          "id": "h40",
+          "source": "40. get involved in crime / turn to crime",
+          "terms": [
+            "get involved in crime",
+            "turn to crime"
+          ]
+        },
+        {
+          "id": "h41",
+          "source": "41. parental supervision",
+          "terms": [
+            "parental supervision"
+          ]
+        },
+        {
+          "id": "h42",
+          "source": "42. family values",
+          "terms": [
+            "family values"
+          ]
+        },
+        {
+          "id": "h43",
+          "source": "43. fall in with the wrong crowd",
+          "terms": [
+            "fall in with the wrong crowd"
+          ]
+        },
+        {
+          "id": "h44",
+          "source": "44. a delinquent / juvenile delinquent",
+          "terms": [
+            "delinquent",
+            "juvenile delinquent"
+          ]
+        },
+        {
+          "id": "h45",
+          "source": "45. escalate into / escalate to",
+          "terms": [
+            "escalate into"
+          ]
+        },
+        {
+          "id": "h46",
+          "source": "46. peer pressure",
+          "terms": [
+            "peer pressure"
+          ]
+        },
+        {
+          "id": "h47",
+          "source": "47. gangster",
+          "terms": [
+            "gangster"
+          ]
+        },
+        {
+          "id": "h48",
+          "source": "48. cultivate an image",
+          "terms": [
+            "cultivate an image"
+          ]
+        },
+        {
+          "id": "h49",
+          "source": "49. violent behaviour",
+          "terms": [
+            "violent behaviour"
+          ]
+        },
+        {
+          "id": "h50",
+          "source": "50. media violence",
+          "terms": [
+            "media violence"
+          ]
+        },
+        {
+          "id": "h51",
+          "source": "51. get stabbed",
+          "terms": [
+            "get stabbed"
+          ]
+        },
+        {
+          "id": "h52",
+          "source": "52. vandalism / Vandal",
+          "terms": [
+            "vandalism",
+            "vandal"
+          ]
+        },
+        {
+          "id": "h53",
+          "source": "53. graffiti",
+          "terms": [
+            "graffiti"
+          ]
+        },
+        {
+          "id": "h54",
+          "source": "54. a repeat offender",
+          "terms": [
+            "repeat offender"
+          ]
+        },
+        {
+          "id": "h55",
+          "source": "55. a first-time offender",
+          "terms": [
+            "first-time offender"
+          ]
+        },
+        {
+          "id": "h56",
+          "source": "56. a violent offender",
+          "terms": [
+            "violent offender"
+          ]
+        },
+        {
+          "id": "h57",
+          "source": "57. a career criminal",
+          "terms": [
+            "career criminal"
+          ]
+        },
+        {
+          "id": "h58",
+          "source": "58. accuse someone of something",
+          "terms": [
+            "accuse someone of a crime"
+          ]
+        },
+        {
+          "id": "h59",
+          "source": "59. arrest a suspect for (something)",
+          "terms": [
+            "arrest a suspect"
+          ]
+        },
+        {
+          "id": "h60",
+          "source": "60. be a victim of a crime",
+          "terms": [
+            "be a victim of a crime"
+          ]
+        },
+        {
+          "id": "h61",
+          "source": "61. be on trial for a crime",
+          "terms": [
+            "be on trial"
+          ]
+        },
+        {
+          "id": "h62",
+          "source": "62. charge someone with a crime",
+          "terms": [
+            "charge someone with a crime"
+          ]
+        },
+        {
+          "id": "h63",
+          "source": "63. convict someone of a crime",
+          "terms": [
+            "convict someone of a crime"
+          ]
+        },
+        {
+          "id": "h64",
+          "source": "64. commit a crime against property",
+          "terms": [
+            "commit a crime against property"
+          ]
+        },
+        {
+          "id": "h65",
+          "source": "65. a government-funded study",
+          "terms": [
+            "government-funded study"
+          ]
+        },
+        {
+          "id": "h66",
+          "source": "66. burglary / a burglary",
+          "terms": [
+            "burglary"
+          ]
+        },
+        {
+          "id": "h67",
+          "source": "67. assault",
+          "terms": [
+            "assault"
+          ]
+        },
+        {
+          "id": "h68",
+          "source": "68. court",
+          "terms": [
+            "court"
+          ]
+        },
+        {
+          "id": "h69",
+          "source": "69. witness a crime",
+          "terms": [
+            "witness a crime"
+          ]
+        },
+        {
+          "id": "h70",
+          "source": "70. an accomplice",
+          "terms": [
+            "accomplice"
+          ]
+        },
+        {
+          "id": "h71",
+          "source": "71. investigate a case / an investigation",
+          "terms": [
+            "investigate a case",
+            "investigation"
+          ]
+        },
+        {
+          "id": "h72",
+          "source": "72. collect evidence",
+          "terms": [
+            "collect evidence"
+          ]
+        },
+        {
+          "id": "h73",
+          "source": "73. a crime scene",
+          "terms": [
+            "crime scene"
+          ]
+        },
+        {
+          "id": "h74",
+          "source": "74. fingerprints",
+          "terms": [
+            "fingerprints"
+          ]
+        },
+        {
+          "id": "h75",
+          "source": "75. DNA evidence",
+          "terms": [
+            "DNA evidence"
+          ]
+        },
+        {
+          "id": "h76",
+          "source": "76. proof",
+          "terms": [
+            "proof"
+          ]
+        },
+        {
+          "id": "h77",
+          "source": "77. a suspect / be suspected of",
+          "terms": [
+            "suspect",
+            "be suspected of"
+          ]
+        },
+        {
+          "id": "h78",
+          "source": "78. a witness",
+          "terms": [
+            "witness"
+          ]
+        },
+        {
+          "id": "h79",
+          "source": "79. a victim",
+          "terms": [
+            "victim"
+          ]
+        },
+        {
+          "id": "h80",
+          "source": "80. a defendant / the accused",
+          "terms": [
+            "defendant",
+            "the accused"
+          ]
+        },
+        {
+          "id": "h81",
+          "source": "81. come to court / go to court",
+          "terms": [
+            "come to court",
+            "go to court"
+          ]
+        },
+        {
+          "id": "h82",
+          "source": "82. be tried / a trial",
+          "terms": [
+            "trial",
+            "try someone",
+            "be tried"
+          ]
+        },
+        {
+          "id": "h83",
+          "source": "83. plead guilty / not guilty",
+          "terms": [
+            "plead guilty",
+            "plead not guilty"
+          ]
+        },
+        {
+          "id": "h84",
+          "source": "84. a defence lawyer / defend someone",
+          "terms": [
+            "defence lawyer",
+            "defend someone"
+          ]
+        },
+        {
+          "id": "h85",
+          "source": "85. a prosecuting lawyer / prosecutor",
+          "terms": [
+            "prosecutor"
+          ]
+        },
+        {
+          "id": "h86",
+          "source": "86. produce a strong case against someone",
+          "terms": [
+            "produce a strong case against someone"
+          ]
+        },
+        {
+          "id": "h87",
+          "source": "87. deliberations",
+          "terms": [
+            "deliberations"
+          ]
+        },
+        {
+          "id": "h88",
+          "source": "88. a jury",
+          "terms": [
+            "jury"
+          ]
+        },
+        {
+          "id": "h89",
+          "source": "89. a judge",
+          "terms": [
+            "judge"
+          ]
+        },
+        {
+          "id": "h90",
+          "source": "90. reach / deliver a verdict",
+          "terms": [
+            "reach a verdict",
+            "deliver a verdict"
+          ]
+        },
+        {
+          "id": "h91",
+          "source": "91. guilty / innocent",
+          "terms": [
+            "be found guilty",
+            "guilty",
+            "innocent"
+          ],
+          "note": "Guilty and innocent are separate entries. Not guilty is a court verdict, not proof of factual innocence."
+        },
+        {
+          "id": "h92",
+          "source": "92. acquit someone of a charge",
+          "terms": [
+            "acquit someone of a charge"
+          ]
+        },
+        {
+          "id": "h93",
+          "source": "93. capital punishment / the death penalty",
+          "terms": [
+            "capital punishment"
+          ]
+        },
+        {
+          "id": "h94",
+          "source": "94. community service",
+          "terms": [
+            "community service"
+          ]
+        },
+        {
+          "id": "h95",
+          "source": "95. a heavy fine",
+          "terms": [
+            "heavy fine"
+          ]
+        },
+        {
+          "id": "h96",
+          "source": "96. fine someone / impose a fine on someone",
+          "terms": [
+            "fine someone",
+            "impose a fine"
+          ]
+        },
+        {
+          "id": "h97",
+          "source": "97. a prison term",
+          "terms": [
+            "prison term"
+          ]
+        },
+        {
+          "id": "h98",
+          "source": "98. a prison sentence",
+          "terms": [
+            "prison sentence"
+          ]
+        },
+        {
+          "id": "h99",
+          "source": "99. a life sentence",
+          "terms": [
+            "life sentence"
+          ]
+        },
+        {
+          "id": "h100",
+          "source": "100. a treatment programme",
+          "terms": [
+            "treatment programme"
+          ]
+        },
+        {
+          "id": "h101",
+          "source": "101. sentence someone to prison / sentence someone to death",
+          "terms": [
+            "sentence someone to prison",
+            "sentence someone to death"
+          ]
+        },
+        {
+          "id": "h102",
+          "source": "102. accept the consequences of one's actions",
+          "terms": [
+            "accept the consequences of your actions"
+          ]
+        },
+        {
+          "id": "h103",
+          "source": "103. punish a criminal for a crime",
+          "terms": [
+            "punish a criminal"
+          ]
+        },
+        {
+          "id": "h104",
+          "source": "104. non-custodial/Custodial penalty",
+          "terms": [
+            "custodial penalty",
+            "non-custodial penalty"
+          ],
+          "note": "Custodial and non-custodial penalties have opposite meanings and are separate entries."
+        },
+        {
+          "id": "h105",
+          "source": "105. reoffend / re-offend",
+          "terms": [
+            "reoffend"
+          ]
+        },
+        {
+          "id": "h106",
+          "source": "106. deter offenders",
+          "terms": [
+            "deter offenders"
+          ]
+        },
+        {
+          "id": "h107",
+          "source": "107. set prisoners free",
+          "terms": [
+            "set prisoners free"
+          ]
+        },
+        {
+          "id": "h108",
+          "source": "108. justify something on some grounds",
+          "terms": [
+            "justify something"
+          ]
+        },
+        {
+          "id": "h109",
+          "source": "109. serve a sentence / serve time",
+          "terms": [
+            "serve a sentence",
+            "serve time"
+          ]
+        },
+        {
+          "id": "h110",
+          "source": "110. release someone from prison",
+          "terms": [
+            "release someone from prison"
+          ]
+        },
+        {
+          "id": "h111",
+          "source": "111. get time off for good behaviour",
+          "terms": [
+            "get time off for good behaviour"
+          ]
+        },
+        {
+          "id": "h112",
+          "source": "112. a light fine",
+          "terms": [
+            "light fine"
+          ]
+        },
+        {
+          "id": "h113",
+          "source": "113. impose a penalty / sentence",
+          "terms": [
+            "impose a penalty",
+            "impose a sentence"
+          ]
+        },
+        {
+          "id": "h114",
+          "source": "114. appeal against a sentence",
+          "terms": [
+            "appeal against a sentence"
+          ]
+        },
+        {
+          "id": "h115",
+          "source": "115. rehabilitate offenders",
+          "terms": [
+            "rehabilitate offenders"
+          ]
+        },
+        {
+          "id": "h116",
+          "source": "116. reoffending rates",
+          "terms": [
+            "reoffending rates"
+          ]
+        },
+        {
+          "id": "h117",
+          "source": "117. shocking / atrocious / appalling / horrifying",
+          "terms": [
+            "shocking",
+            "atrocious",
+            "appalling",
+            "horrifying"
+          ]
+        },
+        {
+          "id": "h118",
+          "source": "118. hostile",
+          "terms": [
+            "hostile"
+          ]
+        },
+        {
+          "id": "h119",
+          "source": "119. trivial / insignificant",
+          "terms": [
+            "trivial",
+            "insignificant"
+          ]
+        },
+        {
+          "id": "h120",
+          "source": "120. harsh / severe / strict",
+          "terms": [
+            "harsh",
+            "severe",
+            "strict"
+          ]
+        },
+        {
+          "id": "h121",
+          "source": "121. a lenient sentence / punishment",
+          "terms": [
+            "lenient sentence",
+            "lenient punishment"
+          ]
+        },
+        {
+          "id": "h122",
+          "source": "122. worrying / concerning / troubling / disturbing",
+          "terms": [
+            "worrying",
+            "concerning",
+            "troubling",
+            "disturbing"
+          ]
+        },
+        {
+          "id": "h123",
+          "source": "123. underlying causes",
+          "terms": [
+            "underlying causes"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Topic 14 Crime notes .docx",
+      "items": [
+        {
+          "id": "d1",
+          "source": "Crime (C)",
+          "terms": [
+            "crime"
+          ]
+        },
+        {
+          "id": "d2",
+          "source": "To commit/perpetrate a crime",
+          "terms": [
+            "commit a crime",
+            "perpetrate a crime"
+          ]
+        },
+        {
+          "id": "d3",
+          "source": "Crime=offence",
+          "terms": [
+            "offence"
+          ]
+        },
+        {
+          "id": "d4",
+          "source": "Criminal=offender = perpetrator",
+          "terms": [
+            "criminal",
+            "offender",
+            "perpetrator"
+          ]
+        },
+        {
+          "id": "d5",
+          "source": "Criminal act",
+          "terms": [
+            "criminal act"
+          ]
+        },
+        {
+          "id": "d6",
+          "source": "Pickpocketing",
+          "terms": [
+            "pickpocketing"
+          ]
+        },
+        {
+          "id": "d7",
+          "source": "Shoplifting",
+          "terms": [
+            "shoplifting"
+          ]
+        },
+        {
+          "id": "d8",
+          "source": "Mugging",
+          "terms": [
+            "mugging"
+          ]
+        },
+        {
+          "id": "d9",
+          "source": "Vandalism",
+          "terms": [
+            "vandalism"
+          ]
+        },
+        {
+          "id": "d10",
+          "source": "Graffiti",
+          "terms": [
+            "graffiti"
+          ]
+        },
+        {
+          "id": "d11",
+          "source": "Murder",
+          "terms": [
+            "murder"
+          ]
+        },
+        {
+          "id": "d12",
+          "source": "Arson",
+          "terms": [
+            "arson"
+          ]
+        },
+        {
+          "id": "d13",
+          "source": "Kidnapping",
+          "terms": [
+            "kidnapping"
+          ]
+        },
+        {
+          "id": "d14",
+          "source": "Robbery",
+          "terms": [
+            "robbery"
+          ]
+        },
+        {
+          "id": "d15",
+          "source": "Burglary",
+          "terms": [
+            "burglary"
+          ]
+        },
+        {
+          "id": "d16",
+          "source": "Drug-related crimes (drug trafficking/drug dealing/drug abuse)",
+          "terms": [
+            "drug-related crime",
+            "drug trafficking",
+            "drug dealing",
+            "drug abuse"
+          ],
+          "note": "Drug abuse is described as harmful use, not automatically classified as a crime in every legal system."
+        },
+        {
+          "id": "d17",
+          "source": "Ransom",
+          "terms": [
+            "ransom"
+          ]
+        },
+        {
+          "id": "d18",
+          "source": "Abduction",
+          "terms": [
+            "abduction"
+          ]
+        },
+        {
+          "id": "d19",
+          "source": "To deter crime",
+          "terms": [
+            "deter crime"
+          ]
+        },
+        {
+          "id": "d20",
+          "source": "Deterrent (police presence/CCTV camera/ law)",
+          "terms": [
+            "police presence",
+            "CCTV camera",
+            "deterrent",
+            "law"
+          ]
+        },
+        {
+          "id": "d21",
+          "source": "To patrol streets",
+          "terms": [
+            "patrol the streets"
+          ]
+        },
+        {
+          "id": "d22",
+          "source": "To be under investigation",
+          "terms": [
+            "be under investigation"
+          ]
+        },
+        {
+          "id": "d23",
+          "source": "Investigate",
+          "terms": [
+            "investigate"
+          ]
+        },
+        {
+          "id": "d24",
+          "source": "Delinquent",
+          "terms": [
+            "delinquent"
+          ]
+        },
+        {
+          "id": "d25",
+          "source": "To get involved in crime",
+          "terms": [
+            "get involved in crime"
+          ]
+        },
+        {
+          "id": "d26",
+          "source": "Combat=to fight against crime",
+          "terms": [
+            "combat crime"
+          ]
+        },
+        {
+          "id": "d27",
+          "source": "Violent crimes (assault /murder/robbery)",
+          "terms": [
+            "violent crime",
+            "robbery",
+            "murder",
+            "assault"
+          ]
+        },
+        {
+          "id": "d28",
+          "source": "Non-violent crime",
+          "terms": [
+            "non-violent crime"
+          ]
+        },
+        {
+          "id": "d29",
+          "source": "To go a crime spree",
+          "terms": [
+            "crime spree"
+          ],
+          "note": "Corrected go a crime spree to go on a crime spree in usage."
+        },
+        {
+          "id": "d30",
+          "source": "To prosecute / convict a criminal",
+          "terms": [
+            "prosecute",
+            "convict someone of a crime"
+          ],
+          "note": "Prosecute and convict are distinct actions, with separate entries."
+        },
+        {
+          "id": "d31",
+          "source": "To try someone",
+          "terms": [
+            "try someone"
+          ]
+        },
+        {
+          "id": "d32",
+          "source": "To charge someone with some crime",
+          "terms": [
+            "charge someone with a crime"
+          ]
+        },
+        {
+          "id": "d33",
+          "source": "To be charged with murder/assault etc.",
+          "terms": [
+            "be charged with murder"
+          ]
+        },
+        {
+          "id": "d34",
+          "source": "To press charges against someone",
+          "terms": [
+            "press charges against someone"
+          ]
+        },
+        {
+          "id": "d35",
+          "source": "Suspect",
+          "terms": [
+            "suspect"
+          ]
+        },
+        {
+          "id": "d36",
+          "source": "Law vs. low vs. love",
+          "terms": [
+            "law"
+          ],
+          "note": "Law, low and love are distinguished in the law usage note; low and love are not separate Crime cards."
+        },
+        {
+          "id": "d37",
+          "source": "To pass/adopt/institute/introduce a law",
+          "terms": [
+            "pass a law",
+            "introduce a law",
+            "institute a policy"
+          ],
+          "note": "Pass, adopt and enact a law are accepted alternatives. Institute is taught with policy, with the original law collocation corrected."
+        },
+        {
+          "id": "d38",
+          "source": "Law = policy",
+          "terms": [
+            "law",
+            "policy"
+          ],
+          "note": "Law and policy are not treated as synonyms."
+        },
+        {
+          "id": "d39",
+          "source": "To abolish a law",
+          "terms": [
+            "abolish a law"
+          ]
+        },
+        {
+          "id": "d40",
+          "source": "To obey/follow/abide by the law",
+          "terms": [
+            "obey the law",
+            "abide by the law"
+          ]
+        },
+        {
+          "id": "d41",
+          "source": "To comply with/conform to the law",
+          "terms": [
+            "comply with the law",
+            "conform to the law"
+          ]
+        },
+        {
+          "id": "d42",
+          "source": "Law-abiding citizens",
+          "terms": [
+            "law-abiding citizen"
+          ]
+        },
+        {
+          "id": "d43",
+          "source": "To break/violate/disobey the law",
+          "terms": [
+            "break the law"
+          ]
+        },
+        {
+          "id": "d44",
+          "source": "To be above the law/to feel above the law",
+          "terms": [
+            "be above the law"
+          ]
+        },
+        {
+          "id": "d45",
+          "source": "To enforce the law",
+          "terms": [
+            "enforce the law"
+          ]
+        },
+        {
+          "id": "d46",
+          "source": "Law enforcement",
+          "terms": [
+            "law enforcement"
+          ]
+        },
+        {
+          "id": "d47",
+          "source": "Justice",
+          "terms": [
+            "justice"
+          ]
+        },
+        {
+          "id": "d48",
+          "source": "To serve justice",
+          "terms": [
+            "justice is served"
+          ],
+          "note": "Serve justice is taught through the natural expression justice is served; bring someone to justice is also included."
+        },
+        {
+          "id": "d49",
+          "source": "Premeditated murder",
+          "terms": [
+            "premeditated murder"
+          ]
+        },
+        {
+          "id": "d50",
+          "source": "Unpremeditated murder",
+          "terms": [
+            "unpremeditated murder"
+          ],
+          "note": "Unpremeditated murder is not automatically equated with manslaughter."
+        },
+        {
+          "id": "d51",
+          "source": "To rob vs. to steal",
+          "terms": [
+            "steal",
+            "rob"
+          ]
+        },
+        {
+          "id": "d52",
+          "source": "Someone robbed my cellphone yesterday.",
+          "terms": [
+            "rob"
+          ],
+          "note": "Rob takes a person or place as its object; steal takes the stolen item."
+        },
+        {
+          "id": "d53",
+          "source": "Someone stole my cellphone yesterday.",
+          "terms": [
+            "steal"
+          ]
+        },
+        {
+          "id": "d54",
+          "source": "I got robbed yesterday.",
+          "terms": [
+            "rob"
+          ]
+        },
+        {
+          "id": "d55",
+          "source": "To conduct a criminal investigation into the robbery",
+          "terms": [
+            "conduct a criminal investigation"
+          ]
+        },
+        {
+          "id": "d56",
+          "source": "To be tried",
+          "terms": [
+            "be tried"
+          ]
+        },
+        {
+          "id": "d57",
+          "source": "To have a criminal record/to be previously convicted",
+          "terms": [
+            "criminal record",
+            "have a criminal record",
+            "previously convicted"
+          ]
+        },
+        {
+          "id": "d58",
+          "source": "To be found guilty of some crime",
+          "terms": [
+            "be found guilty"
+          ]
+        },
+        {
+          "id": "d59",
+          "source": "To be found innocent",
+          "terms": [
+            "be found innocent"
+          ],
+          "note": "Be found innocent is retained with a note that the standard court verdict wording is not guilty."
+        }
+      ]
+    }
+  ],
+  "referenceUrls": [
+    "https://dictionary.cambridge.org/grammar/british-grammar/rob",
+    "https://dictionary.cambridge.org/dictionary/english/prosecute",
+    "https://dictionary.cambridge.org/dictionary/english/convict",
+    "https://dictionary.cambridge.org/us/dictionary/english/acquit",
+    "https://dictionary.cambridge.org/dictionary/english/manslaughter",
+    "https://dictionary.cambridge.org/dictionary/english/felony",
+    "https://dictionary.cambridge.org/dictionary/english/policy",
+    "https://dictionary.cambridge.org/dictionary/english/probation",
+    "https://dictionary.cambridge.org/dictionary/english/parole"
+  ]
+}
