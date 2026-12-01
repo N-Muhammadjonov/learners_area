@@ -16,7 +16,9 @@ async def save_practice_submission(con, submission_id, user_id):
     async with con.transaction():
         row = await con.fetchrow("""SELECT s.status,s.content,p.task_type,s.prompt_snapshot
             FROM writing_submissions s JOIN writing_prompts p ON p.id=s.prompt_id
-            WHERE s.id=$1 AND s.user_id=$2 FOR UPDATE OF s""", submission_id, user_id)
+            WHERE s.id=$1 AND s.user_id=$2
+            AND NOT EXISTS(SELECT 1 FROM writing_exam_paper_entries e WHERE e.submission_id=s.id)
+            AND NOT EXISTS(SELECT 1 FROM writing_exam_sessions e WHERE e.submission_id=s.id) FOR UPDATE OF s""", submission_id, user_id)
         if row is None:
             return core.j({"error": "not_found"}, 404)
         if row["status"] != "draft":
@@ -49,7 +51,9 @@ async def writing_submit(req:Request,id:str):
     token=uuid4()
     async with db.acquire() as con, con.transaction():
         submission=await con.fetchrow('''SELECT s.*,evaluation_claim_expires_at>clock_timestamp() AS evaluating
-            FROM writing_submissions s WHERE id=$1 AND user_id=$2 FOR UPDATE''',sid,user['id'])
+            FROM writing_submissions s WHERE s.id=$1 AND s.user_id=$2
+            AND NOT EXISTS(SELECT 1 FROM writing_exam_paper_entries e WHERE e.submission_id=s.id)
+            AND NOT EXISTS(SELECT 1 FROM writing_exam_sessions e WHERE e.submission_id=s.id) FOR UPDATE OF s''',sid,user['id'])
         if not submission:return core.j({'error':'not_found'},404)
         if submission['status']=='evaluated':
             receipt=await con.fetchrow("""SELECT id,fallback_used FROM evaluations WHERE user_id=$1

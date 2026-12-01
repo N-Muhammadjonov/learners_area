@@ -164,3 +164,34 @@ async def test_delayed_translation_result_cannot_rewrite_completed_answer(journe
     assert (await slow)['error']['code']=='stale_answer'
     assert await conn.fetchval("SELECT status FROM writing_translation_attempts WHERE id=$1",aid)=='completed'
     assert await conn.fetchval("SELECT meaning_preserved FROM writing_translation_answers WHERE attempt_id=$1",aid)==100
+
+
+@pytest.mark.asyncio
+async def test_writing_failed_evaluation_keeps_essay_and_can_retry(journey,monkeypatch):
+    from app import step31_coach
+
+    conn,client=journey
+    owner=await create_actor(conn,'Recovery author','owner')
+    learner=await create_actor(conn,'Recovery learner','student')
+    prompt=await draft(client,owner,'writing','task2','recovery-fixture','Recovery prompt',
+                       {'taskType':'task2','prompt':'Should local councils invest in public gardens?',
+                        'category':'opinion','targetWordCount':250})
+    await publish(client,owner,prompt['versionId'])
+    sid=(await request(client,learner,'POST','/api/writing/submissions',json={'promptId':prompt['targetId']}))['id']
+    base='/api/writing/submissions/'+sid
+    content=('Public gardens provide a comfortable place for people to meet. I believe councils should fund well '
+             'maintained gardens because the benefits reach young and older people. For example, a local garden can '
+             'become a community meeting point. In conclusion, accessibility should guide the investment.')
+    await request(client,learner,'PATCH',base,json={'content':content})
+    async def unavailable(*args,**kwargs):
+        raise TimeoutError('Synthetic provider timeout')
+    with monkeypatch.context() as patch:
+        patch.setattr(step31_coach,'evaluate',unavailable)
+        failed=await request(client,learner,'POST',base+'/submit',502,json={})
+    assert failed['saved']
+    record=await conn.fetchrow('SELECT content,status,evaluation_error FROM writing_submissions WHERE id=$1',sid)
+    assert dict(record)=={'content':content,'status':'submitted','evaluation_error':'evaluation_unavailable'}
+    again=await request(client,learner,'POST',base+'/submit',json={})
+    repeated=await request(client,learner,'POST',base+'/submit',json={})
+    assert again['evaluationId']==repeated['evaluationId']
+    assert await conn.fetchval("SELECT count(*) FROM evaluations WHERE source_type='writing_submission' AND source_id=$1",sid)==1

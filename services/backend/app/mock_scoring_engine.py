@@ -375,6 +375,17 @@ def grade_mock_section(
         qid = str(q.get('id') or q_num)
         answers_by_number[q_num] = str(answers_by_id.get(qid, answers_by_id.get(str(q_num), '')) or '')
 
+    listening_results = {}
+    if skill == 'listening' and any(q.get('sourceScoring') == 'listening-package-v1' for q in questions):
+        from .step17_listening_work_port import graded
+        package = {'questions': [
+            {'number': n, 'key': question_answer_key(q) or '', 'alternatives': q.get('alternatives') or [],
+             'pair': q.get('pair') or []}
+            for n, q in by_number.items()
+        ]}
+        listening_results = {item['number']: item['correct'] for item in
+                             graded(package, {str(n): answer for n, answer in answers_by_number.items()})}
+
     raw_score = 0
     graded_items: list[dict[str, Any]] = []
     canonical_answers: dict[str, str] = {}
@@ -392,13 +403,7 @@ def grade_mock_section(
             from .step21_reading_port import correct
             is_correct=correct(q,source_answers.get(qid,''),shared_choices)
         elif skill=='listening' and q.get('sourceScoring')=='listening-package-v1':
-            from .step17_listening_work_port import normalize
-            normalized=normalize(ans)
-            pairs=q.get('pair') or []
-            keys=[question_answer_key(q),*(q.get('alternatives') or []),
-                  *(question_answer_key(by_number[n]) for n in pairs if n in by_number)]
-            duplicate=any(n<q_num and normalize(answers_by_number.get(n,''))==normalized for n in pairs)
-            is_correct=bool(normalized and not duplicate and normalized in {normalize(k) for k in keys if isinstance(k,str)})
+            is_correct = listening_results[q_num]
         else:
             is_correct = grade_mock_question(
                 q,ans,shared_choices=shared_choices,

@@ -87,3 +87,74 @@ async def test_mock_speaking_expiry_reconciles_partial_recording(journey):
     assert (await request(client,learner,'POST',endpoint,json={}))['idempotent']
     assert await conn.fetchval('SELECT status FROM mock_attempts WHERE id=$1',aid)=='awaiting_grading'
     assert await conn.fetchval('SELECT count(*) FROM mock_speaking_audio WHERE attempt_id=$1',aid)==1
+
+
+@pytest.mark.asyncio
+async def test_mock_early_submit_caps_the_next_section(journey):
+    conn,client=journey
+    owner=await create_actor(conn,'Schedule author','owner')
+    learner=await create_actor(conn,'Schedule learner','student')
+    mock_id=await mock_definition(conn,owner)
+    listening={'audioUrl':'/api/resources/listening/fixture.mp3',
+               'questions':[{'id':str(n),'order':n,'type':'short_answer',
+                             'questionText':'Name the place.','correctAnswer':'station'} for n in range(1,41)]}
+    version=await conn.fetchval("""INSERT INTO content_versions(module,content_type,source_ref,title,track,
+        version_no,status,publication_state,content_snapshot,created_by_user_id,content_hash,semantic_hash,answer_key_hash)
+        VALUES('mock','listening','clock-fixture','Clock fixture','academic',1,'published','published',$1::jsonb,$2,repeat('a',64),repeat('b',64),repeat('c',64))
+        RETURNING id""",json.dumps(listening),owner['id'])
+    aid=await attempt(conn,learner,mock_id,['listening','reading'],1)
+    await conn.execute("""INSERT INTO mock_section_submissions(attempt_id,skill,started_at,deadline_at,content_version_id)
+        VALUES($1,'listening',now()-interval '1 minute',now()+interval '29 minutes',$2),
+              ($1,'reading',now()+interval '29 minutes',now()+interval '89 minutes',NULL)""",aid,version)
+    path=f'/api/mocks/attempts/{aid}/sections/listening/submit'
+    response=await request(client,learner,'POST',path,json={'answers':{'1':'station'}})
+    dates=response['nextSectionWindow']
+    assert response['rawScore']==1
+    assert dates['startsAt']<dates['deadlineAt']
+    actual=await conn.fetchrow("""SELECT started_at,deadline_at FROM mock_section_submissions
+        WHERE attempt_id=$1 AND skill='reading'""",aid)
+    assert (actual['deadline_at']-actual['started_at']).total_seconds()==3600
+    assert (await request(client,learner,'POST',path,json={}))['idempotent']
+    assert await conn.fetchval("""SELECT deadline_at FROM mock_section_submissions
+        WHERE attempt_id=$1 AND skill='reading'""",aid)==actual['deadline_at']
+
+
+@pytest.mark.parametrize(('length','reason'),[(12,None),(1680,None),(1680.01,'listening_duration_over_budget'),
+                                                (2300,'listening_duration_over_budget'),(None,'unknown_audio_duration')])
+def test_mock_listening_budget_includes_review_time(length,reason):
+    from app.mock_audio_duration import listening_budget_issue
+    issue=listening_budget_issue({'audioDurationSeconds':length},1800)
+    assert (issue[0] if issue else None)==reason
+
+
+@pytest.mark.asyncio
+async def test_listening_clone_keeps_source_alternatives_and_pairs(journey):
+    from app.mock_existing_sources import source_snapshot
+    from app.mock_scoring_engine import grade_mock_section
+    from app.step17_listening_work_port import graded
+
+    conn,_=journey
+    author=await create_actor(conn,'Package author','owner')
+    test_id=await conn.fetchval("""INSERT INTO listening_tests(created_by_user_id,title,audio_type,audio_url,publication_state)
+        VALUES($1,'Published package','audio','/api/resources/listening/fixture.mp3','published') RETURNING id""",author['id'])
+    questions=[{'number':n,'text':f'Question {n}','key':'tower'} for n in range(1,41)]
+    questions[0].update(key='colour',alternatives=['color'],maxWords=1)
+    options=['A) Bridge','B) Station','C) Library']
+    questions[1].update(key='A',pair=[3],typeCode='mcq_multi',options=options)
+    questions[2].update(key='B',pair=[2],typeCode='mcq_multi',options=options)
+    package={'collection':'academic','sections':[{}, {}, {}, {}],'questions':questions,
+             'audio':{'durationSec':1500}}
+    await conn.execute("""INSERT INTO listening_packages(test_id,source_id,payload,audio_object_key,source_hash)
+        VALUES($1,'listening-test-1',$2::jsonb,'listening/fixture.mp3',repeat('a',64))""",test_id,json.dumps(package))
+    await conn.executemany("""INSERT INTO listening_questions(test_id,"order",type,type_code,question_text,correct_answer,explanation)
+        VALUES($1,$2,'short_answer',$3,$4,$5,'Source explanation.')""",
+        [(test_id,q['number'],q.get('typeCode','short_answer'),q['text'],q['key']) for q in questions])
+    clone=await source_snapshot(conn,'listening',test_id)
+    assert clone['questions'][0]['answerConstraint']['max_words']==1
+    assert clone['groups'][0]['selectionCount']==2
+    assert clone['groups'][0]['options']==options
+    for response, total in [({'1':'color','2':'B','3':'A'},3),({'1':'color','2':'B','3':'B'},2),
+                            ({'1':'wrong','2':'C','3':'C'},0)]:
+        assert sum(item['correct'] for item in graded(package,response))==total
+        mapped={q['id']:response.get(str(q['order']),'') for q in clone['questions']}
+        assert grade_mock_section('listening',clone['questions'],mapped)['rawScore']==total

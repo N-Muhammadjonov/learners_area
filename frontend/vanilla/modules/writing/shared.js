@@ -33,7 +33,7 @@ export async function post(ctx,path,body,method='POST',timeoutMs=25000,{keepaliv
  const data=await res.json().catch(()=>null);
  if(!res.ok){
   const code=typeof data?.error==='string'?data.error:(typeof data?.error?.code==='string'?data.error.code:'request_failed');
-  const err=new Error(code);err.code=code;err.status=res.status;throw err;
+  const err=new Error(code);err.code=code;err.status=res.status;err.saved=data?.saved===true;throw err;
  }
  if(!data||typeof data!=='object'){const err=new Error('invalid_response');err.code='invalid_response';err.status=res.status;throw err;}
  return data;

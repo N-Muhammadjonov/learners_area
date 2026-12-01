@@ -202,6 +202,48 @@ const {context,page,state}=await fixture({role:'admin',view:(rt)=>rt==='/app/lis
  }finally{await context.close();}
 });
 
+await check('Lessons author: dirty publication waits for the draft and its reload',async()=>{
+ let permitSave;
+ const allowSave=new Promise(resolve=>{permitSave=resolve;});
+ let savedTitle='Existing lesson';
+ const baseAPI=apiHandler();
+ const {context,page,state}=await fixture({role:'admin',
+  view:rt=>rt==='/app/listening/lessons/author'?authorView({canPublish:true,lessons:[existingRow]}):undefined,
+  api:async(p,args)=>{
+   if(p==='/api/admin/content/drafts'&&args.method==='POST'){
+    await allowSave;
+    savedTitle=args.body.title;
+    return {versionId:'ver-draft-1',targetId:LESSON};
+   }
+   if(p===`/api/admin/content/lessons/${LESSON}/edit`)return editModel({title:savedTitle});
+   return baseAPI(p,args);
+  }});
+ try{
+  page.on('dialog',d=>d.accept());
+  await page.goto(base+'/app/listening/lessons/author');await deskLoaded(page);
+  await page.locator(`[data-lesson-authoring-item="${LESSON}"]`).click();
+  const publish=page.locator('[data-lesson-authoring-publish]');
+  const schedule=page.locator('[data-lesson-authoring-schedule]');
+  await publish.waitFor();
+  await page.locator('[data-lesson-authoring-schedule-at]').fill('2026-12-10T12:30');
+  assert.equal(await schedule.isEnabled(),true);
+  await page.locator('#lesson-title').fill('Edited draft');
+  assert.equal(await publish.isDisabled(),true);
+  assert.equal(await schedule.isDisabled(),true);
+  await page.locator('[data-lesson-authoring-save]').click();
+  assert.equal(await page.locator('[data-lesson-authoring-desk]').getAttribute('inert'),'');
+  assert.equal(state.requests.filter(r=>r.path.endsWith('/publication')).length,0);
+  permitSave();
+  await page.waitForFunction(()=>!document.querySelector('[data-lesson-authoring-publish]')?.disabled
+    &&!document.querySelector('[data-lesson-authoring-desk]')?.inert);
+  assert.equal(await page.locator('#lesson-title').inputValue(),'Edited draft');
+  const sent=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/publication'));
+  await publish.click();
+  await sent;
+  assert.equal(state.requests.filter(r=>r.path.endsWith('/publication')).length,1);
+ }finally{permitSave();await context.close();}
+});
+
 await check('Lessons author: unit search asks the server, shows results and keeps the chosen unit',async()=>{
  const seen=[];
  const {context,page}=await fixture({role:'teacher',view:(rt)=>rt==='/app/listening/lessons/author'?authorView():undefined,api:apiHandler({unitsFor:(params)=>{seen.push(params.get('q'));return {options:[{id:UNIT2,label:'Unit B',course:'C'}],nextCursor:null};}})});
