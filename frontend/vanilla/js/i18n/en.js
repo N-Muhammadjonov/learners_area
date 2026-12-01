@@ -162,11 +162,20 @@ export default {
         "model": "Model",
         "passages": "Reading preview passages"
     },
+    "branch": {
+        "title": "My branch",
+        "unassigned": "No branch is assigned to this account.",
+        "students": "Active students",
+        "opening": "Opening receivables",
+        "movement": "Net receivable movement",
+        "balance": "Outstanding receivables"
+    },
     "roles": {
         "student": "Student",
         "teacher": "Teacher",
         "admin": "Administrator",
-        "owner": "Owner"
+        "owner": "Owner",
+        "branch_admin": "Branch administrator"
     },
     "shell": {
         "telegramBrand": "Open Learners Area Telegram channel",
@@ -1209,6 +1218,7 @@ export default {
                 "loadingLesson": "Loading the lesson…",
                 "loadFailed": "That lesson could not be loaded. Try again.",
                 "unsavedChanges": "Unsaved changes",
+                "saveBeforePublication": "Save your changes before publishing or scheduling.",
                 "allChangesSaved": "Everything you see is saved",
                 "reloadEditor": "Reload from the centre",
                 "discardConfirm": "This lesson has unsaved changes. Open another lesson and lose them?",

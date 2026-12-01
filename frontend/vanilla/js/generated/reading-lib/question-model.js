@@ -35,6 +35,14 @@ export function readingOption(choice, index) {
         return { letter: choice.trim(), text: choice.trim() };
     return { letter: String.fromCharCode(65 + index), text: choice };
 }
+const NUMBER_TOKEN = /^[+-]?[0-9]+(?:[.,:/-][0-9]+)*(?:%|st|nd|rd|th)?\.?$/i;
+function exceedsWordBudget(answer, limit, constraint) {
+    if (constraint.word_budget !== 'words_and_number')
+        return countWords(answer) > limit;
+    const parts = answer.trim().split(/\s+/).filter(Boolean);
+    const numbers = parts.filter(part => NUMBER_TOKEN.test(part)).length;
+    return numbers > (constraint.number_allowed === true ? 1 : 0) || parts.length - numbers > limit;
+}
 /** One registry grader, with Reading's exact authored selection/word constraints.
  * The extra-selection guard is Reading-local; frozen Listening rules are untouched. */
 export function gradeReadingQuestion(answer, q, sharedChoices = []) {
@@ -43,7 +51,7 @@ export function gradeReadingQuestion(answer, q, sharedChoices = []) {
         return false;
     const constraint = q.answerConstraint ?? {};
     const limit = constraint.max_words ?? constraint.maxWords;
-    if (typeof limit === 'number' && countWords(answer) > limit)
+    if (typeof limit === 'number' && exceedsWordBudget(answer, limit, constraint))
         return false;
     const options = (q.options?.length ? q.options : sharedChoices).map((value, index) => { const option = readingOption(value, index); return `${option.letter}) ${option.text}`; });
     if (descriptor.answerModel.kind === 'choice_multi') {
@@ -57,7 +65,7 @@ export function gradeReadingQuestion(answer, q, sharedChoices = []) {
     }
     // Explicit source limits override a registry's general default, without inventing keys.
     const type = typeof limit === 'number' && descriptor.answerModel.kind === 'text'
-        ? { ...descriptor, answerModel: { ...descriptor.answerModel, wordLimit: limit } } : descriptor;
+        ? { ...descriptor, answerModel: { ...descriptor.answerModel, wordLimit: null } } : descriptor;
     return gradeForType(type, { answer, key: q.correctAnswer, accepted: q.acceptedAnswers, options }).correct;
 }
 /** Groups retain the schema's source-code field (16 chars); canonical identity
@@ -79,6 +87,8 @@ export function publicReadingConstraint(value) {
             result[key] = value[key];
     if (typeof value.number_allowed === 'boolean')
         result.number_allowed = value.number_allowed;
+    if (value.word_budget === 'total_tokens' || value.word_budget === 'words_and_number')
+        result.word_budget = value.word_budget;
     if (Array.isArray(value.allowed_values))
         result.allowed_values = value.allowed_values.filter(v => typeof v === 'string').slice(0, 30);
     return result;

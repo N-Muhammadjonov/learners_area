@@ -240,11 +240,27 @@ async def persist(con,module,typ,p,ctx):
            'explanation':q['explanation'],**({'keywords':q['keywords']} if q.get('keywords') else {}),
            **({'paraphrases':[q['paraphrase']]} if q.get('paraphrase') else {})} for i,q in enumerate(p['questions'])]}
         if typ=='section':content={'sectionNo':p['sectionNo'],**content}
-        return 'listening_test',ident,content,f'Listening {"test" if typ=="full_test" else "section "+str(p["sectionNo"])} with {len(p["questions"])} question(s)'
+        from .listening_revision import question_snapshot
+        from fastapi import HTTPException
+        try:
+            normalized = question_snapshot(content)
+        except HTTPException as exc:
+            raise DraftInvalid('questions', 'Listening questions must have unique numbers, text and answer keys.') from exc
+        legacy_keys = {'order','questionText','correctAnswer','explanation'}
+        normalized['questions'] = [{k: v for k, v in q.items() if k not in legacy_keys} for q in normalized['questions']]
+        return 'listening_test',ident,normalized,f'Listening {"test" if typ=="full_test" else "section "+str(p["sectionNo"])} with {len(p["questions"])} question(s)'
     if module=='writing':
         if typ in ('task1','task2'):
-            ident=await upsert(con,'writing_prompts','source_ref',source,{k:v for k,v in [('task_type',typ),('category',p['category']),('prompt',p['prompt']),('target_word_count',p['targetWordCount'])]})
-            return 'writing_prompt',ident,{'prompt':p['prompt'],'taskType':typ,'wordMinimum':p['targetWordCount'],'category':p['category']},f'Writing {typ} prompt'
+            await con.execute('SELECT pg_advisory_xact_lock(hashtext($1))', 'writing-version:' + source)
+            ident = await con.fetchval('SELECT id FROM writing_prompts WHERE source_ref=$1', source)
+            if ident is None:
+                ident = await con.fetchval("""INSERT INTO writing_prompts
+                    (source_ref,task_type,category,prompt,target_word_count,publication_state)
+                    VALUES($1,$2,$3,$4,$5,'draft') RETURNING id""",
+                    source, typ, p['category'], p['prompt'], p['targetWordCount'])
+            snapshot = {'schemaVersion':1,'prompt':p['prompt'],'taskType':typ,
+                        'targetWordCount':p['targetWordCount'],'category':p['category']}
+            return 'writing_prompt',ident,snapshot,f'Writing {typ} prompt'
         if typ=='lesson':
             ident=await upsert(con,'writing_lessons','source_ref',source,{'title':title,'category':p['category'],'summary':p.get('summary'),'body':p['body'],'duration_minutes':p.get('durationMinutes'),'position':p['position']})
             return 'writing_lesson',ident,{'title':title,'category':p['category'],'summary':p.get('summary'),'body':p['body'],'durationMinutes':p.get('durationMinutes')},'Writing lesson'

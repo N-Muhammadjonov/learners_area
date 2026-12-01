@@ -61,7 +61,7 @@ function feedbackForm(ctx,sub,view){
  listen(cancel,'click',()=>{S.open=false;view.rerender();},signal);
  const form=el('form',{class:'flex flex-col gap-2'},el('label',{for:`comment-${sub.id}`,class:'mb-1.5 block text-sm font-medium text-ink-700'},dict.teacher.leaveFeedback),ta,band,err,el('div',{class:'flex gap-2'},save,cancel));
  let busy=false;listen(form,'submit',async e=>{e.preventDefault();if(busy||signal.aborted||!form.checkValidity())return;busy=true;err.hidden=true;save.disabled=true;save.textContent=dict.common.saving;
-  try{await sendFeedback({submissionId:sub.id,comment:ta.value,overallBand:band.value},signal);if(signal.aborted)return;S.sent=true;view.rerender();await view.reload({quiet:true});}
+  try{await sendFeedback({submissionId:sub.id,comment:ta.value,overallBand:band.value===''?null:band.valueAsNumber},signal);if(signal.aborted)return;S.sent=true;view.rerender();await view.reload({quiet:true});}
   catch(x){if(signal.aborted)return;err.hidden=false;}finally{busy=false;if(!signal.aborted&&!S.sent){save.disabled=false;save.textContent=dict.common.save;}}},signal);
  return form;
 }

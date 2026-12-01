@@ -42,7 +42,7 @@ def test_exam_grades_batch_only_the_owned_paper_keys(monkeypatch):
     paper_id=identifier(90);prompt_id=str(identifier(91));request_id=identifier(92)
     paper={'paper':{'entries':[{'promptId':prompt_id,'position':1},{'promptId':prompt_id,'position':2}]}}
     rows=[{'id':request_id,'status':'evaluated','idempotency_key':f'exam_{paper_id}_1'}]
-    con=type('DB',(),{'fetch':AsyncMock(side_effect=[[],rows])})()
+    con=type('DB',(),{'fetch':AsyncMock(return_value=rows)})()
     monkeypatch.setattr(core,'pool',AsyncMock(return_value=Pool(con)))
     monkeypatch.setattr(writing,'existing',AsyncMock(return_value=paper))
     monkeypatch.setattr(writing,'ai_ready',AsyncMock(return_value=False))
@@ -51,8 +51,8 @@ def test_exam_grades_batch_only_the_owned_paper_keys(monkeypatch):
     result=asyncio.run(writing.read(None,{'id':USER},f'/app/writing/exam/{paper_id}',{},None))
     assert result['grades']=={'1':{'requestId':str(request_id),'status':'evaluated','overall':7.5}}
     assert result['materials']=={'1':[],'2':[]}
-    assert con.fetch.await_count==2
-    call=con.fetch.await_args_list[1]
+    assert con.fetch.await_count==1
+    call=con.fetch.await_args
     assert 'user_id=$1 AND idempotency_key=ANY($2::text[])' in call.args[0]
     assert call.args[1:]==(USER,[f'exam_{paper_id}_1',f'exam_{paper_id}_2'])
     checked.assert_awaited_once_with(con,USER,'writing_grade',[request_id],True)

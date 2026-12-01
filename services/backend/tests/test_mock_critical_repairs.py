@@ -180,7 +180,7 @@ class InMemoryMockDB:
         s = ' '.join(sql.split())
         if 'FROM mock_sections WHERE mock_test_id = $1' in s:
             return [dict(r) for r in self.mock_sections]
-        if 'FROM mock_speaking_audio WHERE attempt_id = $1' in s:
+        if re.search(r'FROM mock_speaking_audio WHERE attempt_id\s*=\s*\$1', s):
             aid = args[0]
             return [dict(v) for (a_k, _), v in sorted(self.speaking_audio.items()) if a_k == aid]
         if 'FROM mock_section_submissions WHERE attempt_id = $1' in s:
@@ -196,6 +196,9 @@ class InMemoryMockDB:
         if 'INSERT INTO mock_attempts' in s:
             new_id = uuid.uuid4()
             return new_id
+        if "skill='speaking'" in s and 'clock_timestamp()' in s:
+            sub=self.section_submissions.get((args[0],'speaking'))
+            return sub is not None and sub['submitted_at'] is None
         if 'AND skill::text=ANY' in s:
             attempt_id,skills=args
             return sum(self.section_submissions[attempt_id,skill]['submitted_at'] is not None for skill in skills)
@@ -349,6 +352,7 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
         """TASK 2: Verify valid audio passes, missing storage object fails (404), bad hash/size fails (409),
         corrupt/non-audio fails (422), cross-user access fails (403), and repeated finalize is idempotent.
         """
+        self.db.enter_section('speaking')
         valid_webm = b'\x1a\x45\xdf\xa3' + (b'OPUS-SPEECH-FRAME-DATA-' * 6)
         valid_sha = sha256_hex(valid_webm)
 
@@ -528,6 +532,7 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
         self.assertEqual(r_Overwrite.status_code, 409)
         self.assertEqual(json.loads(r_Overwrite.body)['error']['code'], 'part_already_finalized')
 
+        self.db.enter_section('listening')
         not_active=asyncio.run(msp.submit_mock_section(FakeRequest({}),str(self.attempt_id),'speaking'))
         self.assertEqual(json.loads(not_active.body)['error']['code'],'section_not_active')
         self.db.enter_section('speaking')
@@ -733,18 +738,17 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
 
 
 
-    def test_full_four_section_attempt_with_real_audio_and_batch_zip_export(self):
-        """End-to-end integration: Listening single-play + L/R 40Q grading + Writing Task 1/2 +
-        Speaking P1/P2/P3 real audio upload/finalize + Speaking batch ZIP export verification.
-        """
-        from app.mock_exports_and_prompts import render_speaking_batch_zip, validate_gemini_grading_json
+    def test_speaking_fixture_bytes_survive_finalize_and_batch_zip_export(self):
+        """Mock database with local storage for the three Speaking upload slots."""
+        from app.mock_exports_and_prompts import render_speaking_batch_zip
         from app.mock_scoring_engine import compute_speaking_source_sha256
         from app.step19_storage import read_object
         import io, zipfile
 
         aid_str = str(self.attempt_id)
 
-        # 1. Upload and finalize real WebM audio for P1, P2, P3
+        self.db.enter_section('speaking')
+        # 1. Upload and finalize WebM fixture bytes for P1, P2, P3
         part_blobs = {
             'P1': b'\x1a\x45\xdf\xa3' + (b'REAL-OPUS-PART1-SPEECH-AUDIO-BYTES-' * 5),
             'P2': b'\x1a\x45\xdf\xa3' + (b'REAL-OPUS-PART2-CUE-CARD-SPEECH-BYTES-' * 6),
@@ -790,11 +794,9 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
             ))
             self.assertEqual(r_fin.status_code, 200)
 
-        self.db.enter_section('speaking')
-
         # 2. Submit Speaking section -> succeeds now that all 3 parts exist in storage and match SHA-256
         r_sub_spk = asyncio.run(msp.submit_mock_section(FakeRequest({}), aid_str, 'speaking'))
-        self.assertEqual(r_sub_spk.status_code, 200)
+        self.assertEqual(r_sub_spk.status_code, 200, r_sub_spk.body)
         self.assertEqual(json.loads(r_sub_spk.body)['status'], 'awaiting_grading')
 
         # 3. Export Speaking batch ZIP using the actual stored bytes from local storage

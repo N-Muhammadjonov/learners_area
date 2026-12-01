@@ -4,6 +4,17 @@ import { countWords, gradeForType, questionType, resolveQuestionType } from "@/l
 export function readingQuestionType(code:string) {
   return questionType(code,"reading") ?? resolveQuestionType(code,"reading");
 }
+/** Legacy source labels can conflict with the choices actually authored in HTML. */
+export function readingQuestionDescriptor(q:{type:string;typeCode?:string|null;answerConstraint?:Record<string,unknown>|null}) {
+  const descriptor=readingQuestionType(q.typeCode??q.type);
+  if(descriptor?.answerModel.kind!=='ternary')return descriptor;
+  const authored=q.answerConstraint?.allowed_values;
+  if(!Array.isArray(authored)||authored.some(v=>typeof v!=='string'))return descriptor;
+  const values=[...new Set(authored.map(v=>String(v).trim().toUpperCase().replace(/\s+/g,'_')))].sort().join(',');
+  if(values==='NO,NOT_GIVEN,YES')return readingQuestionType('yes_no_not_given');
+  if(values==='FALSE,NOT_GIVEN,TRUE')return readingQuestionType('true_false_not_given');
+  return descriptor;
+}
 export function readingStorageType(code:string):"true_false_not_given"|"yes_no_not_given"|"multiple_choice"|"short_answer" {
   const descriptor=readingQuestionType(code);
   if(!descriptor) throw Error("unknown_reading_question_type");
@@ -16,14 +27,22 @@ export function readingOption(choice:string,index:number) {
   if(/^(?:[ivx]+|[a-z])$/i.test(choice.trim()))return {letter:choice.trim(),text:choice.trim()};
   return {letter:String.fromCharCode(65+index),text:choice};
 }
+const NUMBER_TOKEN=/^[+-]?[0-9]+(?:[.,:/-][0-9]+)*(?:%|st|nd|rd|th)?\.?$/i;
+function exceedsWordBudget(answer:string,limit:number,constraint:Record<string,unknown>) {
+  if(constraint.word_budget!=='words_and_number')return countWords(answer)>limit;
+  const parts=answer.trim().split(/\s+/).filter(Boolean);
+  const numbers=parts.filter(part=>NUMBER_TOKEN.test(part)).length;
+  return numbers>(constraint.number_allowed===true?1:0)||parts.length-numbers>limit;
+}
+
 /** One registry grader, with Reading's exact authored selection/word constraints.
  * The extra-selection guard is Reading-local; frozen Listening rules are untouched. */
 export function gradeReadingQuestion(answer:string,q:{type:string;typeCode?:string|null;correctAnswer:string;acceptedAnswers?:string[];options?:string[]|null;answerConstraint?:Record<string,unknown>|null},sharedChoices:string[]=[]):boolean {
-  const descriptor=readingQuestionType(q.typeCode??q.type);
+  const descriptor=readingQuestionDescriptor(q);
   if(!descriptor)return false;
   const constraint=q.answerConstraint??{};
   const limit=constraint.max_words??constraint.maxWords;
-  if(typeof limit==='number' && countWords(answer)>limit)return false;
+  if(typeof limit==='number' && exceedsWordBudget(answer,limit,constraint))return false;
   const options=(q.options?.length?q.options:sharedChoices).map((value,index)=>{const option=readingOption(value,index);return `${option.letter}) ${option.text}`;});
   if(descriptor.answerModel.kind==='choice_multi') {
     const split=(value:string)=>value.split(/[,;]|\s+and\s+/i).map(v=>v.trim()).filter(Boolean);
@@ -36,7 +55,7 @@ export function gradeReadingQuestion(answer:string,q:{type:string;typeCode?:stri
   }
   // Explicit source limits override a registry's general default, without inventing keys.
   const type=typeof limit==='number' && descriptor.answerModel.kind==='text'
-    ? {...descriptor,answerModel:{...descriptor.answerModel,wordLimit:limit}} : descriptor;
+    ? {...descriptor,answerModel:{...descriptor.answerModel,wordLimit:null}} : descriptor;
   return gradeForType(type,{answer,key:q.correctAnswer,accepted:q.acceptedAnswers,options}).correct;
 }
 
@@ -55,6 +74,7 @@ export function publicReadingConstraint(value:Record<string,unknown>|null|undefi
   const result:Record<string,unknown>={};
   for(const key of ['max_words','maxWords','selection_count'])if(typeof value[key]==='number')result[key]=value[key];
   if(typeof value.number_allowed==='boolean')result.number_allowed=value.number_allowed;
+  if(value.word_budget==='total_tokens'||value.word_budget==='words_and_number')result.word_budget=value.word_budget;
   if(Array.isArray(value.allowed_values))result.allowed_values=value.allowed_values.filter(v=>typeof v==='string').slice(0,30);
   return result;
 }

@@ -54,5 +54,5 @@ function renderView(ctx,host,initial){const t=ctx.dict.writingWorkspace.translat
    if(!result.view)throw Error('Missing view');last=result.verdict??null;
    const moved=result.view.current?.position!==cur.position;view=result.view;if(moved)answer='';
    if(view.status==='completed')void ctx.refresh();
-  }catch(e){error=t.checkError;}finally{busy=false;if(!ctx.signal.aborted)draw();}}
+  }catch(e){if(['stale_answer','completed','not_current'].includes(e.code))void ctx.refresh();else error=t.checkError;}finally{busy=false;if(!ctx.signal.aborted)draw();}}
  draw();}

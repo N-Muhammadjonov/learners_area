@@ -62,9 +62,8 @@ async def upload_response(req:Request,id:str):
         if denied:return denied
         if not question_mode(attempt):return mock._err('question_capture_unavailable','This attempt uses original Part recordings.',409)
         if attempt['status']!='in_progress':return mock._err('attempt_closed','Attempt is closed.',409)
-        skills=list(dict.fromkeys(s['skill'] for s in snapshot(attempt).get('sections',[])))
-        if 'speaking' not in skills or attempt['active_section_position']!=skills.index('speaking')+1:
-            return mock._err('section_locked','Speaking is not the active section.',409)
+        if not await mock.speaking_recording_window(con,attempt):
+            return mock._err('section_closed','Speaking is closed.',409)
     try:
         async with req.form(max_files=1,max_fields=8,max_part_size=200000) as form:
             part=str(form.get('part') or '')
@@ -104,8 +103,8 @@ async def upload_response(req:Request,id:str):
             current,denied=await mock._check_attempt_ownership(con,aid,user,for_update=True)
             if denied:return denied
             if current['status']!='in_progress':return mock._err('attempt_closed','Attempt is closed.',409)
-            open_section=await con.fetchval("SELECT status='in_progress' AND submitted_at IS NULL AND now()<=deadline_at+interval '15 seconds' FROM mock_section_submissions WHERE attempt_id=$1 AND skill='speaking'",aid)
-            if not open_section:return mock._err('section_closed','Speaking is closed.',409)
+            if not await mock.speaking_recording_window(con,current):
+                return mock._err('section_closed','Speaking is closed.',409)
             previous=await existing(con)
             if previous:
                 if previous['sha256']!=digest or previous['transcript_capture']!=transcript:

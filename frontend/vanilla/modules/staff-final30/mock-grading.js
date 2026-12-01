@@ -129,6 +129,22 @@ function labels(ctx) {
   return ctx?.locale === 'uz' ? STRINGS.uz : STRINGS.en;
 }
 
+const WRITING_COMMON=['coherence_cohesion','lexical_resource','grammar_accuracy'];
+const CRITERIA={
+  task1:['task_achievement',...WRITING_COMMON],
+  task2:['task_response',...WRITING_COMMON],
+  speaking:['fluency_coherence','lexical_resource','grammar_accuracy','pronunciation'],
+};
+const CRITERION_LABELS={
+  task_achievement:['Task Achievement','Vazifani bajarish'],
+  task_response:['Task Response','Vazifaga javob'],
+  coherence_cohesion:['Coherence and Cohesion','Izchillik va bog‘lanish'],
+  lexical_resource:['Lexical Resource','So‘z boyligi'],
+  grammar_accuracy:['Grammatical Range and Accuracy','Grammatik xilma-xillik va aniqlik'],
+  fluency_coherence:['Fluency and Coherence','Ravonlik va izchillik'],
+  pronunciation:['Pronunciation','Talaffuz'],
+};
+
 async function loadQueue(ctx) {
   const {url, signal} = ctx;
   const params = new URLSearchParams();
@@ -297,7 +313,8 @@ export const mockGradingMount = mountStaff({
           el('p', {class: 'text-band-bad'}, `[${iss.errorCode}] ${iss.studentAlias || ''} ${iss.details || ''}`)),
       );
       if (rep.ok) {
-        lastValidatedPayload = reqBody;
+        lastValidatedPayload = {...reqBody,expectedRevisions:Object.fromEntries(
+          (rep.validRows||[]).map(row=>[row.attemptId,row.expectedRevisionId??null]))};
         commitBtn.disabled = false;
       }
     }, signal);
@@ -348,7 +365,7 @@ export const mockGradingMount = mountStaff({
           : batches.map(b => {
               const confirmText = fill(L.publishBatchConfirm, {
                 approved: b.approvedCount || 0,
-                total: b.revisionCount || 0,
+                total: b.expectedCount ?? b.revisionCount ?? 0,
               });
               const pubBtn = el('button', {
                 type: 'button',
@@ -358,7 +375,7 @@ export const mockGradingMount = mountStaff({
               }, `${L.publishNowBtn} (${confirmText})`);
               listen(pubBtn, 'click', async () => {
                 pubBtn.disabled = true;
-                const res = await rawJson('POST', `/api/staff/mocks/batches/${encodeURIComponent(b.id)}/publish`, {}, signal);
+                const res = await rawJson('POST', `/api/staff/mocks/batches/${encodeURIComponent(b.id)}/publish`, {expectedRevisionIds:b.approvedRevisionIds}, signal);
                 if (signal?.aborted) return;
                 if (!res.ok) {
                   pubBtn.disabled = false;
@@ -372,7 +389,11 @@ export const mockGradingMount = mountStaff({
               return el('div', {class: 'flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-2', 'data-batch-row': b.batchCode},
                 el('div', {class: 'flex flex-col gap-0.5'},
                   el('span', {class: 'text-sm font-semibold text-ink-900'}, `${b.batchCode} · ${b.section.toUpperCase()}`),
-                  el('span', {class: 'text-xs text-ink-500', 'data-batch-publish-count': b.batchCode}, confirmText)),
+                  el('span', {class: 'text-xs text-ink-500', 'data-batch-publish-count': b.batchCode}, confirmText),
+                  b.missingCount==null?null:el('span',{class:'text-xs text-ink-500'},
+                    ctx.locale==='uz'
+                      ? `Import ${b.importedCount} · E’lon qilingan ${b.publishedCount} · Yetishmaydi ${b.missingCount}`
+                      : `Imported ${b.importedCount} · Published ${b.publishedCount} · Missing ${b.missingCount}`)),
                 el('div', {class: 'flex flex-wrap items-center gap-2'},
                   el('a', {
                     href: `/api/staff/mocks/exports/${encodeURIComponent(b.id)}/download`,
@@ -407,7 +428,7 @@ export const mockGradingMount = mountStaff({
       const editHost = el('div', {class: 'hidden w-full flex-col gap-2 border-t border-ink-100 pt-2', 'data-revision-editor': item.submissionId});
       const actionsWrap = el('div', {class: 'flex flex-wrap items-center gap-2'});
 
-      if (rev && rev.status !== 'published') {
+      if (rev) {
         const approveBtn = el('button', {
           type: 'button',
           class: 'btn-secondary btn-sm',
@@ -442,8 +463,40 @@ export const mockGradingMount = mountStaff({
           'aria-label': 'Overall feedback',
           'data-revise-feedback': rev.id,
         });
-        const bandNote = el('span', {class: 'text-xs text-ink-500'},
-          rev.calculatedBand != null ? `Calculated Band: ${Number(rev.calculatedBand).toFixed(1)}` : 'Needs criterion scores');
+        const uz=ctx.locale==='uz';
+        const kind=item.section==='writing'?['task1','task2']:['speaking'];
+        const criteria={};
+        const fields=kind.map(task=>{
+          criteria[task]={};
+          const prior=task==='speaking'?rev.payload?.criteria:rev.payload?.tasks?.[task]?.criteria;
+          return el('fieldset',{class:'grid grid-cols-1 gap-2 sm:grid-cols-2'},
+            el('legend',{class:'text-sm font-semibold'},task==='speaking'?'Speaking':task==='task1'?'Writing Task 1':'Writing Task 2'),
+            ...CRITERIA[task].map(key=>{
+              const input=el('input',{type:'number',min:'0',max:'9',step:'1',required:true,class:'input w-20',
+                'data-mock-criterion':`${task}:${key}`});
+              input.value=prior?.[key]??'';
+              criteria[task][key]=input;
+              return el('label',{class:'flex items-center justify-between gap-3 text-sm'},CRITERION_LABELS[key][uz?1:0],input);
+            }));
+        });
+        const reason=rev.status==='published'?el('textarea',{required:true,maxlength:'500',class:'input',
+          'aria-label':uz?'Tuzatish sababi':'Correction reason','data-mock-correction-reason':'',
+          placeholder:uz?'Tuzatish sababi':'Correction reason'}):null;
+        const readScores=task=>Object.fromEntries(Object.entries(criteria[task]).map(([key,input])=>[key,input.valueAsNumber]));
+        const bandNote = el('span', {class: 'text-xs text-ink-500','aria-live':'polite'});
+        function updateBand(){
+          const scores=kind.map(task=>Object.values(readScores(task)));
+          if(!scores.flat().every(score=>Number.isInteger(score)&&score>=0&&score<=9)){
+            bandNote.textContent=uz?'Har bir mezon uchun 0–9 ball kiriting.':'Enter a band from 0 to 9 for each criterion.';
+            return false;
+          }
+          const means=scores.map(values=>values.reduce((sum,score)=>sum+score,0)/4);
+          const weighted=means.length===2?(means[0]+2*means[1])/3:means[0];
+          bandNote.textContent=(uz?'Hisoblangan band ':'Calculated band ')+(Math.round(weighted*2)/2).toFixed(1);
+          return true;
+        }
+        fields.forEach(field=>listen(field,'input',updateBand,signal));
+        updateBand();
         const saveRevBtn = el('button', {
           type: 'button',
           class: 'btn-primary btn-sm',
@@ -451,12 +504,14 @@ export const mockGradingMount = mountStaff({
         }, L.saveRevisionBtn);
 
         listen(saveRevBtn, 'click', async () => {
+          if(!updateBand())return;
+          if(reason&&!reason.value.trim()){reason.focus();return;}
           saveRevBtn.disabled = true;
-          const body = {overallFeedback: fbInput.value};
-          if (item.section === 'writing' && rev.payload?.tasks) {
-            body.tasks = rev.payload.tasks;
-          } else if (item.section === 'speaking' && rev.payload?.criteria) {
-            body.criteria = rev.payload.criteria;
+          const body = {overallFeedback: fbInput.value,...(reason?{correctionReason:reason.value.trim()}:{})};
+          if(item.section==='writing'){
+            body.tasks={task1:{criteria:readScores('task1')},task2:{criteria:readScores('task2')}};
+          }else{
+            body.criteria=readScores('speaking');
           }
           const res = await rawJson('POST', `/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/revise`, body, signal);
           if (signal?.aborted) return;
@@ -469,8 +524,9 @@ export const mockGradingMount = mountStaff({
           await viewApi.reload();
         }, signal);
 
-        editHost.append(bandNote, fbInput, saveRevBtn);
-        actionsWrap.append(editBtn, approveBtn);
+        editHost.append(...fields, bandNote, fbInput, ...(reason?[reason]:[]), saveRevBtn);
+        actionsWrap.append(editBtn);
+        if(rev.status!=='published')actionsWrap.append(approveBtn);
       }
 
       return el('div', {
@@ -496,7 +552,7 @@ export const mockGradingMount = mountStaff({
 
     // Bottom CTA bar matching Figures 4 & 5: Export DOCX / audio ZIP | Import JSON | Review & Publish
     async function triggerExport(section) {
-      const res = await rawJson('POST', '/api/staff/mocks/exports', {
+      const data = {
         section,
         filterMode: filters.status === 'all' ? 'all' : 'ungraded',
         includePreviouslyExported: true,
@@ -504,12 +560,17 @@ export const mockGradingMount = mountStaff({
         dateTo: filters.dateTo || null,
         student: filters.student || null,
         weeklySlot: filters.weeklySlot || null,
-      }, signal);
+      };
+      const requests=ctx.state.mockExportRequests??={};
+      const key=JSON.stringify(data);
+      const requestId=requests[key]??=crypto.randomUUID();
+      const res=await rawJson('POST','/api/staff/mocks/exports',{...data,requestId},signal);
       if (signal?.aborted) return;
       if (!res.ok) {
         showNotice(res.data?.error?.message || `No ${section} submissions ready for export.`, true);
         return;
       }
+      delete requests[key];
       const created = res.data?.batches || [];
       showNotice(`Created ${created.length} ${section.toUpperCase()} export batch(es): ${created.map(b => b.batchCode).join(', ')}`);
       publishPanel.classList.remove('hidden');

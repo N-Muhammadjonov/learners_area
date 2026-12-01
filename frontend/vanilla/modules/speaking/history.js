@@ -8,6 +8,30 @@ import {BackLink,RegionFailureNotice} from '../shared/presentation.js';
  * evaluations, machine transcripts or private-resource URLs. */
 const fmt=ms=>{const n=Math.max(0,Math.round(ms/1000));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;};
 const bytes=n=>!n?'':n<1048576?`${Math.round(n/1024)} KB`:`${(n/1048576).toFixed(1)} MB`;
+function evaluationRecovery(context,attempt,refresh){
+ const {locale,signal}=context,uz=locale==='uz';
+ const status=el('p',{role:'status','data-speaking-evaluation-state':attempt.evaluationState??'saved'},
+  attempt.evaluationState==='failed'?(uz?'Baholash yakunlanmadi.':'Evaluation did not complete.'):
+  attempt.evaluationState==='evaluating'?(uz?'Baholanmoqda…':'Evaluation in progress…'):'');
+ const retry=el('button',{type:'button',class:'btn-secondary','data-speaking-retry-evaluation':''},
+  uz?'Baholashni qayta boshlash':'Retry evaluation');
+ if(attempt.evaluationState==='evaluating')retry.hidden=true;
+ listen(retry,'click',async()=>{
+  if(retry.disabled)return;
+  retry.disabled=true;
+  try{
+   const result=await api.request(`/api/speaking/attempts/${encodeURIComponent(attempt.id)}/submit?mode=retry`,
+    {method:'POST',body:{},signal,timeoutMs:120000});
+   if(signal.aborted)return;
+   if(result.evaluated)void refresh();
+   else status.textContent=uz?'Baholash hozir mavjud emas. Yozuv saqlandi.':'Evaluation is unavailable. Your recording is saved.';
+  }catch{
+   if(!signal.aborted)status.textContent=uz?'Baholash yakunlanmadi. Yozuv saqlandi.':'Evaluation did not complete. Your recording is saved.';
+  }finally{retry.disabled=false;}
+ },signal);
+ return el('div',{class:'flex flex-col gap-2'},status,retry);
+}
+
 function transcriptForm(context,attemptId,refresh){
  const {dict,signal}=context,t=dict.speakingPractice;
  const host=el('div',{class:'flex flex-col gap-2 rounded-sm bg-paper-sunken p-3'},el('p',{class:'text-xs text-ink-400'},t.noTranscriptNotice));
@@ -30,7 +54,7 @@ export function mount(context){
  async function load(){if(busy||signal.aborted)return;busy=true;
   for(const audio of host.querySelectorAll('audio'))audio.pause();
   host.replaceChildren(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('h1',{class:'font-display text-2xl text-ink-900'},t.historyTitle),el('p',{role:'status'},dict.common.loading));
-  try{const d=await viewData(url.pathname+url.search,signal);if(signal.aborted)return;if(d.kind!=='speaking_history'||!Array.isArray(d.attempts))throw Error('invalid_history');
+  try{const d=await viewData(url.pathname+url.search,signal,undefined,{fresh:true});if(signal.aborted)return;if(d.kind!=='speaking_history'||!Array.isArray(d.attempts))throw Error('invalid_history');
    const list=el('div',{class:'flex flex-col gap-3'});
    if(d.attempts.length===0)list.append(el('section',{class:'card flex flex-col gap-2 p-5'},el('p',{},'🎙'),el('p',{},t.historyEmpty),el('a',{href:'/app/speaking/practice',class:'btn-primary mt-2'},t.openStudio)));
    const evaluations=d.evaluations??{};
@@ -46,7 +70,8 @@ export function mount(context){
     if(attempt.transcript){card.append(el('div',{class:'flex flex-col gap-1'},el('p',{class:'text-xs text-ink-300'},attempt.transcriptOrigin==='manual'?dict.coach.transcriptManual:dict.coach.transcriptFromStt),el('p',{class:'whitespace-pre-line rounded-sm bg-paper-sunken p-3 text-sm text-ink-700'},attempt.transcript)));}
     else {card.append(el('p',{class:'text-xs text-ink-400'},`${t.noTranscript} — ${t.noTranscriptBody}`));if(attempt.recordingObjectKey&&attempt.status!=='recording')card.append(transcriptForm(context,attempt.id,load));}
     if(evaluation){card.append(evaluationView(dict,evaluation));}
-    else if(attempt.transcript)card.append(el('p',{class:'text-xs text-ink-400'},dict.coach.noEvaluation));
+    else if(attempt.status!=='recording'&&(attempt.transcript||attempt.recordingObjectKey))
+     card.append(evaluationRecovery(context,attempt,load));
     list.append(card);
    }
    host.lastElementChild.replaceWith(list);

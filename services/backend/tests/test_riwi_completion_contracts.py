@@ -101,4 +101,6 @@ async def test_existing_coach_transports_receive_one_identical_basebook_contract
     sent=body.get('instructions') or body.get('system') or body['messages'][0]['content']
     assert sent==system
     assert request.await_args.args[0]=='fixture-actor'
-    assert c.validate_task_evaluation(contract,actual,text)['overallEstimate'] is None
+    result,evidence=actual
+    assert evidence==text
+    assert c.validate_task_evaluation(contract,result,evidence)['overallEstimate'] is None

@@ -7,10 +7,11 @@ Every state change uses one PostgreSQL transaction. No surrogate success paths.
 from __future__ import annotations
 import json,re
 from datetime import datetime,timezone
-from fastapi import APIRouter,Request
+from fastapi import APIRouter,HTTPException,Request
 from . import main as core
 from .step29_lesson_revision_blocks import reconcile_blocks
 from .content_history import LearnerHistoryConflict
+from .listening_revision import question_snapshot, revision_rows
 
 router=APIRouter()
 STATES=('draft','scheduled','published','archived')
@@ -70,26 +71,54 @@ async def update_state(con,table,key,value,state,date):
         await con.execute(f'UPDATE {table} SET publication_state=$2,publish_at=$3 WHERE {key}=$1',value,state,date)
 
 async def listening_materialize(con,row):
-    tid=row['target_id'];vid=row['id'];data=snapshot_of(row)
-    counts=await con.fetchrow('''SELECT count(*) FILTER(WHERE content_version_id=$2)::int AS materialized,
-           count(*) FILTER(WHERE content_version_id IS NULL)::int AS legacy
-       FROM listening_questions WHERE test_id=$1''',tid,vid)
-    if counts and counts['legacy']>0:return
-    questions=data.get('questions',[]) if isinstance(data,dict) else []
-    for ix,q in enumerate(questions if not counts or not counts['materialized'] else []):
-        if not isinstance(q,dict):continue
-        qtype=q.get('type');storage=q.get('storageType')
-        if not storage:
-            storage='multiple_choice' if qtype in ('mcq_single','mcq_multi','mcq','multiple_choice') else 'short_answer'
-        para=q.get('paraphrase');para=[para] if isinstance(para,dict) else None
-        await con.execute('''INSERT INTO listening_questions(test_id,content_version_id,"order",type,type_code,question_text,
-            options,correct_answer,explanation,keywords,paraphrases)
-            VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11::jsonb)''',tid,vid,q.get('order',ix+1),storage,qtype,q.get('questionText'),
-            json.dumps(q.get('options')) if q.get('options') is not None else None,q.get('correctAnswer'),q.get('explanation') or '',q.get('keywords'),
-            json.dumps(para) if para is not None else None)
-    content=data if isinstance(data,dict) else {}
-    await con.execute('''UPDATE listening_tests SET title=COALESCE($2,title),audio_type=COALESCE($3,audio_type),audio_url=$4,
-             transcript=$5,difficulty_level=COALESCE($6,difficulty_level) WHERE id=$1''',tid,row['title'],content.get('audioType'),content.get('audioUrl'),content.get('transcript'),content.get('difficultyLevel'))
+    tid,vid=row['target_id'],row['id']
+    try:
+        data=question_snapshot(snapshot_of(row))
+        existing=await con.fetch(
+            'SELECT * FROM listening_questions WHERE test_id=$1 AND content_version_id=$2 ORDER BY "order"', tid, vid)
+        if not existing and 'questionSchemaVersion' not in data:
+            # Existing imported packages can be backed by pre-revision canonical rows.
+            existing=await con.fetch(
+                'SELECT * FROM listening_questions WHERE test_id=$1 AND content_version_id IS NULL ORDER BY "order"', tid)
+        if existing:
+            revision_rows(data, existing)
+    except HTTPException as exc:
+        if exc.detail != 'content_revision_unavailable':
+            raise
+        bad('invalid_question_snapshot','The learner cannot load this Listening question revision.','questions')
+    if not data['questions']:
+        bad('invalid_question_snapshot','The Listening revision needs at least one question.','questions')
+    if not existing:
+        for q in data['questions']:
+            qtype=q.get('type') or q.get('kind') or 'short_answer'
+            storage=q.get('storageType') or ('multiple_choice' if q.get('options') else 'short_answer')
+            paraphrases=q.get('paraphrases')
+            if paraphrases is None and isinstance(q.get('paraphrase'),dict):
+                paraphrases=[q['paraphrase']]
+            await con.execute('''INSERT INTO listening_questions(test_id,content_version_id,"order",type,type_code,question_text,
+                options,correct_answer,explanation,keywords,paraphrases)
+                VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11::jsonb)''',tid,vid,q['number'],storage,qtype,q['text'],
+                json.dumps(q['options']) if q['options'] else None,q['key'],(q.get('evidence') or {}).get('why') or '',
+                q.get('keywords'),json.dumps(paraphrases) if paraphrases else None)
+    if 'questionSchemaVersion' in data:
+        await con.execute('''UPDATE listening_tests SET title=COALESCE($2,title),audio_type=COALESCE($3,audio_type),audio_url=$4,
+                transcript=$5,difficulty_level=COALESCE($6,difficulty_level) WHERE id=$1''',
+                tid,row['title'],data.get('audioType'),data.get('audioUrl'),data.get('transcript'),data.get('difficultyLevel'))
+
+async def writing_materialize(con, row):
+    raw = snapshot_of(row)
+    task = row['content_type']
+    if not isinstance(raw, dict):
+        bad('invalid_prompt_snapshot', 'The Writing revision has no readable prompt.')
+    target = raw.get('targetWordCount', raw.get('wordMinimum'))
+    if (raw.get('taskType') != task or not isinstance(raw.get('prompt'), str) or not raw['prompt'].strip()
+        or not isinstance(raw.get('category'), str) or not raw['category'].strip()
+        or type(target) is not int or target < 1):
+        bad('invalid_prompt_snapshot', 'The Writing revision needs a task type, prompt, category and word target.')
+    saved = await con.fetchval("""UPDATE writing_prompts SET prompt=$2,category=$3,target_word_count=$4
+        WHERE id=$1 AND task_type=$5 RETURNING id""", row['target_id'], raw['prompt'], raw['category'], target, task)
+    if not saved:
+        bad('invalid_prompt_snapshot','The Writing revision does not match its prompt task.')
 
 async def reading_update(con,row,state,date):
     ref=row['source_ref'];data=snapshot_of(row);target=row.get('target_id')
@@ -155,6 +184,8 @@ async def publish(con,row,state,date,actor,*,system_schedule=False):
     key=(row['module'],row['content_type'])
     if key in AUTHORS and row['target_id']:
         if key[0]=='listening' and state in ('published','scheduled'):await listening_materialize(con,row)
+        if key in (('writing','task1'),('writing','task2')) and state in ('published','scheduled'):
+            await writing_materialize(con,row)
         live_sibling = current in ('draft','archived') and state in ('draft','archived') and await con.fetchval(
             """SELECT EXISTS(SELECT 1 FROM content_versions WHERE module=$1 AND content_type=$2
                  AND target_id=$3 AND id<>$4 AND publication_state IN ('published','scheduled'))""",
@@ -189,6 +220,13 @@ async def version_publication(req:Request,id:str):
     async with db.acquire() as con:
         try:
             async with con.transaction():
+                version_id=core.uuid_value(id)
+                source=await con.fetchrow(
+                    "SELECT module,source_ref FROM content_versions WHERE id=$1 AND module='writing'",
+                    version_id,
+                ) if version_id else None
+                if source:
+                    await con.execute('SELECT pg_advisory_xact_lock(hashtext($1))','writing-version:'+source['source_ref'])
                 row=await con.fetchrow('''SELECT * FROM content_versions WHERE id=$1 AND NOT EXISTS
                   (SELECT 1 FROM activity_events deleted_content WHERE
                   deleted_content.id=md5('deleted-content:' || content_versions.id::text)::uuid

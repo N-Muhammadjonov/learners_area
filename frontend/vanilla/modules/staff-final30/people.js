@@ -137,7 +137,7 @@ export const mount=mountStaff({name:'management-people',roles:['admin','owner'],
    catch(e){if(signal.aborted)throw e;S.busy=null;S.error=`${t.failed} ${errorText(e,dict)}`;view.rerender();throw e;}
   }
   const roleControl=p=>{
-   const locked=p.id===data.actorId||['owner','guardian'].includes(p.role)||!data.grantableRoles.length;
+   const locked=p.id===data.actorId||['owner','guardian','branch_admin'].includes(p.role)||!data.grantableRoles.length;
    if(locked)return el('span',{class:'text-xs text-ink-500'},label(ROLE_LABELS,p.role));
    const roles=[...new Set([p.role,...data.grantableRoles])];
    return confirmSelect({signal,value:p.role,disabled:S.busy===p.id,ariaLabel:`${t.role} for ${p.name}`,options:roles.map(r=>({value:r,label:label(ROLE_LABELS,r)})),title:t.confirmRoleTitle,description:t.confirmRoleBody,confirmLabel:dict.common.confirm,cancelLabel:dict.common.cancel,pendingLabel:dict.loadingPage.label,failureMessage:t.failed,onConfirm:v=>run('role',p,v)}).node;
@@ -176,7 +176,7 @@ export const mount=mountStaff({name:'management-people',roles:['admin','owner'],
   const payment=p=>p.paymentStatus?badge(...paymentLabels[p.paymentStatus],{'data-person-payment':p.paymentStatus}):null;
   const contact=p=>el('span',{class:'block text-xs text-ink-500'},el('span',{class:'block'},p.username?'@'+p.username:p.email??(p.telegramLinked?'Telegram':'—')),p.phoneNumber?el('span',{class:'block'},p.phoneNumber):null);
   const presence=p=>{
-   if(data.actorRole!=='owner')return el('span',{'data-person-presence':'',class:'text-xs text-ink-300'},t.notTracked);
+   if(data.actorRole!=='owner'||p.online===null)return el('span',{'data-person-presence':'','data-presence-state':'unknown',class:'text-xs text-ink-300'},t.notTracked);
    const duration=secs=>secs==null?'—':`${Math.floor(secs/3600)}${L==='uz'?' soat':'h'} ${Math.floor(secs%3600/60)}${L==='uz'?' daq.':'m'} ${Math.floor(secs%60)}s`;
    const at=centreDateTime(p.seenAt??p.lastActiveAt,locale);
    return el('div',{'data-person-presence':'',class:'space-y-1 text-xs'},

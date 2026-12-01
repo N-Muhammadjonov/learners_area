@@ -6,6 +6,7 @@ Publication is blocked until the existing runner's integrity validator accepts a
 """
 from __future__ import annotations
 
+import asyncio
 import uuid
 import json
 import hashlib
@@ -16,6 +17,7 @@ from typing import Any
 from fastapi import APIRouter, Request, HTTPException
 from starlette.datastructures import UploadFile
 from fastapi.responses import Response
+from .mock_audio_duration import listening_budget_issue, measure_audio_seconds
 
 router = APIRouter()
 
@@ -264,7 +266,7 @@ async def upload_mock_material(req: Request):
     has_media=isinstance(media,UploadFile) and bool(media.filename)
     if isinstance(payload,dict):
         # Never trust media references or object keys embedded in imported JSON.
-        for key in ('audioUrl','audio_url','mediaRef','mediaObjectKey','mediaSha256','mediaMimeType'):
+        for key in ('audioUrl','audio_url','mediaRef','mediaObjectKey','mediaSha256','mediaMimeType','audioDurationSeconds'):
             payload.pop(key,None)
     problem,description=_validate_material_payload(slot,payload,has_media,track)
     if problem: return mock._err(problem,description,422)
@@ -289,7 +291,9 @@ async def upload_mock_material(req: Request):
         payload['mediaObjectKey']=key
         payload['mediaSha256']=hashlib.sha256(upload_data).hexdigest()
         payload['mediaMimeType']=mime
-        if slot=='listening': payload['audioUrl']=f'/api/mocks/media/{vid}'
+        if slot=='listening':
+            payload['audioUrl']=f'/api/mocks/media/{vid}'
+            payload['audioDurationSeconds']=await asyncio.to_thread(measure_audio_seconds,upload_data,mime)
         else: payload['mediaRef']=f'/api/mocks/media/{vid}'
     payload['mockMaterialSlot']=slot
     payload['track']=track
@@ -524,10 +528,14 @@ async def save_mock_draft(req: Request):
                 refuse('missing_sections','Complete all five Mock materials before publication.',422)
             if publish:
                 for section in new_sections:
-                    valid, code, msg, _ = await mock._verify_section_material_integrity(
+                    valid, code, msg, material = await mock._verify_section_material_integrity(
                         con, section, expected_track=track)
                     if not valid:
                         refuse(code or 'invalid_material', msg or 'Material is incomplete.', 422)
+                    if section['skill'] == 'listening':
+                        issue = listening_budget_issue(material, section['seconds'])
+                        if issue:
+                            refuse(*issue, 422)
             if test_id:
                 existing = await con.fetchrow(
                     """SELECT id, created_by_user_id, publication_state

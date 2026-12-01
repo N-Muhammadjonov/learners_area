@@ -9,7 +9,9 @@ router=APIRouter()
 DAYS=(1,3,7,16,35)
 
 def advance(entry,outcome,now):
-    stage=0 if outcome=='incorrect' or entry['srs_stage']<0 else min(entry['srs_stage']+1,4)
+    # Older batch imports stored stage zero before the first scheduled review.
+    unreviewed = entry['srs_stage'] <= 0 and entry['correct_count'] == entry['incorrect_count'] == 0
+    stage = 0 if outcome == 'incorrect' or unreviewed or entry['srs_stage'] < 0 else min(entry['srs_stage'] + 1, len(DAYS) - 1)
     correct=entry['correct_count']+(outcome=='correct')
     incorrect=entry['incorrect_count']+(outcome=='incorrect')
     used=entry['active_use_count']>0

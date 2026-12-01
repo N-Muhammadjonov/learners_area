@@ -10,6 +10,7 @@ from . import main as core
 from .db import row_to_dict
 from .lesson_writing_port import is_js_uuid
 from .notification_events import notify_writing_review_required
+from .writing_prompt_snapshot import HISTORY_JOIN, historical_prompt
 
 router = APIRouter()
 
@@ -51,13 +52,12 @@ async def writing_exam_read(req: Request, id: str):
           FROM writing_exam_papers WHERE id=$1 AND user_id=$2 LIMIT 1''', id, user['id'])
         if not paper:
             return core.j({'error': {'code': 'not_found', 'message': 'Not found.'}}, 404)
-        entries = await conn.fetch('''SELECT e.position,e.task_type AS "taskType",
-          p.id AS "promptId",p.prompt,p.category,p.target_word_count AS "targetWordCount",
-          s.content,s.word_count AS "wordCount",e.draft_revision AS revision,
-          e.saved_at AS "savedAt"
+        join = HISTORY_JOIN.format(submission='s')
+        entries = await conn.fetch(f'''SELECT e.position,e.task_type AS "taskType",e.prompt_id AS "promptId",
+          s.prompt_snapshot,wpv.content_snapshot AS pinned,s.content,s.word_count AS "wordCount",
+          e.draft_revision AS revision,e.saved_at AS "savedAt"
           FROM writing_exam_paper_entries e
-          INNER JOIN writing_prompts p ON p.id=e.prompt_id
-          INNER JOIN writing_submissions s ON s.id=e.submission_id
+          INNER JOIN writing_submissions s ON s.id=e.submission_id {join}
           WHERE e.paper_id=$1 ORDER BY e.position ASC''', id)
     paper_out = {
         'id': str(paper['id']), 'mode': paper['mode'],
@@ -70,6 +70,10 @@ async def writing_exam_read(req: Request, id: str):
     }
     for entry in entries:
         data = row_to_dict(entry)
+        snapshot, revision = data.pop('prompt_snapshot'), data.pop('pinned')
+        prompt = historical_prompt(entry['promptId'], snapshot, revision, task_type=entry['taskType'])
+        data.update(prompt=prompt['prompt'], category=prompt['category'], targetWordCount=prompt['target_word_count'],
+                    minimumWordCount=prompt['minimum_word_count'], materials=prompt['materials'], promptHistory=prompt['history'])
         paper_out['entries'].append(data)
     return core.j({'ok': True, 'paper': paper_out}, headers={'cache-control': 'no-store'})
 

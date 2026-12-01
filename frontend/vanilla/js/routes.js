@@ -1,5 +1,6 @@
 import reviewed from './generated/view-registry.js';
 import staffRoutes from '../modules/staff-final30/routes.js';
+import {BRANCH_HOME} from './roles.js';
 // Source-discovered routes. Unavailable does NOT mean converted.
 const routes = [
  {pattern:"/app/plan/level-check",protected:true,layout:"focus",load:()=>import('../modules/study-plan/level-check.js')},
@@ -174,6 +175,7 @@ if(route.pattern==='/app/listening')return {...route,protected:true,redirectOnly
 export default [...mapped,
  {...staffRoutes.find(route=>route.pattern==='/app/management/study-plans'),protected:true},
  {...staffRoutes.find(route=>route.pattern==='/app/management/groups'),protected:true},
+ {pattern:BRANCH_HOME,protected:true,roles:['branch_admin'],load:()=>import('../modules/staff-final30/academy-branch.js')},
  {pattern:'/app/management/capacity',protected:true,requiresAcademy:true,roles:['owner'],load:()=>import('../modules/staff-final30/academy-capacity.js')},
  {pattern:'/app/management/rescue',protected:true,requiresAcademy:true,roles:['teacher','admin','owner'],load:()=>import('../modules/staff-final30/academy-rescue.js')},
  {pattern:'/app/management/leads',protected:true,requiresAcademy:true,roles:['admin','owner'],load:()=>import('../modules/staff-final30/academy-leads.js')},

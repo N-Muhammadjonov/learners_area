@@ -66,6 +66,9 @@ async def test_branch_finance_authority_tracks_assignment_and_account_status(jou
     assert current['role'] == 'branch_admin'
 
     await request(client, branch_admin, 'GET', own, expected=403)
+    await request(client, branch_admin, 'GET', '/api/auth/state', expected=401)
+    state = await request(client, current, 'GET', '/api/auth/state')
+    assert state['role'] == 'branch_admin'
     assert (await request(client, current, 'GET', base))['branches'][0]['id'] == branch_ids[0]
     assert len((await request(client, current, 'GET', base))['branches']) == 1
     await request(client, current, 'GET', own)
@@ -87,7 +90,14 @@ async def test_branch_finance_authority_tracks_assignment_and_account_status(jou
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application),
                                  base_url='https://journey.test') as public:
-        for path in ('/api/staff/finance/summary', '/api/staff/academy/today', '/api/finance/me/payments'):
+        session = await request(public, current, 'GET', '/api/frontend/session')
+        assert session['session']['user']['role'] == 'branch_admin'
+        for path in (
+            '/api/staff/finance/summary', '/api/staff/academy/today', '/api/finance/me/payments',
+            '/api/frontend/staff/people', '/api/frontend/staff/admissions',
+            f"/api/frontend/staff/student-results?id={student['id']}",
+            '/api/frontend/view?route=/app/reports',
+        ):
             await request(public, current, 'GET', path, expected=403)
 
     await conn.execute("UPDATE users SET account_status='suspended' WHERE id=$1", current['id'])

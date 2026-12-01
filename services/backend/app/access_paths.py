@@ -1,7 +1,10 @@
 """HTTP route scopes for restricted account roles."""
 
 BRANCH_API = '/api/staff/academy/branches'
-SESSION_PATHS = {'/api/auth/logout', '/api/frontend/session', '/api/profile/me'}
+SESSION_PATHS = {
+    '/api/auth/logout', '/api/auth/state', '/api/auth/changes',
+    '/api/frontend/session', '/api/profile/me',
+}
 
 
 def branch_path_allowed(path: str) -> bool:

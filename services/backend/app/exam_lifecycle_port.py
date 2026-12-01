@@ -5,6 +5,7 @@ Do not change deadlines from PostgreSQL to a client clock.
 """
 from __future__ import annotations
 from datetime import datetime, timezone
+import json
 import re
 from fastapi import APIRouter, Request
 from . import main as core
@@ -14,6 +15,7 @@ from .db import row_to_dict
 from .writing_source_materials import FULL_TESTS,live_inventory,catalogue
 from .notification_events import notify_writing_review_required
 from .writing_exam_bank import catalogue as exam_catalogue
+from .writing_prompt_snapshot import freeze_prompt, live_prompt
 import random
 
 router = APIRouter()
@@ -115,12 +117,18 @@ async def exam_start(req:Request):
             if not prompt:
                 return core.j({'error':{'code':'no_prompts','message':'No published questions for this task.','retryable':False},},404)
             prompt_ids.append(prompt)
+        prompts = [await live_prompt(conn, prompt_id) for prompt_id in prompt_ids]
+        if len(prompts) != len(tasks) or any(not prompt or prompt['task_type'] != task for task, prompt in zip(tasks, prompts)):
+            return err('no_prompts','This question is no longer published for this task.',404)
+
         async def insert_paper(connection):
             paper_id=await connection.fetchval('''INSERT INTO writing_exam_papers
               (user_id,mode,duration_seconds,started_at,expires_at) VALUES($1,$2,$3,NOW(),NOW()+make_interval(secs=>$3::integer)) RETURNING id''',user['id'],mode,duration)
-            for i,(task,prompt) in enumerate(zip(tasks,prompt_ids),1):
-                submission=await connection.fetchval('''INSERT INTO writing_submissions(user_id,prompt_id,content,word_count,status)
-                   VALUES($1,$2,'',0,'draft') RETURNING id''',user['id'],prompt)
+            for i,(task,prompt_view) in enumerate(zip(tasks,prompts),1):
+                prompt = prompt_view['id']
+                submission=await connection.fetchval('''INSERT INTO writing_submissions
+                   (user_id,prompt_id,content_version_id,prompt_snapshot) VALUES($1,$2,$3,$4::jsonb) RETURNING id''',
+                   user['id'],prompt,prompt_view['version_id'],json.dumps(freeze_prompt(prompt_view),ensure_ascii=False))
                 await connection.execute('''INSERT INTO writing_exam_paper_entries
                    (paper_id,position,task_type,prompt_id,submission_id) VALUES($1,$2,$3,$4,$5)''',paper_id,i,task,prompt,submission)
             return paper_id

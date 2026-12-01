@@ -3,7 +3,7 @@ import {el} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
 import {announceFocusEntry} from '../../js/focus-entry.js';
 import {IconCheck} from '../../js/generated/icons.js';
-import {readingDurationSeconds,readingRemainingSeconds} from '../../js/generated/reading-lib/timer.js';
+import {readingDurationSeconds,readingRemainingSeconds,readingExamClock} from '../../js/generated/reading-lib/timer.js';
 import {readingHighlighted} from './lesson-text.js';
 import {groupHeading,groupQuestions,questionCard,patchAnswer} from './questions.js';
 import {Button} from '../shared/presentation.js';
@@ -17,9 +17,10 @@ export function mountExam(context,p){
  const {root,signal,dict}=context,t=dict.readingPractice,host=el('div',{'data-native-view':'reading-attempt',class:'reading-fill','data-reading-practice':true,'data-attempt':p.attemptId});
  root.append(host);
  const durationSeconds=readingDurationSeconds(p.suggestedMinutes);
- const state={activePart:0,pending:null,answers:{...p.savedAnswers},pane:'passage',saveState:Object.keys(p.savedAnswers).length?'saved':'idle',savedAt:null,submitting:false,error:null,now:Date.now(),expiredByServer:false,fontSize:16,split:50,locked:false};
- let inFlight=false,dirty=false,timer=null,alive=true,expiredShown=false,nextAutoSubmit=0,flushRequested=false,flushing=false,draftHash=p.draftHash,conflict=false;
- const remaining=()=>readingRemainingSeconds(p.startedAt,durationSeconds,state.now);
+ const serverClock=readingExamClock(p.deadlineAt,p.serverNow,1000*readingRemainingSeconds(p.startedAt,durationSeconds));
+ const state={activePart:0,pending:null,answers:{...p.savedAnswers},pane:'passage',saveState:Object.keys(p.savedAnswers).length?'saved':'idle',savedAt:null,submitting:false,error:null,expiredByServer:false,fontSize:16,split:50,locked:false};
+ let inFlight=false,dirty=false,timer=null,alive=true,expiredShown=false,nextAutoSubmit=0,flushRequested=false,flushing=false,draftHash=p.draftHash,conflict=false,finalized=false,draftSettled=Promise.resolve();
+ const remaining=serverClock.remaining;
  const timeExpired=()=>state.expiredByServer||remaining()===0;
  announceFocusEntry(p.attemptId);
  const parts=p.parts.length?p.parts:[];
@@ -47,21 +48,26 @@ export function mountExam(context,p){
  }
  // The timer is the only thing updated every second; the screen is not rebuilt for it.
  const timerNode=el('span',{class:'font-mono tabular-nums','data-time-remaining':''});
- const clock=setInterval(()=>{if(!alive||signal.aborted)return;state.now=Date.now();if(timerNode.isConnected){timerNode.textContent=formatDuration(remaining()*1000);timerNode.dataset.timeRemaining=String(remaining());}if(timeExpired()){
+ const clock=setInterval(()=>{if(!alive||signal.aborted)return;const now=performance.now();if(timerNode.isConnected){timerNode.textContent=formatDuration(remaining()*1000);timerNode.dataset.timeRemaining=String(remaining());}if(timeExpired()){
    if(!expiredShown){expiredShown=true;draw();}
-   if(!state.submitting&&Date.now()>=nextAutoSubmit){nextAutoSubmit=Date.now()+5000;void submit(true);}
-  }else if(remaining()<=2&&dirty&&!inFlight&&!flushing)flush();},1000);
+   if(!finalized&&!state.submitting&&now>=nextAutoSubmit){nextAutoSubmit=now+5000;void submit(true);}
+  }else{if(expiredShown){expiredShown=false;draw();}if(remaining()<=5&&dirty&&!inFlight&&!flushing)flush();}},1000);
  signal.addEventListener('abort',()=>{alive=false;clearTimeout(timer);clearInterval(clock);},{once:true});
 
  function saveBody(){return JSON.stringify({answers:Object.entries(state.answers).map(([questionId,answer])=>({questionId,answer})),...(draftHash?{expectedDraftHash:draftHash}:{})});}
- async function acknowledge(response){if(draftHash){const ack=await response.json();if(typeof ack.draftHash!=='string'||!/^[0-9a-f]{64}$/.test(ack.draftHash))throw new Error('invalid draft acknowledgement');draftHash=ack.draftHash;}}
+ async function acknowledge(response){
+  const ack=await response.json();
+  serverClock.sync(ack.deadlineAt,ack.serverNow);
+  if(draftHash){if(typeof ack.draftHash!=='string'||!/^[0-9a-f]{64}$/.test(ack.draftHash))throw new Error('invalid draft acknowledgement');draftHash=ack.draftHash;}
+ }
  async function lock(response){const body=await response.json().catch(()=>({}));conflict=body.error==='draft_conflict';state.locked=true;dirty=false;if(alive&&!signal.aborted)setSave('locked');}
  function authLost(){state.locked=true;dirty=false;if(alive&&!signal.aborted){setSave('locked');window.dispatchEvent(new Event('learners-area:auth-failure'));}}
  async function save(){
-  if(state.locked)return;
+  if(state.locked||state.submitting)return;
   if(inFlight||flushing){dirty=true;return;}
   if(!dirty)return;
   inFlight=true;dirty=false;const snapshot=JSON.stringify(state.answers);setSave('saving');
+  let settled;draftSettled=new Promise(resolve=>settled=resolve);
   try{
    // A route exit must not cancel an already-dispatched idempotent draft.
    // Keep writes ordered and bounded even after the view has unmounted.
@@ -77,14 +83,14 @@ export function mountExam(context,p){
   }catch{
    dirty=true;if(alive&&!signal.aborted)setSave('error');
   }finally{
-   inFlight=false;
+   inFlight=false;settled();
    if(flushRequested){flushRequested=false;flush();}
    else if(alive&&dirty&&!state.locked){scheduleSave();}
   }
  }
  function scheduleSave(){
-  if(timer!==null||timeExpired())return;
-  timer=setTimeout(()=>{timer=null;void save();},remaining()<=2?0:SAVE_DELAY_MS);
+  if(timer!==null||timeExpired()||state.submitting)return;
+  timer=setTimeout(()=>{timer=null;void save();},remaining()<=5?0:SAVE_DELAY_MS);
  }
  function setSave(next){state.saveState=next;if(timeExpired())draw();else paintSave();}
  function setAnswer(questionId,value){state.answers={...state.answers,[questionId]:value};dirty=true;if(!state.locked)setSave('saving');scheduleSave();paintAnswer(questionId);}
@@ -95,30 +101,40 @@ export function mountExam(context,p){
   if(inFlight){flushRequested=true;return;}
   if(flushing)return;
   clearTimeout(timer);timer=null;flushing=true;dirty=false;const snapshot=JSON.stringify(state.answers);
+  let settled;draftSettled=new Promise(resolve=>settled=resolve);
   const failed=()=>{dirty=true;if(alive&&!signal.aborted)setSave('error');};
   try{void fetch(`/api/reading/attempts/${p.attemptId}`,{method:'PATCH',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:saveBody(),keepalive:true,signal:AbortSignal.timeout(5000)})
    .then(async response=>{if(response.status===401){authLost();return;}if(response.status===409){await lock(response);return;}if(response.status===410){dirty=false;state.expiredByServer=true;if(alive&&!signal.aborted)setSave('idle');return;}if(!response.ok)throw new Error('save failed');await acknowledge(response);if(alive&&!signal.aborted&&!dirty&&JSON.stringify(state.answers)===snapshot){state.savedAt=new Date().toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});setSave('saved');}})
-   .catch(failed).finally(()=>{flushing=false;if(alive&&!signal.aborted&&dirty&&!state.locked){scheduleSave();}});
-  }catch{flushing=false;failed();}
+   .catch(failed).finally(()=>{flushing=false;settled();if(alive&&!signal.aborted&&dirty&&!state.locked){scheduleSave();}});
+  }catch{flushing=false;settled();failed();}
  };
  const onHidden=()=>{if(document.visibilityState==='hidden')flush();};
  document.addEventListener('visibilitychange',onHidden);window.addEventListener('pagehide',flush);
  signal.addEventListener('abort',()=>{flush();document.removeEventListener('visibilitychange',onHidden);window.removeEventListener('pagehide',flush);},{once:true});
 
  async function submit(automatic=false){
-  if(state.submitting||(state.locked&&!timeExpired())||(automatic&&(inFlight||flushing)))return;
+  if(finalized||state.submitting||(state.locked&&!timeExpired())||(automatic&&(inFlight||flushing)))return;
   if(!automatic&&!window.confirm(dict.reading.submitConfirm))return;
   state.submitting=true;state.error=null;draw();
   try{
-   await api.request(`/api/reading/attempts/${p.attemptId}/submit`,{method:'POST',body:{answers:timeExpired()?[]:p.questions.map(q=>({questionId:q.id,answer:state.answers[q.id]??''}))},signal});
-   dirty=false;
+   await draftSettled;
+   if(signal.aborted||(state.locked&&!timeExpired()))return;
+   const timeout=automatic||timeExpired();
+   const body=timeout?{reason:'timeout'}:{reason:'manual',answers:p.questions.map(q=>({questionId:q.id,answer:state.answers[q.id]??''})),expectedDraftHash:draftHash};
+   const result=await api.request(`/api/reading/attempts/${p.attemptId}/submit`,{method:'POST',body,signal});
+   if(result.state==='in_progress'){
+    serverClock.sync(result.deadlineAt,result.serverNow);
+    expiredShown=false;
+    return;
+   }
+   finalized=true;dirty=false;
    if(!signal.aborted)void context.refresh();
   }catch(e){
    if(signal.aborted)return;
-   if(e.status===409){state.saveState='locked';state.error=dict.readingPractice.saveSubmitted;if(e.code==='already_submitted')void context.refresh();}
+   if(e.status===409){conflict=e.code==='draft_conflict';state.locked=true;state.saveState='locked';if(!conflict)state.error=t.saveSubmitted;if(e.code==='already_submitted')void context.refresh();}
    else state.error=t.submitError;
   }finally{
-   if(!signal.aborted){state.submitting=false;draw();}
+   if(!signal.aborted){state.submitting=false;if(!finalized&&dirty&&!state.locked)scheduleSave();draw();}
   }
  }
 

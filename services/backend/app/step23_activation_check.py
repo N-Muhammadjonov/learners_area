@@ -2,7 +2,7 @@
 check, one transactional usage/event write, and persisted per-session statistics.
 """
 from __future__ import annotations
-import hashlib,json,math,re,unicodedata,uuid
+import hashlib,json,math,re,unicodedata
 import regex as uregex
 from fastapi import APIRouter,Request
 from . import main as core
@@ -113,7 +113,11 @@ async def check_activation(req:Request):
                 awarded=await con.fetchval('''INSERT INTO vocab_point_events(user_id,kind,ref_type,ref_id,points,dedupe_key)
                     VALUES($1,'sentence','vocabulary_usage',$2,2,$3) ON CONFLICT(dedupe_key) DO NOTHING RETURNING id''',user['id'],str(usage['id']),key)
                 points=2 if awarded else 0
-                await con.execute('''UPDATE vocabulary_usages SET origin='external_ai',riwi_accepted=TRUE,evaluation_id=$2,points_awarded=$3 WHERE id=$1''',usage['id'],core.uuid_value(r['evaluationId']) if r.get('evaluationId') and core.uuid_value(r['evaluationId']) else uuid.uuid4(),points)
+                evaluation_id=core.uuid_value(r.get('evaluationId'))
+                if evaluation_id:
+                    evaluation_id=await con.fetchval('SELECT id FROM evaluations WHERE id=$1 AND user_id=$2',evaluation_id,user['id'])
+                await con.execute('''UPDATE vocabulary_usages SET origin='external_ai',riwi_accepted=TRUE,evaluation_id=$2,points_awarded=$3 WHERE id=$1''',
+                    usage['id'],evaluation_id,points)
                 if awarded:
                     row=await con.fetchrow('''UPDATE user_vocabulary SET active_use_count=active_use_count+1 WHERE id=$1 RETURNING active_use_count,srs_stage''',core.uuid_value(item['entryId']))
                     mastery='mastered' if row['srs_stage']>=4 else 'active'

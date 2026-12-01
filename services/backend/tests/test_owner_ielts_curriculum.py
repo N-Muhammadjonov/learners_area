@@ -235,8 +235,9 @@ def test_owner_day_one_projects_distinct_writing_activities():
     ({}, True, False),
     ({"sentences": "An answer."}, True, False),
     ({"note": "A paragraph."}, False, False),
-    ({"note": "A paragraph."}, True, True),
-    ({"sentences": "An answer.", "note": "Another answer."}, True, True),
+    ({"note": "A paragraph."}, True, False),
+    ({"note": " ".join(["word"] * 100)}, True, True),
+    ({"sentences": "An answer.", "note": " ".join(["word"] * 130)}, True, True),
 ])
 def test_owner_foundation_requires_cumulative_typing_and_the_paragraph(answers, qualifying_run, completed):
     from app.study_plan_owner_curriculum import owner_writing_assignments

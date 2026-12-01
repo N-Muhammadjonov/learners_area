@@ -8,7 +8,7 @@ import json,re,math
 from fastapi import APIRouter,Request
 from . import main as core
 from .rate_limit import RULES,async_counter as counter
-from .step21_listening_authored_reads import PRIVATE,get_context,loaded_values
+from .step21_listening_authored_reads import PRIVATE,get_context,checkpoint_revision,public_checkpoint
 from .step17_listening_course_port import COURSE_KEY,SPEC,state_key,runtime_source,read_work,current_work,course_status
 from .step17_listening_start_port import begin
 from .step22_listening_submit import assigned_questions,graded,matches
@@ -57,7 +57,7 @@ async def persist_submit(con,u,attempt_id,questions,answers):
         draft=await con.fetchrow('SELECT answers,audio_started_at FROM listening_drafts WHERE attempt_id=$1',attempt['id'])
         if draft and deadline_reached(exam_deadline(draft['audio_started_at'],duration)):
             answers=_decode(draft['answers'])
-    full=graded(p,{str(q['order']):answers.get(str(q['id']),'') for q in questions}) if p and isinstance(p.get('questions'),list) else None
+    full=graded(p,{str(q['order']):answers.get(str(q['id']),'') for q in questions}) if p and isinstance(p.get('questions'),list) and 'questionSchemaVersion' not in p else None
     correct={str(q['number']):q['correct'] for q in full} if full else {}
     score=0
     for q in questions:
@@ -78,13 +78,17 @@ async def persist_submit(con,u,attempt_id,questions,answers):
                          activity_type='exam',parent_content_id=str(attempt['test_id']),
                          exercise_id='exam',evidence_id=str(attempt['id']))
 
-async def save(con,u,test_id,values,pkg):
+async def save(con,u,test_id,values,pkg,*,expected_revision=None):
     source=pkg['source_id'];key=state_key(source)
     raw=parse_state(values,key)
     incoming=raw.get('answers') or {}
     await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',u['id'])
     old=await con.fetchrow('SELECT values,attempt_id FROM listening_authored_checkpoints WHERE user_id=$1 AND test_id=$2',u['id'],core.uuid_value(test_id))
     previous_values=_decode(old['values']) if old else {}
+    if expected_revision != checkpoint_revision(previous_values):
+        if old and public_checkpoint(values) == public_checkpoint(previous_values):
+            return {'values': previous_values, 'attemptId': str(old['attempt_id']) if old['attempt_id'] else ''}
+        raise Stale(previous_values)
     try:previous=json.loads(previous_values.get(key,'{}'))
     except ValueError:raise BadAnswers()
     previous=previous if isinstance(previous,dict) else {}
@@ -153,17 +157,24 @@ async def authored_write(req:Request,id:str):
         delay=await counter('listening_authored_state',str(user['id']),consume=True, connection=con)
         if delay:return core.j({'error':'rate_limited'},429,{'Retry-After':str(delay)})
         data=await core.payload(req)
-        if not validate(data):return core.j({'error':'invalid_input'},400,PRIVATE)
+        if not isinstance(data,dict):return core.j({'error':'invalid_input'},400,PRIVATE)
+        if set(data)=={'values','expectedRevision'}:
+            values, expected = data['values'], data['expectedRevision']
+            if not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
+                return core.j({'error':'invalid_input'},400,PRIVATE)
+        else:
+            values, expected = data, None
+        if not validate(values):return core.j({'error':'invalid_input'},400,PRIVATE)
         try:
             async with con.transaction():
-                saved=await save(con,user,id,dict(data),pkg)
+                saved=await save(con,user,id,dict(values),pkg,expected_revision=expected)
                 work=await current_work(con,user['id'],id,source,saved['values'])
                 course=course_status(SPEC[source],work) if source in SPEC else None
-            return core.j({**saved,'values':{k:v for k,v in saved['values'].items() if k!=COURSE_KEY},'course':course},headers=PRIVATE)
+            return core.j({**saved,'values':public_checkpoint(saved['values']),'revision':checkpoint_revision(saved['values']),'course':course},headers=PRIVATE)
         except Stale as x:
             work=await current_work(con,user['id'],id,source,x.values)
             course=course_status(SPEC[source],work) if source in SPEC else None
-            return core.j({'error':'stale_checkpoint','values':{k:v for k,v in x.values.items() if k!=COURSE_KEY},'course':course},409,PRIVATE)
+            return core.j({'error':'stale_checkpoint','values':public_checkpoint(x.values),'revision':checkpoint_revision(x.values),'course':course},409,PRIVATE)
         except (BadAnswers,ValueError,SyntaxError):return core.j({'error':'invalid_input'},400,PRIVATE)
         except Exception:return core.j({'error':'save_failed'},503,PRIVATE)
 

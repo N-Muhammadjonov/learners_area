@@ -1,6 +1,7 @@
 """Writing submission finalization with persisted RIWI/provider evaluation and event."""
 from __future__ import annotations
 import json
+from uuid import uuid4
 from fastapi import APIRouter,Request
 from . import main as core
 from . import step31_coach as coach
@@ -8,18 +9,21 @@ from .step31_learning_production import _language
 from .notification_events import notify_writing_review_required
 from .rate_limit import evaluation_limit
 from .riwi_assessment_contracts import canonical_writing_subtype
+from .writing_prompt_snapshot import attempt_prompt
 router=APIRouter()
 
 async def save_practice_submission(con, submission_id, user_id):
     async with con.transaction():
-        row = await con.fetchrow("""SELECT s.status,s.content,p.task_type
+        row = await con.fetchrow("""SELECT s.status,s.content,p.task_type,s.prompt_snapshot
             FROM writing_submissions s JOIN writing_prompts p ON p.id=s.prompt_id
             WHERE s.id=$1 AND s.user_id=$2 FOR UPDATE OF s""", submission_id, user_id)
         if row is None:
             return core.j({"error": "not_found"}, 404)
         if row["status"] != "draft":
             return core.j({"ok": True, "status": row["status"]})
-        minimum = 250 if row["task_type"] == "task2" else 150
+        snapshot = row['prompt_snapshot']
+        if isinstance(snapshot,str):snapshot=json.loads(snapshot)
+        minimum = snapshot['minimum_word_count'] if snapshot else 250 if row["task_type"] == "task2" else 150
         count = len((row["content"] or "").split())
         if count < minimum:
             return core.j({"error": "too_short", "minimumWords": minimum}, 400)
@@ -42,8 +46,10 @@ async def writing_submit(req:Request,id:str):
     limited=await evaluation_limit(user['id'],lightweight=False)
     if limited is not None:return limited
     db=await core.pool()
+    token=uuid4()
     async with db.acquire() as con, con.transaction():
-        submission=await con.fetchrow('SELECT * FROM writing_submissions WHERE id=$1 AND user_id=$2 FOR UPDATE',sid,user['id'])
+        submission=await con.fetchrow('''SELECT s.*,evaluation_claim_expires_at>clock_timestamp() AS evaluating
+            FROM writing_submissions s WHERE id=$1 AND user_id=$2 FOR UPDATE''',sid,user['id'])
         if not submission:return core.j({'error':'not_found'},404)
         if submission['status']=='evaluated':
             receipt=await con.fetchrow("""SELECT id,fallback_used FROM evaluations WHERE user_id=$1
@@ -52,21 +58,34 @@ async def writing_submit(req:Request,id:str):
                 return core.j({'ok':True,'evaluationId':str(receipt['id']),'checkedBy':'RIWI','fallbackUsed':receipt['fallback_used']})
             return core.j({'error':'already_submitted'},409)
         if submission['status'] not in ('draft','submitted'):return core.j({'error':'already_submitted'},409)
+        if submission.get('evaluating'):
+            return core.j({'error':'evaluation_in_progress'},409)
         if len((submission['content'] or '').split())<20:return core.j({'error':'too_short'},400)
-        prompt=await con.fetchrow('SELECT * FROM writing_prompts WHERE id=$1',submission['prompt_id'])
-        if not prompt:return core.j({'error':'prompt_missing'},500)
-        if submission['status']=='draft':
-            await con.execute("""UPDATE writing_submissions SET status='submitted',submitted_at=NOW(),updated_at=NOW()
-                WHERE id=$1 AND user_id=$2""",sid,user['id'])
-    result=await coach.evaluate(user['id'],'writing','writing_submission',sid,
-           {'taskType':prompt['task_type'],'prompt':prompt['prompt'],'content':submission['content'],
-            'targetWordCount':prompt['target_word_count'],'writingSubtype':canonical_writing_subtype(prompt)},_language(req))
-    if not result['ok']:return core.j({'error':result['error']},502)
+        prompt=await attempt_prompt(con,submission)
+        if not prompt['prompt']:return core.j({'error':'historical_prompt_unavailable'},409)
+        await con.execute("""UPDATE writing_submissions
+            SET status='submitted',submitted_at=COALESCE(submitted_at,NOW()),updated_at=NOW(),
+                evaluation_claim_token=$3,evaluation_claim_expires_at=NOW()+interval '3 minutes',evaluation_error=NULL
+            WHERE id=$1 AND user_id=$2""",sid,user['id'],token)
+    try:
+        result=await coach.evaluate(user['id'],'writing','writing_submission',sid,
+            {'taskType':prompt['task_type'],'prompt':prompt['prompt'],'content':submission['content'],
+             'targetWordCount':prompt['target_word_count'],'writingSubtype':canonical_writing_subtype(prompt)},_language(req))
+    except Exception:
+        result={'ok':False,'error':'evaluation_unavailable'}
+    if not result['ok']:
+        async with db.acquire() as con:
+            await con.execute("""UPDATE writing_submissions SET evaluation_claim_token=NULL,
+                evaluation_claim_expires_at=NULL,evaluation_error='evaluation_unavailable'
+                WHERE id=$1 AND evaluation_claim_token=$2""",sid,token)
+        return core.j({'error':result['error'],'saved':True},502)
     ev=result['evaluation']
     async with db.acquire() as con:
         async with con.transaction():
-            transitioned=await con.fetchrow('''UPDATE writing_submissions SET status='evaluated',updated_at=NOW()
-                WHERE id=$1 AND user_id=$2 AND status='submitted' AND content=$3 RETURNING id''',sid,user['id'],submission['content'])
+            transitioned=await con.fetchrow('''UPDATE writing_submissions SET status='evaluated',updated_at=NOW(),evaluation_claim_token=NULL,
+                evaluation_claim_expires_at=NULL,evaluation_error=NULL
+                WHERE id=$1 AND user_id=$2 AND status='submitted' AND content=$3 AND evaluation_claim_token=$4
+                RETURNING id''',sid,user['id'],submission['content'],token)
             if transitioned:
                 await con.execute('''INSERT INTO activity_events(user_id,type,payload)
                                  VALUES($1,'WRITING_SUBMITTED',$2::jsonb)''',user['id'],json.dumps({'submissionId':str(sid),'overallBand':ev['overallEstimate'],'evaluatedBy':ev['providerId']}))

@@ -92,6 +92,14 @@ def internal(kind,data):
     raise ValueError('not_supported')
 
 async def vendor(kind,params,language,provider,model,*,user_id=None,system_prompt=None):
+    from .riwi_outbound_guard import assessment_evidence, assessment_external_input
+    try:
+        envelope=assessment_external_input({'task':kind,'language':language,'input':params})
+        raw=json.dumps(envelope,ensure_ascii=False,separators=(',',':'))
+    except (ValueError,TypeError):
+        return None
+    if len(raw)>60000:return None
+    evidence=assessment_evidence(envelope['input'], ('content','transcript','studentAnswer','studentSentence','studentResponse'))
     pid=provider['id'];key=None
     if pid=='openai':
         key=os.getenv('OPENAI_API_KEY');url='https://api.openai.com/v1/responses';headers={'Authorization':f'Bearer {key}'}
@@ -106,18 +114,11 @@ async def vendor(kind,params,language,provider,model,*,user_id=None,system_promp
         if not model:
             return None
         from .gemini_adapter import request_gemini_json
-        from .riwi_outbound_guard import contains_secret_material, redact_external_text
-        if contains_secret_material(json.dumps(params, ensure_ascii=False)):
-            return None
-        clean_params = {
-            k: redact_external_text(v, 30000) if isinstance(v, str) else v
-            for k, v in params.items()
-        }
         structured = await request_gemini_json(
             str(user_id) if user_id is not None else None,
             model,
             system_prompt or INSTRUCTIONS,
-            {'task': kind, 'language': language, 'input': clean_params},
+            raw,
             max_output_tokens=4500,
         )
         if structured is None or not valid(structured):
@@ -136,13 +137,8 @@ async def vendor(kind,params,language,provider,model,*,user_id=None,system_promp
                 'limited': True,
                 'note': 'Audio pronunciation was not evaluated',
             })
-        return structured
+        return structured,evidence
     if not key or not model:return None
-    from .riwi_outbound_guard import contains_secret_material,redact_external_text
-    if contains_secret_material(json.dumps(params,ensure_ascii=False)):return None
-    params={k:redact_external_text(v,30000) if isinstance(v,str) else v for k,v in params.items()}
-    raw=json.dumps({'task':kind,'language':language,'input':params},ensure_ascii=False,separators=(',',':'))
-    if len(raw)>60000:return None
     system=system_prompt or INSTRUCTIONS
     if pid=='openai':body={'model':model,'store':False,'instructions':system,'input':raw,'text':{'format':{'type':'json_object'}},'max_output_tokens':2500}
     elif pid=='anthropic':body={'model':model,'max_tokens':2500,'system':system,'messages':[{'role':'user','content':raw}]}
@@ -165,7 +161,7 @@ async def vendor(kind,params,language,provider,model,*,user_id=None,system_promp
         if kind=='speaking':
             parsed['criteria']=[c for c in parsed['criteria'] if 'pronunciation' not in (c['key']+' '+c['label']).lower()][:11]
             parsed['criteria'].append({'key':'pronunciation','label':'Pronunciation','band':None,'limited':True,'note':'Audio pronunciation was not evaluated'})
-        return parsed
+        return parsed,evidence
     except (ValueError,KeyError,IndexError,TypeError,httpx.HTTPError):return None
 
 
@@ -199,9 +195,10 @@ async def resolve(kind,input,language,*,user_id=None,contract=None,overlay=None,
         if effective['externalEnabled'] and p['type']=='external' and p['secretsPresent']:
             # A provider may have processed a timed-out or malformed response.
             # Never automatically submit a second billable request.
-            result=await vendor(kind,input,language,p,effective['model'],user_id=user_id,system_prompt=compose_assessment_prompt(contract,overlay,policy_version))
-            if result:
-                try:return validate_task_evaluation(contract,result,evidence,overlay),meta(kind,p,effective['model'])
+            external=await vendor(kind,input,language,p,effective['model'],user_id=user_id,system_prompt=compose_assessment_prompt(contract,overlay,policy_version))
+            if external:
+                result,external_evidence=external
+                try:return validate_task_evaluation(contract,result,external_evidence,overlay),meta(kind,p,effective['model'])
                 except ValueError:return None,'invalid_evaluation'
         if fallback=='none':return None,'evaluation_unavailable'
     elif fallback=='none' and pid=='riwi':return None,'external_required'

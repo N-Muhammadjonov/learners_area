@@ -46,6 +46,12 @@ def test_selected_prompt_inserts_exact_question_with_server_deadline(monkeypatch
     selected=UUID(next(p['id'] for p in bank.PROMPTS.values() if p['taskType']=='task2'))
     paper=UUID('99999999-9999-4999-8999-999999999999')
     class SelectedConn(Conn):
+        async def fetchrow(self,q,*args):
+            if 'FROM writing_prompts p' in q:
+                return {'id':selected,'task_type':'task2','task_category':None,'category':'opinion',
+                        'prompt':'Original question','source_ref':None,'target_word_count':250,
+                        'version_id':None,'materials':[]}
+            return await super().fetchrow(q,*args)
         async def fetchval(self,q,*args):
             self.calls.append(('fetchval',q,args))
             if 'FROM writing_prompts' in q:return selected

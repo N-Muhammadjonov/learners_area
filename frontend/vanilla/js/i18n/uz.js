@@ -162,11 +162,20 @@ export default {
         "model": "Namuna",
         "passages": "Reading preview matnlari"
     },
+    "branch": {
+        "title": "Mening filialim",
+        "unassigned": "Bu hisobga filial biriktirilmagan.",
+        "students": "Faol o‘quvchilar",
+        "opening": "Boshlang‘ich qarzdorlik",
+        "movement": "Qarzdorlikning sof o‘zgarishi",
+        "balance": "Joriy qarzdorlik"
+    },
     "roles": {
         "student": "O'quvchi",
         "teacher": "O'qituvchi",
         "admin": "Administrator",
-        "owner": "Egasi"
+        "owner": "Egasi",
+        "branch_admin": "Filial administratori"
     },
     "shell": {
         "telegramBrand": "Learners Area Telegram kanalini ochish",
@@ -1209,6 +1218,7 @@ export default {
                 "loadingLesson": "Dars yuklanmoqda…",
                 "loadFailed": "Darsni yuklab bo'lmadi. Yana urinib ko'ring.",
                 "unsavedChanges": "Saqlanmagan o'zgarishlar",
+                "saveBeforePublication": "Nashr qilish yoki vaqtini belgilashdan oldin o‘zgarishlarni saqlang.",
                 "allChangesSaved": "Ko'rinib turgan hammasi saqlangan",
                 "reloadEditor": "Markazdan qayta yuklash",
                 "discardConfirm": "Bu darsda saqlanmagan o'zgarishlar bor. Boshqa darsni ochib, ularni yo'qotaymi?",

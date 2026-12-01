@@ -65,6 +65,27 @@ def redact_external_text(value: str, max_chars: int = 4000) -> str:
     return cleaned[:max_chars]
 
 
+def assessment_external_input(value: Any) -> Any:
+    """Prepare the structured assessment data before encoding the provider body."""
+    if isinstance(value, str):
+        if len(value) > 60000:
+            raise ValueError("external_text_too_long")
+        if contains_secret_material(value):
+            raise ValueError("secret_material_detected")
+        return redact_external_text(value, 60000)
+    if isinstance(value, list):
+        return [assessment_external_input(item) for item in value]
+    if isinstance(value, dict):
+        if FORBIDDEN_IDENTITY_KEYS.intersection(value.keys()):
+            raise ValueError("forbidden_external_field")
+        return {key: assessment_external_input(item) for key, item in value.items()}
+    return value
+
+
+def assessment_evidence(data: dict, keys: tuple[str, ...]) -> str:
+    return next((data[key] for key in keys if isinstance(data.get(key), str)), "")
+
+
 @dataclass(frozen=True)
 class OutboundGuardResult:
     ok: bool

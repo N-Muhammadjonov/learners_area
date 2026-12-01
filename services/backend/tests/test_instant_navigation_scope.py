@@ -136,7 +136,7 @@ def test_nonempty_speaking_history_uses_three_reads_instead_of_one_per_attempt()
     async def run():
         con=AsyncMock();con.__aenter__.return_value=con
         prompt=uuid.UUID(int=404)
-        records=[{'id':uuid.UUID(int=500+i),'promptId':prompt,'userId':A} for i in range(20)]
+        records=[{'id':uuid.UUID(int=500+i),'promptId':prompt,'userId':A,'evaluating':False,'evaluationError':None} for i in range(20)]
         con.fetch.side_effect=[records,[{'id':prompt,'prompt_text':'Fixture','topic':'Fixture'}],[]]
         with patch.object(browser.core,'pool',AsyncMock(return_value=Pool(con))):
             result=await browser_speaking.read(request(),{'id':A},'/app/speaking/history',{})

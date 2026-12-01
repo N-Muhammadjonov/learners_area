@@ -243,9 +243,16 @@ export function mount(context){
    pub?el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5','data-lesson-authoring-published':pub.versionNo},`${t.publishedLabel} v${pub.versionNo}`):el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5'},t.noRevisionLabel),
    draft?el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5','data-lesson-authoring-draft':draft.versionNo},`${t.editingLabel} v${draft.versionNo}`):null,
    scheduled?el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5','data-lesson-authoring-scheduled':scheduled.versionNo},`${t.scheduledLabel} v${scheduled.versionNo}`):null,
-   dirty?el('span',{class:'text-ink-500','data-lesson-authoring-dirty':''},t.unsavedChanges):el('span',{class:'text-ink-300'},t.allChangesSaved));
+   dirty?el('span',{class:'text-ink-500','data-lesson-authoring-dirty':''},t.saveBeforePublication??t.unsavedChanges):el('span',{class:'text-ink-300'},t.allChangesSaved));
  }
- function renderStatus(){if(sel.statusSlot)sel.statusSlot.replaceChildren(statusNode());}
+ function publicationReady(){
+  return Boolean(model?.draft?.versionId && !busy && !dirty && !form?.blocks.some(block=>block.uploadState==='uploading'));
+ }
+ function renderStatus(){
+  if(sel.statusSlot)sel.statusSlot.replaceChildren(statusNode());
+  if(sel.publish)sel.publish.disabled=!publicationReady();
+  if(sel.schedule)sel.schedule.disabled=!publicationReady()||!publishAt;
+ }
  function renderLoading(){if(sel.loading)sel.loading.textContent=loading?t.loadingLesson:'';}
  const liveWithoutDraft=()=>Boolean(model&&model.live&&!model.draft);
 
@@ -273,10 +280,11 @@ export function mount(context){
   const actions=[sel.save];
   if(canPublish){
    const at=el('input',{type:'datetime-local',class:'input max-w-xs','aria-label':t.scheduleAt,'data-lesson-authoring-schedule-at':''});
-   at.value=publishAt;at.addEventListener('input',()=>{publishAt=at.value;sel.schedule.disabled=busy||!editable||!publishAt;},{signal});
+   at.value=publishAt;at.addEventListener('input',()=>{publishAt=at.value;sel.schedule.disabled=!publicationReady()||!publishAt;},{signal});
    const mk=(label,attr,to,disabled)=>{const b=el('button',{type:'button',class:'btn-secondary',...attr},label);b.disabled=disabled;b.addEventListener('click',()=>void movePublication(to),{signal});return b;};
-   sel.schedule=mk(t.schedule,{'data-lesson-authoring-schedule':''},'scheduled',busy||!editable||!publishAt);
-   actions.push(at,mk(t.publish,{'data-lesson-authoring-publish':''},'published',busy||!editable),sel.schedule,mk(t.archive,{'data-lesson-authoring-archive':''},'archived',busy||!editable));
+   sel.schedule=mk(t.schedule,{'data-lesson-authoring-schedule':''},'scheduled',!publicationReady()||!publishAt);
+   sel.publish=mk(t.publish,{'data-lesson-authoring-publish':''},'published',!publicationReady());
+   actions.push(at,sel.publish,sel.schedule,mk(t.archive,{'data-lesson-authoring-archive':''},'archived',busy||!editable));
   }else actions.push(el('span',{class:'text-xs text-ink-300','data-lesson-authoring-no-publish':''},t.cannotPublish));
   const feedback=[];
   if(editable&&!canPublish)feedback.push(el('p',{class:'text-xs text-ink-300'},t.draftSaveHint));
@@ -513,6 +521,7 @@ export function mount(context){
  async function movePublication(to){
   const versionId=model?.draft?.versionId??null;
   if(!versionId||busy)return;
+  if((to==='published'||to==='scheduled')&&!publicationReady())return;
   if(to==='published'&&!window.confirm(t.publishConfirm))return;
   busy=true;issues=[];notice=null;renderFooter();
   const publishIso=to==='scheduled'&&publishAt?(()=>{const d=new Date(publishAt);return Number.isNaN(d.getTime())?null:d.toISOString();})():null;

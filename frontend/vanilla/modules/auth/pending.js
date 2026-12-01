@@ -9,7 +9,7 @@ export function renderPending(context,{openRequest}){
  const {dict,session,signal,refresh}=context,t=dict.admission,user=session.user,status=user.accountStatus;
  const state=context.state??{};
  const body=el('div',{class:'flex flex-col gap-4'},el('p',{class:'rounded-sm bg-paper-sunken p-3 text-xs leading-relaxed text-ink-500'},t.explainer),el('div',{class:'flex items-center justify-between rounded-sm border border-ink-100 px-3 py-2'},el('span',{class:'text-sm text-ink-700'},t.statusPending),el('span',{'data-account-status':status,class:status==='pending'?'badge bg-band-warn/10 text-band-warn':'badge bg-band-bad/10 text-band-bad'},status==='pending'?t.statusPending:status==='suspended'?t.statusSuspended:t.statusRejected)));
- if(openRequest)body.append(el('p',{class:'text-sm text-ink-500'},t.requestOpen));else if(state.requestSent&&['pending','rejected'].includes(status))body.append(el('p',{class:'text-sm text-band-good'},t.requestSent));else if(['pending','rejected'].includes(status)){
+ if(openRequest)body.append(el('p',{class:'text-sm text-ink-500'},t.requestOpen));else if(state.requestSent&&['pending','rejected'].includes(status))body.append(el('p',{class:'text-sm text-band-good'},t.requestSent));else if(user.role!=='branch_admin'&&['pending','rejected'].includes(status)){
  const holder=el('div',{class:'flex flex-col gap-2'}),message=el('textarea',{id:'access-message',class:'input min-h-[160px] resize-y font-sans leading-relaxed min-h-[90px]',placeholder:t.messagePlaceholder}),button=el('button',{type:'button',class:'btn-primary'},t.requestButton),error=el('p',{role:'alert',class:'text-xs text-band-bad'});
  message.value=state.accessMessage??'';listen(message,'input',()=>state.accessMessage=message.value,signal);
  error.hidden=true;

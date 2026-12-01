@@ -247,8 +247,13 @@ def grade_mock_question(
 
     max_words = constraints.get('max_words', constraints.get('maxWords', question.get('max_words', question.get('maxWords'))))
     word_count = count_words(raw_trimmed)
-    if isinstance(max_words, (int, float)) and max_words > 0 and word_count > int(max_words):
-        return False
+    if type(max_words) in (int, float) and max_words > 0:
+        if 'word_budget' in constraints:
+            from .reading_answer_budget import exceeds_word_budget
+            if exceeds_word_budget(raw_trimmed, max_words, constraints):
+                return False
+        elif word_count > int(max_words):
+            return False
 
     raw_type = question.get('type_code') or question.get('typeCode') or question.get('type') or question.get('kind') or 'completion'
     kind = _canonical_question_kind(str(raw_type))
@@ -386,6 +391,14 @@ def grade_mock_section(
         if skill=='reading' and q.get('sourceScoring')=='academic-reading-v1':
             from .step21_reading_port import correct
             is_correct=correct(q,source_answers.get(qid,''),shared_choices)
+        elif skill=='listening' and q.get('sourceScoring')=='listening-package-v1':
+            from .step17_listening_work_port import normalize
+            normalized=normalize(ans)
+            pairs=q.get('pair') or []
+            keys=[question_answer_key(q),*(q.get('alternatives') or []),
+                  *(question_answer_key(by_number[n]) for n in pairs if n in by_number)]
+            duplicate=any(n<q_num and normalize(answers_by_number.get(n,''))==normalized for n in pairs)
+            is_correct=bool(normalized and not duplicate and normalized in {normalize(k) for k in keys if isinstance(k,str)})
         else:
             is_correct = grade_mock_question(
                 q,ans,shared_choices=shared_choices,

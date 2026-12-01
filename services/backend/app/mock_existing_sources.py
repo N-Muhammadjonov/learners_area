@@ -6,6 +6,11 @@ and the same published Writing prompts shown in the Writing Exam picker.
 import json
 import uuid
 
+from fastapi import HTTPException
+
+from .listening_exam_clock import source_exam_duration
+from .listening_revision import question_snapshot, revision_package, revision_rows
+
 from .browser_common import live
 from .browser_listening import NOT_DELETED, PRODUCT_SQL
 from .browser_reading import academic_question_count
@@ -95,7 +100,7 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
     from . import mock_system_port as mock
     if slot == 'listening':
         row = await con.fetchrow(f"""
-            SELECT t.id,t.title,t.audio_url,p.payload,p.audio_object_key,
+            SELECT t.id,t.title,t.audio_url,p.payload,p.audio_object_key,p.source_id,
                    ({PRODUCT_SQL}) AS product
             FROM listening_tests t JOIN listening_packages p ON p.test_id=t.id
             WHERE t.id=$1 AND {live('t')} AND {NOT_DELETED}
@@ -103,7 +108,15 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
         if not row or row['product']!='academic_full_test':
             return None
         package = _payload(row['payload'])
-        if len(package.get('sections') or [])!=4 or len(package.get('questions') or [])!=40:
+        version = await con.fetchval("""SELECT id FROM content_versions
+            WHERE module='listening' AND status='published'
+            AND (target_id=$1 OR (target_id IS NULL AND content_type='full_test' AND source_ref=$2))
+            ORDER BY (target_id IS NOT NULL) DESC,version_no DESC LIMIT 1""", source_id,row['source_id'])
+        try:
+            package = question_snapshot(await revision_package(con,{'content_version_id':version,'test_id':source_id},package))
+        except HTTPException:
+            return None
+        if len(package.get('sections') or [])!=4 or len(package['questions'])!=40:
             return None
         audio = _has_audio(dict(row), package)
         if not audio:
@@ -115,20 +128,49 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
             SELECT id,"order",question_text,type,type_code,options,correct_answer,explanation
             FROM listening_questions WHERE test_id=$1 ORDER BY "order",id
         """, source_id)
-        questions = []
-        for q in raw_questions:
-            if str(q['id']) not in selected:
-                continue
-            questions.append({'id':str(q['id']), 'order':q['order'],
-                'questionText':q['question_text'], 'type':q['type'],
-                'typeCode':q['type_code'], 'options':q['options'],
-                'correctAnswer':q['correct_answer'], 'explanation':q['explanation']})
-        if len(questions)!=40 or len({q['id'] for q in questions})!=40:
+        selected_rows = [q for q in raw_questions if str(q['id']) in selected]
+        try:
+            revision_rows(package, selected_rows)
+        except HTTPException:
             return None
-        if any(not q['questionText'] or not mock._question_has_answer_key(q) for q in questions):
+        source_questions = {q['number']:q for q in package['questions']}
+        groups, questions = {}, []
+        for row_q in selected_rows:
+            number = row_q['order']
+            q = source_questions[number]
+            qid = str(row_q['id'])
+            part = q['section']
+            rule = {**_payload(q.get('answerConstraint') or q.get('answer_constraint'))}
+            max_words = q.get('maxWords',q.get('max_words'))
+            if type(max_words) is int:
+                rule.setdefault('max_words', max_words)
+            if isinstance(q.get('allowedValues'), list):
+                rule.setdefault('allowed_values', q['allowedValues'])
+            type_code = q.get('typeCode') or row_q['type_code'] or q.get('kind') or row_q['type']
+            options = q['options'] or _payload_list(row_q['options'])
+            question = {'id':qid, 'order':number, 'part':part, 'questionText':q['text'],
+                'type':row_q['type'], 'typeCode':type_code, 'options':options,
+                'correctAnswer':q['key'], 'explanation':(q.get('evidence') or {}).get('why') or row_q['explanation'],
+                'alternatives':q['alternatives'], 'pair':q['pair'], 'answerConstraint':rule,
+                'instruction':q.get('instruction'), 'sourceScoring':'listening-package-v1'}
+            if isinstance(q.get('stimulusText'),str):
+                question['stimulusText']=q['stimulusText']
+            members = sorted(set([number, *q['pair']]))
+            if len(members)>1 and options and ('mcq' in type_code or 'choice' in type_code):
+                group_id = 'choice-' + str(members[0])
+                group = groups.setdefault(group_id, {'id':group_id,'part':part,
+                    'type':'multiple_choice_multi','title':f'Questions {members[0]}–{members[-1]}',
+                    'instructions':q.get('instruction'),'prompt':q['text'],'options':options,
+                    'selectionCount':len(members),'questionIds':[]})
+                group['questionIds'].append(qid)
+                question['groupId']=group_id
+            questions.append(question)
+        if any(group['selectionCount']!=len(group['questionIds']) for group in groups.values()):
             return None
+        duration = source_exam_duration(row['source_id'],row['audio_object_key'],package)
         return _plain({'title':row['title'], 'audioUrl':audio,
-            'questions':questions, 'mockMaterialSlot':slot})
+            'audioDurationSeconds':duration,'questions':questions,'groups':list(groups.values()),
+            'mockMaterialSlot':slot})
 
     if slot == 'reading':
         row = await con.fetchrow(f"""

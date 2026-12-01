@@ -27,6 +27,8 @@ OWNER_FOUNDATION_WRITING = (
     "Grammar review · use three phrases from an article or clip in one original paragraph",
 )
 
+FOUNDATION_WORD_RANGES = {1: (100, 130), 2: (60, 80), 6: (80, 100), 8: (80, 100)}
+
 # Each assessed task starts with a familiar format. The final papers use the
 # existing 60-minute Writing exam and require both submitted answers.
 OWNER_WRITING_PRACTICE = (
@@ -96,16 +98,25 @@ def owner_foundation_exercises(day: int, minutes: int) -> list[dict]:
     if not 1 <= day <= len(OWNER_FOUNDATION_WRITING):
         return []
     writing_minutes = minutes - OWNER_TYPING_MINUTES
+    word_range = {}
+    if day in FOUNDATION_WORD_RANGES:
+        minimum, maximum = FOUNDATION_WORD_RANGES[day]
+        word_range = {"minWords": minimum, "maxWords": maximum}
     if day == 1:
         return [
-            {"id": "note", "minutes": writing_minutes,
+            {"id": "note", "minutes": writing_minutes, **word_range,
              "instruction": "Should workplaces allow staff to work from home part of the week? Write one 100–130-word paragraph. State one point, explain why it matters, and support it with a concrete example.",
              "instructionUz": "Tashkilotlar xodimlarga haftaning bir qismida uydan ishlashga ruxsat berishi kerakmi? 100–130 so‘zli bitta abzas yozing. Bitta asosiy fikrni ayting, nega muhimligini tushuntiring va aniq misol bilan asoslang.",
              "review": "Check that each sentence supports the same point. Make sure your example shows the effect you described.",
              "reviewUz": "Har bir gap asosiy fikrni rivojlantirishini tekshiring. Misolingiz siz ta’riflagan natijani ko‘rsatishi kerak."},
         ]
-    return [{"id": "draft", "minutes": writing_minutes,
+    return [{"id": "draft", "minutes": writing_minutes, **word_range,
              "instruction": OWNER_FOUNDATION_WRITING[day - 1]}]
+
+
+def foundation_answer_in_range(exercise: dict, answer: str) -> bool:
+    words = len(answer.split())
+    return words >= exercise.get("minWords", 1) and words <= exercise.get("maxWords", 4000)
 
 
 def owner_speaking_part(day: int) -> str:
