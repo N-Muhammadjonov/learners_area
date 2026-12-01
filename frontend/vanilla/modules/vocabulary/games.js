@@ -5,6 +5,7 @@ import {flashcards} from './game-flashcards.js';
 import {classicGame,matchingGame} from './game-classic.js';
 import {typingRace} from './game-race.js';
 import {nextHandoffWord,handoffSlice,handoffSourceDeck,mergeHandoffState,completedHandoffWords} from './game-handoff.js';
+import {practiceRoundComplete,practiceSectionPanel} from './game-sections.js';
 export const gameURL=(id,set,folderId,topicPack,extras={})=>`/app/vocabulary/games/${id}?${params({set,...set==='folder'?{folderId}:{},...set==='topic'?{topicPack}:{},...extras})}`;
 const setQuery=(set,folder,pack)=>params({set,...set==='folder'?{folderId:folder}:{},...set==='topic'?{topicPack:pack}:{}});
 export const GAME_ICONS=Object.freeze({cards:'🃏',choice:'✅',match:'🧩',gap:'✏️',race:'⌨️',translation:'📖',builder:'🧱'});
@@ -23,11 +24,14 @@ export function mountGames(ctx,host,id=null){
  const {dict,signal,url}=ctx,t=dict.vocabulary,g=t.games;let folders=[],packs=[],selected=SETS.includes(url.searchParams.get('set'))?url.searchParams.get('set'):'due',folder=url.searchParams.get('folderId')??'',pack=url.searchParams.get('topicPack')??'',sequence=0,roundLife,metaFailed=false,attempt=null,batch=/^\d+$/.test(url.searchParams.get('batch')??'')?Number(url.searchParams.get('batch')):null,
  from=GAMES.includes(url.searchParams.get('from'))&&url.searchParams.get('from')!==id?url.searchParams.get('from'):null,
  cursor=url.searchParams.get('cursor')??null,sessionDeck=[],sessionBatch=null,pendingSave=Promise.resolve(true),
- busyAnswers=0,switching=false,groupEnded=false;
+ busyAnswers=0,switching=false,groupEnded=false,sectionData=null,verifiedSectionWords=new Set();
  const head=h('div',{class:'flex flex-col gap-4'}),game=h('div'),
+ sections=h('div',{hidden:true}),roundControls=h('div',{hidden:true}),
+ workspace=h('div',{},sections,h('div',{class:'vocabulary-practice-stage'},game,roundControls)),
  switcher=h('nav',{'data-game-switcher':'',class:'vocabulary-game-switcher',hidden:!id}),
- node=h('div',{class:id==='cards'?'vocabulary-cards-page mx-auto flex w-full flex-col gap-4':id?'mx-auto flex w-full max-w-4xl flex-col gap-4':'flex flex-col gap-4',...(id?{'data-dedicated-game':id}:{'data-games-library':''})},head,game,switcher);host.append(node);
+ node=h('div',{class:id==='cards'?'vocabulary-cards-page mx-auto flex w-full flex-col gap-4':id?'mx-auto flex w-full max-w-4xl flex-col gap-4':'flex flex-col gap-4',...(id?{'data-dedicated-game':id}:{'data-games-library':''})},head,workspace,switcher);host.append(node);
  const scheduledSet=()=>id!=='cards'&&['due','weak'].includes(selected);
+ const sectionedSet=()=>id&&id!=='cards'&&['topic','folder'].includes(selected);
  function source(){const detail=selected==='folder'?folders.find(x=>x.id===folder)?.name:selected==='topic'?packs.find(x=>x.id===pack)?.label:null;return [g.set[selected],detail].filter(Boolean).join(' · ');}
  function address(){const next=new URL(window.location.href),query=new URLSearchParams(setQuery(selected,folder,pack));if(batch!==null)query.set('batch',String(batch));if(from){query.set('from',from);if(cursor)query.set('cursor',cursor);}next.search=query.toString();window.history.replaceState(window.history.state,'',next.pathname+next.search);ctx.url.search=next.search;}
  function select(label,options,current,change,attrs={}){return h('label',{class:'flex flex-col gap-1 text-xs text-ink-500'},label,h('select',{class:'input','aria-label':label,value:current,...attrs,onChange:event=>{change(event.target.value);batch=null;from=null;cursor=null;address();renderHead();void load();}},options.map(o=>h('option',{value:o.value},o.label))));}
@@ -86,7 +90,8 @@ export function mountGames(ctx,host,id=null){
   if(scheduledSet()){await load({newRound:true});return;}
   try{
    const old=attempt;
-   const newAttempt=await request('/api/vocabulary/games',{method:'POST',body:{...scope(),action:'start',deck:old.deck,state:{}},signal:roundLife.signal});
+   const state=sectionData?mergeHandoffState(id,{_handoff:{completed:old.state?._handoff?.completed??[]}},sessionDeck,sessionBatch):{};
+   const newAttempt=await request('/api/vocabulary/games',{method:'POST',body:{...scope(),action:'start',deck:old.deck,state},signal:roundLife.signal});
    if(roundLife.signal.aborted)return;
    attempt=newAttempt.attempt;
    await load();
@@ -95,7 +100,60 @@ export function mountGames(ctx,host,id=null){
    game.prepend(h('p',{role:'alert',class:'text-sm text-band-bad'},g.loadError));
   }
  }
- function scope(){return {gameId:id,set:selected,...selected==='folder'?{folderId:folder}:{},...selected==='topic'?{topicPack:pack}:{},...id==='cards'&&batch!==null?{batchIndex:batch}:{}};}
+ function scope(){return {gameId:id,set:selected,...selected==='folder'?{folderId:folder}:{},...selected==='topic'?{topicPack:pack}:{},...(id==='cards'||sectionData)&&batch!==null?{batchIndex:batch}:{}};}
+
+ function renderSections(){
+  const visible=!!sectionData;
+  sections.hidden=!visible;workspace.className=visible?'vocabulary-section-layout':'';
+  node.classList.toggle('vocabulary-sectioned-page',visible);
+  roundControls.hidden=true;roundControls.replaceChildren();
+  if(!visible){sections.replaceChildren();return;}
+  sections.replaceChildren(practiceSectionPanel(ctx,{groups:sectionData.batches,index:batch,
+   busy:switching||busyAnswers>0,onSelect:changeSection}));
+  const active=sections.querySelector('[aria-current=step]'),list=active?.closest('.flashcard-batch-list');
+  if(list&&list.scrollWidth>list.clientWidth){
+   const bounds=list.getBoundingClientRect(),item=active.getBoundingClientRect();
+   list.scrollLeft+=item.left<bounds.left?item.left-bounds.left:Math.max(0,item.right-bounds.right);
+  }
+  const panel=active?.closest('.flashcard-batches');
+  if(panel&&panel.scrollHeight>panel.clientHeight){
+   const bounds=panel.getBoundingClientRect(),item=active.getBoundingClientRect();
+   panel.scrollTop+=item.top<bounds.top?item.top-bounds.top:Math.max(0,item.bottom-bounds.bottom);
+  }
+  if(!groupEnded&&!practiceRoundComplete(id,attempt?.state))return;
+  const completed=new Set(completedHandoffWords(id,attempt,sessionDeck));
+  const remaining=sessionDeck.filter(wordId=>!completed.has(wordId));
+  const next=sectionData.batches.find(group=>group.index>batch&&group.count>0);
+  const uz=ctx.locale==='uz';
+  roundControls.hidden=false;
+  roundControls.append(h('section',{class:'card flex flex-col gap-3 p-4','data-game-section-continuation':'','aria-live':'polite'},
+   h('p',{class:'text-sm text-ink-700'},remaining.length
+    ?(uz?'Bu bo‘limda qolgan so‘zlar: ':'Words remaining in this section: ')+remaining.length
+    :uz?'Bu bo‘limdagi barcha so‘zlar mashq qilindi.':'Every word in this section has been practised.'),
+   remaining.length?h('button',{type:'button',class:'btn-primary w-fit','data-game-next-round':'',
+    disabled:switching||busyAnswers>0,onClick:()=>void nextSectionRound()},uz?'Bo‘limdagi keyingi so‘zlar':'Next words in this section'):
+    next?h('button',{type:'button',class:'btn-primary w-fit','data-game-next-batch':next.index,
+     disabled:switching||busyAnswers>0,onClick:()=>void changeSection(next.index)},uz?'Keyingi bo‘lim':'Next section'):null));
+ }
+ async function changeSection(next){
+  if(switching||busyAnswers>0||!sectionData?.batches.some(group=>group.index===next&&group.count>0))return;
+  switching=true;renderSections();renderSwitcher();
+  try{
+   if(await pendingSave===false)throw Error('unsaved_attempt');
+   batch=next;from=null;cursor=null;address();await load();
+  }catch{game.prepend(h('p',{role:'alert',class:'text-sm text-band-bad','data-game-section-error':''},g.answerUnverified));}
+  finally{switching=false;renderSections();renderSwitcher();}
+ }
+ async function nextSectionRound(){
+  if(!attempt||switching||busyAnswers>0)return;
+  switching=true;renderSections();renderSwitcher();
+  try{
+   if(await pendingSave===false)throw Error('unsaved_attempt');
+   const continuation={sourceDeck:sessionDeck,completed:completedHandoffWords(id,attempt,sessionDeck)};
+   await load({newRound:true,continuation});
+  }catch{game.prepend(h('p',{role:'alert',class:'text-sm text-band-bad','data-game-section-error':''},g.answerUnverified));}
+  finally{switching=false;renderSections();renderSwitcher();}
+ }
 
  function renderSwitcher(){
   if(!id)return;
@@ -105,9 +163,12 @@ export function mountGames(ctx,host,id=null){
    :'Continue with the remaining words in this set. Saved results and game scores stay intact.';
   switcher.replaceChildren(h('h2',{class:'text-base font-medium text-ink-900'},title),
    h('p',{class:'text-xs text-ink-500'},helper),
+   ...(sectionData?.flashcardBatchUnlocked===false?[h('p',{class:'text-xs text-ink-500','data-game-cards-locked':''},
+    ctx.locale==='uz'?'Kartochkalarda bu bo‘limni ochish uchun avvalgi bo‘limlarni o‘rganing.':
+     'Complete the earlier flashcard sections to open this section in Cards.')]:[]),
    h('div',{class:'vocabulary-game-switch-grid'},GAMES.filter(key=>key!==id).map(key=>h('button',{
     type:'button',class:'vocabulary-game-switch-button','data-game':key,'data-game-switch':key,
-    disabled:switching||busyAnswers>0||!attempt||groupEnded,
+    disabled:switching||busyAnswers>0||!attempt||groupEnded||(key==='cards'&&sectionData?.flashcardBatchUnlocked===false),
     onClick:()=>void switchGame(key)
    },h('span',{class:'vocabulary-game-switch-icon','aria-hidden':'true'},GAME_ICONS[key]),
       h('span',{class:'vocabulary-game-switch-label'},gameContinueLabel(ctx.locale,key,g[key]))))));
@@ -133,32 +194,47 @@ export function mountGames(ctx,host,id=null){
     ctx.locale==='uz'?'Davom etish uchun natijani saqlab bo‘lmadi. Qayta urinib ko‘ring.':'Could not save this position. Please try again.'));
   }finally{switching=false;if(!roundLife?.signal.aborted)renderSwitcher();}
  }
- async function load({newRound=false}={}){
+ async function load({newRound=false,continuation=null}={}){
   const current=++sequence;roundLife?.abort();roundLife=new window.AbortController();
   const roundSignal=anySignal([signal,roundLife.signal]);
-  attempt=null;sessionDeck=[];sessionBatch=null;pendingSave=Promise.resolve(true);
+  attempt=null;sessionDeck=[];sessionBatch=null;pendingSave=Promise.resolve(true);sectionData=null;verifiedSectionWords=new Set();
   switching=false;busyAnswers=0;groupEnded=false;renderHead(null,true);
+  renderSections();
   switcher.replaceChildren();
   game.replaceChildren(h('p',{class:'card p-4 text-sm text-ink-500',role:'status','aria-busy':'true'},dict.common.loading));
   try{
    const query=setQuery(selected,folder,pack);
    const options={signal:roundSignal,timeoutMs:12000};
    let data,handoff=null,initialGroup=null;
+   if(sectionedSet()){
+    const section=await request('/api/vocabulary/games?'+query+'&game='+id+'&batches=1'+(batch!==null?'&batch='+batch:''),options);
+    if(roundSignal.aborted||current!==sequence)return;
+    if(Array.isArray(section.batches)&&Number.isSafeInteger(section.batchIndex)){
+     sectionData=section;batch=section.batchIndex;address();
+     verifiedSectionWords=new Set(section.completedEntryIds??[]);
+     initialGroup=section;renderSections();
+    }
+   }
    if(id&&from){
     const sourceScope={
      gameId:from,set:selected,
      ...selected==='folder'?{folderId:folder}:{},
      ...selected==='topic'?{topicPack:pack}:{},
-     ...from==='cards'&&batch!==null?{batchIndex:batch}:{}
+     ...(from==='cards'||['topic','folder'].includes(selected))&&batch!==null?{batchIndex:batch}:{}
     };
-    const source=await request('/api/vocabulary/games?'+params({...sourceScope,attempt:1}),options);
+    let source=await request('/api/vocabulary/games?'+params({...sourceScope,attempt:1}),options);
+    if(!source.attempt&&from!=='cards'&&batch!==null){
+     const {batchIndex,...legacyScope}=sourceScope;
+     const legacy=await request('/api/vocabulary/games?'+params({...legacyScope,attempt:1}),options);
+     if(legacy.attempt?.state?._handoff?.batchIndex===batch)source=legacy;
+    }
     if(roundSignal.aborted||current!==sequence)return;
     if(!source.attempt)throw Error('handoff_source_missing');
     let full=handoffSourceDeck(source.attempt);
     const completed=completedHandoffWords(from,source.attempt,full);
-    let section=null;
+    let section=sectionData;
     if(batch!==null){
-     section=await request('/api/vocabulary/games?'+query+'&game=cards&batches=1&batch='+batch,options);
+     section??=await request('/api/vocabulary/games?'+query+'&game=cards&batches=1&batch='+batch,options);
      if(roundSignal.aborted||current!==sequence)return;
      const present=new Set(guardArray(section,'words').map(w=>w.id));
      full=full.filter(wordId=>present.has(wordId));
@@ -170,10 +246,12 @@ export function mountGames(ctx,host,id=null){
      game.replaceChildren(h('section',{class:'card flex flex-col gap-3 p-5','data-game-group-complete':'',role:'status'},
       h('h2',{class:'text-lg font-medium text-ink-900'},ctx.locale==='uz'?'Guruhdagi so‘zlar tugadi':'This word group is complete'),
       h('p',{class:'text-sm text-ink-500'},ctx.locale==='uz'
-       ?'Bu guruhda qolgan so‘z yo‘q. Flashcards orqali keyingi ochilgan guruhga o‘ting.'
-       :'No words remain in this group. Open the next unlocked group in Flashcards.'),
-      h('a',{class:'btn-primary w-fit',href:gameURL('cards',selected,folder,pack,batch!==null?{batch}:{})},g.cards)));
-     renderSwitcher();return;
+       ?'Bu guruhda qolgan so‘z yo‘q. Keyingi bo‘limni tanlang.'
+       :'No words remain in this group. Choose the next section.'),
+      !sectionData?h('a',{class:'btn-primary w-fit',href:gameURL('cards',selected,folder,pack,batch!==null?{batch}:{})},g.cards):null));
+     // This handoff has completed the whole section, including its earlier rounds.
+     attempt={state:{_handoff:{sourceDeck:full,completed:full}}};
+     renderSections();renderSwitcher();return;
     }
     if(!cursor||!full.includes(cursor)||completed.includes(cursor))throw Error('handoff_cursor_changed');
     handoff={sourceDeck:full,cursor,batchIndex:batch,completed:completed.filter(wordId=>full.includes(wordId))};
@@ -185,6 +263,9 @@ export function mountGames(ctx,host,id=null){
      data=await request('/api/vocabulary/games?'+query+'&limit=24&game='+id+'&entryIds='+encodeURIComponent(ids.join(',')),options);
      if(!guardArray(data,'words').some(word=>word.id===cursor))throw Error('handoff_word_not_eligible');
     }
+   }else if(sectionData){
+    const complete=new Set(continuation?.completed??[]);
+    data={...sectionData,words:sectionData.words.filter(word=>!complete.has(word.id)).slice(0,24)};
    }else{
     data=await request('/api/vocabulary/games?'+query+
      (id==='cards'?'&game=cards&batches=1'+(batch!==null?'&batch='+batch:'')
@@ -196,7 +277,22 @@ export function mountGames(ctx,host,id=null){
     const saved=await request('/api/vocabulary/games?'+params({...scope(),attempt:1}),options);
     if(roundSignal.aborted||current!==sequence)return;
     attempt=saved.attempt??null;
-    if(attempt&&id!=='cards'){
+    if(!attempt&&sectionData){
+     const {batchIndex,...legacyScope}=scope();
+     const legacy=await request('/api/vocabulary/games?'+params({...legacyScope,attempt:1}),options);
+     const prior=legacy.attempt,present=new Set(sectionData.words.map(word=>word.id));
+     if(prior&&Array.isArray(prior.deck)&&prior.deck.length&&prior.deck.every(wordId=>present.has(wordId))&&
+        (prior.state?._handoff?.batchIndex===undefined||prior.state._handoff.batchIndex===batch)){
+      const adopted=await request('/api/vocabulary/games',{method:'POST',body:{...scope(),action:'start',deck:prior.deck,
+       state:mergeHandoffState(id,prior.state??{},sectionData.words.map(word=>word.id),batch)},signal:roundSignal,timeoutMs:12000});
+      attempt=adopted.attempt;
+     }
+    }
+    if(attempt&&sectionData){
+     const present=new Set(sectionData.words.map(word=>word.id));
+     if(!Array.isArray(attempt.deck)||attempt.deck.some(wordId=>!present.has(wordId)))attempt=null;
+     else data={...sectionData,words:sectionData.words.filter(word=>attempt.deck.includes(word.id))};
+    }else if(attempt&&id!=='cards'){
      data=await request('/api/vocabulary/games?'+query+'&limit=24&game='+id+
       (scheduledSet()?'&attemptId='+encodeURIComponent(attempt.attemptId):
        '&entryIds='+encodeURIComponent(attempt.deck.join(','))),options);
@@ -204,7 +300,7 @@ export function mountGames(ctx,host,id=null){
    }
    if(roundSignal.aborted||current!==sequence)return;
    if(!id){renderHead(data);library(data);return;}
-   if(!handoff&&!attempt&&id!=='cards'&&['topic','folder'].includes(selected)){
+   if(!sectionData&&!handoff&&!attempt&&id!=='cards'&&['topic','folder'].includes(selected)){
     initialGroup=await request('/api/vocabulary/games?'+query+'&game=cards&batches=1',options);
     if(roundSignal.aborted||current!==sequence)return;
     const all=guardArray(initialGroup,'words').map(word=>word.id);
@@ -231,7 +327,7 @@ export function mountGames(ctx,host,id=null){
    sessionDeck=handoff?.sourceDeck??(initialGroup?initialGroup.words.map(w=>w.id):handoffSourceDeck(attempt,words.map(w=>w.id)));
    if(!words.length){
     renderHead(data);game.replaceChildren(h('p',{class:'card p-4 text-sm text-ink-500',role:'status','data-game-empty':''},
-     data.total?g.noEligible:g.noWordsInSet));renderSwitcher();return;
+     data.total?g.noEligible:g.noWordsInSet));renderSections();renderSwitcher();return;
    }
    if(!attempt){
     const initial=handoff
@@ -239,7 +335,7 @@ export function mountGames(ctx,host,id=null){
        ?{deck:handoff.sourceDeck,index:handoff.sourceDeck.indexOf(handoff.cursor),
          _handoff:{completed:handoff.completed}}
        :{_handoff:{completed:handoff.completed}},sessionDeck,sessionBatch)
-     :initialGroup?mergeHandoffState(id,{},sessionDeck,sessionBatch):{};
+     :initialGroup?mergeHandoffState(id,{...(continuation?{_handoff:{completed:continuation.completed}}:{})},sessionDeck,sessionBatch):{};
     const created=await request('/api/vocabulary/games',{method:'POST',body:{
      ...scope(),action:'start',deck:words.map(w=>w.id),state:initial
     },signal:roundSignal,timeoutMs:12000});
@@ -259,36 +355,42 @@ export function mountGames(ctx,host,id=null){
      },signal:roundSignal,timeoutMs:12000});
      if(roundSignal.aborted||current!==sequence)return false;
      attempt=payload.attempt;sessionDeck=handoffSourceDeck(attempt,sessionDeck);
+     renderSections();
      return true;
     });
     pendingSave=saveQueue.catch(()=>false);return pendingSave;
    };
    const answer=async(entryId,submission)=>{
-    busyAnswers++;renderSwitcher();
+    busyAnswers++;renderSections();renderSwitcher();
     try{
      const result=await request('/api/vocabulary/games',{method:'POST',body:{
       entryId,set:selected,gameId:id,
       ...(scheduledSet()?{attemptId:attempt.attemptId}:{}),
-      ...id==='cards'&&Number.isSafeInteger(data.batchIndex)?{batchIndex:data.batchIndex}:{},
+      ...(id==='cards'||sectionData)&&Number.isSafeInteger(batch)?{batchIndex:batch}:{},
       ...selected==='folder'?{folderId:folder}:{},
       ...selected==='topic'?{topicPack:pack}:{},submission
      },signal:roundSignal,timeoutMs:12000});
      if(roundSignal.aborted)return null;
+     if(sectionData&&result.correct===true&&result.verified===true&&!verifiedSectionWords.has(entryId)){
+      verifiedSectionWords.add(entryId);
+      const section=sectionData.batches.find(group=>group.index===batch);
+      if(section){section.known=Math.min(section.count,(section.known??0)+1);section.complete=section.known===section.count;}
+     }
      privateScope.invalidate('vocabulary:');if(result.awarded>0||result.revisionPoints>0)notifyLedger();
      return result;
     }catch{return null;}
-    finally{busyAnswers=Math.max(0,busyAnswers-1);if(!roundSignal.aborted)renderSwitcher();}
+    finally{busyAnswers=Math.max(0,busyAnswers-1);if(!roundSignal.aborted){renderSections();renderSwitcher();}}
    };
    const props={id,words,source:source(),marks:data.selfAssessments??{},answer,
     batches:data.batches,batchIndex:data.batchIndex,ordered:id==='cards'?!!handoff:true,
-    progress:attempt.state??{},save,onRetry:restartAttempt,
+    progress:attempt.state??{},save,onRetry:restartAttempt,choiceWords:sectionData?.choiceWords??sectionData?.words,
     onBatch:next=>{batch=next;from=null;cursor=null;address();void load();}
    };
    if(id==='cards')flashcards(gameCtx,game,props);
    else if(id==='race')typingRace(gameCtx,game,props);
    else if(id==='match')matchingGame(gameCtx,game,props);
    else classicGame(gameCtx,game,props);
-   renderSwitcher();
+   renderSections();renderSwitcher();
   }catch(error){
    if(!signal.aborted&&current===sequence){
     if(id==='cards'&&['due','weak'].includes(selected)&&batch!==null&&['batch_not_found','batch_locked'].includes(error?.code)){

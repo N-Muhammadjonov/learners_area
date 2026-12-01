@@ -2,11 +2,11 @@ import {h,shuffle,normalizeGameAnswer,gameButton,gameFrame,gameResult,gameTimers
 import {sentenceFor,gapPrompt,eligibleWords,choiceOptions} from './game-content.js';
 
 /** Each practice game owns its round and timer. Only the API can award ledger points. */
-export function classicGame(ctx,host,{id,words,answer,progress={},save=async()=>true,onRetry,ordered=false}){
- const g=ctx.dict.vocabulary.games,timers=gameTimers(ctx),pool=eligibleWords(words,id);
- const deck=(Array.isArray(progress.deck)&&progress.deck.length?progress.deck.map(key=>pool.find(w=>w.id===key)).filter(Boolean):(ordered?pool:shuffle(pool))).filter(w=>id!=='choice'||choiceOptions(w,pool).length>1).slice(0,id==='builder'?8:10);let index=Number.isSafeInteger(progress.index)?Math.max(0,Math.min(deck.length,progress.index)):0,correct=Number.isSafeInteger(progress.correct)?Math.max(0,Math.min(deck.length,progress.correct)):0,value='',checked=null,picked=null,hint=false,built=[],tiles=[],options=[],busy=false,error=false,epoch=0;
+export function classicGame(ctx,host,{id,words,answer,progress={},save=async()=>true,onRetry,ordered=false,choiceWords}){
+ const g=ctx.dict.vocabulary.games,timers=gameTimers(ctx),pool=eligibleWords(words,id),choices=eligibleWords(choiceWords??words,'choice');
+ const deck=(Array.isArray(progress.deck)&&progress.deck.length?progress.deck.map(key=>pool.find(w=>w.id===key)).filter(Boolean):(ordered?pool:shuffle(pool))).filter(w=>id!=='choice'||choiceOptions(w,choices).length>1).slice(0,id==='builder'?8:10);let index=Number.isSafeInteger(progress.index)?Math.max(0,Math.min(deck.length,progress.index)):0,correct=Number.isSafeInteger(progress.correct)?Math.max(0,Math.min(deck.length,progress.correct)):0,value='',checked=null,picked=null,hint=false,built=[],tiles=[],options=[],busy=false,error=false,epoch=0;
  const target=()=>sentenceFor(deck[index]??{}).split(/\s+/).filter(Boolean);
- function prepare(){epoch++;value='';checked=null;picked=null;hint=false;built=[];busy=false;error=false;tiles=shuffle(target().map((word,key)=>({word,key})));const w=deck[index];options=w?shuffle(choiceOptions(w,shuffle(pool))):[];}
+ function prepare(){epoch++;value='';checked=null;picked=null;hint=false;built=[];busy=false;error=false;tiles=shuffle(target().map((word,key)=>({word,key})));const w=deck[index];options=w?shuffle(choiceOptions(w,shuffle(choices))):[];}
  function advance(){timers.cancel();index++;prepare();void save({deck:deck.map(w=>w.id),index,correct});paint();}
  function restart(){timers.cancel();index=0;correct=0;prepare();void save({deck:deck.map(w=>w.id),index,correct});paint();}
  async function verdict(submission){

@@ -546,6 +546,12 @@ html[data-theme] #root :is([data-mock-runner],[data-mock-create-workspace],[data
  color:var(--mock-field-placeholder)!important;
 }
 #root .vocabulary-cards-page{max-width:1440px}
+#root .vocabulary-sectioned-page{max-width:1200px}
+.vocabulary-section-layout{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;gap:20px;min-width:0}
+.vocabulary-practice-stage{display:flex;flex-direction:column;gap:16px;min-width:0}
+.vocabulary-section-note{margin:-4px 0 14px;font-size:12px;line-height:1.5;color:rgb(var(--workspace-muted))}
+.vocabulary-practice-sections .flashcard-batch-button:focus-visible{outline:3px solid #3d50fa;outline-offset:2px}
+@media(max-width:1099px){.vocabulary-section-layout{grid-template-columns:minmax(0,1fr);gap:16px}}
 #root [data-dedicated-game=cards] .flashcard-layout{grid-template-columns:190px 250px minmax(0,1fr);align-items:start;gap:16px}
 #root [data-dedicated-game=cards] .flashcard-completion-layout{grid-template-columns:190px minmax(0,1fr)}
 .flashcard-batches{min-width:0;padding:16px;border:1px solid rgb(var(--workspace-line));border-radius:18px;background:rgb(var(--workspace-raised));max-height:75dvh;overflow-y:auto}

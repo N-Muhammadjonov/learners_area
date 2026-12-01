@@ -39,14 +39,14 @@ def source_order():
     packs=built_in_packs()
     return {(p['id'],sense_key(w)):position for p in packs for position,w in enumerate(p['words'])}
 
-def batch_plan(ids,marks,parts=None):
+def batch_plan(ids,marks,parts=None,*,sequential=True):
     parts=parts if parts is not None else [(None,ids[i:i+BATCH_SIZE]) for i in range(0,len(ids),BATCH_SIZE)]
     groups=[];unlocked=True;start=0
     for label,part in parts:
         known=sum(marks.get(str(i))=='known' for i in part)
         complete=known==len(part)
         groups.append({'index':len(groups),'start':start,'count':len(part),'known':known,
-                       'complete':complete,'unlocked':unlocked,**({'label':label} if label else {})})
+                       'complete':complete,'unlocked':unlocked if sequential else True,**({'label':label} if label else {})})
         start+=len(part);unlocked=unlocked and complete
     return groups
 
@@ -79,7 +79,33 @@ def group_ids(ids,groups,index):
     g=groups[index]
     return ids[g['start']:g['start']+g['count']]
 
-async def load_groups(con,user_id,key,folder,topic):
+async def load_practice_groups(con,user_id,key,folder,topic,game):
+    """Keep source sections selectable in practice games, with verified progress."""
+    from .step19_vocab_games_port import conditions
+    from .vocabulary_game_content import eligible_words
+    args=[user_id];where=conditions(key,folder,topic,args)
+    rows=await con.fetch(f'''SELECT uv.id,(uv.next_review_at<=NOW()) AS due,
+        uv.topic_pack,l.sense_key,l.term,l.part_of_speech,l.definition_en,
+        l.definition_en AS "definitionEn",l.translation_uz AS "translationUz",
+        l.example_sentence AS "exampleSentence"
+        FROM user_vocabulary uv JOIN lexemes l ON l.id=uv.lexeme_id
+        WHERE {where} ORDER BY uv.created_at,uv.id''',*args)
+    if key=='topic' and topic:
+        rows=[{**dict(row),'topic_pack':topic} for row in rows]
+    lookup={row['id']:dict(row) for row in rows}
+    parts=[(label,[word['id'] for word in eligible_words([lookup[i] for i in members],game)])
+           for label,members in named_parts(rows)]
+    ids=[i for _,members in parts for i in members]
+    records=await con.fetch('''SELECT DISTINCT payload->>'entryId' AS eid
+        FROM activity_events WHERE user_id=$1 AND type='VOCAB_GAME_PRACTICED'
+        AND payload->>'verified'='true' AND payload->>'correct'='true'
+        AND payload->>'entryId'=ANY($2::text[])''',user_id,[str(i) for i in ids]) if ids else []
+    marks={row['eid']:'known' for row in records}
+    return ids,marks,batch_plan(ids,marks,parts,sequential=False),sum(bool(lookup[i]['due']) for i in ids)
+
+async def load_groups(con,user_id,key,folder,topic,game='cards'):
+    if game!='cards':
+        return await load_practice_groups(con,user_id,key,folder,topic,game)
     from .step19_vocab_games_port import conditions
     args=[user_id];where=conditions(key,folder,topic,args)
     rows=await con.fetch(f'''SELECT uv.id,(uv.next_review_at<=NOW()) AS due,
@@ -97,21 +123,31 @@ async def load_groups(con,user_id,key,folder,topic):
     marks={r['eid']:'known' if r['known'] else 'notYet' for r in records}
     return ids,marks,batch_plan(ids,marks,parts),sum(bool(r['due']) for r in rows)
 
-async def read_batch(con,user_id,key,folder,topic,requested):
-    ids,marks,groups,due=await load_groups(con,user_id,key,folder,topic)
+async def read_batch(con,user_id,key,folder,topic,requested,game='cards'):
+    ids,marks,groups,due=await load_groups(con,user_id,key,folder,topic,game)
     index=requested if requested is not None else next((g['index'] for g in groups if not g['complete']),max(0,len(groups)-1))
     if groups and index>=len(groups) or not groups and index!=0:
         return core.j({'error':'batch_not_found'},404,{'Cache-Control':'private, no-store'})
     if groups and not groups[index]['unlocked']:
         return core.j({'error':'batch_locked'},403,{'Cache-Control':'private, no-store'})
     selected=group_ids(ids,groups,index) if groups else []
+    requested_ids=selected
+    if game=='choice' and len(selected)==1:
+        requested_ids=[*selected,*[i for i in ids if i not in selected][:4]]
     rows=await con.fetch('''SELECT uv.id,l.term,l.definition_en AS "definitionEn",
         l.part_of_speech AS "partOfSpeech",l.translation_uz AS "translationUz",
-        l.collocations,l.example_sentence AS "exampleSentence"
+        l.collocations,l.example_sentence AS "exampleSentence",l.accepted_translations AS "acceptedTranslations"
         FROM user_vocabulary uv JOIN lexemes l ON l.id=uv.lexeme_id
-        WHERE uv.user_id=$1 AND uv.id=ANY($2::uuid[])''',user_id,selected) if selected else []
+        WHERE uv.user_id=$1 AND uv.id=ANY($2::uuid[])''',user_id,requested_ids) if requested_ids else []
     by_id={str(r['id']):row_to_dict(r) for r in rows}
-    return core.j({'ok':True,'key':key,'count':len(rows),'total':len(ids),'due':due,
+    extra={}
+    if game!='cards':
+        _,_,card_groups,_=await load_groups(con,user_id,key,folder,topic)
+        extra={'completedEntryIds':[str(i) for i in selected if marks.get(str(i))=='known'],
+               'flashcardBatchUnlocked':bool(card_groups and index<len(card_groups) and card_groups[index]['unlocked'])}
+        if game=='choice':extra['choiceWords']=[by_id[str(i)] for i in requested_ids]
+    return core.j({'ok':True,'key':key,'count':len(selected),'total':len(ids),'due':due,
         'words':[by_id[str(id)] for id in selected],'batchIndex':index,'batchSize':len(selected),
-        'batches':groups,'selfAssessments':{str(i):marks[str(i)] for i in selected if str(i) in marks}},
+        'batches':groups,'selfAssessments':{str(i):marks[str(i)] for i in selected if str(i) in marks},
+        **extra},
         headers={'Cache-Control':'private, no-store'})

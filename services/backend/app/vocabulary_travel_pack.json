@@ -1128,11 +1128,11 @@
       },
       {
         "term": "drift along",
-        "partOfSpeech": "phrasal verb",
-        "definitionEn": "To move or spend time without a fixed plan or much effort.",
-        "translationUz": "asta oqim bilan siljimoq",
-        "example": "On the cruise, we could simply drift along and relax.",
-        "collocations": ""
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To move slowly with the flow of water, without actively steering or paddling.",
+        "translationUz": "suv oqimi bo‘ylab asta suzib bormoq",
+        "example": "We stopped paddling and let the canoe drift along the river.",
+        "collocations": "drift along the river; let the boat drift along; drift with the current"
       },
       {
         "term": "sleep under the stars",
