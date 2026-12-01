@@ -1,7 +1,7 @@
 """Reading catalogue, owned attempts and explicit learning-check hydration."""
 from .reading_presentation import for_passage
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
-from .reading_draft import draft_hash
+from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses
 import hashlib
 import math
@@ -169,7 +169,8 @@ async def attempt(con, uid, id):
             prefix += len(s['passage']['title'])+2+len(s['passage']['bodyText'])+2
     answers = [camel(r) for r in await con.fetch('SELECT id,question_id,user_answer,is_correct FROM reading_answers WHERE attempt_id=$1',id)]
     token=draft_hash({a['questionId']:a['userAnswer'] for a in answers if a['isCorrect'] is None})
-    return {'kind':'attempt','detail':{'attempt':camel(row),'draftHash':token,'sections':sections,'passage':passage,'questions':[q for s in sections for q in s['questions']],'groups':[g for s in sections for g in s['groups']],'paragraphs':first['paragraphs'],'occurrences':occurrences,'answers':answers}}
+    clock=reading_clock(reading_deadline(row['started_at'],passage['suggestedMinutes']))
+    return {'kind':'attempt','detail':{'attempt':camel(row),**clock,'draftHash':token,'sections':sections,'passage':passage,'questions':[q for s in sections for q in s['questions']],'groups':[g for s in sections for g in s['groups']],'paragraphs':first['paragraphs'],'occurrences':occurrences,'answers':answers}}
 
 
 def canonical_sql():

@@ -1,4 +1,9 @@
 [
   "supabase/migrations/20261031053339_mock_hybrid_grading_system_20261031.sql",
-  "supabase/migrations/20261101181650_mock_speaking_question_captures.sql"
+  "supabase/migrations/20261101181650_mock_speaking_question_captures.sql",
+  "supabase/migrations/20261201080000_writing_prompt_snapshots.sql",
+  "supabase/migrations/20261201080100_mock_grading_current_and_export_retries.sql",
+  "supabase/migrations/20261201080300_translation_answer_claim.sql",
+  "supabase/migrations/20261201080301_vocabulary_usage_evaluation_reference.sql",
+  "supabase/migrations/20261201080302_learning_evaluation_recovery.sql"
 ]

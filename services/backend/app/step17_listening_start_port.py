@@ -53,11 +53,23 @@ async def start_full(req:Request,id:str):
     if not core.uuid_value(id):return core.j({'error':'not_found'},404)
     db=await core.pool()
     async with db.acquire() as con:
-        detail=await test_detail(con,user,id,requires_package=True)
+        detail=await test_detail(con,user,id)
         if detail=='sequence_locked':return core.j({'error':'sequence_locked'},403,PRIVATE)
-        if not detail:return core.j({'error':'not_found'},404)
-        pkg=detail[1]['payload'];pkg=json.loads(pkg) if isinstance(pkg,str) else pkg
-        if not pkg.get('questions'):return core.j({'error':'authored_runtime_only'},409)
+        if not detail:return core.j({'error':'not_found'},404,PRIVATE)
+        row=await con.fetchrow('SELECT payload FROM listening_packages WHERE test_id=$1',core.uuid_value(id))
+        if row:
+            pkg=row['payload'];pkg=json.loads(pkg) if isinstance(pkg,str) else pkg
+            if not pkg.get('questions'):return core.j({'error':'authored_runtime_only'},409,PRIVATE)
+        else:
+            revision=await con.fetchrow('''SELECT content_snapshot FROM content_versions
+                WHERE target_type='listening_test' AND target_id=$1 AND module='listening'
+                AND content_type='full_test' AND status='published'
+                ORDER BY version_no DESC LIMIT 1''',core.uuid_value(id))
+            if not revision:return core.j({'error':'not_found'},404,PRIVATE)
+            from .listening_revision import question_snapshot
+            snap=revision['content_snapshot']
+            pkg=question_snapshot(json.loads(snap) if isinstance(snap,str) else snap)
+            if len(pkg['questions'])!=40:return core.j({'error':'content_revision_unavailable'},409,PRIVATE)
         attempt=await begin(con,user,id)
     return core.j({'id':attempt},headers=PRIVATE) if attempt else core.j({'error':'unauthenticated'},401)
 

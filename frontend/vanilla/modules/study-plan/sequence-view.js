@@ -4,6 +4,7 @@
 import {h} from '../../js/native.js';
 import {api} from '../../js/api-client.js';
 import {grammarPracticeHref} from '../grammar/practice-route.js';
+import {words} from '../writing/shared.js';
 
 export const SEQUENCE_API = '/api/study-plan/monthly/sequence';
 export const ASSIGNMENTS_PATH = '/app/assignments#study-plan-30';
@@ -107,6 +108,9 @@ export function validateSequence(value) {
               STATES.includes(item.status) &&
               (item.id === 'language-stealing' ? item.minutes === undefined :
                 Number.isInteger(item.minutes) && item.minutes > 0 && item.minutes <= task.minutes) &&
+              (item.minWords === undefined && item.maxWords === undefined ||
+                WRITING_ANSWERS.has(item.id) && Number.isInteger(item.minWords) &&
+                Number.isInteger(item.maxWords) && item.minWords > 0 && item.maxWords >= item.minWords) &&
               (item.status === 'ready' ? day.status === 'active' && day.day === value.currentDay &&
                 (WRITING_ANSWERS.has(item.id) ? item.href == null : validRoute(item.href)) :
                 item.href == null))) throw Error('invalid_writing_exercises');
@@ -214,38 +218,54 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
       const meta=h('span',{},h('strong',{},label),h('span',{class:'sequence-subtitle'},duration));
       const row=h('li',{'data-writing-exercise':item.id,'data-writing-exercise-status':item.status});
       const ready=item.status==='ready';
-      const savedAnswer=item.status==='completed' && typeof item.answer==='string';
+      const savedAnswer=typeof item.answer==='string' && item.answer.length>0;
       if (WRITING_ANSWERS.has(item.id) && (ready || savedAnswer)) {
+        const review=ctx.locale==='uz'&&item.reviewUz ? item.reviewUz : item.review;
         const detail=h('details',{},h('summary',{},meta,
-          h('span',{class:ready?'btn-secondary':'sequence-task-status'},statusLabel(ctx,item.status))));
-        if (savedAnswer) {
-          const review=ctx.locale==='uz'&&item.reviewUz ? item.reviewUz : item.review;
-          detail.append(h('p',{class:'sequence-writing-answer'},item.answer));
+          h('span',{class:ready?'btn-secondary':'sequence-task-status'},
+            ready&&savedAnswer?text(ctx,'Saqlangan · Tahrirlash','Saved · Edit'):statusLabel(ctx,item.status))));
+        if (!ready) {
+          detail.append(h('p',{class:'sequence-writing-answer'},item.answer),
+            h('p',{class:'sequence-subtitle'},foundationWordCount(ctx,item,item.answer)));
+          detail.open=day.status==='active';
           if (review) detail.append(h('p',{class:'sequence-subtitle'},review));
         } else {
           const key=day.day+':'+item.id;
-          const input=h('textarea',{class:'input',rows:4,maxlength:4000,required:true,
-            onInput:event=>{if(event.target.value)drafts.set(key,event.target.value);else drafts.delete(key);},
-            'aria-label':text(ctx,'Javobingiz','Your answer')});
-          input.value=drafts.get(key)??'';
-          if(input.value)detail.open=true;
+          const count=h('p',{class:'sequence-subtitle',role:'status','data-writing-word-count':''});
           const notice=h('p',{class:'sequence-error',role:'alert'});
+          const input=h('textarea',{class:'input',rows:4,maxlength:4000,required:true,
+            onInput:event=>{
+              drafts.set(key,event.target.value);
+              count.textContent=foundationWordCount(ctx,item,event.target.value);
+              notice.textContent='';
+            },
+            'aria-label':text(ctx,'Javobingiz','Your answer')});
+          input.value=drafts.get(key)??item.answer??'';
+          count.textContent=foundationWordCount(ctx,item,input.value);
+          detail.open=Boolean(input.value || drafts.has(key));
           const submit=h('button',{type:'submit',class:'btn-primary'},text(ctx,'Javobni saqlash','Save answer'));
           detail.append(h('form',{class:'sequence-writing-form',onSubmit:async event=>{
             event.preventDefault();
             if (submit.disabled || !input.value.trim()) return;
             notice.textContent='';
             submit.disabled=true;
+            input.readOnly=true;
+            drafts.set(key,input.value);
             try {
               await saveWritingAnswer(day.day,item.id,input.value);
-            } catch {
-              notice.textContent=text(ctx,'Javob saqlanmadi. Qayta urining.','Could not save your answer. Please retry.');
+            } catch (error) {
+              notice.textContent=error?.code==='writing_answer_completed'||error?.code==='day_locked'?
+                text(ctx,'Mashq yopilgan. Holatini yangilang.','This exercise has closed. Refresh to see its status.'):
+                text(ctx,'Javob saqlanmadi. Qayta urining.','Could not save your answer. Please retry.');
               submit.disabled=false;
+              input.readOnly=false;
             }
-          }},h('p',{},instruction),input,
+          }},h('p',{},instruction),input,count,
             h('p',{class:'sequence-subtitle'},text(ctx,
               'Javobingiz saqlanadi. Yozganingizni o‘zingiz tekshirasiz.',
-              'Your answer is saved for self-review.')),submit,notice));
+              'Your answer is saved for self-review.')),
+            savedAnswer&&review?h('p',{class:'sequence-subtitle'},review):null,
+            submit,notice));
         }
         row.append(detail);
         return row;
@@ -257,6 +277,20 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
       if (instruction) row.append(h('p',{class:'sequence-subtitle'},instruction));
       return row;
     }));
+}
+
+function foundationWordCount(ctx, item, answer) {
+  const count=words(answer);
+  const label=count+' '+text(ctx,'so‘z','words');
+  if (item.minWords===undefined) return label;
+  const target=item.minWords+'–'+item.maxWords;
+  if (count<item.minWords) return label+' · '+text(ctx,
+    'Yana '+(item.minWords-count)+' ta so‘z yozing (maqsad '+target+').',
+    'Add '+(item.minWords-count)+' words (target '+target+').');
+  if (count>item.maxWords) return label+' · '+text(ctx,
+    (count-item.maxWords)+' ta so‘zni qisqartiring (maqsad '+target+').',
+    'Cut '+(count-item.maxWords)+' words (target '+target+').');
+  return label+' · '+text(ctx,'Maqsadga mos ('+target+').','Within target ('+target+').');
 }
 
 function taskList(ctx, day, saveWritingAnswer, drafts) {

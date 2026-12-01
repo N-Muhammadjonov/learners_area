@@ -81,9 +81,14 @@ def validate_bundle(value):
             if 'answerConstraint' in q:
                 c=q['answerConstraint']
                 if not isinstance(c,dict):raise InvalidBundle(qb+'.answerConstraint','Expected object')
-                for name,limit in [('max_words',100),('selection_count',10)]:
+                for name,limit in [('max_words',100),('maxWords',100),('selection_count',10)]:
                     if name in c:number(c[name],qb+'.answerConstraint.'+name,1,limit)
                 if 'number_allowed' in c and type(c['number_allowed']) is not bool:raise InvalidBundle(qb+'.answerConstraint.number_allowed','Expected boolean')
+                if 'word_budget' in c:
+                    if c['word_budget'] not in ('total_tokens','words_and_number'):
+                        raise InvalidBundle(qb+'.answerConstraint.word_budget','Expected total_tokens or words_and_number')
+                    if 'max_words' not in c and 'maxWords' not in c:
+                        raise InvalidBundle(qb+'.answerConstraint.word_budget','A word budget requires a word limit')
                 if 'allowed_values' in c:
                     if not isinstance(c['allowed_values'],list) or len(c['allowed_values'])>30:raise InvalidBundle(qb+'.answerConstraint.allowed_values','Expected array')
                     for j,x in enumerate(c['allowed_values']):string(x,f'{qb}.answerConstraint.allowed_values.{j}')
@@ -138,6 +143,15 @@ async def lexical_occurrences(con,pid,body,vocab):
             else:unresolved+=1
     return {'resolved':resolved,'unresolved':unresolved}
 
+def import_constraint(question):
+    constraint=question.get('answerConstraint')
+    if constraint is None:return None
+    if ('max_words' in constraint or 'maxWords' in constraint) and 'number_allowed' in constraint:
+        # Raw imports express the authored word limit. Historical packed rows keep their
+        # pre-adjusted total unless the author explicitly chooses the new semantics.
+        constraint={'word_budget':'words_and_number',**constraint}
+    return json.dumps(constraint)
+
 async def import_set(con,bundle):
     existing=await con.fetchrow('SELECT id FROM general_reading_sets WHERE source_ref=$1 LIMIT 1',bundle['sourceRef'])
     if existing:return {'setId':str(existing['id']),'created':False,'passages':[]}
@@ -163,7 +177,7 @@ async def import_set(con,bundle):
                  answer_constraint,render_mode,options,correct_answer,accepted_answers,explanation,evidence_quote,evidence_start_char,
                  evidence_end_char,evidence_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10::jsonb,$11,$12::jsonb,$13,$14,$15,$16,$17)''',
                  pid,i+1,q['questionNo'],stored,canonical,q['text'],groups.get(q.get('groupKey')),
-                 json.dumps(q.get('answerConstraint')) if 'answerConstraint' in q else None,q.get('renderMode'),json.dumps(q['options']) if 'options' in q else None,
+                 import_constraint(q),q.get('renderMode'),json.dumps(q['options']) if 'options' in q else None,
                  q['answer'],json.dumps(q.get('accepted',[])),q.get('explanation',''),evidence,at if at>=0 else None,
                  at+len(evidence) if at>=0 else None,'source_marker' if at>=0 else 'missing_source' if evidence else None)
         lex=await lexical_occurrences(con,pid,p['body'],p.get('vocabulary',[]))

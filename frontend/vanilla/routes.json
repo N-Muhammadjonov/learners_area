@@ -2,6 +2,7 @@
   "version": 1,
   "routes": [
     "/app/payments",
+    "/app/branch",
     "/app/management/study-plans",
     "/app/management/groups",
     "/app/management/capacity",

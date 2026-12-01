@@ -22,3 +22,19 @@ export function readingRemainingSeconds(startedAt, durationSeconds, now = Date.n
 export function readingAttemptExpired(startedAt, suggestedMinutes, now = Date.now()) {
     return readingRemainingSeconds(startedAt, readingDurationSeconds(suggestedMinutes), now) === 0;
 }
+/** Count server-projected time with monotonic elapsed time, independent of the device clock. */
+export function readingExamClock(deadlineAt, serverNow, fallbackMs) {
+    let timeLeft = fallbackMs;
+    let observedAt = performance.now();
+    function sync(deadline, now) {
+        if (!deadline || !now)
+            return;
+        const diff = Date.parse(deadline) - Date.parse(now);
+        if (!Number.isFinite(diff))
+            return;
+        timeLeft = diff;
+        observedAt = performance.now();
+    }
+    sync(deadlineAt, serverNow);
+    return { sync, remaining: () => Math.max(0, Math.ceil((timeLeft - (performance.now() - observedAt)) / 1000)) };
+}

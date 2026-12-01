@@ -184,6 +184,7 @@ def test_compatible_provider_rejects_unsafe_endpoints(monkeypatch,url):
 async def test_transcription_preserves_failure_reasons_and_private_recording(monkeypatch,status,reason):
     from app import step32_speaking_submit as speaking
     monkeypatch.setenv('STT_PRIMARY_PROVIDER','openai');monkeypatch.setenv('OPENAI_API_KEY','synthetic');monkeypatch.setenv('OPENAI_STT_MODEL','test')
+    monkeypatch.setattr(speaking,'ai_status',AsyncMock(return_value={'effective':{'externalEnabled':True}}))
     monkeypatch.setattr(speaking,'head_object',AsyncMock(return_value={'size':5}))
     monkeypatch.setattr(speaking,'read_object',AsyncMock(return_value=b'audio'))
     monkeypatch.setattr(speaking,'request_json',AsyncMock(return_value=(status,None)))

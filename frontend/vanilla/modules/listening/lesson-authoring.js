@@ -243,9 +243,16 @@ export function mount(context){
    pub?el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5','data-lesson-authoring-published':pub.versionNo},`${t.publishedLabel} v${pub.versionNo}`):el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5'},t.noRevisionLabel),
    draft?el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5','data-lesson-authoring-draft':draft.versionNo},`${t.editingLabel} v${draft.versionNo}`):null,
    scheduled?el('span',{class:'rounded-full bg-ink-50 px-2 py-0.5','data-lesson-authoring-scheduled':scheduled.versionNo},`${t.scheduledLabel} v${scheduled.versionNo}`):null,
-   dirty?el('span',{class:'text-ink-500','data-lesson-authoring-dirty':''},t.unsavedChanges):el('span',{class:'text-ink-300'},t.allChangesSaved));
+   dirty?el('span',{class:'text-ink-500','data-lesson-authoring-dirty':''},t.saveBeforePublication??t.unsavedChanges):el('span',{class:'text-ink-300'},t.allChangesSaved));
  }
- function renderStatus(){if(sel.statusSlot)sel.statusSlot.replaceChildren(statusNode());}
+ function publicationReady(){
+  return Boolean(model?.draft?.versionId && !busy && !dirty && !form?.blocks.some(block=>block.uploadState==='uploading'));
+ }
+ function renderStatus(){
+  if(sel.statusSlot)sel.statusSlot.replaceChildren(statusNode());
+  if(sel.publish)sel.publish.disabled=!publicationReady();
+  if(sel.schedule)sel.schedule.disabled=!publicationReady()||!publishAt;
+ }
  function renderLoading(){if(sel.loading)sel.loading.textContent=loading?t.loadingLesson:'';}
  const liveWithoutDraft=()=>Boolean(model&&model.live&&!model.draft);
 
@@ -273,10 +280,11 @@ export function mount(context){
   const actions=[sel.save];
   if(canPublish){
    const at=el('input',{type:'datetime-local',class:'input max-w-xs','aria-label':t.scheduleAt,'data-lesson-authoring-schedule-at':''});
-   at.value=publishAt;at.addEventListener('input',()=>{publishAt=at.value;sel.schedule.disabled=busy||!editable||!publishAt;},{signal});
+   at.value=publishAt;at.addEventListener('input',()=>{publishAt=at.value;sel.schedule.disabled=!publicationReady()||!publishAt;},{signal});
    const mk=(label,attr,to,disabled)=>{const b=el('button',{type:'button',class:'btn-secondary',...attr},label);b.disabled=disabled;b.addEventListener('click',()=>void movePublication(to),{signal});return b;};
-   sel.schedule=mk(t.schedule,{'data-lesson-authoring-schedule':''},'scheduled',busy||!editable||!publishAt);
-   actions.push(at,mk(t.publish,{'data-lesson-authoring-publish':''},'published',busy||!editable),sel.schedule,mk(t.archive,{'data-lesson-authoring-archive':''},'archived',busy||!editable));
+   sel.schedule=mk(t.schedule,{'data-lesson-authoring-schedule':''},'scheduled',!publicationReady()||!publishAt);
+   sel.publish=mk(t.publish,{'data-lesson-authoring-publish':''},'published',!publicationReady());
+   actions.push(at,sel.publish,sel.schedule,mk(t.archive,{'data-lesson-authoring-archive':''},'archived',busy||!editable));
   }else actions.push(el('span',{class:'text-xs text-ink-300','data-lesson-authoring-no-publish':''},t.cannotPublish));
   const feedback=[];
   if(editable&&!canPublish)feedback.push(el('p',{class:'text-xs text-ink-300'},t.draftSaveHint));
@@ -494,35 +502,35 @@ export function mount(context){
   if(missing){issues=[{code:'missing_fields',message:t.saveNeedsFields}];renderFooter();return;}
   if(form.blocks.some(b=>b.uploadState==='uploading')){issues=[{code:'upload_in_progress',message:t.saveWhileUploading}];renderFooter();return;}
   if(liveWithoutDraft()){issues=[{code:'live_lesson',message:t.liveLessonLocked}];renderFooter();return;}
-  busy=true;issues=[];notice=null;renderFooter();renderRevision();
+  busy=true;desk.inert=true;issues=[];notice=null;renderFooter();renderRevision();
   const minutes=Number.parseInt(form.estimatedMinutes,10);
   const result=await deskRequest('/api/admin/content/drafts',{method:'POST',signal,body:{
    module:'lesson',contentType:'lesson',sourceRef:form.sourceRef.trim(),title:form.title.trim(),
    payload:{unitId:form.unitId,slug:form.slug.trim(),learningArea:form.learningArea,summary:form.summary.trim()?form.summary:null,teacherNotes:form.teacherNotes.trim()?form.teacherNotes:null,estimatedMinutes:Number.isFinite(minutes)?minutes:null,blocks:form.blocks.map(blockPayload)},
    versionId:model?.draft?.versionId??null}});
   if(disposed)return;
-  busy=false;
-  if(!result.ok){issues=result.issues?.length?result.issues:[{code:'save_failed',message:failureMessageFor(result)}];renderFooter();renderRevision();return;}
+  if(!result.ok){busy=false;desk.inert=false;issues=result.issues?.length?result.issues:[{code:'save_failed',message:failureMessageFor(result)}];renderFooter();renderRevision();return;}
   notice=t.savedDraft;dirty=false;
   const savedId=selection==='new'?result.data.targetId:selection;
   if(savedId){selection=savedId;await loadLesson(savedId,{keepNotice:true});}
   await refreshList();
-  renderFooter();renderStatus();
+  busy=false;desk.inert=false;renderFooter();renderStatus();
  }
 
  async function movePublication(to){
   const versionId=model?.draft?.versionId??null;
   if(!versionId||busy)return;
+  if((to==='published'||to==='scheduled')&&!publicationReady())return;
   if(to==='published'&&!window.confirm(t.publishConfirm))return;
-  busy=true;issues=[];notice=null;renderFooter();
+  busy=true;desk.inert=true;issues=[];notice=null;renderFooter();
   const publishIso=to==='scheduled'&&publishAt?(()=>{const d=new Date(publishAt);return Number.isNaN(d.getTime())?null:d.toISOString();})():null;
   const result=await deskRequest(`/api/admin/content/versions/${encodeURIComponent(versionId)}/publication`,{method:'POST',signal,body:{to,publishAt:publishIso}});
   if(disposed)return;
-  busy=false;
-  if(!result.ok){issues=result.issues?.length?result.issues:[{code:'publication_refused',message:failureMessageFor(result)}];renderFooter();return;}
+  if(!result.ok){busy=false;desk.inert=false;issues=result.issues?.length?result.issues:[{code:'publication_refused',message:failureMessageFor(result)}];renderFooter();return;}
   notice=`${t.publicationMoved}: ${result.data.publicationState}`;
   await loadLesson(selection,{keepNotice:true});
   await refreshList();
+  busy=false;desk.inert=false;renderFooter();renderStatus();
  }
 
  function failureMessageFor(result){

@@ -6,7 +6,7 @@ const JITTER_MS=5000;
 
 /** One heartbeat per active workspace, including detached exam routes. */
 export function watchPresence({signal,session}){
- if(session?.user.accountStatus!=='active'||session.user.role==='guardian'||signal.aborted)return;
+ if(session?.user.accountStatus!=='active'||['guardian','branch_admin'].includes(session.user.role)||signal.aborted)return;
  let busy=false,lastInput=Date.now(),nextBeat=0,timer=null;
  function schedule(interval){
   const delay=interval+Math.floor(Math.random()*JITTER_MS);

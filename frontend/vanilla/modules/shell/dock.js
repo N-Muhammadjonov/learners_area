@@ -1,6 +1,7 @@
 import {el,listen} from '../../js/dom.js';
 import {paymentsNavigationVisible} from '../../js/adapters/frontend.js';
 import {dockIcon} from './dock-icons.js';
+import {BRANCH_HOME} from '../../js/roles.js';
 import {returnForWindow} from '../campus/return-policy.js';
 
 const EDGE_INSET = 10;
@@ -8,6 +9,7 @@ const EDGE_INSET = 10;
 /** Only module entries live here. Management keeps its role-scoped cards. */
 export function dockItems(dict,role,paymentsEnabled=false){
  const n=dict.nav;
+ if(role==='branch_admin')return [{key:'branch',href:BRANCH_HOME,label:dict.branch.title,icon:'settings',top:'#a1a9bb',bottom:'#515d76'}];
  const items=[
   ['dashboard','/app',n.dashboard,'dashboard','#49caff','#007bff'],
   ['live-classes','/app/live-classes',n.liveClasses,'live','#ff7d9d','#e52e5f'],
@@ -47,7 +49,7 @@ export function moduleDock(context,{switchButton,isSelected=()=>true}={}){
  const nav=el('nav',{'aria-label':dict.shell.learningNav,class:'module-dock__glass'});
  const tooltip=el('span',{class:'module-dock__label','aria-hidden':'true',hidden:true});
  const items=dockItems(dict,session.user.role,paymentsNavigationVisible(session)),links=items.map(item=>{
-  const artwork=dockIcon(item.key),icon=el('span',{class:'module-dock__icon'+(artwork.hasAttribute('data-dock-reference')?' module-dock__icon--reference':'')},artwork);
+  const artwork=dockIcon(item.key==='branch'?'management':item.key),icon=el('span',{class:'module-dock__icon'+(artwork.hasAttribute('data-dock-reference')?' module-dock__icon--reference':'')},artwork);
   icon.style.setProperty('--dock-top',item.top);icon.style.setProperty('--dock-bottom',item.bottom);
   return el('a',{href:item.href,'aria-label':item.label,'data-dock-module':item.key,class:'module-dock__item'},icon,el('span',{class:'module-dock__dot','aria-hidden':'true'}));
  });

@@ -18,7 +18,9 @@ class ExamConn:
                     'startedAt':NOW,'expiresAt':NOW,'remaining':0,
                     'finalizedAt':None,'finalizeReason':None}
         self.entries=[{'position':1,'taskType':'task1','promptId':UUID(PAPER),
-                       'prompt':'Describe a process','category':'process','targetWordCount':150,
+                       'prompt_snapshot':{'schema':1,'prompt':'Describe a process','category':'process',
+                                          'target_word_count':150,'minimum_word_count':150,'materials':[]},
+                       'pinned':None,
                        'content':'Some draft', 'wordCount':2, 'revision':4, 'savedAt':NOW}]
     async def __aenter__(self):return self
     async def __aexit__(self,*exc):return False

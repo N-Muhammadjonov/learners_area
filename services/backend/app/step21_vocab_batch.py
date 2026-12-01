@@ -102,8 +102,8 @@ async def add_batch(con,user_id,items,*,topic_pack=None,source_type='manual',sou
             await con.execute('''INSERT INTO lexical_unit_forms(lexical_unit_id,form,form_norm,form_type)
                VALUES($1,$2,$3,'lemma') ON CONFLICT DO NOTHING''',unit,lexeme['term'][:160],normalized[:160])
         inserted=await con.fetchrow('''INSERT INTO user_vocabulary(user_id,lexeme_id,sense_key,folder_id,topic_pack,source_type,source_id,
-           source_snapshot,srs_stage,mastery,next_review_at)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,'new',NOW()) RETURNING id''',user_id,lexeme['id'],key,
+           source_snapshot,mastery,next_review_at)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,'new',NOW()) RETURNING id''',user_id,lexeme['id'],key,
            folder_id,topic_pack,source_type,source_id,json.dumps(item['sourceSnapshot']) if item.get('sourceSnapshot') else None)
         ids.append(str(inserted['id']));count+=1;known_senses[key]=str(inserted['id']);known_lexemes[str(lexeme['id'])]=str(inserted['id'])
     if count:

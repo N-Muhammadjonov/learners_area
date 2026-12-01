@@ -22,9 +22,9 @@ export function createTopbar(context){
  const search=globalSearch(context),profile=profileMenu(context),pref=controls(context);
  pref.className='native-topbar-preferences';pref.removeAttribute('data-auth-controls');
  pref.setAttribute('data-campus-header-preferences','');
- const guardian=context.session?.user?.role==='guardian';
- top.append(el('div',{'data-campus-header-search':''},guardian?null:search.node),pref,
-  el('div',{'data-campus-header-profile':''},...(guardian?[]:[notificationBell(context)]),profile.node));
+ const restricted=['guardian','branch_admin'].includes(context.session?.user?.role);
+ top.append(el('div',{'data-campus-header-search':''},restricted?null:search.node),pref,
+  el('div',{'data-campus-header-profile':''},...(restricted?[]:[notificationBell(context)]),profile.node));
  const chrome=campusHeader(top,context);
  chrome.update(context.url);return {top,chrome,search,profile,pref};
 }
@@ -68,15 +68,19 @@ export function createShell(context){
  const transition=workspaceTransition(context);outlet.append(transition.node);main.append(outlet);
  const sections=sectionHeader(context,chrome.sectionTitle,chrome.name);
  const band=el('div',{'data-workspace-header':''},top,sections.node);column.append(band,main);host.append(column);
- const utilities=shellUtilities(context),navigation=moduleNavigation(context,{top,main}),ring=shellPartnerRinging(context);
- host.prepend(navigation.panel);host.append(navigation.dock,navigation.backdrop,utilities.node,ring.node);
+ const branchAdmin=context.session.user.role==='branch_admin';
+ const navigation=moduleNavigation(context,{top,main});
+ const utilities=branchAdmin?null:shellUtilities(context);
+ const ring=branchAdmin?null:shellPartnerRinging(context);
+ host.prepend(navigation.panel);host.append(navigation.dock,navigation.backdrop);
+ if(utilities&&ring)host.append(utilities.node,ring.node);
  function skill(url){host.dataset.workspaceSkill=url.pathname.split('/')[2]||'general';}
- function update(url,user,state){skill(url);host.style.setProperty('--workspace-accent',workspaceAccent(url));chrome.update(url);sections.update(url);if(state)pref.updateState?.(state);if(user)profile.update(user);profile.close();search.close(false);utilities.update(url);navigation.update(url);ring.update(url);}
+ function update(url,user,state){skill(url);host.style.setProperty('--workspace-accent',workspaceAccent(url));chrome.update(url);sections.update(url);if(state)pref.updateState?.(state);if(user)profile.update(user);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);}
  let stopPending=()=>{};
  function end(committed=false){stopPending(committed===true);transition.end();}
  signal.addEventListener('abort',()=>stopPending(),{once:true});
  modulePrewarm({root:host,routes,signal});navigationIntent({root:host,signal});update(context.url);
- return {host,outlet:transition.content,main,sidebar:navigation.scroll,attachModuleHeader:sections.attach,preferenceFocus:()=>pref.preferenceFocus?.(),update,updateLocation(url){skill(url);chrome.update(url);sections.updateLocation(url);profile.close();search.close(false);utilities.update(url);navigation.update(url);ring.update(url);},
+ return {host,outlet:transition.content,main,sidebar:navigation.scroll,attachModuleHeader:sections.attach,preferenceFocus:()=>pref.preferenceFocus?.(),update,updateLocation(url){skill(url);chrome.update(url);sections.updateLocation(url);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);},
   begin:(url,flight,source)=>{end();profile.close();search.close(false);
    const anchor=source?.isConnected?source:null;const stop=beginLinkPending(anchor,flight);
    const restore=()=>{stop();flight.removeEventListener('abort',restore);stopPending=()=>{};};

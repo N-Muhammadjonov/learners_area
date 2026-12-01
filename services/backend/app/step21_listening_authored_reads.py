@@ -9,6 +9,7 @@ from .step17_listening_course_port import (CATALOGUE,SPEC,COURSE_KEY,ORIGINAL1,c
                                             runtime_source,state_key)
 from .step21_vocab_batch import normalize_term,normalize_pos,sense_key,legacy_sense_key
 from .step30_video_lexical import is_function
+from .reading_draft import draft_hash
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
 AUTHOR_HEADERS={**PRIVATE,'X-Content-Type-Options':'nosniff'}
@@ -207,15 +208,25 @@ async def _recover_linked_completed_attempt(con,user,testid,source,values,attemp
                'submitted':True,'lastResults':results}
     return {**values,key:json.dumps(recovered,ensure_ascii=False,separators=(',',':'))}
 
-async def loaded_values(con,user,testid,source):
+def public_checkpoint(values):
+    return {k: v for k, v in values.items() if k != COURSE_KEY}
+
+def checkpoint_revision(values):
+    return draft_hash(public_checkpoint(values))
+
+
+async def loaded_values(con,user,testid,source,*,include_revision=False):
+    def result(visible, stored):
+        return (visible, checkpoint_revision(stored)) if include_revision else visible
     row=await con.fetchrow('''SELECT values,attempt_id FROM listening_authored_checkpoints WHERE user_id=$1 AND test_id=$2''',user['id'],core.uuid_value(testid))
     if row:
         values=row['values']
         values=json.loads(values) if isinstance(values,str) else dict(values)
-        return await _recover_linked_completed_attempt(con,user,testid,source,values,row['attempt_id'])
+        recovered = await _recover_linked_completed_attempt(con,user,testid,source,values,row['attempt_id'])
+        return result(recovered, values)
     # Original state getter hydrates from an existing canonical native attempt.
     attempt=await con.fetchrow('''SELECT * FROM listening_attempts WHERE user_id=$1 AND test_id=$2 ORDER BY started_at DESC LIMIT 1''',user['id'],core.uuid_value(testid))
-    if not attempt:return {}
+    if not attempt:return result({}, {})
     questions=await con.fetch('''SELECT id,"order" FROM listening_questions WHERE test_id=$1 ORDER BY "order"''',core.uuid_value(testid))
     draft=await con.fetchrow('SELECT answers,audio_position FROM listening_drafts WHERE attempt_id=$1',attempt['id'])
     saved=await con.fetch('SELECT question_id,user_answer,is_correct FROM listening_answers WHERE attempt_id=$1',attempt['id'])
@@ -232,7 +243,8 @@ async def loaded_values(con,user,testid,source):
     await con.execute('''INSERT INTO listening_authored_checkpoints(user_id,test_id,values,attempt_id)
       VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(user_id,test_id) DO NOTHING''',user['id'],core.uuid_value(testid),json.dumps(values),attempt['id'])
     refreshed=await con.fetchrow('SELECT values FROM listening_authored_checkpoints WHERE user_id=$1 AND test_id=$2',user['id'],core.uuid_value(testid))
-    return (json.loads(refreshed['values']) if isinstance(refreshed['values'],str) else dict(refreshed['values'])) if refreshed else values
+    visible = (json.loads(refreshed['values']) if isinstance(refreshed['values'],str) else dict(refreshed['values'])) if refreshed else values
+    return result(visible, visible)
 
 @router.get('/api/listening/full/{id}/authored-state')
 async def authored_state(req:Request,id:str):
@@ -245,9 +257,9 @@ async def authored_state(req:Request,id:str):
         if err:return err
         source=pkg['source_id']
         if not runtime_source(id,source):return core.j({'error':'not_found'},404,PRIVATE)
-        values=await loaded_values(con,user,id,source)
+        values, revision=await loaded_values(con,user,id,source,include_revision=True)
         work=await current_work(con,user['id'],id,source,values)
         course=course_status(SPEC[source],work) if source in SPEC else None
-        return core.j({'values':{k:v for k,v in values.items() if k!=COURSE_KEY},'course':course},headers=PRIVATE)
+        return core.j({'values':public_checkpoint(values),'revision':revision,'course':course},headers=PRIVATE)
 
 def install(app):app.include_router(router)

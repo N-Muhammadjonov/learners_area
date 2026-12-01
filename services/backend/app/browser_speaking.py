@@ -51,13 +51,19 @@ async def read(req, user, path, q):
             return {'kind':'speaking_materials','rows':await materials(con,user),'blocksUnavailable':False}
         if path == '/app/speaking/history':
             from .speaking_workflow_port import ATTEMPT_COLUMNS
-            rows = [core.row_to_dict(r) for r in await con.fetch(f'SELECT {ATTEMPT_COLUMNS} FROM speaking_attempts WHERE user_id=$1 ORDER BY started_at DESC LIMIT 100',user['id'])]
+            rows = [core.row_to_dict(r) for r in await con.fetch(f'''SELECT {ATTEMPT_COLUMNS},
+                evaluation_claim_expires_at>now() AS evaluating,evaluation_error AS "evaluationError"
+                FROM speaking_attempts WHERE user_id=$1 ORDER BY started_at DESC LIMIT 100''',user['id'])]
             prompt_ids=list({core.uuid_value(row['promptId']) for row in rows if row['promptId']})
             prompts=await con.fetch('SELECT id,prompt_text,topic FROM speaking_prompts WHERE id=ANY($1::uuid[])',prompt_ids) if prompt_ids else []
             by_prompt={str(row['id']):camel(row) for row in prompts}
             ids=[core.uuid_value(row['id']) for row in rows]
             evaluations=await con.fetch("SELECT * FROM evaluations WHERE user_id=$1 AND source_type='speaking_attempt' AND source_id=ANY($2::uuid[])",user['id'],ids) if ids else []
+            evaluated={str(row['source_id']) for row in evaluations}
             for row in rows:
+                evaluating, failed = row.pop('evaluating'), row.pop('evaluationError')
+                row['evaluationState']=('evaluated' if row['id'] in evaluated else 'evaluating' if evaluating else
+                                        'failed' if failed else 'saved')
                 row['prompt']=by_prompt.get(row['promptId']) if row['promptId'] else None
             return {'kind':'speaking_history','attempts':rows,'evaluations':{str(row['source_id']):evaluation_result(row) for row in evaluations}}
         if path in ('/app/speaking','/app/speaking/practice'):

@@ -23,7 +23,8 @@ from .study_plan_materials import (assign_materials, load_material_pools,
     assign_intro_vocabulary, assign_owner_vocabulary, load_owner_pack_pool)
 from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
-    enrich_owner_plan, load_owner_video_pool, owner_foundation_exercises, owner_retention_target)
+    enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
+    owner_foundation_exercises, owner_retention_target)
 
 router = APIRouter(prefix="/api/study-plan/monthly/sequence")
 OWNER_BASELINE_BANDS = {"listening": 6.5, "reading": 7.0, "writing": 5.5, "speaking": 6.0}
@@ -238,7 +239,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                 proof = writing_task.get("proof") or {}
                 answers = proof.get("answers", {})
                 exercises = owner_foundation_exercises(day, writing_task["minutes"]) if owner else []
-                if finished_at and all(item["id"] in answers for item in exercises):
+                if finished_at and all(foundation_answer_in_range(item, answers.get(item["id"], ""))
+                                       for item in exercises):
                     verified["writing"] = (now if exercises else finished_at, OWNER_TYPING_KEY)
                 elif finished_at and not proof.get("typingCompleted"):
                     await con.execute("""UPDATE study_plan_30_tasks
@@ -403,7 +405,7 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
                               instruction=typing_instruction, instructionUz=typing_instruction_uz)]
         for item in foundation:
             answer = answers.get(item["id"])
-            exercises.append(exercise(**item, done=bool(answer), answer=answer))
+            exercises.append(exercise(**item, done=completed and bool(answer), answer=answer))
         if not foundation:
             exercises.append(exercise("assignment", href=_practice_href(task["href"]), done=completed,
                                       minutes=minutes - OWNER_TYPING_MINUTES, instruction=task["title"]))
@@ -817,18 +819,20 @@ async def save_foundation_answer(req: Request) -> JSONResponse:
                 or now.astimezone(_timezone(cycle["timezone"])).weekday() == 6):
             return failure("day_locked", 409)
         task = await con.fetchrow("""SELECT source_key,minutes,completed_at,proof
-            FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""",
-            cycle["id"], day)
+            FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'
+            FOR UPDATE""", cycle["id"], day)
         if (not task or task["source_key"] != OWNER_TYPING_KEY or
                 not any(item["id"] == exercise for item in owner_foundation_exercises(day, task["minutes"]))):
             return failure("invalid_answer", 400)
-        if not task["completed_at"]:
-            proof = task.get("proof") or {}
-            answers = proof.get("answers", {})
-            if exercise not in answers:
-                await con.execute("""UPDATE study_plan_30_tasks SET proof=$3
-                    WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""",
-                    cycle["id"], day, {**proof, "answers": {**answers, exercise: answer.strip()}})
+        proof = task.get("proof") or {}
+        answers = proof.get("answers", {})
+        answer = answer.strip()
+        if answers.get(exercise) != answer:
+            if task["completed_at"]:
+                return failure("writing_answer_completed", 409)
+            await con.execute("""UPDATE study_plan_30_tasks SET proof=$3
+                WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""",
+                cycle["id"], day, {**proof, "answers": {**answers, exercise: answer}})
         return response(await _current(con, user["id"], now, owner=True))
 
 

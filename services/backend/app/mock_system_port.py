@@ -24,7 +24,7 @@ import json
 import math
 import re
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -81,6 +81,7 @@ ALLOWED_SPEAKING_MIMES = frozenset((
 ))
 ALLOWED_SPEAKING_CODECS = frozenset(('webm', 'ogg', 'mp4', 'm4a', 'aac', 'wav', 'mp3', 'mpeg', 'opus'))
 MIN_SPEAKING_AUDIO_BYTES = 64
+SPEAKING_UPLOAD_GRACE_SECONDS = 15
 MAX_SPEAKING_AUDIO_BYTES = MAX_MOCK_SPEAKING_AUDIO_BYTES
 LISTENING_TAB_LOCK_SECONDS = 35
 
@@ -155,6 +156,16 @@ def active_mock_section(attempt, skill):
     order=mock_section_order(attempt)
     active=int(attempt['active_section_position'] or 1)-1
     return 0<=active<len(order) and order[active]==skill
+
+
+async def speaking_recording_window(con, attempt):
+    if not active_mock_section(attempt, 'speaking'):
+        return False
+    return bool(await con.fetchval("""
+        SELECT status='in_progress' AND submitted_at IS NULL AND started_at<=clock_timestamp()
+           AND (deadline_at IS NULL OR clock_timestamp()<=deadline_at+make_interval(secs=>$2))
+        FROM mock_section_submissions WHERE attempt_id=$1 AND skill='speaking'
+    """, attempt['id'], SPEAKING_UPLOAD_GRACE_SECONDS))
 
 
 def _question_has_answer_key(q: dict[str, Any]) -> bool:
@@ -369,7 +380,7 @@ def _student_visible_status(internal_status: str | None) -> str:
     st = (internal_status or 'in_progress').lower()
     if st in ('in_progress', 'available', 'scheduled'):
         return st
-    if st in ('published', 'completed', 'auto_graded'):
+    if st in ('published', 'completed', 'auto_graded', 'incomplete'):
         return st
     if st == 'abandoned':
         return 'abandoned'
@@ -703,6 +714,7 @@ async def start_or_resume_mock_attempt(req: Request, testId: str):
                 'track': mock_row['track'],
                 'kind': mock_row['kind'],
                 'timingPolicyId': mock_row['timing_policy_id'],
+                'sectionTiming': 'section-relative-with-overall-cap-v1',
                 'scorePolicies': mock_row['score_policies'] if isinstance(mock_row['score_policies'], dict) else {},
                 'sections': [
                     {
@@ -813,6 +825,16 @@ async def get_mock_attempt_snapshot(req: Request, id: str):
         if own_err:
             return own_err
 
+        expired_speaking = attempt['status']=='in_progress' and active_mock_section(attempt,'speaking') and await con.fetchval(
+            """SELECT status='in_progress' AND clock_timestamp()>deadline_at+make_interval(secs=>$2)
+               FROM mock_section_submissions WHERE attempt_id=$1 AND skill='speaking'""",
+            aid,SPEAKING_UPLOAD_GRACE_SECONDS)
+    if expired_speaking:
+        await submit_mock_section(req,id,'speaking')
+    async with db.acquire() as con:
+        if expired_speaking:
+            attempt, own_err = await _check_attempt_ownership(con, aid, user)
+            if own_err:return own_err
         sub_rows = await con.fetch(
             """SELECT skill, status, draft_revision, answers_json, result_details, started_at, deadline_at, submitted_at
                FROM mock_section_submissions WHERE attempt_id = $1 ORDER BY started_at, skill""",
@@ -883,6 +905,7 @@ async def get_mock_attempt_snapshot(req: Request, id: str):
             'status': _student_visible_status(s_row['status'] if s_row else 'in_progress'),
             'draftRevision': int(s_row['draft_revision'] or 0) if s_row else 0,
             'remainingSeconds': 0 if (s_row and s_row['submitted_at']) else rem_sec,
+            'startsAt': _iso(s_row['started_at']) if s_row else p_sec['startsAt'],
             'deadlineAt': _iso(dl_dt),
             'submittedAt': _iso(s_row['submitted_at']) if s_row else None,
             'answers': ans_json if sk in ('listening', 'reading') else None,
@@ -1127,7 +1150,7 @@ async def save_mock_section_draft(req: Request, id: str, skill: str):
                 return _err('section_not_active','Complete the sections in the order shown.',409)
 
             sub = await con.fetchrow(
-                """SELECT id, status, draft_revision, answers_json, deadline_at
+                """SELECT id, status, draft_revision, answers_json, started_at, deadline_at
                    FROM mock_section_submissions WHERE attempt_id = $1 AND skill = $2 FOR UPDATE""",
                 aid,
                 skill,
@@ -1136,7 +1159,7 @@ async def save_mock_section_draft(req: Request, id: str, skill: str):
                 return _err('not_found', 'Section submission not found.', 404)
             now = datetime.now(timezone.utc)
             deadline=sub['deadline_at'] or attempt['deadline_at']
-            if sub['status'] != 'in_progress' or (deadline and now >= deadline):
+            if sub['status'] != 'in_progress' or (deadline and now >= deadline) or (sub.get('started_at') and now<sub['started_at']):
                 return _err('section_closed', 'This section time window has closed.', 409)
 
             if skill in ('listening', 'reading'):
@@ -1261,6 +1284,8 @@ async def create_mock_speaking_upload_intent(req: Request, id: str):
                 return _err('question_capture_required','Record each Speaking question separately.',409)
             if attempt['status'] != 'in_progress':
                 return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
+            if not await speaking_recording_window(con,attempt):
+                return _err('section_closed','Speaking is closed.',409)
 
             existing = await con.fetchrow(
                 'SELECT id, upload_intent_id, object_key, sha256, bytes, capture_status FROM mock_speaking_audio WHERE attempt_id = $1 AND part = $2 FOR UPDATE',
@@ -1358,6 +1383,8 @@ async def upload_mock_speaking_bytes(req: Request, id: str, uploadId: str):
             return own_err
         if attempt['status'] != 'in_progress':
             return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
+        if not await speaking_recording_window(con,attempt):
+            return _err('section_closed','Speaking is closed.',409)
 
         intent = await con.fetchrow('SELECT * FROM upload_intents WHERE id = $1', uid)
         if not intent:
@@ -1457,6 +1484,8 @@ async def finalize_mock_speaking_upload(req: Request, id: str):
                 return _err('question_capture_required','Record each Speaking question separately.',409)
             if attempt['status'] != 'in_progress':
                 return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
+            if not await speaking_recording_window(con,attempt):
+                return _err('section_closed','Speaking is closed.',409)
 
             existing_part = await con.fetchrow(
                 'SELECT id, sha256, object_key, bytes, duration_ms, capture_status FROM mock_speaking_audio WHERE attempt_id = $1 AND part = $2 FOR UPDATE',
@@ -1631,9 +1660,12 @@ async def submit_mock_section(req: Request, id: str, skill: str):
                 if pending!=order.index(skill):
                     return _err('section_not_active','Complete the previous sections first.',409)
             deadline=sub['deadline_at'] or attempt['deadline_at']
-            if deadline and datetime.now(timezone.utc)>=deadline:
-                # The learner may finalize a closed section, using only its accepted draft.
+            now=datetime.now(timezone.utc)
+            if sub.get('started_at') and now<sub['started_at']:
+                return _err('section_not_active','This section has not started.',409)
+            if deadline and now>=deadline:
                 body={}
+            speaking_expired = skill=='speaking' and deadline and now>=deadline+timedelta(seconds=SPEAKING_UPLOAD_GRACE_SECONDS)
 
             revisions=body.get('draftRevisions')
             if revisions is not None:
@@ -1782,53 +1814,40 @@ async def submit_mock_section(req: Request, id: str, skill: str):
                 ans_hash = digests['sourceSha256']
 
             else:
-                # TASK 2: Speaking section submit requires all 3 parts finalized AND verified in storage
-                s_rows = await con.fetch(
-                    'SELECT part, question_ids, object_key, sha256, bytes, duration_ms, capture_status FROM mock_speaking_audio WHERE attempt_id = $1 ORDER BY part FOR UPDATE',
-                    aid,
-                )
-                parts_list = [dict(r) for r in s_rows]
-                from .mock_speaking_questions import question_mode,rows as question_capture_rows,questions
+                from .mock_speaking_questions import question_mode, rows as question_capture_rows, questions
                 if question_mode(attempt):
-                    parts_list=[dict(r) for r in await question_capture_rows(con,aid)]
+                    recordings=await question_capture_rows(con,aid)
                     required={(q['part'],q['questionId']) for q in questions(attempt)}
-                    captured={(r['part'],str(r['question_id'])) for r in parts_list}
-                    if not required or required!=captured:
-                        return _err('speaking_audio_incomplete','Record every frozen Speaking question before submitting.',409)
-                by_part = {p['part']: p for p in parts_list}
-                for req_part in ('P1', 'P2', 'P3'):
-                    p_rec = by_part.get(req_part)
-                    if not p_rec or p_rec.get('capture_status') != 'finalized' or int(p_rec.get('bytes') or 0) < MIN_SPEAKING_AUDIO_BYTES:
-                        return _err(
-                            'speaking_audio_incomplete',
-                            f'Speaking {req_part} recording must be finalized and verified before submitting.',
-                            409,
-                        )
-                for recording in parts_list:
+                    identity=lambda row: (row['part'],str(row['question_id']))
+                else:
+                    recordings=await con.fetch(
+                        'SELECT part,question_ids,object_key,sha256,bytes,duration_ms,capture_status FROM mock_speaking_audio WHERE attempt_id=$1 ORDER BY part FOR UPDATE',
+                        aid)
+                    required={'P1','P2','P3'}
+                    identity=lambda row: row['part']
+                verified = set()
+                complete_rows=[dict(row) for row in recordings if row.get('capture_status','finalized')=='finalized'
+                               and int(row.get('bytes') or 0)>=MIN_SPEAKING_AUDIO_BYTES]
+                missing=required-{identity(row) for row in complete_rows}
+                if (missing or not required) and not speaking_expired:
+                    return _err('speaking_audio_incomplete','Record every Speaking response before submitting.',409)
+                for recording in complete_rows:
                     obj_bytes=await read_object(recording['object_key'])
-                    if not obj_bytes or len(obj_bytes)!=recording['bytes'] or sha256_hex(obj_bytes)!=recording['sha256']:
+                    if obj_bytes and len(obj_bytes)==recording['bytes'] and sha256_hex(obj_bytes)==recording['sha256']:
+                        verified.add(identity(recording))
+                    elif not speaking_expired:
                         return _err('audio_object_missing','A Speaking recording failed integrity verification.',409)
-
-                source_sha = compute_speaking_source_sha256(str(aid), parts_list)
-                new_status = 'awaiting_export'
+                complete=bool(required) and required==verified
+                new_status='awaiting_export' if complete else 'incomplete'
+                ans_hash=compute_speaking_source_sha256(str(aid), complete_rows) if complete else None
                 await con.execute(
-                    """UPDATE mock_section_submissions
-                       SET status = $3,
-                           answer_hash = $4,
-                           result_details = $5::jsonb,
-                           submitted_at = NOW(),
-                           updated_at = NOW()
-                       WHERE attempt_id = $1 AND skill = $2""",
-                    aid,
-                    skill,
-                    new_status,
-                    source_sha,
-                    json.dumps({'partsRecorded': len(parts_list), 'complete': True}),
+                    """UPDATE mock_section_submissions SET status=$3,answer_hash=$4,result_details=$5::jsonb,
+                           submitted_at=NOW(),updated_at=NOW() WHERE attempt_id=$1 AND skill=$2""",
+                    aid,skill,new_status,ans_hash,
+                    json.dumps({'partsRecorded':len(complete_rows),'verifiedCount':len(verified),
+                                'expectedCount':len(required),'complete':complete}),
                 )
-                raw_out = None
-                max_out = None
-                band_out = None
-                ans_hash = source_sha
+                raw_out=max_out=band_out=None
 
             all_subs = await con.fetch(
                 'SELECT skill, status, raw_score, score_max, band, submitted_at FROM mock_section_submissions WHERE attempt_id = $1',
@@ -1836,6 +1855,20 @@ async def submit_mock_section(req: Request, id: str, skill: str):
             )
             next_pos = min(len(all_subs), int(attempt['active_section_position'] or 1) + 1)
             all_submitted = len(all_subs) > 0 and all(r['submitted_at'] is not None for r in all_subs)
+            next_window = None
+            if not all_submitted and next_pos>order.index(skill)+1 and next_pos<=len(order):
+                # The next window is capped by its own duration and the frozen overall plan.
+                next_window=await con.fetchrow(
+                    """UPDATE mock_section_submissions
+                       SET deadline_at=LEAST(deadline_at,$3::timestamptz+(deadline_at-started_at)), started_at=$3
+                       WHERE attempt_id=$1 AND skill=$2 AND submitted_at IS NULL
+                         AND started_at>$3 AND deadline_at IS NOT NULL RETURNING started_at,deadline_at""",
+                    aid,order[next_pos-1],datetime.now(timezone.utc))
+                if next_window:
+                    await con.execute(
+                        """UPDATE mock_attempts SET section_deadlines=jsonb_set(section_deadlines,ARRAY[$2::text],
+                             to_jsonb($3::timestamptz)) WHERE id=$1 AND section_deadlines IS NOT NULL""",
+                        aid,order[next_pos-1],next_window['deadline_at'])
 
             section_results_json = [
                 {
@@ -1880,6 +1913,8 @@ async def submit_mock_section(req: Request, id: str, skill: str):
         'band': band_out,
         'submittedAt': _iso(datetime.now(timezone.utc)),
         'allSectionsSubmitted': all_submitted,
+        'nextSectionWindow': ({'startsAt':_iso(next_window['started_at']),'deadlineAt':_iso(next_window['deadline_at'])}
+                              if next_window else None),
     }, headers=PRIVATE_HEADERS)
 
 
@@ -1917,8 +1952,8 @@ async def get_mock_attempt_results(req: Request, id: str):
                       id, section, rubric_version, status, payload_json, calculated_band,
                       task1_band, task2_band, approved_at, published_at, created_at
                FROM mock_grading_revisions
-               WHERE attempt_id = $1 AND status = 'published' AND published_at IS NOT NULL
-               ORDER BY section, published_at DESC, created_at DESC""",
+               WHERE attempt_id = $1 AND published_at IS NOT NULL
+               ORDER BY section, published_at DESC, created_at DESC, id DESC""",
             aid,
         )
 
@@ -1989,7 +2024,7 @@ async def get_mock_attempt_results(req: Request, id: str):
                 section_bands[sk] = None
                 sections_out[sk] = {
                     'skill': sk,
-                    'status': 'awaiting_grading' if s['submitted_at'] else 'in_progress',
+                    'status': 'incomplete' if s['status']=='incomplete' else 'awaiting_grading' if s['submitted_at'] else 'in_progress',
                     'rawScore': None,
                     'scoreMax': None,
                     'band': None,
@@ -2034,6 +2069,90 @@ async def get_staff_gemini_prompts(req: Request):
     }, headers=PRIVATE_HEADERS)
 
 
+_BATCH_PROGRESS_SQL = """
+    WITH expected AS (
+        SELECT DISTINCT entry->>'attemptId' AS attempt_id
+        FROM jsonb_array_elements(
+            CASE WHEN jsonb_typeof(b.manifest_json->'entries') = 'array'
+                 THEN b.manifest_json->'entries'
+                 ELSE jsonb_path_query_array(b.student_alias_map, '$.*')
+            END
+        ) entry
+        WHERE entry->>'attemptId' IS NOT NULL
+    ), grades AS (
+        SELECT r.attempt_id::text AS attempt_id,
+               bool_or(r.published_at IS NOT NULL) AS published,
+               bool_or(r.is_current AND r.status <> 'published' AND r.status <> 'superseded') AS pending,
+               array_agg(r.id ORDER BY r.id) FILTER (WHERE r.is_current AND r.status = 'approved') AS approved
+        FROM mock_grading_revisions r
+        WHERE r.batch_id = b.id AND r.section = b.section
+          AND ((r.is_current AND r.status <> 'superseded') OR r.published_at IS NOT NULL)
+        GROUP BY r.attempt_id
+    )
+    SELECT count(*)::int AS expected_count,
+           count(g.attempt_id)::int AS imported_count,
+           count(*) FILTER (WHERE g.published)::int AS published_count,
+           count(*) FILTER (WHERE g.pending)::int AS pending_count,
+           COALESCE(array_agg(g.approved[1] ORDER BY g.approved[1])
+               FILTER (WHERE g.approved IS NOT NULL), '{}'::uuid[]) AS approved_revision_ids
+    FROM expected e LEFT JOIN grades g USING (attempt_id)
+"""
+
+
+def _batch_progress_fields(progress) -> dict[str, Any]:
+    expected = int(progress['expected_count'])
+    imported = int(progress['imported_count'])
+    approved_ids = [str(revision_id) for revision_id in progress['approved_revision_ids']]
+    return {
+        'expectedCount': expected,
+        'importedCount': imported,
+        'approvedCount': len(approved_ids),
+        'publishedCount': int(progress['published_count']),
+        'missingCount': expected - imported,
+        'approvedRevisionIds': approved_ids,
+    }
+
+
+def _batch_status(progress, fallback: str) -> str:
+    published = progress['published_count']
+    if published > 0:
+        if published == progress['expected_count'] and not progress['pending_count']:
+            return 'published'
+        return 'partially_published'
+    if fallback == 'published' or fallback == 'partially_published':
+        return 'needs_review'
+    return fallback
+
+
+async def _read_batch_progress(con, batch_id: uuid.UUID):
+    return await con.fetchrow(
+        f"""SELECT p.* FROM mock_grading_batches b
+            CROSS JOIN LATERAL ({_BATCH_PROGRESS_SQL}) p WHERE b.id = $1""",
+        batch_id,
+    )
+
+
+async def _lock_mock_attempts(con, attempt_ids: list[uuid.UUID]):
+    if attempt_ids:
+        await con.fetch(
+            'SELECT id FROM mock_attempts WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+            attempt_ids,
+        )
+
+
+def _batch_attempt_ids(batch) -> list[uuid.UUID]:
+    manifest = batch['manifest_json']
+    if isinstance(manifest, str):
+        manifest = json.loads(manifest)
+    entries = (manifest or {}).get('entries')
+    if not isinstance(entries, list):
+        aliases = batch['student_alias_map']
+        if isinstance(aliases, str):
+            aliases = json.loads(aliases)
+        entries = (aliases or {}).values()
+    return [uuid.UUID(entry['attemptId']) for entry in entries if isinstance(entry, dict) and entry.get('attemptId')]
+
+
 async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -> dict[str, Any]:
     """Query role-scoped Mock Grading Center queue with 25-per-page pagination."""
     scope_sql, scope_args = _teacher_scope_sql(user, 'a.user_id', 1)
@@ -2049,10 +2168,10 @@ async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -
 
     status_filter = (q.get('status') or 'ungraded').strip().lower()
     if status_filter == 'ungraded':
-        conds.append("s.status <> 'published'")
-    elif status_filter in ('awaiting_export', 'exported', 'imported_draft', 'needs_review', 'approved', 'published', 'retryable_failure'):
+        conds.append("COALESCE(rev.status, s.status) <> 'published'")
+    elif status_filter in ('awaiting_export', 'exported', 'imported_draft', 'needs_review', 'approved', 'published', 'retryable_failure', 'incomplete'):
         args.append(status_filter)
-        conds.append(f's.status = ${len(args)}')
+        conds.append(f'COALESCE(rev.status, s.status) = ${len(args)}')
 
     date_from = (q.get('dateFrom') or '').strip()
     if date_from and re.fullmatch(r'\d{4}-\d{2}-\d{2}', date_from):
@@ -2085,14 +2204,16 @@ async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -
       JOIN mock_attempts a ON a.id = s.attempt_id
       JOIN users u ON u.id = a.user_id AND u.role = 'student'
       LEFT JOIN mock_tests t ON t.id = a.mock_test_id
+      LEFT JOIN mock_grading_revisions rev ON rev.attempt_id = s.attempt_id
+        AND rev.section = s.skill AND rev.is_current AND rev.status <> 'superseded'
     """
 
     counts_row = await con.fetchrow(
         f"""SELECT
               count(*)::int AS total_filtered,
-              count(*) FILTER (WHERE s.status IN ('awaiting_export', 'exported', 'imported_draft', 'needs_review'))::int AS pending_review,
-              count(*) FILTER (WHERE s.status = 'approved')::int AS ready_to_publish,
-              count(*) FILTER (WHERE s.status = 'published')::int AS published_count
+              count(*) FILTER (WHERE COALESCE(rev.status, s.status) IN ('awaiting_export', 'exported', 'imported_draft', 'needs_review'))::int AS pending_review,
+              count(*) FILTER (WHERE COALESCE(rev.status, s.status) = 'approved')::int AS ready_to_publish,
+              count(*) FILTER (WHERE COALESCE(rev.status, s.status) = 'published')::int AS published_count
             {base_from}
             {where_sql}""",
         *args,
@@ -2106,7 +2227,7 @@ async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -
               s.id AS submission_id,
               s.attempt_id,
               s.skill AS section,
-              s.status,
+              COALESCE(rev.status, s.status) AS status,
               s.band,
               s.answer_hash,
               s.submitted_at,
@@ -2125,13 +2246,6 @@ async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -
               rev.approved_at,
               rev.published_at
             {base_from}
-            LEFT JOIN LATERAL (
-              SELECT r.*
-              FROM mock_grading_revisions r
-              WHERE r.attempt_id = s.attempt_id AND r.section = s.skill AND r.status <> 'superseded'
-              ORDER BY r.created_at DESC, r.id DESC
-              LIMIT 1
-            ) rev ON TRUE
             {where_sql}
             ORDER BY s.submitted_at DESC, s.id DESC
             LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""",
@@ -2146,10 +2260,9 @@ async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -
     batch_where = (' WHERE ' + ' AND '.join(batch_conds)) if batch_conds else ''
     batches = await con.fetch(
         f"""SELECT b.id, b.batch_code, b.scope, b.section, b.filter_mode, b.date_from, b.date_to,
-                   b.created_at, b.export_manifest_hash, b.status, b.published_at,
-                   (SELECT count(*)::int FROM mock_grading_revisions r WHERE r.batch_id = b.id AND r.status <> 'superseded') AS revision_count,
-                   (SELECT count(*)::int FROM mock_grading_revisions r WHERE r.batch_id = b.id AND r.status = 'approved') AS approved_count
+                   b.created_at, b.export_manifest_hash, b.status, b.published_at, p.*
             FROM mock_grading_batches b
+            CROSS JOIN LATERAL ({_BATCH_PROGRESS_SQL}) p
             {batch_where}
             ORDER BY b.created_at DESC
             LIMIT 25""",
@@ -2201,10 +2314,10 @@ async def build_staff_mock_queue(con, user: dict[str, Any], q: dict[str, str]) -
             'dateTo': str(b['date_to']) if b['date_to'] else None,
             'createdAt': _iso(b['created_at']),
             'exportManifestHash': b['export_manifest_hash'],
-            'status': b['status'],
+            'status': _batch_status(b, b['status']),
             'publishedAt': _iso(b['published_at']),
-            'revisionCount': int(b['revision_count'] or 0),
-            'approvedCount': int(b['approved_count'] or 0),
+            'revisionCount': int(b['imported_count']),
+            **_batch_progress_fields(b),
         }
         for b in batches
     ]
@@ -2294,12 +2407,34 @@ async def create_staff_mock_export_batch(req: Request):
                 return _err('invalid_input', 'Invalid attemptId in attemptIds.', 400)
             explicit_attempt_ids.append(u_id)
 
+    raw_request_id=body.get('requestId')
+    request_id=core.uuid_value(raw_request_id)
+    if raw_request_id is not None and not request_id:
+        return _err('invalid_input','Invalid export requestId.',400)
+    fingerprint=canonical_json_sha256({k:v for k,v in body.items() if k!='requestId'})
+
     db = await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
+            if request_id:
+                await con.execute('SELECT pg_advisory_xact_lock(hashtextextended($1,2811))',
+                                  f'mock-export-request:{user["id"]}:{request_id}')
+                previous=await con.fetch("""SELECT * FROM mock_grading_batches
+                    WHERE created_by=$1 AND export_request_id=$2 ORDER BY batch_code""",user['id'],request_id)
+                if previous:
+                    if previous[0]['export_request_fingerprint']!=fingerprint:
+                        return _err('export_request_conflict','This request already identifies a different export.',409)
+                    if not await _verify_teacher_can_access_attempts(con,user,[aid for b in previous for aid in _batch_attempt_ids(b)]):
+                        return _err('forbidden','One or more students are outside your assigned roster.',403)
+                    return core.j({'ok':True,'idempotent':True,'batches':[
+                        {'id':str(b['id']),'batchCode':b['batch_code'],'section':b['section'],
+                         'attemptCount':len(_batch_attempt_ids(b)),
+                         'exportManifestHash':b['export_manifest_hash'],
+                         'downloadUrl':f"/api/staff/mocks/exports/{b['id']}/download"}
+                        for b in previous]},headers=PRIVATE_HEADERS)
             scope_sql, scope_args = _teacher_scope_sql(user, 'a.user_id', 1)
             args: list[Any] = [*scope_args, section]
-            conds = [scope_sql, f's.skill = ${len(args)}', 's.submitted_at IS NOT NULL']
+            conds = [scope_sql, f's.skill = ${len(args)}', 's.submitted_at IS NOT NULL', "s.status <> 'incomplete'"]
 
             if filter_mode == 'ungraded':
                 if include_exported:
@@ -2517,8 +2652,9 @@ async def create_staff_mock_export_batch(req: Request):
                 batch_id = await con.fetchval(
                     """INSERT INTO mock_grading_batches
                        (batch_code, scope, section, filter_mode, date_from, date_to,
-                        created_by, export_manifest_hash, manifest_json, student_alias_map, status)
-                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, 'exported')
+                        created_by, export_manifest_hash, manifest_json, student_alias_map, status,
+                        export_request_id, export_request_fingerprint)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, 'exported', $11, $12)
                        RETURNING id""",
                     b_code,
                     'owner' if user['role'] == 'owner' else 'assigned',
@@ -2529,7 +2665,7 @@ async def create_staff_mock_export_batch(req: Request):
                     user['id'],
                     manifest_hash,
                     json.dumps(manifest_json, ensure_ascii=False),
-                    json.dumps(alias_map, ensure_ascii=False),
+                    json.dumps(alias_map, ensure_ascii=False),request_id,fingerprint if request_id else None,
                 )
 
                 sub_attempt_uuids = [uuid.UUID(e['attemptId']) for e in b_entries]
@@ -2657,7 +2793,7 @@ async def download_staff_mock_export(req: Request, batchId: str):
     )
 
 
-async def _prepare_batch_validation(con, user: dict[str, Any], body: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any]:
+async def _prepare_batch_validation(con, user: dict[str, Any], body: dict[str, Any], *, lock=False) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any]:
     batch_id_Or_code = str(body.get('batchId') or body.get('batch_id') or '').strip()
     raw_json = body.get('gradingJson') if 'gradingJson' in body else body.get('payload')
     if raw_json is None and 'schema_version' in body:
@@ -2691,6 +2827,11 @@ async def _prepare_batch_validation(con, user: dict[str, Any], body: dict[str, A
     alias_map = alias_map or {}
     attempt_uuids = [uuid.UUID(v['attemptId']) for v in alias_map.values() if isinstance(v, dict) and v.get('attemptId')]
 
+    if lock:
+        batch=await con.fetchrow('SELECT * FROM mock_grading_batches WHERE id=$1 FOR NO KEY UPDATE',batch['id'])
+        if not batch:
+            return None,None,_err('batch_not_found','Export batch not found.',404)
+        await _lock_mock_attempts(con,attempt_uuids)
     if not await _verify_teacher_can_access_attempts(con, user, attempt_uuids):
         return None, None, _err('forbidden', 'One or more students in this batch are outside your assigned roster.', 403)
 
@@ -2721,6 +2862,12 @@ async def _prepare_batch_validation(con, user: dict[str, Any], body: dict[str, A
         already_published_attempts=already_published,
         existing_payload_hashes=existing_hashes,
     )
+    heads=await con.fetch("""SELECT attempt_id,id FROM mock_grading_revisions
+        WHERE attempt_id=ANY($1::uuid[]) AND section=$2 AND is_current AND status<>'superseded'""",
+        attempt_uuids,batch['section'])
+    head_ids={str(row['attempt_id']):str(row['id']) for row in heads}
+    for row in report['validRows']:
+        row['expectedRevisionId']=head_ids.get(row['attemptId'])
     return dict(batch), report, None
 
 
@@ -2755,7 +2902,7 @@ async def commit_staff_grade_import(req: Request):
     db = await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            batch, report, err = await _prepare_batch_validation(con, user, body)
+            batch, report, err = await _prepare_batch_validation(con, user, body, lock=True)
             if err:
                 return err
             assert batch is not None and report is not None
@@ -2776,6 +2923,13 @@ async def commit_staff_grade_import(req: Request):
                     )
                 return core.j({'ok': False, 'committed': False, 'report': report}, status=422, headers=PRIVATE_HEADERS)
 
+            expected=body.get('expectedRevisions',{})
+            if not isinstance(expected,dict):
+                return _err('invalid_input','Invalid revision expectations.',400)
+            if any(not row.get('idempotentDuplicate') and expected.get(row['attemptId'])!=row['expectedRevisionId']
+                   for row in report['validRows']):
+                return _err('stale_revision','A grade changed. Validate the batch again.',409)
+
             created_revisions = []
             for row in report['validRows']:
                 aid = uuid.UUID(row['attemptId'])
@@ -2791,18 +2945,11 @@ async def commit_staff_grade_import(req: Request):
                     created_revisions.append({'revisionId': str(existing_rev_id), 'attemptId': row['attemptId'], 'idempotent': True})
                     continue
 
-                prev_rev_id = await con.fetchval(
-                    """SELECT id FROM mock_grading_revisions
-                       WHERE attempt_id = $1 AND section = $2 AND status <> 'superseded'
-                       ORDER BY created_at DESC LIMIT 1 FOR UPDATE""",
-                    aid,
-                    row['section'],
-                )
+                prev_rev_id=core.uuid_value(row['expectedRevisionId'])
                 if prev_rev_id:
-                    await con.execute(
-                        "UPDATE mock_grading_revisions SET status = 'superseded' WHERE id = $1 AND status IN ('imported_draft', 'needs_review')",
-                        prev_rev_id,
-                    )
+                    await con.execute("""UPDATE mock_grading_revisions SET is_current=false,
+                        status=CASE WHEN published_at IS NULL THEN 'superseded' ELSE status END WHERE id=$1""",
+                        prev_rev_id)
 
                 rev_id = await con.fetchval(
                     """INSERT INTO mock_grading_revisions
@@ -2867,6 +3014,7 @@ async def commit_staff_grade_import(req: Request):
                 )
 
             batch_next_status = 'needs_review' if (report['counts']['needsReview'] > 0 or report['counts']['missing'] > 0) else 'imported_draft'
+            batch_next_status=_batch_status(await _read_batch_progress(con,batch['id']),batch_next_status)
             await con.execute(
                 'UPDATE mock_grading_batches SET status = $2 WHERE id = $1',
                 batch['id'],
@@ -2900,12 +3048,21 @@ async def revise_staff_mock_grade(req: Request, revisionId: str):
     db = await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
+            attempt_id=await con.fetchval('SELECT attempt_id FROM mock_grading_revisions WHERE id=$1',rid)
+            if not attempt_id:
+                return _err('not_found','Revision not found.',404)
+            await _lock_mock_attempts(con,[attempt_id])
             rev = await con.fetchrow('SELECT * FROM mock_grading_revisions WHERE id = $1 FOR UPDATE', rid)
             if not rev:
                 return _err('not_found', 'Revision not found.', 404)
             if not await _verify_teacher_can_access_attempts(con, user, [rev['attempt_id']]):
                 return _err('forbidden', 'Student is outside your assigned roster.', 403)
+            if not rev['is_current'] or rev['status']=='superseded':
+                return _err('stale_revision','This grade was replaced. Reload the grading queue.',409)
 
+            reason=body.get('correctionReason')
+            if rev['published_at'] and (not isinstance(reason,str) or not 1<=len(reason.strip())<=500):
+                return _err('correction_reason_required','Enter a correction reason for the published grade.',400)
             old_payload = rev['payload_json']
             if isinstance(old_payload, str):
                 old_payload = json.loads(old_payload)
@@ -2962,7 +3119,8 @@ async def revise_staff_mock_grade(req: Request, revisionId: str):
             new_payload_sha = canonical_json_sha256(updated_payload)
             source_type = 'owner_revision' if user['role'] == 'owner' else 'teacher_revision'
 
-            await con.execute("UPDATE mock_grading_revisions SET status = 'superseded' WHERE id = $1", rid)
+            await con.execute("""UPDATE mock_grading_revisions SET is_current=false,
+                status=CASE WHEN published_at IS NULL THEN 'superseded' ELSE status END WHERE id=$1""",rid)
             new_rev_id = await con.fetchval(
                 """INSERT INTO mock_grading_revisions
                    (attempt_id, section, batch_id, rubric_version, source, status,
@@ -2991,15 +3149,11 @@ async def revise_staff_mock_grade(req: Request, revisionId: str):
             await con.execute(
                 """UPDATE mock_section_submissions
                    SET status = 'imported_draft', band = $3, updated_at = NOW()
-                   WHERE attempt_id = $1 AND skill = $2""",
+                   WHERE attempt_id = $1 AND skill = $2 AND status <> 'published'""",
                 rev['attempt_id'],
                 section,
                 calc_band,
             )
-
-            if rev['status']=='published':
-                await con.execute("""UPDATE mock_attempts SET estimated_band=NULL,status='awaiting_grading'
-                    WHERE id=$1 AND status='published'""",rev['attempt_id'])
 
             await _log_mock_audit(
                 con,
@@ -3010,7 +3164,8 @@ async def revise_staff_mock_grade(req: Request, revisionId: str):
                 source_hash=rev['source_sha256'],
                 old_revision_id=rid,
                 new_revision_id=new_rev_id,
-                metadata={'calculatedBand': calc_band, 'source': source_type},
+                metadata={'calculatedBand': calc_band, 'source': source_type,
+                          **({'correctionReason':reason.strip()} if rev['published_at'] else {})},
             )
 
     return core.j({
@@ -3037,13 +3192,17 @@ async def approve_staff_mock_grade(req: Request, revisionId: str):
     db = await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
+            attempt_id=await con.fetchval('SELECT attempt_id FROM mock_grading_revisions WHERE id=$1',rid)
+            if not attempt_id:
+                return _err('not_found','Revision not found.',404)
+            await _lock_mock_attempts(con,[attempt_id])
             rev = await con.fetchrow('SELECT * FROM mock_grading_revisions WHERE id = $1 FOR UPDATE', rid)
             if not rev:
                 return _err('not_found', 'Revision not found.', 404)
             if not await _verify_teacher_can_access_attempts(con, user, [rev['attempt_id']]):
                 return _err('forbidden', 'Student is outside your assigned roster.', 403)
-            if rev['status'] == 'superseded':
-                return _err('revision_superseded', 'This revision was superseded by a newer revision.', 409)
+            if not rev['is_current'] or rev['status']=='superseded':
+                return _err('stale_revision','This grade was replaced. Reload the grading queue.',409)
             if rev['calculated_band'] is None:
                 return _err('incomplete_grade', 'Cannot approve a revision with missing criterion scores.', 409)
 
@@ -3066,7 +3225,7 @@ async def approve_staff_mock_grade(req: Request, revisionId: str):
             await con.execute(
                 """UPDATE mock_section_submissions
                    SET status = 'approved', band = $3, updated_at = NOW()
-                   WHERE attempt_id = $1 AND skill = $2""",
+                   WHERE attempt_id = $1 AND skill = $2 AND status <> 'published'""",
                 rev['attempt_id'],
                 rev['section'],
                 rev['calculated_band'],
@@ -3102,27 +3261,38 @@ async def publish_staff_mock_batch(req: Request, batchId: str):
     if not bid:
         return _err('not_found', 'Batch not found.', 404)
 
+    body=await core.payload(req)
+    expected=body.get('expectedRevisionIds') if isinstance(body,dict) else None
+    if expected is not None and (not isinstance(expected,list) or any(not core.uuid_value(value) for value in expected)):
+        return _err('invalid_input','Invalid revision expectations.',400)
     db = await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            batch = await con.fetchrow('SELECT * FROM mock_grading_batches WHERE id = $1 FOR UPDATE', bid)
+            batch = await con.fetchrow('SELECT * FROM mock_grading_batches WHERE id = $1 FOR NO KEY UPDATE', bid)
             if not batch:
                 return _err('not_found', 'Batch not found.', 404)
+
+            all_attempt_ids=_batch_attempt_ids(batch)
+            await _lock_mock_attempts(con,all_attempt_ids)
+            if not await _verify_teacher_can_access_attempts(con,user,all_attempt_ids):
+                return _err('forbidden','One or more students are outside your assigned roster.',403)
 
             revs = await con.fetch(
                 """SELECT r.*, a.user_id AS student_user_id
                    FROM mock_grading_revisions r
                    JOIN mock_attempts a ON a.id = r.attempt_id
-                   WHERE r.batch_id = $1 AND r.status <> 'superseded'
+                   WHERE r.batch_id = $1 AND r.is_current AND r.status <> 'superseded'
+                     AND r.attempt_id=ANY($2::uuid[])
                    ORDER BY r.created_at ASC FOR UPDATE OF r""",
-                bid,
+                bid,all_attempt_ids,
             )
+            approved_ids={r['id'] for r in revs if r['status']=='approved'}
+            seen_ids={core.uuid_value(value) for value in expected} if expected is not None else None
+            already_published={r['id'] for r in revs if r['status']=='published'}
+            if (seen_ids is None and approved_ids) or (seen_ids is not None and (seen_ids-already_published)!=approved_ids):
+                return _err('stale_revision','The approved grades changed. Reload the grading queue.',409)
             if not revs:
                 return _err('empty_batch', 'No grading revisions found in this batch.', 409)
-
-            all_attempt_ids = [r['attempt_id'] for r in revs]
-            if not await _verify_teacher_can_access_attempts(con, user, all_attempt_ids):
-                return _err('forbidden', 'One or more students in this batch are outside your assigned roster.', 403)
 
             published_count = 0
             skipped_unapproved: list[str] = []
@@ -3234,9 +3404,11 @@ async def publish_staff_mock_batch(req: Request, batchId: str):
                 )
                 published_count += 1
 
-            total_in_batch = len(revs)
-            all_done = published_count == total_in_batch and len(skipped_unapproved) == 0
-            new_batch_status = 'published' if all_done else ('approved' if published_count > 0 else batch['status'])
+            progress=await _read_batch_progress(con,bid)
+            published_count=progress['published_count']
+            total_in_batch=progress['expected_count']
+            new_batch_status=_batch_status(progress,batch['status'])
+            all_done=new_batch_status=='published'
             await con.execute(
                 """UPDATE mock_grading_batches
                    SET status = $2,
@@ -3256,6 +3428,7 @@ async def publish_staff_mock_batch(req: Request, batchId: str):
         'batchStatus': new_batch_status,
         'publishedCount': published_count,
         'totalCount': total_in_batch,
+        **_batch_progress_fields(progress),
         'skippedCount': len(skipped_unapproved),
         'skippedAttemptIds': skipped_unapproved,
         'overallCompletedAttemptIds': overall_completed_attempts,

@@ -3,11 +3,13 @@ The client never supplies a score or unlocks a key. PostgreSQL owns the deadline
 """
 from __future__ import annotations
 import json,re
-from datetime import datetime,timezone,timedelta
+from datetime import datetime,timezone
 from fastapi import APIRouter,Request
 from . import main as core
 from .db import row_to_dict
-from .js_text import collapse, trim, words
+from .js_text import collapse, trim, words, length as js_length
+from .reading_answer_budget import exceeds_word_budget
+from .reading_draft import draft_hash, reading_clock, reading_deadline
 from pathlib import Path
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
@@ -73,7 +75,7 @@ def correct(q,answer,choices=None):
  raw=q['accepted_answers'] or []
  constraints=q['answer_constraint'] or {}
  max_words=constraints.get('max_words',constraints.get('maxWords'))
- if isinstance(max_words,(float,int)) and len(words(answer))>max_words:return False
+ if type(max_words) in (float,int) and exceeds_word_budget(answer,max_words,constraints):return False
  kind=TYPE_IDS.get((q['type_code'] or q['type'] or '').lower())
  if not kind:return False
  options=[]
@@ -190,18 +192,32 @@ async def reading_submit(req:Request,id:str):
  u=await core.current_user(req,active=True)
  if not u:return core.auth_error()
  b=await core.payload(req)
- entries=b.get('answers') if isinstance(b,dict) else None
- if not isinstance(entries,list) or len(entries)>60 or any(not isinstance(x,dict) or not core.uuid_value(x.get('questionId')) or not isinstance(x.get('answer'),str) or len(x['answer'])>500 for x in entries):return core.j({'error':'invalid_input'},400)
+ if not isinstance(b,dict):return core.j({'error':'invalid_input'},400)
+ reason=b.get('reason','manual')
+ entries=b.get('answers',[] if reason=='timeout' else None)
+ expected=b.get('expectedDraftHash')
+ if reason not in ('manual','timeout') or not isinstance(entries,list) or len(entries)>60 or (reason=='timeout' and entries) or any(
+   not isinstance(x,dict) or not core.uuid_value(x.get('questionId')) or not isinstance(x.get('answer'),str) or js_length(x['answer'])>500 for x in entries
+ ):return core.j({'error':'invalid_input'},400)
+ if expected is not None and (not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected)):
+  return core.j({'error':'invalid_input'},400)
  db=await core.pool()
  async with db.acquire() as con:
   async with con.transaction():
    attempt=await con.fetchrow('''SELECT a.*,p.suggested_minutes FROM reading_attempts a
           JOIN reading_passages p ON p.id=a.passage_id WHERE a.id=$1 AND a.user_id=$2 FOR UPDATE OF a''',core.uuid_value(id),u['id'])
    if not attempt:return core.j({'error':'not_found'},404)
-   if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)
+   if attempt['status']=='completed':return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True},headers=PRIVATE)
+   if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409,PRIVATE)
    slots=await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',attempt['id'])
    passage_ids=[r['passage_id'] for r in slots] if slots else [attempt['passage_id']]
    metadata=await con.fetchrow('SELECT duration_minutes FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
+   duration=metadata['duration_minutes'] if metadata else attempt['suggested_minutes']
+   deadline=reading_deadline(attempt['started_at'],duration)
+   now=datetime.now(timezone.utc)
+   timed_out=now>=deadline
+   if reason=='timeout' and not timed_out:
+    return core.j({'ok':False,'state':'in_progress',**reading_clock(deadline,now)},headers=PRIVATE)
    selected=await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',attempt['id'])
    if selected and len(selected)!=40:return core.j({'error':'not_found'},409)
    questions=await con.fetch('''SELECT * FROM reading_questions WHERE passage_id=ANY($1::uuid[])''',passage_ids)
@@ -214,11 +230,16 @@ async def reading_submit(req:Request,id:str):
     if len(questions)!=40:return core.j({'error':'not_found'},409)
    groups=await con.fetch('SELECT * FROM reading_question_groups WHERE passage_id=ANY($1::uuid[])',passage_ids)
    groups_map={g['id']:g for g in groups}
-   duration=metadata['duration_minutes'] if metadata else attempt['suggested_minutes']
-   minutes=duration if isinstance(duration,int) and 5<=duration<=90 else 20
-   timed_out=(datetime.now(timezone.utc)-attempt['started_at']).total_seconds()>=minutes*60
-   actual=await con.fetch('SELECT question_id,user_answer FROM reading_answers WHERE attempt_id=$1 AND is_correct IS NULL',attempt['id']) if timed_out else []
-   by_answer={str(x['question_id']):x['user_answer'] for x in actual} if timed_out else {x['questionId']:x['answer'] for x in entries}
+   allowed={str(q['id']) for q in questions}
+   entered={str(core.uuid_value(x['questionId'])):x['answer'] for x in entries}
+   if len(entered)!=len(entries) or not entered.keys()<=allowed:
+    return core.j({'error':'invalid_input'},400)
+   prior=await con.fetch('SELECT question_id,user_answer FROM reading_answers WHERE attempt_id=$1 AND is_correct IS NULL',attempt['id']) if timed_out or expected is not None else []
+   saved={str(x['question_id']):x['user_answer'] for x in prior}
+   if not timed_out and expected is not None:
+    if expected!=draft_hash(saved) and entered!=saved:
+     return core.j({'error':'draft_conflict'},409,PRIVATE)
+   by_answer=saved if timed_out else entered
    by_answer=align_source_choices(questions,by_answer)
    question_ids,submitted_answers,verdicts=[],[],[]
    for question in questions:

@@ -247,8 +247,13 @@ def grade_mock_question(
 
     max_words = constraints.get('max_words', constraints.get('maxWords', question.get('max_words', question.get('maxWords'))))
     word_count = count_words(raw_trimmed)
-    if isinstance(max_words, (int, float)) and max_words > 0 and word_count > int(max_words):
-        return False
+    if type(max_words) in (int, float) and max_words > 0:
+        if 'word_budget' in constraints:
+            from .reading_answer_budget import exceeds_word_budget
+            if exceeds_word_budget(raw_trimmed, max_words, constraints):
+                return False
+        elif word_count > int(max_words):
+            return False
 
     raw_type = question.get('type_code') or question.get('typeCode') or question.get('type') or question.get('kind') or 'completion'
     kind = _canonical_question_kind(str(raw_type))
@@ -370,6 +375,17 @@ def grade_mock_section(
         qid = str(q.get('id') or q_num)
         answers_by_number[q_num] = str(answers_by_id.get(qid, answers_by_id.get(str(q_num), '')) or '')
 
+    listening_results = {}
+    if skill == 'listening' and any(q.get('sourceScoring') == 'listening-package-v1' for q in questions):
+        from .step17_listening_work_port import graded
+        package = {'questions': [
+            {'number': n, 'key': question_answer_key(q) or '', 'alternatives': q.get('alternatives') or [],
+             'pair': q.get('pair') or []}
+            for n, q in by_number.items()
+        ]}
+        listening_results = {item['number']: item['correct'] for item in
+                             graded(package, {str(n): answer for n, answer in answers_by_number.items()})}
+
     raw_score = 0
     graded_items: list[dict[str, Any]] = []
     canonical_answers: dict[str, str] = {}
@@ -386,6 +402,8 @@ def grade_mock_section(
         if skill=='reading' and q.get('sourceScoring')=='academic-reading-v1':
             from .step21_reading_port import correct
             is_correct=correct(q,source_answers.get(qid,''),shared_choices)
+        elif skill=='listening' and q.get('sourceScoring')=='listening-package-v1':
+            is_correct = listening_results[q_num]
         else:
             is_correct = grade_mock_question(
                 q,ans,shared_choices=shared_choices,

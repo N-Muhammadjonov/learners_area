@@ -38,20 +38,19 @@ async def writing(con, kind, q):
 
 def staged(level):
     if level not in ('A2','B1','B2','C1','C2'): raise HTTPException(400,'invalid_level')
-    from .step35_retention_scoring import evaluate_recall
+    from .step35_retention_scoring import STAGED_VERSION, evaluate_recall
     from .step20_retention_transitions_port import word_count
     root = Path(__file__).resolve().parents[1]/'assets/retention-v2'
     evidence = json.loads((root/'calibration-gaps.json').read_text())
     if evidence.get('status')!='QA_HOLD_DO_NOT_PUBLISH': raise HTTPException(409,'retention_staged_requires_review')
-    held = {r['sourceId'] for r in evidence['anomalies']}
     items = []
     for line in (root/(level+'.jsonl')).read_text().splitlines():
         row = json.loads(line)
         if row['level']!=level: raise HTTPException(503,'retention_staged_level_mismatch')
-        source_score, source = evaluate_recall(row['bodyText'],row['scoringStructure'])
-        canonical_score, canonical = evaluate_recall('\n'.join(c['label'] for c in row['scoringStructure']['claims']),row['scoringStructure'])
-        items.append({'sourceId':row['sourceId'],'level':level,'bodyText':row['bodyText'],'wordCount':word_count(row['bodyText']),'held':row['sourceId'] in held,'sourceScore':source_score,'canonicalScore':canonical_score,'missingGroups':[{'claimId':c['claimId'],'missingGroupIds':c['missingGroupIds']} for c in source['claims'] if c['missingGroupIds']]})
-    return {'level':level,'report':{'items':items,'holdStatus':evidence['status'],'heldTextCount':sum(r['held'] for r in items),'mismatchCount':sum(r['sourceId'].startswith(level+'-') for r in evidence['anomalies'])}}
+        source_score, source = evaluate_recall(row['bodyText'],row['scoringStructure'],version=STAGED_VERSION)
+        canonical_score, canonical = evaluate_recall('\n'.join(c['label'] for c in row['scoringStructure']['claims']),row['scoringStructure'],version=STAGED_VERSION)
+        items.append({'sourceId':row['sourceId'],'level':level,'bodyText':row['bodyText'],'wordCount':word_count(row['bodyText']),'held':True,'sourceScore':source_score,'canonicalScore':canonical_score,'missingGroups':[{'claimId':c['claimId'],'missingGroupIds':c['missingGroupIds']} for c in source['claims'] if c['missingGroupIds']]})
+    return {'level':level,'report':{'items':items,'holdStatus':evidence['status'],'evaluatorVersion':STAGED_VERSION,'heldTextCount':sum(r['held'] for r in items),'mismatchCount':sum(r['sourceId'].startswith(level+'-') for r in evidence['anomalies'])}}
 
 
 async def read(req, user, kind, q):

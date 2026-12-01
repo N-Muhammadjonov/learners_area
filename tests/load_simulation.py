@@ -252,9 +252,10 @@ async def run_workload(connection, options: LoadOptions, observed_pool=None):
                     await hit('reading_oversize','POST',path+'/submit',{400},json={'answers': answers + answers[:21]})
                 await hit('reading_save','PATCH',path,json={'answers':answers})
                 reopened = await hit('reading_reload','GET','/api/frontend/view',params={'route':f'/app/reading/attempts/{attempt}'})
-                restored = reopened.json()['data']['detail']['answers']
+                detail = reopened.json()['data']['detail']
+                restored = detail['answers']
                 require(len(restored)==40 and all(row['userAnswer']=='fixture' for row in restored),'Reload lost saved Reading answers.')
-                payload = {'answers': answers}
+                payload = {'reason':'manual','answers':answers,'expectedDraftHash':detail['draftHash']}
                 if index == 1:
                     scheduled = await connection.fetchval("""
                         UPDATE reading_attempts
@@ -263,14 +264,17 @@ async def run_workload(connection, options: LoadOptions, observed_pool=None):
                         """, attempt)
                     require(scheduled is not None, 'Could not set the synthetic deadline.')
                     await asyncio.sleep(.2)
-                    payload = {'answers':[{**answer,'answer':'late fixture value'} for answer in answers]}
+                    payload = {**payload,'answers':[{**answer,'answer':'late fixture value'} for answer in answers]}
                     metrics.scenarios['deadline_saved_draft'] += 1
                 first, second = await asyncio.gather(
-                    hit('reading_submit','POST',path+'/submit',{200,409},json=payload),
-                    hit('reading_submit','POST',path+'/submit',{200,409},json=payload))
-                require({first.status_code,second.status_code} == {200,409}, 'Reading double-submit was not atomic.')
+                    hit('reading_submit','POST',path+'/submit',{200},json=payload),
+                    hit('reading_submit','POST',path+'/submit',{200},json=payload))
+                results = [first.json(), second.json()]
+                require(sum(result.get('idempotent') is True for result in results)==1,
+                        'Reading double-submit did not return exactly one saved result.')
+                require(all(result['score']==40 and result['totalQuestions']==40 for result in results),
+                        'Reading score changed.')
                 scores.append(('reading',attempt))
-                require((first if first.status_code==200 else second).json()['score']==40,'Reading score changed.')
                 metrics.scenarios['reading_double_submit'] += 1
             elif scenario in {3,4}:
                 created = await hit('listening_start','POST',LISTENING,json={'testId':LISTENING_TEST})

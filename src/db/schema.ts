@@ -1002,6 +1002,11 @@ export const writingSubmissions = pgTable("writing_submissions", {
   promptId: uuid("prompt_id").notNull().references(() => writingPrompts.id),
   /** The exact prompt revision this submission answered; a later edit never regrades it. */
   contentVersionId: uuid("content_version_id").references(() => contentVersions.id, { onDelete: "set null" }),
+  promptSnapshot: jsonb("prompt_snapshot").$type<unknown>(),
+  practiceDraftKey: text("practice_draft_key"),
+  evaluationClaimToken: uuid("evaluation_claim_token"),
+  evaluationClaimExpiresAt: timestamp("evaluation_claim_expires_at", { withTimezone: true }),
+  evaluationError: text("evaluation_error"),
   content: text("content").notNull().default(""),
   wordCount: integer("word_count").notNull().default(0),
   status: writingStatusEnum("status").notNull().default("draft"),
@@ -1637,6 +1642,7 @@ export const speakingAttempts = pgTable("speaking_attempts", {
   aiSessionId: uuid("ai_session_id"),
   aiSessionItemId: uuid("ai_session_item_id"),
   recordingSha256: varchar("recording_sha256", { length: 64 }),
+  evaluationError: text("evaluation_error"),
   evaluationClaimToken: uuid("evaluation_claim_token"),
   evaluationClaimExpiresAt: timestamp("evaluation_claim_expires_at", { withTimezone: true }),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
@@ -2460,6 +2466,8 @@ export const mockGradingBatches = pgTable(
       .references(() => users.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     exportManifestHash: varchar("export_manifest_hash", { length: 64 }).notNull(),
+    exportRequestId: uuid("export_request_id"),
+    exportRequestFingerprint: varchar("export_request_fingerprint", { length: 64 }),
     manifestJson: jsonb("manifest_json").$type<Record<string, unknown>>().notNull(),
     studentAliasMap: jsonb("student_alias_map").$type<Record<string, unknown>>().notNull().default({}),
     status: varchar("status", { length: 32 }).notNull().default("exported"),
@@ -2469,6 +2477,9 @@ export const mockGradingBatches = pgTable(
   (table) => [
     uniqueIndex("mock_grading_batches_code_uq").on(table.batchCode),
     index("mock_grading_batches_creator_idx").on(table.createdBy, table.createdAt),
+    index("mock_grading_batches_export_request_idx")
+      .on(table.createdBy, table.exportRequestId)
+      .where(sql`${table.exportRequestId} IS NOT NULL`),
   ],
 );
 
@@ -2486,6 +2497,7 @@ export const mockGradingRevisions = pgTable(
     rubricVersion: varchar("rubric_version", { length: 32 }).notNull(),
     source: varchar("source", { length: 32 }).notNull().default("gemini_manual"),
     status: varchar("status", { length: 32 }).notNull().default("imported_draft"),
+    isCurrent: boolean("is_current").notNull().default(true),
     payloadJson: jsonb("payload_json").$type<Record<string, unknown>>().notNull(),
     rawGeminiJson: jsonb("raw_gemini_json").$type<Record<string, unknown>>(),
     payloadSha256: varchar("payload_sha256", { length: 64 }).notNull(),
@@ -2509,6 +2521,9 @@ export const mockGradingRevisions = pgTable(
       .where(sql`${table.source} = 'gemini_manual'`),
     index("mock_grading_revisions_attempt_section_idx").on(table.attemptId, table.section, table.createdAt),
     index("mock_grading_revisions_batch_status_idx").on(table.batchId, table.status),
+    uniqueIndex("mock_grading_revisions_current_uq")
+      .on(table.attemptId, table.section)
+      .where(sql`${table.isCurrent} AND ${table.status} <> 'superseded'`),
   ],
 );
 
@@ -2743,7 +2758,7 @@ export const vocabularyUsages = pgTable("vocabulary_usages", {
   /** manual | riwi — who judged the sentence, if anybody did. */
   origin: varchar("origin", { length: 20 }).notNull().default("manual"),
   riwiAccepted: boolean("riwi_accepted").notNull().default(false),
-  evaluationId: uuid("evaluation_id"),
+  evaluationId: uuid("evaluation_id").references(() => evaluations.id, { onDelete: "set null" }),
   pointsAwarded: integer("points_awarded").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
@@ -3336,6 +3351,9 @@ export const writingTranslationAttempts = pgTable("writing_translation_attempts"
   startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   status: varchar("status", { length: 20 }).notNull().default("in_progress"),
+  answerClaimToken: uuid("answer_claim_token"),
+  answerClaimFingerprint: text("answer_claim_fingerprint"),
+  answerClaimExpiresAt: timestamp("answer_claim_expires_at", { withTimezone: true }),
   elapsedMs: integer("elapsed_ms"),
   overallEstimate: real("overall_estimate"),
   meaningScore: real("meaning_score"),

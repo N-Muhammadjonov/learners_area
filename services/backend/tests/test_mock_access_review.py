@@ -109,7 +109,7 @@ class AccessAndReviewTests(unittest.TestCase):
                  patch.object(mock.core, 'pool', AsyncMock(return_value=self.db)), \
                  patch.object(self.db, 'fetch', AsyncMock(return_value=rows)), \
                  patch.object(self.db, 'fetchval', AsyncMock(return_value=self.db.mock_test_id)), \
-                 patch.object(mock, '_verify_section_material_integrity', AsyncMock(return_value=(True, None, None, None))):
+                 patch.object(mock, '_verify_section_material_integrity', AsyncMock(return_value=(True, None, None, {'audioDurationSeconds':1200}))):
                 response = asyncio.run(author.save_mock_draft(FakeRequest(body)))
             self.assertEqual(response.status_code, 200)
             self.assertFalse(json.loads(response.body)['locked'])

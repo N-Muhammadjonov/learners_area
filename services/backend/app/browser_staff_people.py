@@ -6,10 +6,12 @@ from . import main as core
 from .browser_common import camel, identifier, number
 from .browser_activity import mocks
 from .browser_writing import evaluation
+from .writing_prompt_snapshot import HISTORY_CATEGORY, HISTORY_JOIN, HISTORY_PROMPT
 from .browser_reading import re_escape_like
 from .runtime_config import academy_enabled
 from .tuition_ledger import student_payment_statuses
 from .support_report_scope import REPORT_SCOPE
+from .security import ROLES
 
 
 async def student(con, user, id):
@@ -60,8 +62,9 @@ async def teacher_student_detail(con,req,user,id,q=None):
     if target and not await con.fetchval('SELECT EXISTS(SELECT 1 FROM writing_submissions WHERE id=$1 AND user_id=$2)',target,id):
         raise HTTPException(404,'not_found')
     offset=(page-1)*25
-    rows=await con.fetch('''SELECT s.id,s.status,s.content,p.category,s.updated_at FROM writing_submissions s
-      JOIN writing_prompts p ON p.id=s.prompt_id WHERE s.user_id=$1
+    rows=await con.fetch(f'''SELECT s.id,s.status,s.content,s.updated_at,
+      {HISTORY_CATEGORY.format(submission='s')} AS category,{HISTORY_PROMPT.format(submission='s')} AS prompt
+      FROM writing_submissions s {HISTORY_JOIN.format(submission='s')} WHERE s.user_id=$1
       ORDER BY CASE WHEN $2::uuid IS NOT NULL AND s.id=$2::uuid THEN 0 ELSE 1 END,s.updated_at DESC,s.id DESC
       LIMIT 25 OFFSET $3''',id,target,offset)
     submission_ids=[r['id'] for r in rows]
@@ -141,7 +144,7 @@ async def read(req, user, kind, q):
             query = q.get('q','').strip()[:100]
             role,status = q.get('role'),q.get('status')
             online_only = q.get('online')=='1'
-            if role and role not in ('student','teacher','admin','owner','guardian'): raise HTTPException(400,'invalid_filter')
+            if role and role not in ROLES: raise HTTPException(400,'invalid_filter')
             if status and status not in ('pending','active','rejected','suspended'): raise HTTPException(400,'invalid_filter')
             if online_only and user['role']!='owner': raise HTTPException(403,'forbidden')
             online = "coalesce(a.created_at>now()-interval '90 seconds' AND u.account_status='active',false)"

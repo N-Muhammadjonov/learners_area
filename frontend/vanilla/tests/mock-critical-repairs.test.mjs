@@ -188,7 +188,7 @@ test('TASK 3: SPA navigation integration uses context.navigate, registers onNavi
 test('TASK 4: Listening single-play controller enforces single play, blocks second tab and post-completion replay, and recovers from network interruption', async () => {
   const src = fs.readFileSync(RUNNER_PATH, 'utf8');
   // Verify Listening audio player does not enable unrestricted controls: true
-  const listeningAudioBlock = src.slice(src.indexOf('let audioWidget = null;'), src.indexOf('const leftPane = el('));
+  const listeningAudioBlock = src.slice(src.indexOf('let audioWidget = null;'), src.indexOf('bodyNode = renderObjectiveMaterial('));
   assert.ok(!listeningAudioBlock.includes('controls: true'), 'Listening exam audio element must not expose unrestricted controls: true');
 
   const mod = await import('../modules/mocks/runner.js');

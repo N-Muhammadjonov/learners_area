@@ -5,6 +5,7 @@ RIWI's actual Python evaluator and the configured provider/owner policy.
 from __future__ import annotations
 import hashlib,json,re
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from fastapi import APIRouter,Request
 
@@ -110,22 +111,38 @@ async def speaking_transcript(req:Request,id:str):
     transcript=body.get('manualTranscript') if isinstance(body,dict) else None
     if not isinstance(transcript,str) or not 10<=len(transcript)<=8000:return core.j({'error':'invalid_input'},400)
     db=await core.pool()
+    claim=uuid4()
     async with db.acquire() as con, con.transaction():
-        locked=await con.fetchrow('SELECT * FROM speaking_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',aid,user['id'])
+        locked=await con.fetchrow('SELECT *,evaluation_claim_expires_at>clock_timestamp() evaluating FROM speaking_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',aid,user['id'])
         if not locked:return core.j({'error':'not_found'},404)
+        if locked.get('evaluating'):return core.j({'error':'evaluation_in_progress'},409)
         supplied=locked['transcript']
         if supplied is not None and supplied!=transcript:
             return core.j({'error':'transcript_locked'},409)
+        prior=await con.fetchval("""SELECT id FROM evaluations WHERE source_type='speaking_attempt'
+            AND user_id=$1 AND source_id=$2""",user['id'],aid)
+        if prior:
+            if supplied is None:return core.j({'error':'transcript_locked'},409)
+            return core.j({'ok':True,'evaluationId':str(prior),'checkedBy':'RIWI','reused':True})
         if supplied is None:
-            prior=await con.fetchval("SELECT id FROM evaluations WHERE source_type='speaking_attempt' AND source_id=$1",aid)
-            if prior:return core.j({'error':'transcript_locked'},409)
             locked=await con.fetchrow("""UPDATE speaking_attempts SET transcript=$2,transcript_origin='manual',
                 transcript_provider=NULL WHERE id=$1 RETURNING *""",aid,transcript)
+        await con.execute("""UPDATE speaking_attempts SET evaluation_claim_token=$2,
+            evaluation_claim_expires_at=now()+interval '3 minutes',evaluation_error=NULL WHERE id=$1""",aid,claim)
         prompt=await con.fetchrow('SELECT prompt_text FROM speaking_prompts WHERE id=$1',locked['prompt_id']) if locked['prompt_id'] else None
-    outcome=await coach.evaluate(user['id'],'speaking','speaking_attempt',aid,
-       {'part':locked['part'],'promptText':prompt['prompt_text'] if prompt else None,
-        'transcript':locked['transcript'],'transcriptOrigin':locked['transcript_origin'],
-        'durationMs':locked['recording_duration_ms'],'pronunciationAvailable':False},_language(req))
+    outcome={'ok':False,'error':'evaluation_unavailable'}
+    try:
+        outcome=await coach.evaluate(user['id'],'speaking','speaking_attempt',aid,
+           {'part':locked['part'],'promptText':prompt['prompt_text'] if prompt else None,
+            'transcript':locked['transcript'],'transcriptOrigin':locked['transcript_origin'],
+            'durationMs':locked['recording_duration_ms'],'pronunciationAvailable':False},_language(req))
+    except Exception:
+        pass
+    finally:
+        async with db.acquire() as con:
+            await con.execute("""UPDATE speaking_attempts SET evaluation_claim_token=NULL,
+                evaluation_claim_expires_at=NULL,evaluation_error=$3
+                WHERE id=$1 AND evaluation_claim_token=$2""",aid,claim,None if outcome['ok'] else 'evaluation_unavailable')
     if not outcome['ok']:return core.j({'error':outcome['error']},502)
     return core.j({'ok':True,'evaluationId':outcome['evaluation']['id'],'checkedBy':'RIWI','reused':outcome['reused']})
 

@@ -10,6 +10,23 @@ from . import step23_writing_provider as ai
 from .rate_limit import evaluation_limit
 from .riwi_assessment_contracts import canonical_writing_subtype
 router=APIRouter()
+from .writing_prompt_snapshot import HISTORY_JOIN, historical_prompt
+EXAM_KEY = re.compile(r'exam_([a-fA-F0-9-]{36})_([12])')
+
+async def exam_source(con, user_id, key):
+    match = EXAM_KEY.fullmatch(key)
+    if not match or not core.uuid_value(match[1]):
+        return None
+    join = HISTORY_JOIN.format(submission='s')
+    return await con.fetchrow(f"""SELECT e.task_type,e.prompt_id,s.content,s.prompt_snapshot,wpv.content_snapshot AS pinned
+        FROM writing_exam_papers p JOIN writing_exam_paper_entries e ON e.paper_id=p.id
+        JOIN writing_submissions s ON s.id=e.submission_id {join}
+        WHERE p.id=$1 AND p.user_id=$2 AND p.finalized_at IS NOT NULL
+        AND p.finalize_reason <> 'abandoned' AND e.position=$3""",core.uuid_value(match[1]),user_id,int(match[2]))
+
+def exam_prompt(row):
+    return historical_prompt(row['prompt_id'],row['prompt_snapshot'],row['pinned'],task_type=row['task_type'])
+
 LABELS={'task_achievement':'Task Achievement','task_response':'Task Response','coherence_cohesion':'Coherence & Cohesion','lexical_resource':'Lexical Resource','grammatical_range_accuracy':'Grammatical Range & Accuracy'}
 
 def error(code,message,field=None):return {'error':{'code':code,'message':message,**({'field':field} if field is not None else {})}}
@@ -50,7 +67,15 @@ async def run_grade(db,req_id,user_id,language):
                     return {'ok':True}
                 raise ValueError('invalid_evaluation')
             prompt_meta=None
-            if dict(row).get('prompt_id'):
+            key=dict(row).get('idempotency_key','')
+            if EXAM_KEY.fullmatch(key):
+                attempt=await exam_source(con,user_id,key)
+                if not attempt:
+                    raise ValueError('historical_prompt_unavailable')
+                prompt_meta=exam_prompt(attempt)
+                if prompt_meta['prompt']!=row['question_text'] or attempt['content']!=row['essay_text']:
+                    raise ValueError('historical_prompt_unavailable')
+            elif dict(row).get('prompt_id'):
                 prompt_meta=await con.fetchrow('SELECT task_type,category,task_category FROM writing_prompts WHERE id=$1',row['prompt_id'])
         task=row['task_type']
         subtype=canonical_writing_subtype(prompt_meta) if prompt_meta else None
@@ -97,7 +122,16 @@ async def new_grade(req:Request):
     async with db.acquire() as con:
         prompt_id=core.uuid_value(b.get('promptId')) if b.get('promptId') else None
         question=b['question'].strip()
-        if prompt_id:
+        if EXAM_KEY.fullmatch(b['idempotencyKey']):
+            attempt=await exam_source(con,user['id'],b['idempotencyKey'])
+            if not attempt or (attempt['task_type'],attempt['content'])!=(b['taskType'],b['essay']):
+                return core.j(error('invalid_input','Choose a finished exam response.','essay'),400)
+            prompt=exam_prompt(attempt)
+            if not prompt['prompt']:
+                return core.j(error('historical_prompt_unavailable','The original exam question is unavailable.','question'),409)
+            question=prompt['prompt']
+            prompt_id=attempt['prompt_id']
+        elif prompt_id:
             p=await con.fetchrow('''SELECT id,prompt FROM writing_prompts WHERE id=$1 AND task_type=$2 AND
                    (publication_state='published' OR (publication_state='scheduled' AND publish_at<=NOW()))''',prompt_id,b['taskType'])
             if not p:return core.j(error('invalid_input','This question is not available.','promptId'),400)

@@ -83,7 +83,7 @@ async def submit(req:Request,id:str):
                     saved=draft['answers']
                     if isinstance(saved,str):saved=json.loads(saved)
                     by={key:value for key,value in (saved or {}).items() if key in allowed}
-            full=graded(package,{str(q['order']):by.get(str(q['id']),'') for q in questions}) if isinstance(package,dict) and isinstance(package.get('questions'),list) else None
+            full=graded(package,{str(q['order']):by.get(str(q['id']),'') for q in questions}) if isinstance(package,dict) and isinstance(package.get('questions'),list) and 'questionSchemaVersion' not in package else None
             result={r['number']:r['correct'] for r in full} if full is not None else {}
             question_ids,submitted_answers,verdicts=[],[],[]
             for question in questions:

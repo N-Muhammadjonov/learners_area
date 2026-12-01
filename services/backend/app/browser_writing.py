@@ -12,6 +12,7 @@ from .writing_stealing_collection import metadata_for_model,collection_info
 from .writing_study_data import personal_patterns,usage_uz
 from .writing_exam_bank import catalogue as exam_catalogue
 from .vocabulary_packs_port import built_in_packs
+from .writing_prompt_snapshot import HISTORY_JOIN, HISTORY_CATEGORY, HISTORY_TASK, attempt_prompt, draft_key, freeze_prompt, live_prompt, prompt_view
 
 
 async def evaluation(con, uid, source, id, external=False):
@@ -24,6 +25,7 @@ async def evaluations(con, uid, source, ids, external=False):
     rows=await con.fetch('SELECT * FROM evaluations WHERE user_id=$1 AND source_type=$2 AND source_id=ANY($3::uuid[])',
                          uid,source,list(ids))
     return {str(row['source_id']):evaluation_result(row,external) for row in rows}
+
 
 
 def evaluation_result(row, external=False):
@@ -141,7 +143,6 @@ async def read(req, user, path, q, region):
         db = await core.pool()
         async with db.acquire() as con:
             grades = {}
-            prompt_blocks = await prompt_materials(con, [e['promptId'] for e in paper['paper']['entries']])
             requests=await con.fetch('''SELECT id,status,idempotency_key FROM writing_grade_requests
               WHERE user_id=$1 AND idempotency_key=ANY($2::text[])''',uid,
               [f'exam_{id}_{entry["position"]}' for entry in paper['paper']['entries']])
@@ -149,7 +150,7 @@ async def read(req, user, path, q, region):
             checked=await evaluations(con,uid,'writing_grade',[row['id'] for row in requests],True)
             materials = {}
             for entry in paper['paper']['entries']:
-                materials[str(entry['position'])] = prompt_blocks.get(entry['promptId'], [])
+                materials[str(entry['position'])] = entry.get('materials', [])
                 row = by_key.get(f'exam_{id}_{entry["position"]}')
                 if row:
                     ev = checked.get(str(row['id']))
@@ -176,19 +177,31 @@ async def read(req, user, path, q, region):
             if not row: raise HTTPException(404,'not_found')
             return {'view':await session_view(con,row,datetime.now(timezone.utc))}
         if kind == 'prompts' and id:
-            row = await con.fetchrow(f'SELECT id,task_type,category,prompt,target_word_count,source_ref FROM writing_prompts WHERE id=$1 AND {live()}',id)
+            row = await live_prompt(con, id)
             if not row: raise HTTPException(404,'not_found')
-            blocks = await prompt_materials(con,[id])
-            return {'prompt':{**camel(row),'materials':blocks.get(str(id),[]),'practice':metadata_for_prompt(row)}}
+            snapshot = freeze_prompt(row)
+            return {'prompt': {**prompt_view({'id': id, **snapshot}),
+                               'promptRevision': draft_key(snapshot, row['version_id'])}}
         if kind == 'submissions' and id:
-            row = await con.fetchrow('SELECT * FROM writing_submissions WHERE id=$1 AND user_id=$2',id,uid)
+            row = await con.fetchrow("""SELECT s.*,p.task_type,s.evaluation_claim_expires_at>now() AS evaluating FROM writing_submissions s
+                JOIN writing_prompts p ON p.id=s.prompt_id WHERE s.id=$1 AND s.user_id=$2""",id,uid)
             if not row: raise HTTPException(404,'not_found')
-            prompt = await con.fetchrow('SELECT id,task_type,category,prompt,target_word_count,source_ref FROM writing_prompts WHERE id=$1',row['prompt_id'])
-            feedback = await con.fetchrow('SELECT * FROM writing_feedback WHERE submission_id=$1 ORDER BY created_at DESC LIMIT 1',id)
-            blocks = await prompt_materials(con,[row['prompt_id']])
-            return {'submission':camel(row),'prompt':{**camel(prompt),'materials':blocks.get(str(row['prompt_id']),[]),'practice':metadata_for_prompt(prompt)},'feedback':camel(feedback),'evaluation':await evaluation(con,uid,'writing_submission',id)}
+            prompt = await attempt_prompt(con, row)
+            feedback = await con.fetchrow("""SELECT id,source,comment,overall_band,created_at FROM writing_feedback
+                WHERE submission_id=$1 AND source='teacher' ORDER BY created_at DESC,id DESC LIMIT 1""",id)
+            submission = {key: row[key] for key in ('id','status','content','word_count','submitted_at','updated_at')}
+            checked=await evaluation(con,uid,'writing_submission',id)
+            evaluation_state=('evaluated' if checked else 'evaluating' if row['evaluating'] else
+                              'failed' if row['evaluation_error'] else 'saved')
+            return {'submission':camel(submission),'prompt':prompt_view(prompt),'feedback':camel(feedback),
+                    'evaluation':checked,'evaluationState':evaluation_state}
         if kind == 'history':
-            rows = await con.fetch('SELECT s.id,s.prompt_id,s.status,s.word_count,s.submitted_at,p.task_type,p.category FROM writing_submissions s JOIN writing_prompts p ON p.id=s.prompt_id WHERE s.user_id=$1 ORDER BY s.updated_at DESC',uid)
+            join = HISTORY_JOIN.format(submission='s')
+            task = HISTORY_TASK.format(submission='s',task='p.task_type::text')
+            category = HISTORY_CATEGORY.format(submission='s')
+            rows = await con.fetch(f"""SELECT s.id,s.prompt_id,s.status,s.word_count,s.submitted_at,{task} AS task_type,
+                {category} AS category FROM writing_submissions s JOIN writing_prompts p ON p.id=s.prompt_id {join}
+                WHERE s.user_id=$1 ORDER BY s.updated_at DESC""",uid)
             checked=await evaluations(con,uid,'writing_submission',[r['id'] for r in rows])
             return {'rows':[{'submission':camel({k:r[k] for k in ('id','status','word_count','submitted_at')}),'prompt':camel({k:r[k] for k in ('task_type','category')}),'evaluation':checked.get(str(r['id']))} for r in rows]}
         if kind is not None: raise HTTPException(404,'not_found')

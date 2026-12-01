@@ -65,7 +65,7 @@ async def exam_payload(con, user, row, test, p, section=False):
     p=await revision_package(con,row,p)
     draft = await con.fetchrow('SELECT answers,audio_position,audio_started_at FROM listening_drafts WHERE attempt_id=$1',row['id'])
     package_questions = {q['number']:q for q in p.get('questions',[])}
-    section_no = (p.get('sections') or [{}])[0].get('number',1)
+    section_no = p.get('sectionNo') or (p.get('sections') or [{}])[0].get('number',1)
     public_questions = []
     for q in questions:
         source = package_questions.get(q['order'])
@@ -112,9 +112,10 @@ async def attempt_view(con, user, id, revision=False):
     is_section = test['product']=='general_section'
     if is_section:
         return await section_view(con,user,test,p,row)
-    if p and not revision:
-        if row['status']=='completed': return {'kind':'redirect','href':f'/app/listening/tests/{test["id"]}/2'}
-        return {'kind':'exam','exam':await exam_payload(con,user,row,test,p)}
+    if not revision:
+        if p and row['status']=='completed': return {'kind':'redirect','href':f'/app/listening/tests/{test["id"]}/2'}
+        if row['status']=='in_progress' and (p or row.get('content_version_id')):
+            return {'kind':'exam','exam':await exam_payload(con,user,row,test,p)}
     if row['status']=='in_progress':
         if revision: raise HTTPException(404,'not_found')
         questions = await assigned_questions(con,row)

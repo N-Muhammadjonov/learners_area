@@ -104,7 +104,7 @@ def test_plan_writing_submission_saves_without_evaluation(monkeypatch):
 
         async def fetchrow(self, query, submission_id, owner_id):
             assert str(owner_id) == "37b3eb5c-b650-4800-a78c-b3ce12d03d62"
-            return {"status": self.status, "content": self.answer, "task_type": "task1"}
+            return {"status": self.status, "content": self.answer, "task_type": "task1", "prompt_snapshot": None}
 
         async def execute(self, query, submission_id, owner_id, word_count):
             assert word_count == 150

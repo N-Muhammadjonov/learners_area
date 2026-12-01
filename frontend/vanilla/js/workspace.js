@@ -6,6 +6,7 @@ import {sessionPresentation} from './adapters/frontend.js';
 import {dictionary,readPreferences} from './preferences.js';
 import {privateScope} from './private-scope.js';
 import {api} from './api-client.js';
+import {BRANCH_HOME} from './roles.js';
 import {watchAuthority} from './authority.js';
 import {watchPresence} from './presence.js';
 import {watchStudyTime} from './study-time.js';
@@ -26,6 +27,8 @@ export function createWorkspace(root){let pendingScroll,lastPresentation;let she
   if(session.expiresAt*1000<=Date.now()){session=null;return {redirect:'/login'};}
   if(url.pathname==='/pending'&&session.user.accountStatus==='active')return {redirect:'/app'};
   if(url.pathname!=='/pending'&&session.user.accountStatus!=='active')return {redirect:'/pending'};
+  if(session.user.role==='branch_admin'&&session.user.accountStatus==='active'&&context.route?.pattern!==BRANCH_HOME)return {redirect:BRANCH_HOME};
+  if(context.route?.pattern===BRANCH_HOME&&session.user.role!=='branch_admin')return {redirect:'/app'};
   if(url.pathname.replace(/\/+$/,'')==='/app/management/guardians'&&!['teacher','admin','owner'].includes(session.user.role))return {redirect:'/app/management'};
   if(session.user.role==='guardian'&&session.user.accountStatus==='active'&&!['/app/progress','/app/leaderboard','/app/payments'].includes(url.pathname.replace(/\/+$/,'')))return {redirect:'/app/progress'};
   if(context.route?.requiresPayments&&(session.paymentsEnabled!==true||!['student','guardian'].includes(session.user.role)))return {redirect:'/app/progress'};

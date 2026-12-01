@@ -247,10 +247,12 @@ await check('Academic exam: focus screen, questions by type, autosave, submit, t
   assert.ok(last.some(a=>a.questionId===Q3&&a.answer==='B — Option two'),'letter choice saved as the authored option');
   assert.equal(await page.locator(`[data-question="${Q1}"]`).getAttribute('data-answered'),'true');
   await page.locator('[data-submit-attempt]').click();
+  await page.locator('.reading-review-statistics > summary').click({timeout:8000});
   await page.locator('[data-type-mastery]').waitFor({timeout:8000});
   assert.ok(state.requests.some(r=>r.method==='POST'&&r.path===`/api/reading/attempts/${ATT}/submit`),'submit posted');
-  assert.ok((await page.locator('[data-reading-analysis]').innerText()).includes('2/3'),'score shown');
-  assert.equal(await page.locator('[data-evidence]').count(),3);
+  assert.ok((await page.locator('.reading-review-statistics [data-reading-analysis]').innerText()).includes('2/3'),'score shown');
+  assert.equal(await page.locator('[data-reading-explanation]').count(),3);
+  assert.ok(await page.locator('[data-reading-evidence-mark]').count());
   assert.equal(await page.locator('[data-retention-toggle]').count(),1,'the passage retention check follows the analysis');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}

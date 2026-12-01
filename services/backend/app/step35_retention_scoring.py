@@ -3,6 +3,7 @@ from __future__ import annotations
 import re,unicodedata
 
 VERSION='retention-deterministic-v5'
+STAGED_VERSION='retention-deterministic-v6'
 FUNCTION=set('a an the of in on at to for with by from as that which was were is are be been being am do does did has have had it its this these those there their and or so than then into about over after before when while also very more most such'.split())
 NEGATIVE=['isn:is','wasn:was','weren:were','doesn:does','don:do','didn:did','hasn:has','haven:have','hadn:had','can:can','couldn:could','wouldn:would','shouldn:should','won:will','ain:is']
 NUMBER={**dict(zip('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(),range(20))),**dict(zip('twenty thirty forty fifty sixty seventy eighty ninety'.split(),range(20,100,10)))}
@@ -24,7 +25,7 @@ def normalize(raw):
     s=re.sub(r"[^\w'\s,;]",' ',s,flags=re.UNICODE)
     return ' '.join(s.split())
 
-def tokens(raw):
+def tokens(raw, *, preserve=()):
     parts=normalize(raw).split();out=[];i=0
     while i<len(parts):
         t=parts[i];val=NUMBER.get(t,SCALE.get(t))
@@ -33,13 +34,13 @@ def tokens(raw):
         while i<len(parts) and parts[i] in SCALE:
             val*=SCALE[parts[i]];i+=1
         out.append(str(val))
-    return [t for t in out if t not in FUNCTION]
+    return [t for t in out if t not in FUNCTION or t in preserve]
 
-def units(raw):
+def units(raw, tokenize=tokens):
     # Look behind/ahead preserve decimal points, split sentence punctuation.
     s=unicodedata.normalize('NFKC',raw or '')
     parts=re.split(r'(?:(?<!\d)\.|\.(?!\d)|[!?\n\r])+|;',s)
-    return [tokens(x) for x in parts if x.strip()]
+    return [tokenize(x) for x in parts if x.strip()]
 
 def levenshtein(a,b,limit):
     if a==b:return 0
@@ -85,50 +86,55 @@ def negated(unit,i):
         if t in NEGATION:return True
     return False
 
-def phrase_match(unit,phrase):return any(not negated(unit,i) for i in find_all(unit,tokens(phrase)))
-def group_match(group,unit):
+def phrase_match(unit,phrase, tokenize=tokens):return any(not negated(unit,i) for i in find_all(unit,tokenize(phrase)))
+def group_match(group,unit,tokenize=tokens):
     approx=group['kind']=='concept' and not group.get('critical',False)
-    return any(any(not negated(unit,i) for i in find_all(unit,tokens(alt),approx)) for alt in group['anyOf'])
+    return any(any(not negated(unit,i) for i in find_all(unit,tokenize(alt),approx)) for alt in group['anyOf'])
 
-def critical_conflict(claim,unit):
+def critical_conflict(claim,unit,tokenize=tokens):
     allowed=set()
     for group in claim['groups']:
         if group['kind'] in ('number','date') or group.get('critical',False):
-            allowed.update(t for alt in group['anyOf'] for t in tokens(alt) if t.isdecimal())
+            allowed.update(t for alt in group['anyOf'] for t in tokenize(alt) if t.isdecimal())
     present=[t for t in unit if t.isdecimal()]
     return bool(allowed and present and not any(t in allowed for t in present))
 
-def unit_score(claim,unit):
-    accepted=any(phrase_match(unit,p) for p in claim.get('acceptedPhrases',[]))
-    conflict=critical_conflict(claim,unit)
+def unit_score(claim,unit,tokenize=tokens):
+    accepted=any(phrase_match(unit,p,tokenize) for p in claim.get('acceptedPhrases',[]))
+    conflict=critical_conflict(claim,unit,tokenize)
     matched=[];total=0
     for g in claim['groups']:
-        if (accepted and not g.get('critical',False) and not conflict) or group_match(g,unit):
+        if (accepted and not g.get('critical',False) and not conflict) or group_match(g,unit,tokenize):
             matched.append(g['id']);total+=g['points']
     return min(total,claim['points']),matched
 
-def relevant(claim,unit):
-    if any(phrase_match(unit,p) for p in claim.get('acceptedPhrases',[])):return True
-    matched=[g for g in claim['groups'] if group_match(g,unit)]
+def relevant(claim,unit,tokenize=tokens):
+    if any(phrase_match(unit,p,tokenize) for p in claim.get('acceptedPhrases',[])):return True
+    matched=[g for g in claim['groups'] if group_match(g,unit,tokenize)]
     if not matched:return False
     if any(g['kind'] not in ('number','date') for g in matched):return True
-    all_tokens={t for g in claim['groups'] for alt in g['anyOf'] for t in tokens(alt)}
+    all_tokens={t for g in claim['groups'] for alt in g['anyOf'] for t in tokenize(alt)}
     return all(t in all_tokens or t.isdecimal() or t in FILLER or any(t.startswith(p) for p in DISCLAIMER) for t in unit)
 
 def anaphoric(unit):return all(t in FILLER or any(t.startswith(p) for p in DISCLAIMER) for t in unit)
-def disclaims(unit):
+def disclaims(unit, *, strict=False):
     for i,t in enumerate(unit):
         if t not in ('not','never','no') or (i+1<len(unit) and unit[i+1]=='only'):continue
-        if any(any(unit[x].startswith(p) for p in DISCLAIMER) for x in range(i+1,min(len(unit),i+4))):return True
+        if strict:
+            suffix = unit[i+1:i+4]
+            verdict = next((word for word in suffix if word not in ('actually','really','in','at','all')), None)
+            if verdict in {'happen','happened','happening','true','correct','accurate','real','fact','facts'}:return True
+        elif any(any(unit[x].startswith(p) for p in DISCLAIMER) for x in range(i+1,min(len(unit),i+4))):return True
     return False
 
-def claim_score(claim,evidence,sentences):
-    denied=any(disclaims(s) and (relevant(claim,s) or i>0 and anaphoric(s) and relevant(claim,sentences[i-1])) for i,s in enumerate(sentences))
-    contradiction=denied or any(phrase_match(s,p) for s in evidence for p in claim.get('rejectPhrases',[]))
+def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=False):
+    denied=any(disclaims(s,strict=strict_disclaimers) and (relevant(claim,s,tokenize) or
+        i>0 and anaphoric(s) and relevant(claim,sentences[i-1],tokenize)) for i,s in enumerate(sentences))
+    contradiction=denied or any(phrase_match(s,p,tokenize) for s in evidence for p in claim.get('rejectPhrases',[]))
     possible=claim['points'];best=(0,[])
     if not contradiction:
         for s in evidence:
-            verdict=unit_score(claim,s)
+            verdict=unit_score(claim,s,tokenize)
             if verdict[0]>best[0]:best=verdict
     score=best[0];matched=set(best[1])
     return {'claimId':claim['id'],'claimLabel':claim['label'],'possiblePoints':possible,'awardedPoints':score,
@@ -168,15 +174,51 @@ def validate_structure(value):
     if points!=100:raise StructureError('claim total')
     return {'schemaVersion':1,'maxScore':100,'claims':normalized}
 
-def evaluate_recall(raw,structure):
+_TENS_PATTERN = '|'.join(word for word, value in NUMBER.items() if 20 <= value <= 90)
+_UNITS_PATTERN = '|'.join(word for word, value in NUMBER.items() if 1 <= value <= 9)
+_COMPOUND_NUMBER = re.compile(rf'\b({_TENS_PATTERN})[-\u2010\u2011 ]({_UNITS_PATTERN})\b', re.I)
+_TITLE_PERIOD = re.compile(r'\b(Mr|Mrs|Ms|Dr|Prof)\.(?=\s+\w)', re.I)
+
+
+def staged_text(text):
+    return _COMPOUND_NUMBER.sub(
+        lambda match: str(NUMBER[match[1].lower()] + NUMBER[match[2].lower()]),
+        _TITLE_PERIOD.sub(r'\1', text),
+    )
+
+
+def staged_rubric(structure):
+    def phrase(text):
+        # Commas are structural separators in the answer. They are not a
+        # literal requirement of a phrase such as a three-item enumeration.
+        return staged_text(re.sub(r'(?<=\d),(?=\d{3}\b)', '', text)).replace(',', ' ')
+
+    for claim in structure['claims']:
+        for group in claim['groups']:
+            group['anyOf'] = [phrase(text) for text in group['anyOf']]
+        for kind in ('acceptedPhrases','rejectPhrases'):
+            claim[kind] = [phrase(text) for text in claim[kind]]
+    return structure
+
+
+def evaluate_recall(raw,structure,*,version=VERSION):
     s=validate_structure(structure)
+    is_staged=version==STAGED_VERSION
+    if is_staged:
+        s=staged_rubric(s)
+        raw=staged_text(raw)
+        tokenize=lambda text: tokens(text,preserve={'more','less'})
+    elif version==VERSION:
+        tokenize=tokens
+    else:
+        raise ValueError('unknown retention evaluator version')
     parts=[x.strip() for x in re.split(r',(?!\d)|[;\n]',raw) if x.strip()]
-    rubric={' '.join(tokens(term)) for claim in s['claims'] for g in claim['groups'] for term in g['anyOf']}
-    isolated=len(parts)>=2 and all(' '.join(tokens(part)) in rubric for part in parts)
-    sentence=[tokens(x) for x in parts] if isolated else units(raw)
+    rubric={' '.join(tokenize(term)) for claim in s['claims'] for g in claim['groups'] for term in g['anyOf']}
+    isolated=len(parts)>=2 and all(' '.join(tokenize(part)) in rubric for part in parts)
+    sentence=[tokenize(x) for x in parts] if isolated else units(raw,tokenize)
     whole=[item for i,unit in enumerate(sentence) for item in ((['.'] if i else [])+unit)]
-    claims=[claim_score(c,sentence if c['scope']=='sentence' or isolated else [whole],sentence) for c in s['claims']]
+    claims=[claim_score(c,sentence if c['scope']=='sentence' or isolated else [whole],sentence,tokenize,strict_disclaimers=is_staged) for c in s['claims']]
     score=sum(c['awardedPoints'] for c in claims)
     totals={status:sum(c['status']==status for c in claims) for status in ('captured','partial','missed','contradicted')}
     totals.update(matchedGroups=sum(len(c['matchedGroupIds']) for c in claims),totalGroups=sum(len(c['groups']) for c in s['claims']),mainIdeasRemembered=totals['captured'],mainIdeasPossible=len(claims))
-    return score,{'schemaVersion':1,'evaluatorVersion':VERSION,'maxScore':100,'score':score,'totals':totals,'claims':claims}
+    return score,{'schemaVersion':1,'evaluatorVersion':version,'maxScore':100,'score':score,'totals':totals,'claims':claims}

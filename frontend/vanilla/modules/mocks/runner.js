@@ -1286,6 +1286,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
   }
 
   let nextExpiredSubmit=0;
+  const speakingGraceMs=15000;
   const updateClock = () => {
     const currentSec = sections[activeIdx];
     if (!currentSec || currentSec.submittedAt) {
@@ -1296,7 +1297,14 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     const dl = currentSec.deadlineAt ? new Date(currentSec.deadlineAt).getTime() : (nowServer + (currentSec.remainingSeconds || 0) * 1000);
     const rem = Math.max(0, Math.floor((dl - nowServer) / 1000));
     timerNode.textContent = formatClock(rem);
-    if(nowServer>=dl&&currentSec.skill!=='speaking'){
+    const speaking=currentSec.skill==='speaking';
+    if(speaking&&nowServer>=dl){
+      stageHost.querySelectorAll('[data-mock-speaking-record]').forEach(button=>{
+        if(activeSpeakingRecorders.has(button.dataset.mockSpeakingRecord)&&!button.disabled)button.click();
+        button.disabled=true;
+      });
+    }
+    if(nowServer>=dl+(speaking?speakingGraceMs:0)){
       stageHost.querySelectorAll('input,textarea,select').forEach(input=>{input.disabled=true;});
       const submit=stageHost.querySelector('[data-mock-submit-section]');
       if(submit&&!submit.disabled&&Date.now()>=nextExpiredSubmit){
@@ -1376,8 +1384,6 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     let bodyNode;
     if (sec.skill === 'listening' || sec.skill === 'reading') {
       const mat = sec.material || {};
-      const questions = Array.isArray(mat.questions) ? mat.questions : [];
-      const passages = Array.isArray(mat.passages) ? mat.passages : [];
 
       let audioWidget = null;
       if (sec.skill === 'listening' && listeningController) {
@@ -1514,57 +1520,11 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         );
       }
 
-      const leftPane = el('div', {class: 'panel flex flex-col gap-3', 'data-mock-left-pane': sec.skill},
-        el('h2', {class: 'font-display text-lg text-ink-900'},
-          sec.skill === 'listening' ? L.audioPlayer : L.sectionMaterials),
-        audioWidget,
-        passages.length > 0
-          ? el('div', {class: 'flex flex-col gap-3 max-h-[60vh] overflow-y-auto'},
-              passages.map(p => el('article', {class: 'flex flex-col gap-1 border-b border-ink-100 pb-3'},
-                el('h3', {class: 'font-display text-base text-ink-900'}, `Passage ${p.passageNo || ''}: ${p.title || ''}`),
-                el('p', {class: 'body-text whitespace-pre-wrap text-sm'}, p.bodyText || ''))))
-          : null,
-        el('p', {class: 'text-xs text-ink-500', 'data-mock-exam-conditions': ''}, L.examConditions),
-      );
-
-      const qItems = questions.map((q, idx) => {
-        const qid = String(q.id);
-        const qNum = q.order || q.question_no || idx + 1;
-        const fKey = `${sec.skill}-q-${qid}`;
-        const inp = el('input', {
-          type: 'text',
-          class: 'input',
-          value: answersState[sec.skill][qid] || '',
-          placeholder: `${qNum}. Answer`,
-          'aria-label': `Question ${qNum}`,
-          'data-mock-question-input': qid,
-          'data-focus-key': fKey,
-          autocomplete: 'off',
-          spellcheck: 'false',
-        });
-        listen(inp, 'input', () => {
-          answersState[sec.skill][qid] = inp.value;
-          void autosave.queueChange(sec.skill, {answers: {...answersState[sec.skill]}});
-        }, signal);
-
-        return el('div', {class: 'flex flex-col gap-1 border-b border-ink-100 pb-2', 'data-mock-question-row': qid},
-          el('label', {class: 'text-sm font-medium text-ink-900'}, `${qNum}. ${q.question_text || q.questionText}`),
-          inp,
-        );
-      });
-
-      const rightPane = el('div', {class: 'panel flex flex-col gap-3 max-h-[70vh] overflow-y-auto', 'data-mock-questions-pane': sec.skill},
-        el('h2', {class: 'font-display text-lg text-ink-900'}, `${L.questionsHeading} (1–${qItems.length})`),
-        ...qItems,
-      );
-
-      bodyNode = mat.layout === 'ielts-native-v1'
-        ? renderObjectiveMaterial({material:mat,skill:sec.skill,answers:answersState[sec.skill],signal,audioWidget,
-            onAnswer:(qid,value)=>{
-              answersState[sec.skill][qid]=value;
-              void autosave.queueChange(sec.skill,{answers:{...answersState[sec.skill]}});
-            }})
-        : el('div', {class: 'grid grid-cols-1 gap-4 lg:grid-cols-2'}, leftPane, rightPane);
+      bodyNode = renderObjectiveMaterial({material:mat,skill:sec.skill,answers:answersState[sec.skill],signal,audioWidget,
+        onAnswer:(qid,value)=>{
+          answersState[sec.skill][qid]=value;
+          void autosave.queueChange(sec.skill,{answers:{...answersState[sec.skill]}});
+        }});
     } else if (sec.skill === 'writing') {
       const task1Meta = attempt.writingTasks.find(t => t.taskType === 'task1');
       const task2Meta = attempt.writingTasks.find(t => t.taskType === 'task2');
@@ -1724,6 +1684,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         listen(recordBtn, 'click', async () => {
           if (isFinalized) return;
           const currentActive = activeSpeakingRecorders.get(captureKey);
+          if(!currentActive&&sec.deadlineAt&&Date.now()+serverOffsetMs>=Date.parse(sec.deadlineAt))return;
           if(!currentActive&&activeSpeakingRecorders.size){feedbackMsg.textContent=context.locale==='uz'?'Avval joriy yozuvni yakunlang.':'Finish the current recording first.';return;}
           if (!currentActive) {
             // Start real MediaRecorder capture
@@ -1837,7 +1798,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         } else if (sec.skill === 'speaking') {
           const requiredRecordings=attempt.speakingCaptureMode==='question'?sec.material.parts.map(p=>p.part+':'+p.questionId):['P1','P2','P3'];
           const allPartsFinalized = requiredRecordings.every(key => speakingState[key]?.captureStatus === 'finalized');
-          if (!allPartsFinalized) {
+          const graceElapsed=closed&&Date.now()+serverOffsetMs>=Date.parse(sec.deadlineAt)+speakingGraceMs;
+          if (!allPartsFinalized&&!graceElapsed) {
             throw new MockRunnerError('speaking_incomplete', 'Please record and finalize Speaking Part 1, Part 2, and Part 3 before submitting.');
           }
         }
@@ -1858,6 +1820,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           return;
         }
         activeIdx += 1;
+        if(res?.nextSectionWindow)Object.assign(sections[activeIdx],res.nextSectionWindow);
         nextExpiredSubmit=0;
         renderStage();
         updateClock();
@@ -1950,7 +1913,8 @@ export async function renderResultsScreen(context, host, attemptId) {
 
   const sectionCards = ['listening', 'reading', 'writing', 'speaking'].map(skill => {
     const s = res.sections?.[skill] || {skill, status: 'awaiting_grading', band: null};
-    const bandStr = s.band != null ? `${L.bandLabel} ${Number(s.band).toFixed(1)}` : L.awaitingGrading;
+    const incomplete=s.status==='incomplete';
+    const bandStr = s.band != null ? `${L.bandLabel} ${Number(s.band).toFixed(1)}` : incomplete?(context.locale==='uz'?'Yozuvlar to‘liq emas':'Incomplete recordings'):L.awaitingGrading;
     const rawStr = s.rawScore != null && s.scoreMax != null ? `${L.rawScoreLabel}: ${s.rawScore} / ${s.scoreMax}` : null;
 
     const detailsNodes = [];

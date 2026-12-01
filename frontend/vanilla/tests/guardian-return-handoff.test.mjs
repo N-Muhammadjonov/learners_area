@@ -47,5 +47,6 @@ test('site exchanges the one-time proof before navigating to guardian progress',
   assert.match(source, /result\.role==='guardian'\?'\/app\/progress'/);
   assert.match(source, /window\.history\.replaceState/);
   const authority = fs.readFileSync(new URL('../js/authority.js', import.meta.url), 'utf8');
-  assert.match(authority, /\['student','teacher','admin','owner','guardian'\]/);
+  assert.match(authority, /ACCOUNT_ROLES\.includes\(state\.role\)/);
+  return import('../js/roles.js').then(({ACCOUNT_ROLES}) => assert.ok(ACCOUNT_ROLES.includes('guardian')));
 });

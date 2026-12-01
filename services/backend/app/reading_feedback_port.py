@@ -5,12 +5,12 @@ start runs the due timestamp predicate directly, without publishing revisions.
 """
 from __future__ import annotations
 import json,math,re
-from datetime import datetime,timezone,timedelta
+from datetime import datetime,timezone
 from fastapi import APIRouter,Request
 from . import main as core
 from .lesson_writing_port import js_length
 from .notification_events import notify_teacher_feedback
-from .reading_draft import draft_hash
+from .reading_draft import draft_hash, reading_clock, reading_deadline
 
 router=APIRouter()
 
@@ -23,13 +23,16 @@ async def teacher_feedback(req:Request):
     if not isinstance(b,dict) or not core.uuid_value(b.get('submissionId')) or not isinstance(b.get('comment'),str) or not 1<=js_length(b['comment'])<=2000:
         return core.j({'error':'invalid_input'},400)
     overall=None
-    if 'overallBand' in b:
+    value = b.get('overallBand')
+    if isinstance(value, str):
         try:
-            value=b['overallBand']
-            if isinstance(value,(dict,list)) and value not in ([],):return core.j({'error':'invalid_input'},400)
-            overall=0.0 if value in (None,'',[]) else float(value)
-            if not math.isfinite(overall) or not 0<=overall<=9:return core.j({'error':'invalid_input'},400)
-        except (TypeError,ValueError):return core.j({'error':'invalid_input'},400)
+            value = float(value) if value.strip() else None
+        except ValueError:
+            return core.j({'error':'invalid_input'},400)
+    if value is not None:
+        if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 9:
+            return core.j({'error':'invalid_input'},400)
+        overall = value
     db=await core.pool()
     async with db.acquire() as con:
         submission=await con.fetchrow('SELECT id,user_id FROM writing_submissions WHERE id=$1',b['submissionId'])
@@ -120,9 +123,8 @@ async def save_reading_draft(req:Request,id:str):
                 WHERE a.attempt_id=$1 ORDER BY p.passage_no''',id) if await con.fetchval("SELECT to_regclass('public.reading_assessments') IS NOT NULL") else []
             if scope and len(scope)!=3:raise RuntimeError('invalid_assessment_membership')
             duration=scope[0]['duration_minutes'] if scope else attempt['suggested_minutes']
-            duration=duration if isinstance(duration,int) and 5<=duration<=90 else 20
-            deadline=attempt['started_at']+timedelta(minutes=duration)
-            if datetime.now(timezone.utc)>=deadline:return core.j({'error':'expired'},410)
+            deadline=reading_deadline(attempt['started_at'],duration)
+            if datetime.now(timezone.utc)>=deadline:return core.j({'error':'expired',**reading_clock(deadline)},410,core.PRIVATE)
             pids=[r['passage_id'] for r in scope] if scope else [attempt['passage_id']]
             selected=await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id) if scope and await con.fetchval("SELECT to_regclass('public.reading_assessment_questions') IS NOT NULL") else []
             if selected and len(selected)!=40:raise RuntimeError('invalid_assessment_question_membership')
@@ -133,7 +135,7 @@ async def save_reading_draft(req:Request,id:str):
                 allowed &=selected_ids
                 if len(allowed)!=40:return core.j({'error':'not_found'},404)
             answer_map={str(row['questionId']):row['answer'] for row in b['answers'] if str(row['questionId']) in allowed}
-            if datetime.now(timezone.utc)>=deadline:return core.j({'error':'expired'},410)
+            if datetime.now(timezone.utc)>=deadline:return core.j({'error':'expired',**reading_clock(deadline)},410,core.PRIVATE)
             if expected is not None:
                 prior=await con.fetch('SELECT question_id,user_answer FROM reading_answers WHERE attempt_id=$1 AND is_correct IS NULL',id)
                 current=draft_hash({str(row['question_id']):row['user_answer'] for row in prior})
@@ -147,6 +149,7 @@ async def save_reading_draft(req:Request,id:str):
                     FROM unnest($2::uuid[],$3::text[]) AS answer(question_id,value)''',
                     id,list(answer_map),list(answer_map.values()))
     result={'saved':len(answer_map),'at':datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')}
+    result.update(reading_clock(deadline))
     if expected is not None:result['draftHash']=draft_hash(answer_map)
     return core.j(result)
 
