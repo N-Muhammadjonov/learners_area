@@ -136,7 +136,7 @@ def backup_db(dsn,expected_host,path,key_file,pg_dump='pg_dump',*,overall_timeou
     if snapshot is not None and not re.fullmatch(r'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]+',snapshot):
         raise ValueError('invalid exported PostgreSQL snapshot')
     allowed={'public','drizzle','la_academy_migrations','la_payments_migrations','la_prepaid_migrations',
-             'la_part1_migrations'}
+             'la_part1_migrations','supabase_migrations'}
     if not schemas or len(schemas)!=len(set(schemas)) or not set(schemas)<=allowed:
         raise ValueError('invalid application backup schemas')
     env=connection_env(dsn,expected_host)

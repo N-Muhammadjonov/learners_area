@@ -14,6 +14,9 @@ import pytest
 from tools import academy_release as release
 from tools import payments_release_plan as feature
 from tools import part1_release_plan as audit
+from tools import part2_release_plan as learning
+from test_academy_learning_journey import journey
+import test_academy_learning_journey as learning_journey
 
 PROJECT = 'tuoeabrrnsiuxpjmslxp'
 ACCOUNT = 'd953f7ff0eedad092d7059969125244d'
@@ -299,3 +302,47 @@ async def test_audit_release_rehearses_protected_history_and_branch_backfill(
         assert storage.uploads == 1
     finally:
         await conn.close()
+
+
+@pytest.fixture
+def part2_baseline(monkeypatch):
+    monkeypatch.setattr(learning_journey, 'PLATFORM_MIGRATIONS', [
+        path for path in learning_journey.PLATFORM_MIGRATIONS
+        if Path(path).name not in learning.MIGRATIONS
+    ])
+
+
+@pytest.mark.asyncio
+async def test_part2_release_preserves_history_and_rehearses_all_five_migrations(
+    part2_baseline, journey, pg_bin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conn, _ = journey
+    database = await conn.fetchval('SELECT current_database()')
+    source = learning_journey.DSN.rsplit('/', 1)[0] + '/' + database
+    storage = FileStorage(tmp_path/'offsite')
+    monkeypatch.setenv('DATABASE_URL', source)
+    monkeypatch.delenv('ACADEMY_MIGRATION_DATABASE_URL', raising=False)
+    monkeypatch.setenv('R2_ENDPOINT', f'https://{ACCOUNT}.r2.cloudflarestorage.com')
+    monkeypatch.setenv('ACADEMY_BACKUP_KEY', os.urandom(32).hex())
+    monkeypatch.setattr(release, '_client', lambda: (storage, 'fixture'))
+    monkeypatch.setattr(release, 'connection_settings', lambda value: (value, False))
+    monkeypatch.setattr(release, 'validate_target', lambda value, project: '127.0.0.1')
+    await conn.execute("""CREATE SCHEMA supabase_migrations;
+        CREATE TABLE supabase_migrations.schema_migrations (version text PRIMARY KEY, name text, statements text[]);
+        INSERT INTO supabase_migrations.schema_migrations(version,name) VALUES ('20261130161358','previous_release')""")
+    assert await learning.upgrade(conn) == list(learning.MIGRATIONS)
+    files = learning.migration_files()
+    with monkeypatch.context() as broken:
+        name, digest, sql = files[-1]
+        broken.setattr(learning, 'migration_files', lambda: [*files[:-1], (name, digest, sql + '\nSELECT 1/0;')])
+        with pytest.raises(asyncpg.DivisionByZeroError):
+            await learning.upgrade(conn, apply=True)
+        assert await learning.upgrade(conn) == list(learning.MIGRATIONS)
+        assert await conn.fetchval("SELECT to_regclass('public.mock_grading_revisions_current_uq')") is None
+    result = await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part2')
+    assert result['result'] == 'applied' and result['restore_rehearsal'] == 'passed'
+    assert result['verification']['part2_migrations'] == 5
+    assert await conn.fetchval('SELECT count(*) FROM supabase_migrations.schema_migrations') == 6
+    assert await learning.upgrade(conn) == []
+    assert (await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part2'))['result'] == 'already_applied'
+    assert storage.uploads == 1
