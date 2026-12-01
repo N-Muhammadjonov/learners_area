@@ -33,7 +33,7 @@ export function profileLevel(ctx) {
   if(ctx.url?.searchParams.get('edit')==='level'){
     queueMicrotask(()=>{if(!ctx.signal.aborted&&select.isConnected)select.focus();});
   }
-  let busy=false;
+  let busy=false, changed=false;
   function sync(){
     save.disabled=busy||!LEVELS.includes(select.value);
     select.disabled=busy;
@@ -44,23 +44,24 @@ export function profileLevel(ctx) {
       await consumePublicLevelHint();
       if(ctx.signal.aborted)return;
       const data=await api.request(API,{signal:ctx.signal,fresh:true});
-      if(ctx.signal.aborted)return;
+      if(ctx.signal.aborted||changed)return;
       if(LEVELS.includes(data.currentLevel))select.value=data.currentLevel;
       sync();
     }catch{
-      if(!ctx.signal.aborted)status.textContent=label(
+      if(!ctx.signal.aborted&&!changed)status.textContent=label(
         'Darajani yuklab bo‘lmadi, ammo qo‘lda tanlashingiz mumkin.',
         'Could not load your level, but you can still select one.');
     }
   }
   async function submit(){
     if(ctx.signal.aborted||busy||!LEVELS.includes(select.value))return;
-    busy=true;status.textContent='';sync();
+    const requestedLevel=select.value;
+    busy=true;changed=true;status.textContent='';sync();
     try{
       const data=await api.request(API+'/manual',{
-        method:'POST',body:{level:select.value},signal:ctx.signal});
+        method:'POST',body:{level:requestedLevel},signal:ctx.signal});
       if(ctx.signal.aborted)return;
-      if(data?.state!=='saved'||data.level!==select.value)throw Error('invalid_level_save');
+      if(data?.state!=='saved'||data.level!==requestedLevel)throw Error('invalid_level_save');
       status.textContent=label(
         'Daraja saqlandi. Endi Assignments ichida 7 yoki 30 kunlik rejani tanlashingiz mumkin.',
         'Level saved. You can now choose a 7- or 30-day plan in Assignments.');
@@ -69,7 +70,7 @@ export function profileLevel(ctx) {
         'Saqlashda xatolik. Qayta urinib ko‘ring.','Could not save the level. Please retry.');
     }finally{busy=false;sync();}
   }
-  select.addEventListener('change',sync,{signal:ctx.signal});
+  select.addEventListener('change',()=>{changed=true;status.textContent='';sync();},{signal:ctx.signal});
   void initial();
   return section;
 }

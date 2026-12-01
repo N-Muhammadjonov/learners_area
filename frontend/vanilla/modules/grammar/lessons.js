@@ -37,7 +37,10 @@ export function mount(context) {
   }
 
   function pageHref(n) {
-    return `${url.pathname}?page=${n}`;
+    const params = new URLSearchParams(url.search);
+    if (n === 1) params.delete('page');
+    else params.set('page', String(n));
+    return url.pathname + (params.size ? '?' + params : '') + url.hash;
   }
 
   function render(p) {
@@ -48,7 +51,9 @@ export function mount(context) {
       h('a', {class: 'btn-primary', href: `/app/grammar/lessons/${lesson.id}`}, dict.listening.hub.open)));
     return h('div', {class: 'mx-auto flex max-w-5xl flex-col gap-5', 'data-route-usable': 'grammar-lessons'},
       h('div', {class: 'grid gap-4 sm:grid-cols-2'}, cards),
-      null);
+      page > 1 || p.library.hasMore ? h('nav', {class: 'flex flex-wrap gap-3', 'aria-label': context.locale === 'en' ? 'Grammar lesson pages' : 'Grammar darslari sahifalari'},
+        page > 1 ? h('a', {class: 'btn-secondary', href: pageHref(page - 1), rel: 'prev'}, context.locale === 'en' ? 'Previous' : 'Oldingi') : null,
+        p.library.hasMore ? h('a', {class: 'btn-secondary', href: pageHref(page + 1), rel: 'next'}, context.locale === 'en' ? 'Next' : 'Keyingi') : null) : null);
   }
 
   async function load() {

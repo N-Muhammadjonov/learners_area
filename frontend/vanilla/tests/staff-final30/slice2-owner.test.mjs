@@ -57,10 +57,10 @@ test('transfer: adapter rejects invalid keepRole (owner) and empty password loca
 });
 const cfg={config:{inactiveStudentMonths:6,rawEventMonths:2,structuredResultMonths:18,auditMonths:18,generatedExportDays:7}};
 test('retention: policy rows, native export form, preview sends dryRun:true, run sends dryRun:false, results rendered',async()=>{
- h=setup({role:'owner',path:'/app/owner/retention'});h.stub({'/api/frontend/staff/owner-retention':envelope('owner-retention',cfg),'/api/owner/retention':(p,o)=>({ok:true,dryRun:o.body.dryRun,config:{},results:[{rule:'raw_events',affected:o.body.dryRun?3:0,applied:!o.body.dryRun,note:'n'}]})});await h.mount(retention);
+ h=setup({role:'owner',path:'/app/owner/retention'});h.stub({'/api/frontend/staff/owner-retention':envelope('owner-retention',cfg),'/api/owner/retention':(p,o)=>({ok:true,dryRun:o.body.dryRun,previewToken:o.body.dryRun?'fixture-preview-token':undefined,config:{},results:[{rule:'raw_events',affected:o.body.dryRun?3:0,applied:!o.body.dryRun,note:'n'}]})});await h.mount(retention);
  assert(h.ctx.root.textContent.includes('6 months')&&h.ctx.root.textContent.includes('7 days'));const f=h.q('form[action="/api/owner/student-export"]');assert.equal(f.method,'get');assert.deepEqual([...f.querySelectorAll('option')].map(o=>o.value),['pdf','docx','zip']);
  const [dry,run]=h.qa('.card .btn-secondary,.card .btn-primary').filter(b=>b.classList.contains('text-xs'));h.click(dry);await tick(5);assert.equal(h.calls.at(-1).body.dryRun,true);assert.equal(h.q('[data-retention-mode]').dataset.retentionMode,'dry-run');assert.equal(h.q('[data-retention-rule]').dataset.retentionAffected,'3');
- h.click(run);await tick(5);assert.equal(h.calls.at(-1).body.dryRun,false);assert.equal(h.q('[data-retention-mode]').dataset.retentionMode,'applied');assert(h.ctx.root.textContent.includes(dicts.en.retention.nothing));
+ window.confirm=()=>true;h.click(run);await tick(5);assert.deepEqual(h.calls.at(-1).body,{dryRun:false,confirm:true,previewToken:'fixture-preview-token'});assert.equal(h.q('[data-retention-mode]').dataset.retentionMode,'applied');assert(h.ctx.root.textContent.includes(dicts.en.retention.nothing));
 });
 test('retention: failure shows generic error; malformed result fails closed; buttons recover',async()=>{
  h=setup({role:'owner',path:'/app/owner/retention'});h.stub({'/api/frontend/staff/owner-retention':envelope('owner-retention',cfg),'/api/owner/retention':{ok:true,dryRun:true,results:[{rule:'x',affected:-1,applied:false}]}});await h.mount(retention);

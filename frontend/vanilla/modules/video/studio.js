@@ -250,12 +250,14 @@ export function createVideoStudio(context,{mode,video}){
   maybeSendProgress();
  }
  // One final write per playback generation. keepalive, and not cancelled by navigation or replay.
- function flushFinalProgress(){
+ function flushFinalProgress(actualSeconds){
   if(finalizedGeneration===generation)return;
   const duration=playbackDuration;
-  const seconds=duration??liveTime??(reported>0?reported:null);
-  if(seconds===null)return;
+  const seconds=actualSeconds??duration??liveTime??(reported>0?reported:null);
+  if(seconds===null||seconds<=0)return;
   finalizedGeneration=generation;
+  progressRequest?.abort();
+  progressRequest=null;
   const ctl=new AbortController();
   const deadline=setTimeout(()=>ctl.abort(),REQUEST_LIMIT);
   fetch(progressUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({watchedSeconds:seconds,ended:true,...(playbackDuration?{durationSeconds:playbackDuration}:{})}),keepalive:true,signal:ctl.signal,credentials:'same-origin',cache:'no-store',redirect:'error'})
@@ -387,6 +389,13 @@ export function createVideoStudio(context,{mode,video}){
     const player=createDirectPlayer({
      src:video.directMedia.src,captions:video.directMedia.captions,title:lesson.title,labels:t.directPlayer,
      onTime:onPosition,signal:life,onPulse:coinReporter(life),
+     onPlay:()=>{if(finalizedGeneration===generation)generation++;playbackStarted=true;},
+     onEnded:seconds=>{
+      if(destroyed||!playbackStarted)return;
+      liveTime=seconds;
+      flushFinalProgress(seconds);
+      playbackStarted=false;
+     },
     });
     directHandle=player;
     stage.replaceChildren(player.node);

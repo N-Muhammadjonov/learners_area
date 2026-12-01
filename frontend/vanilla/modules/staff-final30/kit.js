@@ -64,17 +64,19 @@ export function mountStaff({name,roles,load,render,notFoundBack,pollMs=0,shouldP
   const {root,signal,dict,session,navigate}=ctx;
   if(!roles.includes(session.user.role)){void navigate('/app',{replace:true});return;}
   const host=el('div',{'data-staff-view':name});root.append(host);
-  let serial=0,data,focusKey;
-  const paint=()=>{const active=document.activeElement,key=active?.getAttribute?.('data-focus-key');host.replaceChildren(render(ctx,data,api));if(key){const n=host.querySelector(`[data-focus-key="${key}"]`);n?.focus();try{if(n&&typeof n.value==='string'&&n.setSelectionRange)n.setSelectionRange(n.value.length,n.value.length);}catch{/* type=number/email have no selection API */}}};
+  let serial=0,data,renderController;
+  signal.addEventListener('abort',()=>renderController?.abort(),{once:true});
+  function replace(...nodes){renderController?.abort();host.replaceChildren(...nodes);}
+  const paint=()=>{const active=document.activeElement,key=active?.getAttribute?.('data-focus-key');renderController?.abort();renderController=new host.ownerDocument.defaultView.AbortController();host.replaceChildren(render(ctx,data,api,renderController.signal));if(key){const n=host.querySelector(`[data-focus-key="${key}"]`);n?.focus();try{if(n&&typeof n.value==='string'&&n.setSelectionRange)n.setSelectionRange(n.value.length,n.value.length);}catch{/* type=number/email have no selection API */}}};
   async function reload({quiet=false}={}){
-   const id=++serial;if(!quiet||data===undefined)host.replaceChildren(loadingBlock(dict,name));
+   const id=++serial;if(!quiet||data===undefined)replace(loadingBlock(dict,name));
    try{const next=await load(ctx);if(signal.aborted||id!==serial)return;data=next;paint();}
    catch(e){if(signal.aborted||id!==serial)return;
     if(e?.status===401){privateScope.setScope(null);void navigate('/login',{replace:true});return;}
     if(e?.status===403){void navigate('/app',{replace:true});return;}
-    if(e?.status===404){host.replaceChildren(el('div',{'data-staff-not-found':name,class:'mx-auto flex max-w-xl flex-col gap-3'},el('h1',{class:'font-display text-2xl text-ink-900'},dict.errors.notFound),notFoundBack?BackLink({fallbackHref:notFoundBack.href,label:notFoundBack.label}):null));return;}
+    if(e?.status===404){replace(el('div',{'data-staff-not-found':name,class:'mx-auto flex max-w-xl flex-col gap-3'},el('h1',{class:'font-display text-2xl text-ink-900'},dict.errors.notFound),notFoundBack?BackLink({fallbackHref:notFoundBack.href,label:notFoundBack.label}):null));return;}
     if(quiet&&data!==undefined){return;}
-    host.replaceChildren(el('div',{'data-integration-required':name},RegionFailureNotice({region:name,message:dict.auth.errorServer,retryLabel:dict.common.retry,refresh:()=>reload()})));}
+    replace(el('div',{'data-integration-required':name},RegionFailureNotice({region:name,message:dict.auth.errorServer,retryLabel:dict.common.retry,refresh:()=>reload()})));}
   }
   const api={reload,rerender:()=>{if(data!==undefined&&!signal.aborted)paint();},get data(){return data;}};
   signal.addEventListener('abort',()=>{serial++;host.remove();},{once:true});

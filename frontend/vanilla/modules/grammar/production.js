@@ -81,7 +81,7 @@ export function ProductionAnswer({context, dict, exerciseId}) {
     paint();
   }
 
-  textarea.addEventListener('input', paint, {signal});
+  textarea.addEventListener('input', () => {result=null;paint();}, {signal});
   paint();
   return node;
 }

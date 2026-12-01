@@ -68,3 +68,37 @@ test('grading prompts are model neutral without changing import schema',()=>{
  assert.match(s,/AI Prompts/);assert.doesNotMatch(s,/Gemini Pro uchun rasmiy/);
  assert.match(s,/la\.mock\.grading\.v1/);
 });
+
+test('Mock bind, upload and access reload restore the current controls',async()=>{
+ const h=setup({path:'/app/management?view=mock-create',role:'admin'});
+ const lesson=ID(51),testId=ID(52),source=ID(53);
+ let locked=true,writes=0;
+ try{
+  h.stub({'/api/staff/mocks/authoring':{tests:[{id:testId,title:'Synthetic mock',track:'academic',
+   get locked(){return locked;},status:'published',sections:{},speakingMode:'auto'}],
+   versions:[{id:lesson,module:'mock',contentType:'reading',title:'Synthetic material',track:'academic'}],
+   existingSources:{reading:[{id:source,title:'Synthetic source'}]}},
+   '/api/staff/mocks/existing':(_,{body})=>{
+    assert.equal(body.sourceId,source);writes++;return {id:lesson};
+   },
+   '/api/staff/mocks/materials':(_,{body})=>{
+    assert.equal(body.get('slot'),'reading');writes++;return {id:lesson};
+   },
+   ['/api/staff/mocks/'+testId+'/access']:(_,{body})=>{locked=body.locked;writes++;return {ok:true};},
+  });
+  await mockCreateMount(h.ctx);
+  const controls=()=>h.qa('[data-mock-author-new],[data-mock-author-save],[data-mock-author-publish]');
+  const assertReady=()=>assert(controls().length>=2&&controls().every(button=>!button.disabled));
+  h.q('[data-mock-existing-select=reading]').value=source;
+  h.click(h.q('[data-mock-existing-bind=reading]'));await tick();assertReady();
+  h.change(h.q('[data-mock-source-mode=reading]'),'new');
+  const input=h.q('[data-mock-material-json=reading]');
+  Object.defineProperty(input,'files',{value:[new File(['{}'],'fixture.json',{type:'application/json'})]});
+  h.click(h.q('[data-mock-material-upload=reading]'));await tick();assertReady();
+  for(const value of ['false','true']){
+   h.click(h.q('[data-mock-author-access]'));await tick();assertReady();
+   assert.equal(h.q('[data-mock-author-access]').getAttribute('aria-pressed'),value);
+  }
+  assert.equal(writes,4);
+ }finally{h.dispose();}
+});

@@ -119,7 +119,7 @@ test('shared interaction travel and timing are independent of screen width',()=>
  assert(!css.includes('will-change'));assert(!css.includes('transition-delay'));
 });
 
-test('only the public gallery has a reduced-motion override',()=>{
+test('gallery, login and Campus respect their motion settings',()=>{
  const base=new URL('../',import.meta.url);
  const assets=['index.html'];
  for(const folder of ['css','js','modules','campus/v2/src']){
@@ -131,6 +131,10 @@ test('only the public gallery has a reduced-motion override',()=>{
   const source=readFileSync(new URL(name,base),'utf8');
   if(name==='modules/landing-stage.css'){
    assert.match(source,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.rw>div[\s\S]*?animation:none/);
+   continue;
+  }
+  if(['js/components/auth-shell.js','campus/v2/src/campus-scene.js'].includes(name)){
+   assert.match(source,/prefers-reduced-motion: reduce/);
    continue;
   }
   assert.doesNotMatch(source,/prefers-reduced-motion|motion-(?:reduce|safe):/i,`OS motion branch in ${name}`);

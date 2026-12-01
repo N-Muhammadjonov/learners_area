@@ -1,3 +1,4 @@
+import {sessionDraft} from '../../js/session-draft.js';
 import {h} from '../../js/native.js';
 import {
   fetchAssignmentList, fetchAssignmentDetails, submitAssignment, MIN_RESPONSE_LENGTH, MAX_RESPONSE_LENGTH,
@@ -36,6 +37,29 @@ export function mount(ctx) {
     details: new Map(), detailsState: 'loading',
     drafts: new Map(), busy: new Set(), notice: new Map(), error: new Map(),
   };
+  const localNotice=h('p',{class:'text-sm text-ink-500',role:'status',hidden:true,'data-assignment-local-status':''});
+  host.before(localNotice);
+  const L=(uz,en)=>locale==='uz'?uz:en;
+  const unavailable=()=>{localNotice.hidden=false;localNotice.textContent=L('Qoralama faqat ochiq sahifada turibdi. Chiqishdan oldin yuboring yoki nusxa oling.','This draft only exists on this page. Submit it or copy it before leaving.');};
+  const slot=id=>sessionDraft(`la:assignment-draft:v1:${session.user.id}:${id}`,unavailable);
+  const initials=new Map(),staleDrafts=new Map(),edited=new Set();
+  const identity=(a,d)=>[a.content.versionId,a.title,a.instructions,a.description,d?.responseId??null];
+  function restore() {
+    if(S.listState!=='ready'||S.detailsState!=='ready')return;
+    for(const a of S.list){
+      const d=S.details.get(a.id),key=JSON.stringify(identity(a,d));
+      if(a.status==='completed'||d?.evaluation){S.drafts.delete(a.id);staleDrafts.delete(a.id);slot(a.id).clear();continue;}
+      if(!d||initials.get(a.id)===key)continue;
+      if(edited.has(a.id)&&!initials.has(a.id)&&S.drafts.has(a.id))staleDrafts.set(a.id,S.drafts.get(a.id));
+      initials.set(a.id,key);
+      const saved=slot(a.id).read();
+      if(typeof saved?.text==='string'&&saved.text.length<=MAX_RESPONSE_LENGTH){
+        if(saved.key===key&&!edited.has(a.id)){S.drafts.set(a.id,saved.text);continue;}
+        else if(saved.key!==key)staleDrafts.set(a.id,saved.text);
+      }
+      if(!edited.has(a.id)||staleDrafts.has(a.id))S.drafts.set(a.id,d.response??'');
+    }
+  }
   let listGeneration = 0;
   let detailsGeneration = 0;
 
@@ -53,13 +77,18 @@ export function mount(ctx) {
     if (S.list.length === 0) return [h('div', {class: 'card p-4'}, h('p', {class: 'text-sm text-ink-500', 'data-assignments-empty': ''}, t.empty))];
     return S.list.map((a) => assignmentCard({
       a, dict, locale, detail: S.details.get(a.id) ?? null, detailsState: S.detailsState,
-      draft: S.drafts.get(a.id), busy: S.busy, notice: S.notice, error: S.error,
+      draft: S.drafts.get(a.id), staleDraft: staleDrafts.get(a.id), busy: S.busy, notice: S.notice, error: S.error,
       onInput, onSubmit: submit, onRetryDetails: retryDetails,
     }));
   }
 
   function onInput(id, value) {
-    S.drafts.set(id, value);
+    edited.add(id);S.drafts.set(id, value);
+    const key=initials.get(id);
+    if(slot(id).write({key,text:value})&&key){
+      localNotice.hidden=false;
+      localNotice.textContent=L('Qoralama shu oynada tiklanadi. Hali yuborilmadi.','This tab can recover the draft. It is awaiting submission.');
+    }
     if (S.error.has(id)) { S.error.delete(id); }
   }
 
@@ -69,7 +98,7 @@ export function mount(ctx) {
     try {
       const list = await fetchAssignmentList(signal, {fresh});
       if (signal.aborted || generation !== listGeneration) return;
-      S.list = list; S.listState = 'ready';
+      S.list = list; S.listState = 'ready';restore();
     } catch {
       if (signal.aborted || generation !== listGeneration) return;
       S.listState = 'error';
@@ -85,8 +114,7 @@ export function mount(ctx) {
       const details = await fetchAssignmentDetails(signal, {fresh});
       if (signal.aborted || generation !== detailsGeneration) return;
       S.details = details; S.detailsState = 'ready';
-      // Seed the editor with the saved response only once; a learner's unsent text is never overwritten.
-      for (const [id, d] of details) if (!S.drafts.has(id) && d.response !== null) S.drafts.set(id, d.response);
+      restore();
     } catch {
       if (signal.aborted || generation !== detailsGeneration) return;
       S.details = new Map(); S.detailsState = 'error';
@@ -116,6 +144,7 @@ export function mount(ctx) {
   }
 
   function mapError(e) {
+    if (e?.code === 'assignment_revision_changed') return L('Topshiriq boshqa oynada o‘zgardi. Tafsilotlarni yangilang.','This assignment changed in another tab. Reload its details.');
     if (e?.status === 502) return t.genericError;
     if (e?.name === 'TimeoutError') return t.timeout;
     return apiErrorMessage(e?.code, e?.status, dict, {
@@ -130,20 +159,23 @@ export function mount(ctx) {
     const id = a.id;
     if (S.busy.has(id)) return;
     const response = (S.drafts.get(id) ?? '').trim();
+    const detail=S.details.get(id);
+    if(S.detailsState==='ready'&&detail&&initials.get(id)!==JSON.stringify(identity(a,detail)))return;
     S.notice.delete(id);
     if (response.length < MIN_RESPONSE_LENGTH) { S.error.set(id, t.tooShort); paint(); return; }
     if (response.length > MAX_RESPONSE_LENGTH) { S.error.set(id, t.tooLong); paint(); return; }
     S.busy.add(id); S.error.delete(id); paint();
     let succeeded = false;
     try {
-      const result = await submitAssignment(id, response, signal);
+      const result = await submitAssignment(id, response, signal,{expectedResponseId:detail?.responseId??null,expectedContentVersionId:a.content.versionId||null});
       if (signal.aborted) return;
       succeeded = true;
       S.notice.set(id, `${t.submitted} ${dict.coach.checkedBy} ${result.checkedBy}${result.verdict && dict.coach.verdicts[result.verdict] ? ` · ${dict.coach.verdicts[result.verdict]}` : ''}`);
-      S.drafts.delete(id);
+      S.drafts.delete(id);edited.delete(id);staleDrafts.delete(id);slot(id).clear();localNotice.hidden=true;
     } catch (e) {
       if (signal.aborted) return;
       S.error.set(id, mapError(e));
+      if(e?.code==='assignment_revision_changed')void Promise.allSettled([loadList(true),loadDetails(true)]);
     } finally {
       S.busy.delete(id);
     }

@@ -69,7 +69,7 @@ export async function mount(ctx) {
       void load();
     }catch(error){
       if(signal.aborted)return;
-      if(error.code==='preview_changed'){
+      if(error.code==='preview_changed'&&preview.generation===previewGeneration){
         resetPreview();
         S.error=T('Qabul qiluvchilar yoki tasdiq vaqti o‘zgardi. Xabarni qayta ko‘rib chiqing.','The recipients or confirmation window changed. Preview the message again.');
       }else S.error=error.message==='no_eligible_recipients'

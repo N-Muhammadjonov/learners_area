@@ -87,3 +87,47 @@ def test_static_headers_gzip_etag_range_and_stale_deployment(tmp_path,monkeypatc
                 assert article.headers['cache-control']=='private, no-store'
             assert (await client.get('/assets/'+info['revision']+'/.gzip/js/child.js.gz')).status_code==404
     asyncio.run(run())
+
+
+def test_reading_legacy_redirect_preserves_query_and_uses_active_products(tmp_path,monkeypatch):
+    fixture(tmp_path)
+    monkeypatch.setenv('FRONTEND_DIST',str(tmp_path/'build'))
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=StaticFrontend()),
+                                     base_url='https://fixture.invalid') as client:
+            for query, expected in [
+                ('','/app/reading/academic'),
+                ('?tab=general','/app/reading/academic'),
+                ('?tab=types&page=2&type=matching','/app/reading/general?page=2&type=matching'),
+                ('?tab=practice&source=legacy','/app/reading/academic?source=legacy'),
+                ('?q=sea&topic=travel&status=new&page=2','/app/reading/general?q=sea&topic=travel&status=new&page=2'),
+            ]:
+                response=await client.get('/app/reading'+query)
+                assert response.status_code==307
+                assert response.headers['location']==expected
+                assert response.headers['cache-control']=='private, no-store'
+    asyncio.run(run())
+
+
+def test_old_chunk_fails_after_build_replacement_and_stable_head_reports_new_revision(tmp_path,monkeypatch):
+    first,_=fixture(tmp_path)
+    monkeypatch.setenv('FRONTEND_DIST',str(tmp_path/'build'))
+
+    async def run():
+        origin=StaticFrontend()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=origin),
+                                     base_url='https://fixture.invalid') as client:
+            old_url='/assets/'+first['revision']+'/js/child.js'
+            assert first['revision'] in (await client.get('/')).text
+            (tmp_path/'js/child.js').write_text('export const value=2;')
+            second=builder().build(tmp_path)
+            assert second['revision']!=first['revision']
+            failed=await client.get(old_url)
+            assert failed.status_code==404
+            assert failed.headers['cache-control']=='no-store'
+            latest=await client.head('/js/main.js',headers={'cache-control':'no-cache'})
+            assert latest.headers['x-learners-asset-version']==second['revision']
+            assert latest.status_code==200 and not latest.content
+            assert (await client.get('/assets/'+second['revision']+'/js/child.js')).status_code==200
+    asyncio.run(run())

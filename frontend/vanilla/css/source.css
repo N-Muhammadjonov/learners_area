@@ -2459,3 +2459,5 @@ html[data-theme="night"] #root [data-owner-academic-filters] input[type="search"
 }
 
 [data-focus-workspace]:has([data-listening-exam-active]) [data-shell-utilities] { display:none; }
+
+[hidden]:not([hidden="until-found" i]) { display: none !important; }

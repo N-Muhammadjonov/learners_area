@@ -93,11 +93,11 @@ const OWNER_EMAIL = (process.env.OWNER_EMAIL || "owner@learnersarea.uz");
 const OWNER_PASSWORD = (process.env.OWNER_PASSWORD || "Owner12345!");
 const ownerCookie = await login(OWNER_EMAIL, OWNER_PASSWORD);
 
-async function run(dryRun) {
+async function run(dryRun, previewToken) {
   const res = await fetch(`${BASE}/api/owner/retention`, {
     method: "POST",
     headers: { "Content-Type": "application/json", cookie: ownerCookie },
-    body: JSON.stringify({ dryRun }),
+    body: JSON.stringify(dryRun ? { dryRun } : { dryRun, confirm: true, previewToken }),
   });
   assert.equal(res.status, 200, `retention endpointi ${res.status} qaytardi`);
   return res.json();
@@ -218,7 +218,7 @@ try {
     assert.ok(byRule.applicant_free_text.affected >= 1, `applicant_free_text=${byRule.applicant_free_text.affected}`);
   });
 
-  const applied = await run(false);
+  const applied = await run(false, preview.previewToken);
   const appliedByRule = Object.fromEntries(applied.results.map((r) => [r.rule, r]));
 
   await check("haqiqiy run faqat oynadan oshganini o'chiradi", async () => {

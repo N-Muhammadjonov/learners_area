@@ -1,9 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const source=readFileSync(new URL('../modules/speaking/upload.js',import.meta.url),'utf8');
-const stub='data:text/javascript,'+encodeURIComponent('export class ApiError extends Error{constructor(status,code){super(code);this.status=status;this.code=code;}}');
-const {uploadRecording}=await import('data:text/javascript,'+encodeURIComponent(source.replace("'../../js/api-client.js'",JSON.stringify(stub))));
+import {uploadRecording} from '../modules/speaking/upload.js';
 import {LivePartnerCall} from '../modules/speaking/call-engine.js';
 
 // Only stub the network boundaries; do not fabricate live evaluation or media results.

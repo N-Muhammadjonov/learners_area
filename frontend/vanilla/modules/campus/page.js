@@ -12,7 +12,7 @@ export async function mount(context){
   const {LearnersAreaCampusScene}=await import('../../campus/v2/src/campus-scene.js');
   if(signal.aborted)return;
   scene=new LearnersAreaCampusScene(canvas,{
-   management:['teacher','admin','owner'].includes(session.user.role),managementName:dict.nav.management,motion:'on',
+   management:['teacher','admin','owner'].includes(session.user.role),managementName:dict.nav.management,motion:'auto',
    onNavigate(module){if(module.route.startsWith('/app/')){scene?.cameraController?.saveState();void context.navigate(module.route);}}
   });
   if(signal.aborted){scene.destroy();scene=null;return;}

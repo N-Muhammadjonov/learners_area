@@ -4,7 +4,7 @@ import {formatClock} from './provider.js';
 /** Owner-authorised direct media (original src/components/courses/DirectMediaPlayer.tsx): native <video> with our
  * controls, a WebVTT track, keyboard shortcuts and reported position. No autoplay; playback starts only on a user action. */
 const SPEEDS=[0.75,1,1.25,1.5];
-export function createDirectPlayer({src,captions,title,labels,onTime,onPulse,signal}){
+export function createDirectPlayer({src,captions,title,labels,onTime,onPlay,onEnded,onPulse,signal}){
  let failed=false,ccOn=true,playing=false;
  const video=el('video',{class:'absolute inset-0 h-full w-full',src,title,preload:'metadata',playsinline:'',crossorigin:'anonymous',controlslist:'nodownload'});
  if(captions)video.append(el('track',{kind:'captions',src:captions,srclang:'en',label:'English',default:''}));
@@ -59,7 +59,7 @@ export function createDirectPlayer({src,captions,title,labels,onTime,onPulse,sig
    playing:(ended||(playing&&!video.paused&&!video.seeking))&&document.visibilityState==='visible',ended,
    durationMs:Number.isFinite(video.duration)?Math.round(video.duration*1000):null},force);
  }
- video.addEventListener('playing',()=>{playing=true;pulse(true);},{signal});
+ video.addEventListener('playing',()=>{playing=true;onPlay?.();pulse(true);},{signal});
  for(const event of ['pause','waiting','seeking'])
   video.addEventListener(event,()=>{playing=false;if(!video.ended)pulse(true);},{signal});
  video.addEventListener('seeked',()=>{
@@ -67,7 +67,7 @@ export function createDirectPlayer({src,captions,title,labels,onTime,onPulse,sig
   if(!video.ended)pulse(true);
  },{signal});
  video.addEventListener('ratechange',()=>{if(!video.ended)pulse(true);},{signal});
- video.addEventListener('ended',()=>{playing=false;pulse(true,true);},{signal});
+ video.addEventListener('ended',()=>{playing=false;pulse(true,true);if(!failed&&video.ended&&video.currentTime>0)onEnded?.(video.currentTime);},{signal});
  document.addEventListener('visibilitychange',()=>{if(!video.ended)pulse(true);},{signal});
  video.addEventListener('click',toggle,{signal});
  video.addEventListener('play',paintPlay,{signal});

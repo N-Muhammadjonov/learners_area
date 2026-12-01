@@ -67,27 +67,54 @@ async def upload_intent(req:Request):
     if purpose=='material_block' and kind not in ('image','audio','video','file'):return friendly_error('invalid_block_kind',400)
     material=b.get('materialId') if isinstance(b.get('materialId'),str) else None
     attempt=b.get('speakingAttemptId') if isinstance(b.get('speakingAttemptId'),str) else None
+    request_id=b.get('requestId')
+    if request_id is not None and (not isinstance(request_id,str) or not core.uuid_value(request_id)):
+        return friendly_error('invalid_input',400)
+    if purpose!='speaking_recording' and u['role'] not in ('admin','owner','teacher'):
+        return friendly_error('forbidden',403)
+    material_id,attempt_id=core.uuid_value(material),core.uuid_value(attempt)
+    new_id=core.uuid_value(request_id) if request_id else uuid.uuid4()
     db=await core.pool()
-    async with db.acquire() as con:
-        if purpose=='speaking_recording':
-            if not attempt:return friendly_error('missing_attempt_id',400)
-            record=await con.fetchrow('SELECT user_id,status FROM speaking_attempts WHERE id=$1',core.uuid_value(attempt)) if core.uuid_value(attempt) else None
-            if not record:return friendly_error('attempt_not_found',404)
-            if record['user_id']!=u['id']:return friendly_error('forbidden',403)
-            if record['status']!='recording':return friendly_error('attempt_already_submitted',409)
-        elif u['role'] not in ('admin','owner','teacher'):return friendly_error('forbidden',403)
+    async with db.acquire() as con, con.transaction():
+        if request_id:
+            await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',u['id'])
         if material:
-            record=await con.fetchrow('SELECT created_by_user_id FROM speaking_materials WHERE id=$1',core.uuid_value(material)) if core.uuid_value(material) else None
+            record=await con.fetchrow('SELECT created_by_user_id FROM speaking_materials WHERE id=$1',material_id) if material_id else None
             if not record:return friendly_error('material_not_found',404)
             if u['role']!='owner' and record['created_by_user_id']!=u['id']:return friendly_error('forbidden',403)
         cat=category(purpose,kind)
-        error=policy(b['filename'],b['contentType'],size,cat)
-        if error:return friendly_error(error,413 if error=='file_too_large' else 400)
-        new_id=uuid.uuid4();obj_key=key_for(material,attempt,new_id,cat,b['filename'])
-        direct=provider()!='local'
-        if not direct and size>60*MIB:return friendly_error('file_too_large',413)
         canonical=RECORDING.get(extension(b['filename'])) if cat=='audio' else None
         canonical=canonical or DOC.get(extension(b['filename'])) or MEDIA.get(extension(b['filename'])) or 'application/octet-stream'
+        existing=await con.fetchrow('SELECT * FROM upload_intents WHERE id=$1',new_id) if request_id else None
+        if existing:
+            expected=(u['id'],material_id,attempt_id,purpose,kind,b['filename'][:255],canonical[:120],size)
+            fields=('user_id','material_id','speaking_attempt_id','purpose','block_kind','original_name','mime_type','size')
+            if tuple(existing[key] for key in fields)!=expected:
+                return friendly_error('idempotency_conflict',409)
+            if existing['status'] not in ('pending','finalized','attached'):
+                return friendly_error('upload_not_active',409)
+            if existing['status']=='pending' and existing['expires_at']<=datetime.now(timezone.utc):
+                return friendly_error('upload_expired',410)
+            direct=existing['direct_to_storage']
+            obj_key=existing['object_key']
+        else:
+            if purpose=='speaking_recording':
+                if not attempt:return friendly_error('missing_attempt_id',400)
+                record=await con.fetchrow('SELECT user_id,status FROM speaking_attempts WHERE id=$1',attempt_id) if attempt_id else None
+                if not record:return friendly_error('attempt_not_found',404)
+                if record['user_id']!=u['id']:return friendly_error('forbidden',403)
+                if record['status']!='recording':return friendly_error('attempt_already_submitted',409)
+            error=policy(b['filename'],b['contentType'],size,cat)
+            if error:return friendly_error(error,413 if error=='file_too_large' else 400)
+            direct=provider()!='local'
+            if not direct and size>60*MIB:return friendly_error('file_too_large',413)
+            obj_key=key_for(material,attempt,new_id,cat,b['filename'])
+            inserted=await con.fetchval("""INSERT INTO upload_intents(id,user_id,material_id,speaking_attempt_id,purpose,block_kind,
+                object_key,original_name,mime_type,size,status,direct_to_storage,expires_at)
+                VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',$11,NOW()+INTERVAL '15 minutes')
+                ON CONFLICT (id) DO NOTHING RETURNING id""",new_id,u['id'],material_id,attempt_id,purpose,kind,
+                obj_key,b['filename'][:255],canonical[:120],size,direct)
+            if inserted is None:return friendly_error('idempotency_conflict',409)
         url=None
         if direct:
             def signed_url():
@@ -95,9 +122,9 @@ async def upload_intent(req:Request):
                 return s3.generate_presigned_url('put_object',Params={'Bucket':bucket,'Key':obj_key,'ContentType':canonical,
                     'ContentLength':size,'IfNoneMatch':'*'},ExpiresIn=300)
             url=await run_io(signed_url)
-        await con.execute('''INSERT INTO upload_intents(id,user_id,material_id,speaking_attempt_id,purpose,block_kind,object_key,original_name,mime_type,size,status,direct_to_storage,expires_at)
-            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',$11,NOW()+INTERVAL '15 minutes')''',new_id,u['id'],core.uuid_value(material),core.uuid_value(attempt),purpose,kind,obj_key,b['filename'][:255],canonical[:120],int(size),direct)
-    return core.j({'ok':True,'uploadId':str(new_id),'objectKey':obj_key,'mode':'direct' if direct else 'proxy','uploadUrl':url,'contentType':canonical,'uploadHeaders':{'If-None-Match':'*'} if direct else {},'expiresInSeconds':300 if direct else 900})
+    return core.j({'ok':True,'uploadId':str(new_id),'objectKey':obj_key,'mode':'direct' if direct else 'proxy',
+        'uploadUrl':url,'contentType':canonical,'uploadHeaders':{'If-None-Match':'*'} if direct else {},
+        'expiresInSeconds':300 if direct else 900,'finalized':bool(existing and existing['status'] in ('finalized','attached'))})
 
 @router.post('/api/uploads')
 async def upload_bytes(req:Request):

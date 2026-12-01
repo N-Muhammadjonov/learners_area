@@ -43,12 +43,12 @@ export async function saveAi({externalEnabled,providerId,model,fallback},signal)
 /** Retention policy numbers. Source: readRetentionConfig() — configuration, not secrets. PROPOSED read DTO. */
 export function validateRetentionConfig(d){const c=d.config;if(!isObj(c))throw bad();const n=k=>int(c[k],{min:0,max:100000});return {config:{inactiveStudentMonths:n('inactiveStudentMonths'),rawEventMonths:n('rawEventMonths'),structuredResultMonths:n('structuredResultMonths'),auditMonths:n('auditMonths'),generatedExportDays:n('generatedExportDays')}};}
 export const retentionConfig=signal=>staffData('owner-retention',{},signal).then(validateRetentionConfig);
-/** Existing POST /api/owner/retention {dryRun:boolean} => {ok,dryRun,config,results:[{rule,affected,applied,note?}]}. */
-export async function runRetention(dryRun,signal){
- if(typeof dryRun!=='boolean')throw new TypeError('dryRun must be boolean');
- const r=ok(await call('POST','/api/owner/retention',{dryRun},signal));
- if(typeof r.dryRun!=='boolean')throw bad('invalid_response');
- return {dryRun:r.dryRun,results:arr(r.results,100).map(x=>{if(!isObj(x))throw bad('invalid_response');return {rule:str(x.rule,{max:120}),affected:int(x.affected),applied:bool(x.applied),note:x.note===undefined?undefined:str(x.note,{max:300})};})};
+/** Apply requires the token returned by an explicit preview. */
+export async function runRetention(dryRun, signal, previewToken) {
+ const r=ok(await call('POST','/api/owner/retention',
+  dryRun?{dryRun:true}:{dryRun:false,confirm:true,previewToken},signal));
+ if(r.dryRun!==dryRun||(dryRun&&typeof r.previewToken!=='string'))throw bad('invalid_response');
+ return {dryRun:r.dryRun,previewToken:r.previewToken,results:arr(r.results,100).map(x=>{if(!isObj(x))throw bad('invalid_response');return {rule:str(x.rule,{max:120}),affected:int(x.affected),applied:bool(x.applied),note:x.note===undefined?undefined:str(x.note,{max:300})};})};
 }
 /** Ownership transfer. Existing POST /api/owner/transfer {email,password,keepRole}. Read DTO only supplies the owner e-mail hint. */
 export const transferInfo=signal=>staffData('owner-transfer',{},signal).then(d=>({ownerEmail:str(d.ownerEmail??'',{max:320})}));

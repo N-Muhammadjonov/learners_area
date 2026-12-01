@@ -188,6 +188,43 @@ async function earnPanel(ctx, host, options) {
   render();
 }
 
+function giftArtwork(ctx, gift, className, fallback = null) {
+  const source = gift.imageData;
+  const match = typeof source === 'string' && source.length <= 230000
+    && /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(source);
+  if (!match) return fallback;
+  let bytes;
+  try { bytes = atob(match[2]); } catch { return fallback; }
+  if (!bytes.length || bytes.length > 160000) return fallback;
+  const signature = {'image/png': '\x89PNG\r\n\x1a\n', 'image/jpeg': '\xff\xd8\xff', 'image/webp': 'RIFF'}[match[1]];
+  if (!bytes.startsWith(signature) || (match[1] === 'image/webp' && bytes.slice(8, 12) !== 'WEBP')) return fallback;
+  const image = h('img', {class: className, alt: titleFor(ctx, gift), loading: 'lazy', decoding: 'async'});
+  image.addEventListener('error', () => fallback ? image.replaceWith(fallback) : image.remove(), {once:true});
+  image.src = source;
+  return image;
+}
+
+function purchaseIdentity(ctx, giftId) {
+  const key = 'la-gift-pending:' + ctx.session?.user?.id + ':' + giftId;
+  const requests = ctx.state ? (ctx.state.giftPurchaseRequests ??= new Map()) : new Map();
+  const read = () => {
+    if (requests.has(key)) return requests.get(key);
+    try { return sessionStorage.getItem(key); } catch { return null; }
+  };
+  return {
+    get() {
+      const id = read() || crypto.randomUUID();
+      requests.set(key, id);
+      try { sessionStorage.setItem(key, id); } catch { /* Memory remains available. */ }
+      return id;
+    },
+    clear() {
+      requests.delete(key);
+      try { sessionStorage.removeItem(key); } catch { /* Storage is unavailable. */ }
+    },
+  };
+}
+
 async function giftsPanel(ctx, host, successMessage = "") {
   host.replaceChildren(loading(ctx));
   const data = await Promise.all([
@@ -201,6 +238,8 @@ async function giftsPanel(ctx, host, successMessage = "") {
   const feedback = h('p', {role: 'status', class: 'coin-market-notice'}, successMessage);
   const entries = (catalogue.gifts || []).map(gift => {
     const isOwned = owned.has(gift.id);
+    const identity = purchaseIdentity(ctx, gift.id);
+    if (isOwned) identity.clear();
     const unavailable = gift.stock === 0 || gift.coins > wallet.balance;
     const action = button(isOwned ? localized(ctx, 'Olingan', 'Owned') :
       gift.stock === 0 ? localized(ctx, 'Tugagan', 'Out of stock') :
@@ -215,24 +254,45 @@ async function giftsPanel(ctx, host, successMessage = "") {
           h('div', {class: 'coin-order-actions'},
             button(localized(ctx, 'Yo‘q', 'No'), () => dialog.close(), {class: 'btn-secondary'}),
             button(localized(ctx, 'Ha', 'Yes'), async confirmEvent => {
-              confirmEvent.currentTarget.disabled = true;
-              buyButton.disabled = true;
+              const confirmButton = confirmEvent.currentTarget;
+              if (confirmButton.disabled || ctx.signal.aborted) return;
+              confirmButton.disabled = buyButton.disabled = true;
+              let receiptId = null, rejected = false;
               try {
                 const receipt = await api.request('/api/coins/gifts/' + encodeURIComponent(gift.id) + '/purchase', {
-                  method: 'POST', signal: ctx.signal, body: {requestId: crypto.randomUUID()},
+                  method: 'POST', signal: ctx.signal, body: {requestId: identity.get()},
                 });
-                dialog.close();
-                if (!ctx.signal.aborted) void giftsPanel(ctx, host, localized(ctx,
-                  'Xaridingiz uchun raxmat tez orada admin sizga aloqaga chiqadi. Chek: ' + receipt.receiptId,
-                  'Thank you for your purchase. An administrator will contact you soon. Receipt: ' + receipt.receiptId));
+                receiptId = receipt.receiptId;
+                rejected = receipt.status === 'rejected';
               } catch (error) {
-                feedback.textContent = error.code === 'insufficient_coins' ?
-                  localized(ctx, 'Tanga yetarli emas.', 'Not enough coins.') :
-                  error.code === 'already_owned' ? localized(ctx, 'Bu sovg‘a sizda bor.', 'Already owned.') :
-                  localized(ctx, 'Xarid amalga oshmadi.', 'Purchase failed.');
-                confirmEvent.currentTarget.disabled = false;
-                buyButton.disabled = false;
-                dialog.close();
+                if (ctx.signal.aborted) return;
+                if (error.status >= 400 && error.status < 500 && error.status !== 408 && error.code !== 'already_owned') {
+                  identity.clear();
+                  feedback.textContent = error.code === 'insufficient_coins'
+                    ? localized(ctx, 'Tanga yetarli emas.', 'Not enough coins.')
+                    : localized(ctx, 'Xarid amalga oshmadi.', 'Purchase failed.');
+                } else {
+                  const current = await api.request('/api/coins/purchases', {signal:ctx.signal, fresh:true}).catch(() => null);
+                  if (ctx.signal.aborted) return;
+                  receiptId = current?.purchases?.find(row => row.giftId === gift.id && row.status !== 'rejected')?.id;
+                  if (!receiptId) feedback.textContent = localized(ctx,
+                    'Xarid holati hali tasdiqlanmadi. Shu sovg‘ani tanlab qayta tekshiring.',
+                    'The purchase status is unconfirmed. Choose the same gift to retry.');
+                }
+              } finally {
+                if (dialog.open) dialog.close();
+                confirmButton.disabled = buyButton.disabled = false;
+              }
+              if (!receiptId || ctx.signal.aborted) return;
+              identity.clear();
+              try {
+                await giftsPanel(ctx, host, (rejected
+                  ? localized(ctx, 'Bu xarid rad etilgan. Chek: ', 'This purchase was rejected. Receipt: ')
+                  : localized(ctx, 'Xaridingiz uchun rahmat. Tez orada administrator siz bilan bog‘lanadi. Chek: ',
+                    'Thank you for your purchase. An administrator will contact you soon. Receipt: ')) + receiptId);
+              } catch {
+                if (!ctx.signal.aborted) host.replaceChildren(errorNotice(ctx,
+                  localized(ctx, 'Xarid qabul qilindi. Chek: ', 'Purchase accepted. Receipt: ') + receiptId));
               }
             }, {class: 'btn-primary', 'data-coin-purchase-confirm': gift.id})));
         dialog.addEventListener('close', () => dialog.remove(), {once: true});
@@ -244,10 +304,8 @@ async function giftsPanel(ctx, host, successMessage = "") {
         dialog.showModal();
       }, {'data-coin-buy': gift.id, class: 'btn-primary', disabled: isOwned || unavailable});
     return h('article', {class: 'coin-gift-card', 'data-gift': gift.key},
-      gift.imageData ? h('img', {class: 'coin-gift-image', src: gift.imageData,
-        alt: titleFor(ctx, gift), loading: 'lazy', decoding: 'async'}) :
-        h('span', {class: 'coin-gift-symbol', 'aria-hidden': 'true'},
-          {badge: '🏅', frame: '🖼️', theme: '🎨', study_tool: '📘'}[gift.category] || '🎁'),
+      giftArtwork(ctx, gift, 'coin-gift-image', h('span', {class: 'coin-gift-symbol', 'aria-hidden': 'true'},
+          {badge: '🏅', frame: '🖼️', theme: '🎨', study_tool: '📘'}[gift.category] || '🎁')),
       h('strong', {}, titleFor(ctx, gift)),
       detail(descriptionFor(ctx, gift)),
       h('div', {class: 'coin-gift-price inline-flex items-center gap-1'}, formatNumber(gift.coins), goldCoin()),
@@ -390,7 +448,7 @@ async function ownerGiftsPanel(ctx, host) {
       }
     }, {signal: ctx.signal});
     return h('article', {class: 'coin-market-purchase'},
-      gift.imageData ? h('img', {class: 'coin-gift-admin-thumbnail', src: gift.imageData, alt: titleFor(ctx, gift)}) : null,
+      giftArtwork(ctx, gift, 'coin-gift-admin-thumbnail'),
       h('strong', {}, titleFor(ctx, gift) + ' · ' + gift.coins, goldCoin()),
       detail(gift.active ? localized(ctx, 'Faol', 'Active') : localized(ctx, 'Yashirilgan', 'Hidden')),
       fileInput,

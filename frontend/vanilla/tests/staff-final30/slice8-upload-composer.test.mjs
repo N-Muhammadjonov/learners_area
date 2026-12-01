@@ -45,6 +45,31 @@ test('engine: cancel aborts the transfer and asks the server to drop the intent;
  const r2=await startUpload(file('f.pdf','%PDF x'),{purpose:'material_block'},{fetch:async()=>({status:502,ok:false,json:async()=>{throw new Error('html');}}),XHR:fakeXHR({run(){}})}).promise;assert.equal(r2.error,'server_error');
  const r3=await startUpload(file('g.pdf','%PDF x'),{purpose:'material_block'},{fetch:async()=>{throw new Error('net');},XHR:fakeXHR({run(){}})}).promise;assert.equal(r3.error,'network_error');
 });
+test('engine: a lost finalize response retries the existing upload before sending any more bytes',async()=>{
+ let writes=0,finalizes=0,intents=0;
+ const plan={run:x=>{writes++;x.status=200;x.l.load();}};
+ const fetch=async url=>{
+  if(url.endsWith('/intent')){
+   intents++;return jres(200,{uploadId:ID(10),objectKey:'fixture/key.pdf',mode:'proxy'});
+  }
+  finalizes++;
+  if(finalizes===1)throw Error('ACK lost');
+  return jres(200,{ok:true,objectKey:'fixture/key.pdf'});
+ };
+ const fileBytes=file('resume.pdf','%PDF synthetic');
+ const options={purpose:'material_block',blockKind:'file'};
+ assert.equal((await startUpload(fileBytes,options,{fetch,XHR:fakeXHR(plan)}).promise).error,'network_error');
+ assert.equal((await startUpload(fileBytes,options,{fetch,XHR:fakeXHR(plan)}).promise).uploadId,ID(10));
+ assert.deepEqual([intents,writes,finalizes],[1,1,2]);
+});
+
+test('engine: a stalled byte upload times out and releases XHR',async()=>{
+ const plan={run(){}};
+ const handle=startUpload(file('stalled.pdf','%PDF synthetic'),{purpose:'material_block',blockKind:'file'},
+  {stallMs:10,fetch:async()=>jres(200,{uploadId:ID(11),objectKey:'fixture/key.pdf',mode:'proxy'}),XHR:fakeXHR(plan)});
+ assert.equal((await handle.promise).error,'upload_timeout');
+ assert.equal(plan.last.aborted,true);
+});
 test('engine: in-flight dedupe — the same file started twice joins ONE intent',async()=>{
  let intents=0;const plan={run:x=>{x.status=200;x.l.load();}};const f=async(p)=>{if(p.endsWith('intent'))intents++;return p.endsWith('intent')?jres(200,{uploadId:ID(8),objectKey:'k',mode:'direct',uploadUrl:'https://r2.example.invalid/p',contentType:'application/pdf'}):jres(200,{});};
  const fl=file('same.pdf','%PDF x');const a=startUpload(fl,{purpose:'material_block'},{fetch:f,XHR:fakeXHR(plan)}),b=startUpload(fl,{purpose:'material_block'},{fetch:f,XHR:fakeXHR(plan)});assert.equal(a,b);await a.promise;assert.equal(intents,1);

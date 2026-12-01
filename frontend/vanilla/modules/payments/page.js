@@ -35,12 +35,14 @@ export async function mount(ctx){
   pageGuide(ctx,{key:'payments',title:t.help,steps:t.steps,example:t.example}),faq(),aiHost);
  root.append(page);
  let studentId=session.user.id,data,provider='',offset=0,filter='',requestNumber=0,key=crypto.randomUUID(),busy=false,pollTimer=0,pollRound=0;
- let activeIntent=null,serviceId='';
+ let activeIntent=null,serviceId='',intentGeneration=0,intentRequest=null;
+ const isPending=row=>['created','pending'].includes(row?.status);
+ function stopStatus(){clearTimeout(pollTimer);intentRequest?.abort();intentRequest=null;intentGeneration++;}
  const selectedService=()=>data?.serviceAccounts?.find(p=>p.id===serviceId);
  const serviceUnit=p=>p.mode==='PREPAID_LESSONS'?t.lessons:t.days;
  const summaryPath=()=>guardian?`/api/guardian/children/${studentId}/payments`:'/api/finance/me/payments';
  const intentPath=()=>guardian?summaryPath()+'/intents':'/api/finance/me/intents';
- signal.addEventListener('abort',()=>clearTimeout(pollTimer),{once:true});
+ signal.addEventListener('abort',stopStatus,{once:true});
  function errorText(error){
   return ({forbidden:t.revoked,channel_required:t.channel,membership_unavailable:t.channelRetry,
    provider_unavailable:t.unavailable,provider_temporarily_unavailable:t.delayed,
@@ -161,19 +163,31 @@ export async function mount(ctx){
   const refresh=button(t.checkStatus);listen(refresh,'click',()=>{pollRound=0;void check(row.intentId);},signal);paymentStatus.append(refresh);
  }
  async function check(id){
-  clearTimeout(pollTimer);const selectedStudent=studentId;
+  if(signal.aborted)return;
+  stopStatus();
+  const generation=intentGeneration, path=intentPath()+'/'+encodeURIComponent(id);
+  const controller=intentRequest=new AbortController();
+  const current=()=>!signal.aborted&&generation===intentGeneration;
   try{
-   const row=await api.request(intentPath()+'/'+encodeURIComponent(id),{signal,fresh:true});
-   if(signal.aborted||selectedStudent!==studentId)return;
-   if(row.provider==='uzum'&&['created','pending'].includes(row.status)){
-    const verified=await api.request(intentPath()+'/'+encodeURIComponent(id)+'/refresh',{method:'POST',signal});
-    if(signal.aborted||selectedStudent!==studentId)return;Object.assign(row,verified);
+   const row=await api.request(path,{signal:controller.signal,fresh:true});
+   if(!current()||row.intentId!==id)return;
+   if(row.provider==='uzum'&&isPending(row)){
+    const verified=await api.request(path+'/refresh',{method:'POST',signal:controller.signal});
+    if(!current())return;
+    Object.assign(row,verified);
    }
+   if(activeIntent?.intentId===id&&!isPending(activeIntent)&&isPending(row))return;
    showIntent(row);
-   if(['created','pending'].includes(row.status)&&pollRound<5&&!document.hidden){
-    const delay=[2000,4000,8000,15000,30000][pollRound++];pollTimer=setTimeout(()=>void check(id),delay);
+   if(isPending(row)&&pollRound<5&&!document.hidden){
+    const delay=[2000,4000,8000,15000,30000][pollRound++];
+    pollTimer=setTimeout(()=>void check(id),delay);
    }else if(row.status==='paid')await load();
-  }catch(error){if(!signal.aborted&&selectedStudent===studentId){paymentStatus.hidden=false;paymentStatus.replaceChildren(el('p',{role:'alert'},errorText(error)));}}
+  }catch(error){
+   if(current()){
+    paymentStatus.hidden=false;
+    paymentStatus.append(el('p',{role:'alert'},errorText(error)));
+   }
+  }finally{if(current())intentRequest=null;}
  }
  listen(form,'submit',event=>{
   event.preventDefault();if(!data||submit.disabled||!form.reportValidity())return;
@@ -190,8 +204,8 @@ export async function mount(ctx){
    try{
     const row=await api.request(snapshot.path,{method:'POST',body:{amountMinor:snapshot.amountMinor,provider:snapshot.provider,idempotencyKey:snapshot.key,...snapshot.serviceId?{servicePolicyId:snapshot.serviceId}:{}},signal});
     if(signal.aborted||selectedStudent!==studentId)return;
-    review.hidden=true;showIntent(row);paymentStatus.tabIndex=-1;paymentStatus.focus();await load();
-    pollRound=0;void check(row.intentId);
+    stopStatus();review.hidden=true;showIntent(row);paymentStatus.tabIndex=-1;paymentStatus.focus();
+    pollRound=0;void check(row.intentId);void load();
    }catch(error){if(!signal.aborted){status.textContent=errorText(error);confirm.disabled=false;}}
    finally{busy=false;updatePreview();}
   },signal);
@@ -204,7 +218,7 @@ export async function mount(ctx){
    if(!result.children.length){account.hidden=form.hidden=history.hidden=true;status.textContent=t.noChildren;return;}
    const requested=ctx.url.searchParams.get('child');studentId=result.children.find(c=>c.studentId===requested)?.studentId??result.children[0].studentId;
    child.replaceChildren(...result.children.map(c=>el('option',{value:c.studentId,selected:c.studentId===studentId},c.name)));
-   listen(child,'change',()=>{if(busy){child.value=studentId;return;}studentId=child.value;data=null;offset=0;filter='';amount.value='';provider='';serviceId='';key=crypto.randomUUID();clearTimeout(pollTimer);activeIntent=null;review.hidden=paymentStatus.hidden=account.hidden=form.hidden=history.hidden=true;review.replaceChildren();choices.replaceChildren();presets.replaceChildren();updatePreview();account.replaceChildren();history.replaceChildren();aiHost.replaceChildren();void load();},signal);
+   listen(child,'change',()=>{if(busy){child.value=studentId;return;}studentId=child.value;data=null;offset=0;filter='';amount.value='';provider='';serviceId='';key=crypto.randomUUID();stopStatus();activeIntent=null;review.hidden=paymentStatus.hidden=account.hidden=form.hidden=history.hidden=true;review.replaceChildren();choices.replaceChildren();presets.replaceChildren();updatePreview();account.replaceChildren();history.replaceChildren();aiHost.replaceChildren();void load();},signal);
   }catch(error){if(!signal.aborted){account.hidden=form.hidden=history.hidden=true;status.textContent=errorText(error);}return;}
  }
  await load();

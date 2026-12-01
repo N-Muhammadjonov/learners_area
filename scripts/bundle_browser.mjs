@@ -92,6 +92,12 @@ export async function buildBrowser({project=resolve('frontend/vanilla'), outDir=
     treeshake:{moduleSideEffects:true},
     external:id => /^(https?:|data:|blob:)/.test(id),
     plugins:[{
+      name:'reading-navigation-data',
+      transform(source,id){
+        if(id.endsWith('/js/generated/reading-legacy-map.json'))return {code:'export default '+JSON.stringify(JSON.parse(source)),map:null};
+        return null;
+      }
+    },{
       name:'bounded-source-imports',
       buildEnd(error) {
         if(!error) for(const id of this.getModuleIds()) {

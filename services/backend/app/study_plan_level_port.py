@@ -27,6 +27,7 @@ def _public(row: dict, bank: dict) -> dict:
     return {
         "state": "quiz", "attemptId": row["attempt_id"],
         "level": row["selected_level"],
+        "expiresAt": (row["started_at"] + WINDOW).isoformat(),
         "questions": public_questions(row["question_order"], bank),
         "total": QUESTION_COUNT,
     }

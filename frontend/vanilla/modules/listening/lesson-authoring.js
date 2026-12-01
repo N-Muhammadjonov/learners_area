@@ -1,3 +1,4 @@
+import {startUpload} from '../../js/adapters/staff-final30/uploads.js';
 import {anySignal} from '../../js/signals.js';
 // V41: Listening → Lessons → /app/listening/lessons/author (staff-only lesson authoring desk).
 // Native port of src/components/lessons/LessonAuthoringDesk.tsx and its page. Behaviour is the source's:
@@ -76,58 +77,7 @@ function verifyHead(name,b){
   '.ogg':ascii(b,0,'OggS'),'.oga':ascii(b,0,'OggS'),'.opus':ascii(b,0,'OggS'),'.flac':ascii(b,0,'fLaC')}[fileExtension(name)];
  return ok?'ok':'mismatch';
 }
-const UPLOAD_STATUS_CODES={401:'unauthenticated',403:'forbidden',404:'not_found',413:'file_too_large',429:'rate_limited',408:'upload_timeout',504:'upload_timeout'};
-function uploadCodeFor(status,body,messages){
- const technical=typeof body?.code==='string'?body.code:typeof body?.error==='string'?body.error:null;
- if(technical&&messages[technical])return technical;
- if(UPLOAD_STATUS_CODES[status])return UPLOAD_STATUS_CODES[status];
- return status>=500?'server_error':'unknown';
-}
 function uploadMessage(code,correlationId,messages){const template=messages[code]??messages.unknown??'';return template.replace('{max}','').replace('{ref}',correlationId??'—');}
-
-/** Upload one file for a block. Resolves with {ok,objectKey} or {ok:false,code,correlationId}. Never throws. */
-function uploadFile(file,{blockKind,onState,onProgress,messages,track}){
- const fail=(code,correlationId)=>({ok:false,code,correlationId});
- const run=async()=>{
-  onState('queued');
-  let head;try{head=new Uint8Array(await file.slice(0,4096).arrayBuffer());}catch{return fail('missing_file');}
-  const verdict=verifyHead(file.name,head);
-  if(verdict!=='ok')return fail(verdict==='executable'?'dangerous_type':'type_mismatch');
-  let intent;
-  try{
-   const res=await fetch('/api/uploads/intent',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'material_block',blockKind,filename:file.name,contentType:file.type||'application/octet-stream',size:file.size})});
-   const data=await res.json().catch(()=>null);
-   if(!res.ok)return fail(uploadCodeFor(res.status,data,messages),typeof data?.correlationId==='string'?data.correlationId.slice(0,64):undefined);
-   if(!data||typeof data.uploadId!=='string')return fail('server_error');
-   intent=data;
-  }catch{return fail('network_error');}
-  onState('uploading');
-  const put=await sendBytes(file,intent,onProgress,track);
-  if(!put.ok)return put;
-  onState('finalizing');
-  try{
-   const res=await fetch('/api/uploads/finalize',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:intent.uploadId})});
-   const data=await res.json().catch(()=>null);
-   if(!res.ok)return fail(uploadCodeFor(res.status,data,messages),typeof data?.correlationId==='string'?data.correlationId.slice(0,64):undefined);
-  }catch{return fail('network_error');}
-  onState('complete');
-  return {ok:true,objectKey:intent.objectKey};
- };
- return run();
- function sendBytes(f,in_,progress,trackXhr){
-  return new Promise(resolve=>{
-   const request=new XMLHttpRequest();trackXhr(request);
-   const direct=in_.mode==='direct'&&in_.uploadUrl;
-   request.upload.addEventListener('progress',e=>{if(e.lengthComputable)progress(Math.round((e.loaded/e.total)*100));});
-   request.addEventListener('load',()=>{if(request.status>=200&&request.status<300){progress(100);resolve({ok:true});}else{let body=null;try{body=JSON.parse(request.responseText);}catch{}resolve(direct&&!body&&request.status>=400&&request.status<500?fail('storage_rejected'):fail(uploadCodeFor(request.status,body,messages)));}});
-   request.addEventListener('error',()=>resolve(fail(direct?'storage_rejected':'network_error')));
-   request.addEventListener('abort',()=>resolve(fail('cancelled')));
-   request.addEventListener('timeout',()=>resolve(fail('upload_timeout')));
-   if(direct){request.open('PUT',in_.uploadUrl);request.setRequestHeader('Content-Type',in_.contentType);for(const [header,value] of Object.entries(in_.uploadHeaders||{}))request.setRequestHeader(header,value);request.send(f);}
-   else{const form=new FormData();form.append('uploadId',in_.uploadId);form.append('file',f);request.open('POST','/api/uploads');request.send(form);}
-  });
- }
-}
 
 /* ---------------- the desk ---------------- */
 export function mount(context){
@@ -143,7 +93,7 @@ export function mount(context){
  const host=el('div',{'data-listening-lesson-authoring':'','data-lesson-authoring-area':authorArea});root.append(host);
  const lang=locale==='uz'?'uz':'en';
  const areaLabel=value=>LEARNING_AREA_LABELS[value]?.[lang]??value;
- const pending=new Set();const xhrs=new Set();
+ const uploads=new Map(),uploadFiles=new Map();
  let lessons=[],units=[],canPublish=false,selection='none',model=null,form=null,loading=false,busy=false,issues=[],notice=null,dirty=false,publishAt='',uploadTarget=null,loadToken=0;
  const unit={query:'',results:null,searching:false,cursor:null,failed:false,selected:null,gen:0,abort:null,timer:null};
  const sel={};
@@ -348,8 +298,16 @@ export function mount(context){
 
  function uploadParts(block){
   const parts=[];
-  if(block.uploadState==='uploading')parts.push(el('span',{'data-lesson-authoring-upload-state':'uploading'},`${t.uploading} ${block.progress}%`));
-  if(block.uploadState==='failed')parts.push(el('span',{class:'text-band-bad','data-lesson-authoring-upload-state':'failed'},block.uploadError));
+  if(block.uploadState==='uploading'){
+   const cancel=el('button',{type:'button',class:'btn-secondary','data-lesson-upload-cancel':''},dict.common.cancel);
+   cancel.addEventListener('click',()=>uploads.get(block.localId)?.cancel({discard:false}),{signal});
+   parts.push(el('span',{'data-lesson-authoring-upload-state':'uploading'},`${t.uploading} ${block.progress}%`),cancel);
+  }
+  if(block.uploadState==='failed'){
+   const retry=el('button',{type:'button',class:'btn-secondary','data-lesson-upload-retry':''},dict.common.retry);
+   retry.addEventListener('click',()=>{const file=uploadFiles.get(block.localId);if(file)uploadBlock(block.localId,file);},{signal});
+   parts.push(el('span',{class:'text-band-bad','data-lesson-authoring-upload-state':'failed',role:'alert'},block.uploadError),retry);
+  }
   if(block.objectKey)parts.push(el('span',{'data-lesson-authoring-object':block.objectKey},block.originalName??block.objectKey));
   return parts;
  }
@@ -417,12 +375,12 @@ export function mount(context){
 
  /* ---- state transitions ---- */
  function findBlock(id){return form?.blocks.find(b=>b.localId===id)??null;}
- function patchForm(changes){if(!form)return;Object.assign(form,changes);dirty=true;renderStatus();}
- function patchBlock(id,changes){const b=findBlock(id);if(!b)return;Object.assign(b,changes);dirty=true;renderStatus();}
- function patchQuiz(id,changes){const b=findBlock(id);if(!b)return;b.quiz={...(b.quiz??emptyQuiz()),...changes};dirty=true;renderStatus();}
- function patchRef(id,changes){const b=findBlock(id);if(!b)return;b.ref={...(b.ref??{module:'ted',contentType:'video_lesson',sourceRef:'',versionId:null}),...changes};dirty=true;renderStatus();}
- function addBlock(type){if(!form)return;form.blocks=[...form.blocks,emptyBlock(type)];dirty=true;renderBlocks();renderStatus();}
- function removeBlock(id){if(!form)return;form.blocks=form.blocks.filter(b=>b.localId!==id);dirty=true;renderBlocks();renderStatus();}
+ function patchForm(changes){if(busy)return;if(!form)return;Object.assign(form,changes);dirty=true;renderStatus();}
+ function patchBlock(id,changes){if(busy)return;const b=findBlock(id);if(!b)return;Object.assign(b,changes);dirty=true;renderStatus();}
+ function patchQuiz(id,changes){if(busy)return;const b=findBlock(id);if(!b)return;b.quiz={...(b.quiz??emptyQuiz()),...changes};dirty=true;renderStatus();}
+ function patchRef(id,changes){if(busy)return;const b=findBlock(id);if(!b)return;b.ref={...(b.ref??{module:'ted',contentType:'video_lesson',sourceRef:'',versionId:null}),...changes};dirty=true;renderStatus();}
+ function addBlock(type){if(busy)return;if(!form)return;form.blocks=[...form.blocks,emptyBlock(type)];dirty=true;renderBlocks();renderStatus();}
+ function removeBlock(id){if(busy)return;if(!form)return;uploads.get(id)?.cancel();uploads.delete(id);uploadFiles.delete(id);form.blocks=form.blocks.filter(b=>b.localId!==id);dirty=true;renderBlocks();renderStatus();}
  function moveBlock(id,direction){
   if(!form)return;const index=form.blocks.findIndex(b=>b.localId===id);const target=index+direction;
   if(index<0||target<0||target>=form.blocks.length)return;
@@ -438,29 +396,43 @@ export function mount(context){
   const target=uploadTarget;const file=files?.[0];uploadTarget=null;
   if(!target||!file||!form)return;
   const block=findBlock(target);if(block==null)return;
+  uploadBlock(target,file);
+ }
+ function uploadBlock(target,file){
+  const block=findBlock(target);
+  if(!block||uploads.has(target))return;
   const kind=MEDIA_KINDS.has(block.type)?block.type:'file';
-  patchBlock(target,{uploadState:'uploading',uploadError:'',progress:0});renderBlockUpload(target);
-  let trackedXhr=null;
-  const run=uploadFile(file,{blockKind:kind,messages,track:x=>{xhrs.add(x);trackedXhr=x;},
-   onState:state=>{if(state==='complete')return;const b=findBlock(target);if(b){b.uploadState=state==='failed'?'failed':'uploading';renderBlockUpload(target);}},
-   onProgress:progress=>{const b=findBlock(target);if(b){b.progress=progress;renderBlockUpload(target);}}});
-  pending.add(run);
-  void run.then(outcome=>{
-   pending.delete(run);if(trackedXhr)xhrs.delete(trackedXhr);
-   if(disposed)return;
-   const b=findBlock(target);
-   if(!b)return;
-   if(outcome.ok){Object.assign(b,{objectKey:outcome.objectKey,originalName:file.name,mimeType:file.type,size:file.size,uploadState:'idle',uploadError:''});notice=t.mediaReplaced;}
-   else{Object.assign(b,{uploadState:'failed',uploadError:uploadMessage(outcome.code,outcome.correlationId,messages)});notice=t.mediaFailed;}
-   dirty=dirty||outcome.ok;renderBlockUpload(target);renderStatus();renderFooter();
+  const update=patch=>{const b=findBlock(target);if(b){Object.assign(b,patch);renderBlockUpload(target);}};
+  uploadFiles.set(target,file);
+  const handle=startUpload(file,{purpose:'material_block',blockKind:kind,
+   verifySignature:(filename,head)=>{const result=verifyHead(filename,head);return {ok:result==='ok',reason:result};},
+   onProgress:progress=>update({progress})});
+  uploads.set(target,handle);update({uploadState:'uploading',uploadError:'',progress:0});renderFooter();
+  void handle.promise.then(outcome=>{
+   if(uploads.get(target)!==handle)return;
+   uploads.delete(target);
+   if(disposed||!findBlock(target))return;
+   if(outcome.ok){
+    uploadFiles.delete(target);
+    update({objectKey:outcome.objectKey,originalName:file.name,mimeType:file.type,size:file.size,uploadState:'idle',uploadError:''});
+    notice=t.mediaReplaced;dirty=true;
+   }else{
+    update({uploadState:'failed',uploadError:uploadMessage(outcome.error,outcome.failure?.correlationId,messages)});
+    notice=t.mediaFailed;
+   }
+   renderStatus();renderFooter();
   });
+ }
+ function releaseUploads(){
+  for(const handle of uploads.values())handle.cancel();
+  uploads.clear();uploadFiles.clear();
  }
 
  function revisionFrom(lesson){model=lesson;form=formFromModel(lesson,unitOptions()[0]?.id??'');dirty=false;}
 
  async function loadLesson(lessonId,{keepNotice=false}={}){
   const token=++loadToken;
-  loading=true;issues=[];if(!keepNotice)notice=null;form=null;model=null;renderMain();
+  releaseUploads();loading=true;issues=[];if(!keepNotice)notice=null;form=null;model=null;renderMain();
   const result=await deskRequest(`/api/admin/content/lessons/${encodeURIComponent(lessonId)}/edit`,{signal});
   if(disposed||token!==loadToken)return null;
   loading=false;
@@ -471,25 +443,26 @@ export function mount(context){
  }
 
  async function openLesson(lessonId){
-  if(selection===lessonId)return;
+  if(busy||selection===lessonId)return;
   if(dirty&&!window.confirm(t.discardConfirm))return;
   selection=lessonId;renderList();
   await loadLesson(lessonId);
   renderList();
  }
  function startNew(){
+  if(busy)return;
   if(dirty&&!window.confirm(t.discardConfirm))return;
-  selection='new';model=null;form=blankForm(authorArea,unitOptions()[0]?.id??'');issues=[];notice=null;dirty=false;loading=false;loadToken++;
+  releaseUploads();selection='new';model=null;form=blankForm(authorArea,unitOptions()[0]?.id??'');issues=[];notice=null;dirty=false;loading=false;loadToken++;
   renderList();renderMain();
  }
 
  async function startRevision(){
   const existing=selection!=='new'&&selection!=='none'?selection:null;
   if(!existing||busy)return;
-  busy=true;issues=[];notice=null;renderRevision();renderFooter();
+  busy=true;desk.inert=true;issues=[];notice=null;renderRevision();renderFooter();
   const result=await deskRequest(`/api/admin/content/lessons/${encodeURIComponent(existing)}/revision`,{method:'POST',signal});
   if(disposed)return;
-  busy=false;
+  busy=false;desk.inert=false;
   if(!result.ok){issues=result.issues?.length?result.issues:[{code:'revision_failed',message:failureMessageFor(result)}];renderRevision();renderFooter();return;}
   revisionFrom(result.data.lesson);
   notice=result.data.created?t.revisionCreated:t.revisionExistsOpened;
@@ -591,7 +564,7 @@ export function mount(context){
 
  signal.addEventListener('abort',()=>{
   disposed=true;clearTimeout(unit.timer);unit.abort?.abort();
-  for(const x of xhrs)x.abort();xhrs.clear();
+  releaseUploads();
   host2.replaceChildren();
 },{once:true});
  void load();

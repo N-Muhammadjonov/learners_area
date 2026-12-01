@@ -13,7 +13,9 @@ router=APIRouter()
 WRITING_REASON='The assignment is linked to a writing prompt, so the writing rubric applies.'
 FREE_REASON='No task type is attached to this assignment, so it is evaluated as a free-form response.'
 
-async def save_response(db,assignment_id,user_id,content):
+UNSPECIFIED = object()
+
+async def save_response(db,assignment_id,user_id,content,expected_response=UNSPECIFIED,expected_version=UNSPECIFIED):
     # Responses have no (assignment_id,user_id) unique constraint. Keep each
     # revision as its own source so classmates and changed answers cannot share
     # the assignment parent's cached evaluation. Serialize exact retries for one
@@ -21,9 +23,14 @@ async def save_response(db,assignment_id,user_id,content):
     async with db.acquire() as con:
         async with con.transaction():
             await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',user_id)
+            if expected_version is not UNSPECIFIED:
+                version=await con.fetchrow('SELECT content_version_id FROM assignments WHERE id=$1 FOR SHARE',assignment_id)
+                if not version or version['content_version_id']!=expected_version:return None
             prior=await con.fetchrow('''SELECT id,content FROM assignment_responses
                 WHERE assignment_id=$1 AND user_id=$2 ORDER BY created_at DESC,id DESC LIMIT 1''',assignment_id,user_id)
             if prior and prior['content']==content:return prior['id']
+            if expected_response is not UNSPECIFIED and expected_response!=(prior['id'] if prior else None):
+                return None
             row=await con.fetchrow('''INSERT INTO assignment_responses(assignment_id,user_id,content)
                 VALUES($1,$2,$3) RETURNING id''',assignment_id,user_id,content)
             return row['id']
@@ -93,8 +100,14 @@ async def assignment_evaluate(req:Request,id:str):
     if not is_target and not is_manager:return core.j({'error':'forbidden'},403)
     body=await core.payload(req)
     if body is None:body={}
-    if not isinstance(body,dict) or set(body)-{'response'} or ('response' in body and (not isinstance(body['response'],str) or not 20<=len(body['response'])<=20000)):
+    if not isinstance(body,dict) or set(body)-{'response','expectedResponseId','expectedContentVersionId'} or ('response' in body and (not isinstance(body['response'],str) or not 20<=len(body['response'])<=20000)):
         return core.j({'error':'invalid_input'},400)
+    expected = {}
+    for field, argument in [('expectedResponseId','expected_response'),('expectedContentVersionId','expected_version')]:
+        if field in body:
+            value = core.uuid_value(body[field]) if body[field] is not None else None
+            if body[field] is not None and value is None:return core.j({'error':'invalid_input'},400)
+            expected[argument] = value
     response=body.get('response')
     if assignment['related_writing_prompt_id']:
         async with db.acquire() as con:
@@ -111,7 +124,8 @@ async def assignment_evaluate(req:Request,id:str):
         return core.j({'ok':True,'dispatchedTo':'writing','evaluationId':outcome['evaluation']['id'],'checkedBy':'RIWI','reason':WRITING_REASON})
     if not response:return core.j({'error':'response_required'},400)
     if not is_target:return core.j({'error':'student_response_required'},400)
-    response_id=await save_response(db,aid,user['id'],response)
+    response_id=await save_response(db,aid,user['id'],response,**expected)
+    if response_id is None:return core.j({'error':'assignment_revision_changed'},409)
     outcome=await coach.evaluate(user['id'],'assignment','assignment_response',response_id,
          {'title':assignment['title'],'description':assignment['description'],'studentResponse':response},_language(req))
     if not outcome['ok']:return core.j({'error':outcome['error']},502)

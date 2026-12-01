@@ -275,6 +275,24 @@ export const mockGradingMount = mountStaff({
       'aria-label': L.importPanelTitle,
       'data-import-json-textarea': '',
     });
+    async function gradeRequest(path, body, control) {
+      if (signal.aborted || control?.getAttribute('aria-busy') === 'true') return null;
+      if(control){control.disabled=true;control.setAttribute('aria-busy','true');}
+      try {
+        const result=await rawJson('POST',path,body,signal);
+        if(result.ok&&(!result.data||result.data.ok===false))return {ok:false,status:502,data:null};
+        return result;
+      } catch {
+        if(signal.aborted)return null;
+        const message=ctx.locale==='uz'
+          ?'Server amal natijasini tasdiqlamadi. Kiritgan ma’lumotlar saqlandi. Holatni qayta tekshiring.'
+          :'The server has yet to confirm the result. Your input is still here. Check the current status before retrying.';
+        return {ok:false,status:0,data:{error:{message}}};
+      } finally {
+        if(control){control.disabled=false;control.removeAttribute('aria-busy');}
+      }
+    }
+
     const dryRunReportHost = el('div', {class: 'flex flex-col gap-2 text-xs', 'data-import-dryrun-report': ''});
     const validateBtn = el('button', {type: 'button', class: 'btn-secondary btn-sm', 'data-import-validate-btn': ''}, L.validateBtn);
     const commitBtn = el('button', {type: 'button', class: 'btn-primary btn-sm', disabled: true, 'data-import-commit-btn': ''}, L.commitBtn);
@@ -298,8 +316,8 @@ export const mockGradingMount = mountStaff({
         batchId: batchSelectForImport.value || parsed.batch_id,
         gradingJson: parsed,
       };
-      const res = await rawJson('POST', '/api/staff/mocks/grade-imports/validate', reqBody, signal);
-      if (signal?.aborted||generation!==validationGeneration) return;
+      const res = await gradeRequest('/api/staff/mocks/grade-imports/validate', reqBody, validateBtn);
+      if (!res||signal.aborted||generation!==validationGeneration) return;
       const rep = res.data?.report;
       if (!res.ok || !rep) {
         showNotice(res.data?.error?.message || 'Validation failed.', true);
@@ -321,10 +339,12 @@ export const mockGradingMount = mountStaff({
 
     listen(commitBtn, 'click', async () => {
       if (!lastValidatedPayload) return;
-      commitBtn.disabled = true;
-      const res = await rawJson('POST', '/api/staff/mocks/grade-imports/commit', lastValidatedPayload, signal);
-      if (signal?.aborted) return;
+      const payload=lastValidatedPayload;
+      const res = await gradeRequest('/api/staff/mocks/grade-imports/commit', payload, commitBtn);
+      if (!res||signal.aborted) return;
+      commitBtn.disabled=lastValidatedPayload!==payload;
       if (!res.ok || !res.data?.committed) {
+        if(res.status===409)invalidateImport();
         showNotice(res.data?.error?.message || 'Could not commit grading JSON.', true);
         return;
       }
@@ -375,8 +395,8 @@ export const mockGradingMount = mountStaff({
               }, `${L.publishNowBtn} (${confirmText})`);
               listen(pubBtn, 'click', async () => {
                 pubBtn.disabled = true;
-                const res = await rawJson('POST', `/api/staff/mocks/batches/${encodeURIComponent(b.id)}/publish`, {expectedRevisionIds:b.approvedRevisionIds}, signal);
-                if (signal?.aborted) return;
+                const res = await gradeRequest(`/api/staff/mocks/batches/${encodeURIComponent(b.id)}/publish`, {expectedRevisionIds:b.approvedRevisionIds}, pubBtn);
+                if (!res||signal.aborted) return;
                 if (!res.ok) {
                   pubBtn.disabled = false;
                   showNotice(res.data?.error?.message || 'Publish failed.', true);
@@ -437,8 +457,8 @@ export const mockGradingMount = mountStaff({
         }, rev.status === 'approved' ? L.approvedDone : L.approveBtn);
         listen(approveBtn, 'click', async () => {
           approveBtn.disabled = true;
-          const res = await rawJson('POST', `/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/approve`, {}, signal);
-          if (signal?.aborted) return;
+          const res = await gradeRequest(`/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/approve`, {}, approveBtn);
+          if (!res||signal.aborted) return;
           if (!res.ok) {
             approveBtn.disabled = false;
             showNotice(res.data?.error?.message || 'Approval failed.', true);
@@ -513,8 +533,8 @@ export const mockGradingMount = mountStaff({
           }else{
             body.criteria=readScores('speaking');
           }
-          const res = await rawJson('POST', `/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/revise`, body, signal);
-          if (signal?.aborted) return;
+          const res = await gradeRequest(`/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/revise`, body, saveRevBtn);
+          if (!res||signal.aborted) return;
           if (!res.ok) {
             saveRevBtn.disabled = false;
             showNotice(res.data?.error?.message || 'Could not save revision.', true);
@@ -564,8 +584,8 @@ export const mockGradingMount = mountStaff({
       const requests=ctx.state.mockExportRequests??={};
       const key=JSON.stringify(data);
       const requestId=requests[key]??=crypto.randomUUID();
-      const res=await rawJson('POST','/api/staff/mocks/exports',{...data,requestId},signal);
-      if (signal?.aborted) return;
+      const res=await gradeRequest('/api/staff/mocks/exports',{...data,requestId});
+      if (!res||signal.aborted) return;
       if (!res.ok) {
         showNotice(res.data?.error?.message || `No ${section} submissions ready for export.`, true);
         return;

@@ -1,4 +1,4 @@
-import {readingLegacyDestination} from './reading-destinations.js';
+import {readingLegacyDestination} from './generated/reading-destinations.js';
 /** Exact alias destinations from src/lib/nav/private-modules.mjs. Query strings
  * and fragments survive, with destination-owned query parameters taking priority. */
 import {PRIVATE_MODULES,APP_HOME_ALIASES,APP_LEGACY_ALIASES} from './private-modules.js';
@@ -11,6 +11,6 @@ export function canonicalPath(url){
  let to=new URL(destination,url.origin);for(const [k,v] of url.searchParams)if(!to.searchParams.has(k))to.searchParams.append(k,v);to.hash=url.hash;
  if(to.pathname==='/app/listening')to.pathname='/app/listening/tests';
  if(to.pathname==='/app/grammar'&&!to.searchParams.get('tab'))to.pathname='/app/grammar/lessons';
- if(to.pathname==='/app/reading'){const target=readingLegacyDestination(Object.fromEntries(to.searchParams));const next=new URL(!target||target==='/app/reading'?'/app/reading/academic':target,url.origin);next.hash=to.hash;to=next;}
+ if(to.pathname==='/app/reading'){const next=new URL(readingLegacyDestination(to.searchParams),url.origin);next.hash=to.hash;to=next;}
  const output=to.pathname+to.search+to.hash;return output===url.pathname+url.search+url.hash?null:output;
 }

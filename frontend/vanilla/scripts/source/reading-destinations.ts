@@ -1,13 +1,16 @@
-// Extracted verbatim from original main: src/lib/reading/destinations.ts (read-only reference for the Vanilla Reading navigation).
+import policy from "../../js/generated/reading-legacy-map.json" with { type: "json" };
 /** Four learner sections. Question-type practice belongs to General Reading. */
 export const READING_DESTINATIONS = ["lessons", "academic", "general", "articles", "retention"] as const;
-export function readingLegacyDestination(params: Record<string, string | undefined>): string | null {
-  const aliases: Record<string, string> = { academic: "academic", practice: "academic", "general-reading": "general", types: "general", retention: "retention" };
-  // The obsolete General Training tab was an empty, distinct product, not a General practice set.
-  if (params.tab === "general") return "/app/reading";
-  const destination = aliases[params.tab ?? ""] ?? (["q", "topic", "type", "status", "page"].some(key => params[key]) ? "general" : null);
-  if (!destination) return null;
-  const query = new URLSearchParams();
-  for (const key of ["q", "topic", "type", "status", "page"]) if (params[key]) query.set(key, params[key]!);
+/** Legacy Reading links open a live product and keep unrelated query parameters. */
+export function readingLegacyDestination(params: URLSearchParams | Record<string, string | undefined>): string {
+  const query = params instanceof URLSearchParams
+    ? new URLSearchParams(params)
+    : new URLSearchParams(Object.entries(params).flatMap(([key, value]) => value === undefined ? [] : [[key, value]]));
+  const tab = query.get("tab");
+  const alias = tab !== null && Object.hasOwn(policy.aliases, tab)
+    ? (policy.aliases as Record<string, string>)[tab] : undefined;
+  const hasFilter = policy.filters.some(key => query.get(key));
+  const destination = alias ?? (tab !== policy.retiredTab && hasFilter ? policy.filterDestination : policy.default);
+  query.delete("tab");
   return `/app/reading/${destination}${query.size ? `?${query}` : ""}`;
 }

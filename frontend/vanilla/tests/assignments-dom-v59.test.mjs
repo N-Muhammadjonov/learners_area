@@ -200,7 +200,7 @@ test('a valid submit posts the trimmed response, reloads both sources and notifi
   await until(() => root.querySelector('[data-assignment-notice]'));
   const post = callsTo('/api/assignments/', 'POST');
   assert.equal(post.length, 1);
-  assert.deepEqual(post[0].body, {response: 'This is my answer and it is long enough.'});
+  assert.deepEqual(post[0].body, {response: 'This is my answer and it is long enough.', expectedResponseId: null, expectedContentVersionId: 'v-1'});
   assert.equal(events.length, 1, 'one evaluation-changed event');
   assert.equal(callsTo('/api/assignments', 'GET').filter((c) => c.path === '/api/assignments').length, 2, 'list re-read from server');
   assert.equal(callsTo('/api/frontend/view', 'GET').length, 2, 'details re-read from server');

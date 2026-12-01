@@ -59,7 +59,7 @@ export function PracticeActivities({context, dict, exercises}) {
     textarea,
     h('div', {class: 'mt-2 flex flex-wrap items-center gap-3'}, button, verdict, checkedBy),
     details);
-    textarea.addEventListener('input', () => paintItem(key), {signal});
+    textarea.addEventListener('input', () => {results.delete(key);paintItem(key);}, {signal});
     const view = {key, textarea, button, verdict, checkedBy, details, translate};
     views.set(key, view);
     return node;
@@ -69,6 +69,7 @@ export function PracticeActivities({context, dict, exercises}) {
     const view = views.get(key);
     const result = results.get(key) ?? null;
     const pending = busy.has(key);
+    view.textarea.readOnly = pending;
     view.button.disabled = pending || view.textarea.value.trim().length < 2;
     view.button.textContent = pending ? dict.common.saving : t.checkMine;
     if (!result) {

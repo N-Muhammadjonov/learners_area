@@ -104,15 +104,16 @@ class StaticFrontend:
                         tail = path[len(prefix)+1:] if source.endswith('/:path*') else ''
                         redirect = destination.replace(':path*',tail)
                         break
-                if path=='/app/reading':
-                    aliases={'academic':'academic','practice':'academic','general-reading':'general','types':'general','retention':'retention'}
+                if (redirect or path)=='/app/reading':
+                    policy_path = 'js/generated/reading-legacy-map.json'
+                    policy_file = root / policy_path if policy_path in manifest['files'] else ROOT / 'frontend/vanilla' / policy_path
+                    policy = json.loads(policy_file.read_text())
                     tab=req.query_params.get('tab')
-                    destination=aliases.get(tab)
-                    if tab=='general': redirect='/app/reading'
-                    else:
-                        destination=destination or ('general' if any(k in req.query_params for k in ('q','topic','type','status','page')) else 'lessons')
-                        keep={k:req.query_params[k] for k in ('q','topic','type','status','page') if req.query_params.get(k)}
-                        redirect='/app/reading/'+destination+('?' + urlencode(keep) if keep else '')
+                    has_filter=any(req.query_params.get(k) for k in policy['filters'])
+                    destination=policy['aliases'].get(tab) or (
+                        policy['filterDestination'] if tab!=policy['retiredTab'] and has_filter else policy['default'])
+                    keep=[(k,v) for k,v in req.query_params.multi_items() if k!='tab']
+                    redirect='/app/reading/'+destination+('?' + urlencode(keep) if keep else '')
                     response = RedirectResponse(redirect,307,headers=core.PRIVATE)
                 elif redirect:
                     target_path,_,search=redirect.partition('?')

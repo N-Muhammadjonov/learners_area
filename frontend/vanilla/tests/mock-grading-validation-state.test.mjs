@@ -16,3 +16,20 @@ test('editing grading JSON invalidates prior validation, including an in-flight 
   h.input(input,JSON.stringify({batch_id:'edited after validation'}));assert(commit.disabled);assert.equal(h.q('[data-import-dryrun-report]').textContent,'');
  }finally{globalThis.fetch=originalFetch;h.dispose();}
 });
+
+test('transport failure leaves grading JSON editable and restores Validate',async()=>{
+ const h=setup({path:'/app/management/mocks/grading',role:'teacher'});
+ const previous=globalThis.fetch;
+ globalThis.fetch=async()=>{throw Error('fixture disconnect');};
+ try{
+  h.stub({'/api/frontend/staff/mock-grading':{data:{summary:{submissions:0,pendingReview:0,readyToPublish:0},items:[],batches:[]}}});
+  await mockGradingMount(h.ctx);await tick();
+  const input=h.q('[data-import-json-textarea]'),validate=h.q('[data-import-validate-btn]');
+  h.input(input,'{"batch_id":"fixture"}');h.click(validate);
+  await tick();
+  assert.equal(input.value,'{"batch_id":"fixture"}');
+  assert.equal(validate.disabled,false);
+  assert.equal(h.q('[data-import-commit-btn]').disabled,true);
+  assert.match(h.ctx.root.textContent,/server has yet to confirm the result/i);
+ }finally{globalThis.fetch=previous;h.dispose();}
+});

@@ -53,3 +53,9 @@
 #root .la-auth-redesign .la-public-background .la-welcome-aurora,
 #root .la-auth-redesign .la-public-background .la-welcome-cosmos{animation:none!important;transform:none!important}
 }
+
+#root .la-auth-redesign .la-login-skills[data-paused=true] .la-welcome-chip {
+  animation-play-state: paused !important;
+  will-change: auto;
+}
+.la-login-motion { margin-top: .75rem; }
