@@ -1,3 +1,4 @@
+import {checkAssetRevision,offerAssetRecovery} from './asset-recovery.js';
 import {previousAppPath} from './return-navigation.js';
 import {safeNextPath} from './safe-next.js';
 import {SectionEntryFrame} from './generated/SectionEntryFrame.js';
@@ -34,6 +35,7 @@ export function createRouter({root,routes,notFound,onError,canonicalize,prepare,
   if(Observer){observer=new Observer(reveal);observer.observe(root,{childList:true,subtree:true});timer=setTimeout(stop,5000);life?.addEventListener('abort',stop,{once:true});}
  }
  async function render(navigation={}){
+  root.querySelector('[data-asset-recovery]')?.remove();
   onBeforeNavigate?.(active?.context);
   const historyEntry=historyKey();let url=new URL(win.location.href);const canonical=canonicalize?.(url);if(canonical){win.history.replaceState(win.history.state,'',canonical);url=new URL(win.location.href);}
   // A module may handle a safe same-page tab change without remounting its shell/tree.
@@ -42,7 +44,7 @@ export function createRouter({root,routes,notFound,onError,canonicalize,prepare,
    if(active.navigate(url,navigation)===true){++serial;controller?.abort('same-page-navigation');active.context.url=url;active.context.historyKey=historyEntry;onUpdate?.(active.context);inner?.point('commit-end');inner?.finish('committed');focusDestination(navigation);return;}inner?.finish('delegated');
   }
   const id=++serial;controller?.abort(navigation.refresh?'route-refresh':'superseded');controller=new AbortController();const flight=controller,signal=flight.signal;
-  if(active&&(navigation.refresh||active.pendingMount||!reuse?.eligible(active))){dispose(active,navigation.refresh?'route-refresh':'route-left');active=null;}
+  if(active&&(navigation.refresh||active.pendingMount)){dispose(active,navigation.refresh?'route-refresh':'route-left');active=null;}
   if(!navigation.refresh){if(!active)for(const key of Object.keys(state))delete state[key];state={};}sameDocument=null;
   const record=exactRoutes.get(url.pathname)??(url.pathname.endsWith('/')?exactRoutes.get(url.pathname.slice(0,-1)||'/'):undefined)??dynamicRoutes.find(r=>r.match.test(url.pathname));
   const measurement=metrics?.begin({pattern:record?.pattern??'other',kind:navigation.refresh?'refresh':navigation.kind??'navigate',signal});
@@ -65,6 +67,7 @@ export function createRouter({root,routes,notFound,onError,canonicalize,prepare,
     for(const fn of saved.resume)try{fn();}catch{}focusDestination(navigation);return;
    }
    const view=await loading;measurement?.point('module-end');if(signal.aborted||id!==serial)return;
+   if(active&&!reuse?.eligible(active)){dispose(active);active=null;}
    // Progressive mounting is STRICTLY opt-in for passive, ordinary protected routes.
    // Permission was checked by prepare() above. The destination root is connected
    // before its asynchronous hydration completes, but active exams/forms/media and
@@ -130,6 +133,14 @@ export function createRouter({root,routes,notFound,onError,canonicalize,prepare,
   }catch(error){
    if(error?.name==='TypeError'&&/dynamically imported module|importing a module script|module script.*failed/i.test(error.message)){const failure=new Error('Module could not load',{cause:error});failure.code='module_load_failed';error=failure;}
    measurement?.finish('error');
+   if(!signal.aborted&&id===serial&&active&&error?.code==='module_load_failed'){
+    const previous=active, status=await checkAssetRevision(signal,root.ownerDocument);
+    if(signal.aborted||id!==serial||active!==previous)return;
+    flight.abort();controller=null;sameDocument=previous.history;
+    const target=url.pathname+url.search+url.hash;
+    offerAssetRecovery({root,previous,destination:url,status,window:win,retry:()=>void navigate(target,{replace:true})});
+    return;
+   }
    if(!signal.aborted&&id===serial){flight.abort();cleanup?.();if(active?.controller===flight){dispose(active,'route-refresh');active=null;}else leave();const errorController=new AbortController();controller=errorController;const result=await onError(error,root,{...context,url,signal:errorController.signal,navigate,refresh});const stop=typeof result==='function'?result:undefined;
     if(errorController.signal.aborted||id!==serial)stop?.();else{active={controller:errorController,dispose:stop,context:{...context,url},nodes:[],key:'error',resume:[]};controller=null;}}
   }

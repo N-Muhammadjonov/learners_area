@@ -2,6 +2,7 @@ import {speakAmerican} from '../shared/pronunciation.js';
 /** Private landing-equivalent CEFR level check for learner-selected planning.
  * Question selection, option ordering and final scoring are owned by the server.
  */
+import {sessionDraft} from '../../js/session-draft.js';
 import {h} from '../../js/native.js';
 import {api} from '../../js/api-client.js';
 import {SEQUENCE_API,ASSIGNMENTS_PATH} from './sequence-view.js';
@@ -79,6 +80,24 @@ export function mount(ctx){
     '/app/profile?edit=level');
  const toPlan=()=>shortcut(text(ctx,'Assignments’dagi rejaga qaytish','Back to plan'),
     ASSIGNMENTS_PATH);
+ let storageFailed=false;
+ const storage=sessionDraft('la:protected-level-check:v1:'+ctx.session?.user?.id,()=>{storageFailed=true;});
+ function identity(data){return JSON.stringify([data.attemptId,data.level,data.expiresAt,data.questions]);}
+ function saveDraft(){
+  if(!ctx.session?.user?.id||!Number.isFinite(Date.parse(state.data?.expiresAt)))return;
+  storage.write({key:identity(state.data),index:state.index,answers:state.answers});
+ }
+ function openQuiz(data){
+  state.data=data;state.mode='quiz';state.level=data.level;
+  state.answers=Array(QUESTION_COUNT).fill(null);state.index=0;
+  const draft=ctx.session?.user?.id?storage.read():null;
+  if(Date.parse(data.expiresAt)>Date.now()&&draft?.key===identity(data)&&
+     Number.isInteger(draft.index)&&draft.index>=0&&draft.index<QUESTION_COUNT&&
+     Array.isArray(draft.answers)&&draft.answers.length===QUESTION_COUNT&&
+     draft.answers.every((n,i)=>n===null||Number.isInteger(n)&&n>=0&&n<data.questions[i].options.length)){
+   state.index=draft.index;state.answers=draft.answers;
+  }
+ }
  const note=()=>state.error?h('p',{class:'level-check-error',role:'alert'},state.error):null;
 
  let mcqAudio=null;
@@ -144,7 +163,7 @@ export function mount(ctx){
       'data-level-step':index,
       'data-answered':Number.isInteger(state.answers[index]),
       disabled:state.pending,
-      onClick:()=>{stopAudio();state.index=index;paint();}
+      onClick:()=>{stopAudio();state.index=index;saveDraft();paint();}
      }))),
    q.passage?h('blockquote',{class:'level-check-passage'},q.passage):null,
    q.audio?h('div',{class:'level-check-audio'},
@@ -161,26 +180,27 @@ export function mount(ctx){
      'data-level-answer':index,role:'radio',
      'aria-checked':state.answers[state.index]===index,
      disabled:state.pending,
-     onClick:()=>{state.answers[state.index]=index;paint();}
+     onClick:()=>{state.answers[state.index]=index;saveDraft();paint();}
     },h('span',{class:'level-check-letter'},'ABCD'[index]),h('span',{},option)))),
    h('div',{class:'level-check-actions'},
     h('button',{type:'button',class:'btn-secondary',disabled:state.pending,
-      'data-level-restart':'',onClick:()=>{stopAudio();state.mode='select';
+      'data-level-restart':'',onClick:()=>{stopAudio();storage.clear();state.mode='select';
         state.data=null;state.answers=Array(QUESTION_COUNT).fill(null);state.index=0;
         state.error=null;paint();}},
       text(ctx,'Boshqa daraja','Choose a level')),
     h('button',{type:'button',class:'btn-secondary',disabled:state.pending||state.index===0,
-      onClick:()=>{stopAudio();state.index--;paint();}},
+      onClick:()=>{stopAudio();state.index--;saveDraft();paint();}},
       text(ctx,'Ortga','Previous')),
     h('button',{type:'button',class:'btn-primary',disabled:state.pending,
       'data-level-next':'',
-      onClick:()=>{stopAudio();if(state.index<QUESTION_COUNT-1){state.index++;paint();}
+      onClick:()=>{stopAudio();if(state.index<QUESTION_COUNT-1){state.index++;saveDraft();paint();}
         else if(answered===QUESTION_COUNT)void submit();else{
          state.error=text(ctx,'Barcha 17 ta savolga javob bering.',
            'Answer all 17 questions before submitting.');paint();
         }}},
       state.index===QUESTION_COUNT-1?text(ctx,'Natijani hisoblash','Show results'):
-        text(ctx,'Keyingi savol','Next'))),note());
+        text(ctx,'Keyingi savol','Next'))),
+   storageFailed?h('p',{role:'status'},text(ctx,'Bu sahifa yopilsa javoblar tiklanmasligi mumkin.','Your answers may be lost if you leave this page.')):null,note());
  }
 
  function resultView(){
@@ -244,9 +264,8 @@ export function mount(ctx){
    if(signal.aborted)return;
    state.data=data;state.mode=data.state;state.error=null;
    if(data.state==='quiz'){
-    state.level=data.level;state.answers=Array(QUESTION_COUNT).fill(null);state.index=0;
-   }else state.level=data.currentLevel&&LEVELS.includes(data.currentLevel)?
-    data.currentLevel:'B1';
+    openQuiz(data);
+   }else{storage.clear();state.level=data.currentLevel&&LEVELS.includes(data.currentLevel)?data.currentLevel:'B1';}
   }catch{
    if(signal.aborted)return;state.mode='select';state.error=text(ctx,
     'Sinovni yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.',
@@ -261,7 +280,7 @@ export function mount(ctx){
    const data=validateLevelForm(await api.request(API+'/start',{
      method:'POST',body:{level:state.level},signal}));
    if(signal.aborted)return;
-   state.data=data;state.mode='quiz';state.answers=Array(QUESTION_COUNT).fill(null);state.index=0;
+   openQuiz(data);saveDraft();
   }catch{
    if(!signal.aborted)state.error=text(ctx,
      'Testni boshlashda xatolik. Qayta urinib ko‘ring.',
@@ -276,8 +295,9 @@ export function mount(ctx){
    const result=validateLevelForm(await api.request(API+'/submit',{
      method:'POST',signal,body:{attemptId:state.data.attemptId,answers:state.answers}}));
    if(signal.aborted)return;
-   state.result=result;state.mode='result';
+   storage.clear();state.result=result;state.mode='result';
   }catch(error){
+   if(!signal.aborted&&error.status===409)storage.clear();
    if(!signal.aborted)state.error=error.status===409?
      text(ctx,'Test muddati tugagan. Yangisini boshlang.',
        'This attempt has expired. Start a new test.'):

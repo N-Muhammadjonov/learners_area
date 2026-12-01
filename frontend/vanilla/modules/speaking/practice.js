@@ -88,14 +88,28 @@ export function mount(context){
   if(state.topicCursor)results.append(button(`${dict.common.continue} · ${t.topicCount.replace('{n}',String(Math.max(state.topicCount-state.topics.length,0)))}`,()=>void topicsLoad(true),{class:'btn-secondary min-h-11','data-practice-more-topics':''}));
  }
  async function promptsLoad(more=false){
-  if(state.promptBusy||signal.aborted)return;state.promptBusy=true;
-  const token=++state.token,q=new URLSearchParams({channel:'practice_alone',part,topic:topicKey,...(more&&state.promptCursor?{cursor:state.promptCursor}:{})});
+  if(state.promptBusy||signal.aborted||(more&&state.blocked))return;
+  state.promptBusy=true;
+  const trigger=body.querySelector('[data-practice-more-questions]');
+  if(trigger)trigger.disabled=true;
+  const q=new URLSearchParams({channel:'practice_alone',part,topic:topicKey,...(more&&state.promptCursor?{cursor:state.promptCursor}:{})});
   if(!more){state.prompts=[];body.replaceChildren(el('p',{'data-practice-loading':'questions',class:'text-sm text-ink-500'},dict.common.loading));}
-  try{const d=await api.request('/api/speaking/practice/questions?'+q,{signal});if(signal.aborted||token!==state.token)return;
-   const seen=new Set(state.prompts.map(r=>r.id));state.prompts.push(...(d.prompts??[]).filter(r=>!seen.has(r.id)));state.promptCursor=d.nextCursor??null;state.promptCount=d.matching??state.prompts.length;
-   if(!state.selected)state.selected=state.prompts.find(p=>p.id===url.searchParams.get('promptId'))?.id??state.prompts[0]?.id??null;drawQuestions();
-  }catch{if(!signal.aborted&&token===state.token)reportError(body,dict,()=>void promptsLoad(more),'questions');}
-  finally{state.promptBusy=false;}
+  try{
+   const d=await api.request('/api/speaking/practice/questions?'+q,{signal});if(signal.aborted)return;
+   const seen=new Set(state.prompts.map(r=>r.id));
+   const next=(d.prompts??[]).filter(r=>!seen.has(r.id)),first=state.prompts.length;
+   state.prompts.push(...next);state.promptCursor=d.nextCursor??null;state.promptCount=d.matching??state.prompts.length;
+   if(more){
+    const list=body.querySelector('[data-practice-prompt-list]');
+    next.forEach((prompt,i)=>list?.append(questionEntry(prompt,first+i)));
+    updatePromptPager();
+   }else{
+    state.selected=state.prompts.find(p=>p.id===url.searchParams.get('promptId'))?.id??state.prompts[0]?.id??null;
+    drawQuestions();
+   }
+  }catch{
+   if(!signal.aborted)reportError(more?body.querySelector('[data-practice-prompt-error]'):body,dict,()=>void promptsLoad(more),'questions');
+  }finally{state.promptBusy=false;if(trigger)trigger.disabled=state.blocked;}
  }
  async function supportLoad(id){
   supportController?.abort();
@@ -109,18 +123,26 @@ export function mount(context){
   state.recorder?.stop();state.recorder=null;
   const columns=el('div',{class:'grid min-w-0 items-start gap-5 lg:grid-cols-2','data-practice-questions':topicKey??''});
   const left=el('section',{class:'card min-w-0 space-y-4 p-5 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto','data-practice-question-column':''},el('h2',{class:'font-display text-xl'},part==='part2'?study.yourCue:study.questions));
-  const list=el('ol',{class:'space-y-3'});
-  for(const [i,p] of state.prompts.entries()){
-   const selected=p.id===state.selected;
-   const entry=el('li',{class:'space-y-3 py-3','data-practice-question-entry':'','data-selected':String(selected)},button(`${i+1}. ${p.promptText}`,()=>{if(state.blocked||p.id===state.selected)return;state.selected=p.id;drawQuestions();}, {class:'w-full text-left text-lg font-semibold','data-practice-question':p.id,...(state.blocked&&!selected?{disabled:''}:{})}));
-   if(selected){if(p.cueCard)entry.append(el('p',{class:'mt-3 whitespace-pre-wrap text-ink-500'},p.cueCard));if(part==='part2')entry.append(el('p',{class:'mt-3 text-sm'},`${study.prepare} 1:00 · ${study.talk} 2:00`));state.recorder=localAnswerRecorder(context,{id:p.id,part:p.part,lock:(id,action)=>{if(action==='isLocked')return state.blocked&&state.selected!==id;state.blocked=action;}});entry.append(state.recorder.node,...(part==='part2'?[el('div',{'data-practice-related-part3-host':''})]:[]));}
-   list.append(entry);
-  }
-  left.append(list);
-  if(state.promptCursor)left.append(button(`${dict.common.continue} · ${t.questionCount.replace('{n}',String(Math.max(state.promptCount-state.prompts.length,0)))}`,()=>void promptsLoad(true),{class:'btn-secondary min-h-11','data-practice-more-questions':''}));
+  const list=el('ol',{class:'space-y-3','data-practice-prompt-list':''},state.prompts.map(questionEntry));
+  left.append(list,el('div',{'data-practice-prompt-pager':''}),el('div',{'data-practice-prompt-error':''}));
   const right=el('div',{class:'min-w-0 space-y-3 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto','data-practice-support-column':''});
   columns.append(left,right);body.replaceChildren(columns);
+  updatePromptPager();
   if(state.selected)void supportLoad(state.selected);
+ }
+ function questionEntry(p,i){
+   const selected=p.id===state.selected;
+   const entry=el('li',{class:'space-y-3 py-3','data-practice-question-entry':'','data-selected':String(selected)},button(`${i+1}. ${p.promptText}`,()=>{if(state.blocked||p.id===state.selected)return;state.selected=p.id;drawQuestions();}, {class:'w-full text-left text-lg font-semibold','data-practice-question':p.id,...(state.blocked&&!selected?{disabled:''}:{})}));
+   if(selected){if(p.cueCard)entry.append(el('p',{class:'mt-3 whitespace-pre-wrap text-ink-500'},p.cueCard));if(part==='part2')entry.append(el('p',{class:'mt-3 text-sm'},`${study.prepare} 1:00 · ${study.talk} 2:00`));state.recorder=localAnswerRecorder(context,{id:p.id,part:p.part,lock:(id,action)=>{if(action==='isLocked')return state.blocked&&state.selected!==id;state.blocked=action;const more=body.querySelector('[data-practice-more-questions]');if(more)more.disabled=action||state.promptBusy;}});entry.append(state.recorder.node,...(part==='part2'?[el('div',{'data-practice-related-part3-host':''})]:[]));}
+  return entry;
+ }
+ function updatePromptPager(){
+  const pager=body.querySelector('[data-practice-prompt-pager]');
+  body.querySelector('[data-practice-prompt-error]')?.replaceChildren();
+  if(!pager)return;
+  msg.textContent=t.questionCount.replace('{n}',String(state.promptCount));
+  pager.replaceChildren(...(state.promptCursor?[button(`${dict.common.continue} · ${t.questionCount.replace('{n}',String(Math.max(state.promptCount-state.prompts.length,0)))}`,()=>void promptsLoad(true),
+   {class:'btn-secondary min-h-11','data-practice-more-questions':'',...(state.blocked?{disabled:''}:{})})]:[]));
  }
  function drawSupport(){
   const target=body.querySelector('[data-practice-support-column]');if(!target||!state.support||state.supportId!==state.selected)return;

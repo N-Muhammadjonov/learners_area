@@ -73,11 +73,11 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
  const head=el('div',{class:'flex flex-col gap-2'},el('span',{class:'badge'},t.questionNumber.replace('{n}',String(index))),el('p',{class:'whitespace-pre-line text-base text-ink-900'},prompt.promptText));
  if(prompt.cueCard)head.append(el('div',{class:'rounded-sm bg-paper-sunken p-3','data-speak-cue-card':''},el('p',{class:'mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500'},t.cueCard),el('p',{class:'whitespace-pre-line text-sm text-ink-700'},prompt.cueCard)));
  const ctl=el('div',{class:'flex flex-wrap items-center gap-2'}),notice=el('p',{class:'text-sm text-band-bad',role:'alert'});host.append(head,ctl,notice);
- let phase='idle',attempt=null,rec=null,blob=null,url=null,preview=null,timer=null,started=0,prepEnd=0,epoch=0,pending=false,controller=null,stopped=false;
+ let phase='idle',attempt=null,rec=null,blob=null,url=null,preview=null,timer=null,started=0,prepEnd=0,epoch=0,pending=false,controller=null,stopped=false,uploadFile=null,uploaded=null,attached=false;
  const prep=prompt.part==='part2'?60:Math.max(0,prompt.prepSeconds??0),limit=prompt.part==='part2'?120:Math.max(1,prompt.answerSeconds??30);
  const busy=()=>['starting','prepping','recording','uploading','submitting'].includes(phase);
  const clear=()=>{clearInterval(timer);timer=null;};
- const cleanup=()=>{epoch++;clear();rec?.cancel();rec=null;controller?.abort();controller=null;pending=false;preview?.destroy();preview=null;if(url){URL.revokeObjectURL(url);url=null;}onBusyChange(false);};
+ const cleanup=()=>{epoch++;clear();rec?.cancel();rec=null;controller?.abort();controller=null;pending=false;preview?.destroy();preview=null;if(url){URL.revokeObjectURL(url);url=null;}blob=null;uploadFile=null;uploaded=null;attached=false;onBusyChange(false);};
  signal.addEventListener('abort',cleanup,{once:true});
  const b=(label,fn,klass='btn-secondary',extra={})=>{const x=action(label,fn,{class:klass,attrs:extra});ctl.append(x);return x;};
  function render(){if(signal.aborted||stopped)return;host.dataset.questionPhase=phase;if(phase!=='reviewing')preview?.pause();ctl.replaceChildren();onBusyChange(busy());
@@ -86,7 +86,10 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
   if(phase==='prepping'){ctl.append(el('span',{'data-speak-preparing':'',role:'status'},`${t.preparing} ${duration(prepEnd-Date.now())}`));b(dict.common.cancel,discard,'btn-ghost');}
   if(phase==='recording'){ctl.append(el('span',{'data-speak-recording':'',role:'status',class:'text-band-bad'},`${t.recording} ${duration(Date.now()-started)} / ${duration(limit*1000)}`));b(t.stop,()=>void finish(),'btn-secondary',{'data-speak-stop':''});b(dict.common.cancel,discard,'btn-ghost');}
   if(phase==='reviewing'&&blob){if(url){preview??=createRecordingPreview({blob:blob.blob,url,dict,label:dict.speakingStudy.playback});ctl.append(preview.node);}ctl.append(el('div',{'data-speak-review':'','data-speak-size':blob.size,'data-speak-duration-ms':blob.durationMs},`${Math.ceil(blob.size/1024)} KB · ${duration(blob.durationMs)}`));b(t.submit,()=>void submit(),'btn-primary',{'data-speak-submit':''});b(t.recordAgain,discard,'btn-ghost');b(dict.speakingStudy.deleteRecording,discard,'btn-secondary',{'data-speak-delete-recording':''});}
-  if(phase==='uploading')ctl.append(el('span',{role:'status'},t.uploading));
+  if(phase==='uploading'){
+   ctl.append(el('span',{role:'status'},t.uploading));
+   b(dict.common.cancel,()=>controller?.abort(),'btn-secondary',{'data-speak-cancel-upload':''});
+  }
   if(phase==='submitting')ctl.append(el('span',{role:'status'},t.submitting));
   if(phase==='done')ctl.append(el('section',{class:'card flex flex-col gap-2 p-4','data-speak-done':''},el('p',{class:'text-band-good'},t.saved),el('p',{},t.savedBody),b(t.viewHistory,()=>void context.navigate('/app/speaking/history'),'btn-ghost')));
  }
@@ -103,13 +106,18 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
   }catch(e){if(epoch===key&&!signal.aborted){phase='idle';notice.textContent=t.errors[e.code??e.message]??t.errors.unknown;render();}}
  }
  async function finish(){if(phase!=='recording'||!rec)return;const key=epoch,current=rec;rec=null;clear();try{const data=await current.stop();if(signal.aborted||epoch!==key)return;if(!data?.size){notice.textContent=t.errors.unknown;phase='idle';render();return;}blob=data;url=URL.createObjectURL(data.blob);phase='reviewing';render();}catch{if(epoch===key){notice.textContent=t.errors.unknown;phase='idle';render();}}}
- function discard(){cleanup();stopped=false;phase='idle';blob=null;if(attempt){const id=attempt;attempt=null;void api.request(`/api/speaking/attempts/${id}`,{method:'DELETE',timeoutMs:5000}).catch(()=>{});}render();}
+ function discard(){cleanup();stopped=false;phase='idle';if(attempt){const id=attempt;attempt=null;void api.request(`/api/speaking/attempts/${id}`,{method:'DELETE',timeoutMs:5000}).catch(()=>{});}render();}
  async function submit(){if(pending||!attempt||!blob)return;pending=true;const key=epoch;const ctlr=new AbortController();controller=ctlr;const stop=()=>ctlr.abort();signal.addEventListener('abort',stop,{once:true});
-  try{phase='uploading';render();const file=new File([blob.blob],`speaking-${Date.now()}.${extensionForMime(blob.mimeType)}`,{type:blob.mimeType});
-   const r=await uploadRecording(file,attempt,{signal:ctlr.signal});if(signal.aborted||key!==epoch)return;
-   await api.request(`/api/speaking/attempts/${attempt}`,{method:'PATCH',body:{uploadId:r.uploadId,durationMs:blob.durationMs},signal:ctlr.signal});if(signal.aborted||key!==epoch)return;
+  try{phase='uploading';render();
+   uploadFile??=new File([blob.blob],`speaking-${Date.now()}.${extensionForMime(blob.mimeType)}`,{type:blob.mimeType});
+   uploaded??=await uploadRecording(uploadFile,attempt,{signal:ctlr.signal});if(signal.aborted||key!==epoch)return;
+   if(!attached){
+    await api.request(`/api/speaking/attempts/${attempt}`,{method:'PATCH',body:{uploadId:uploaded.uploadId,durationMs:blob.durationMs},signal:ctlr.signal});
+    attached=true;
+   }
+   if(signal.aborted||key!==epoch)return;
    phase='submitting';render();await api.request(`/api/speaking/attempts/${attempt}/submit${plan?'?mode=practice':''}`,{method:'POST',body:{durationMs:blob.durationMs},signal:ctlr.signal,timeoutMs:60000});
-   if(signal.aborted||key!==epoch)return;phase='done';onSubmitted(attempt);render();
+   if(signal.aborted||key!==epoch)return;phase='done';cleanup();onSubmitted(attempt);render();
   }catch(e){if(!signal.aborted&&key===epoch){phase='reviewing';notice.textContent=t.errors[e?.code]??t.uploadFailed;render();}}
   finally{pending=false;signal.removeEventListener('abort',stop);}
  }

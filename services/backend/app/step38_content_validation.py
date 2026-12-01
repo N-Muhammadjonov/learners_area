@@ -130,12 +130,27 @@ study=ob({'kind':s(enum=['research-practice']),'activities':opt(ar(s(enum=['exam
  'gaps':ar(ob({'q':n(min=1,max=200,integer=True),'match':s(min=1,max=12000,trim=True),'answer':s(min=1,max=12000,trim=True)}),max=200)}),max=4)),
  'recall':ar(ob({'part':n(min=1,max=4,integer=True),'title':s(min=1,max=12000,trim=True),
  'points':ar(s(min=1,max=12000,trim=True),min=1,max=20)}),max=4,default=[])})
+map_shape=ob({
+ 'tag':s(enum=['rect','path','text','line','circle']),
+ **{key:opt(n(min=-10000,max=10000)) for key in ('x','y','cx','cy','x1','x2','y1','y2')},
+ **{key:opt(n(min=0,max=10000)) for key in ('width','height','rx','r')},
+ 'd':opt(s(max=12000,pattern=r'[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\sEe]*')),
+ 'fill':opt(s(pattern=r'(?i:none|#[0-9a-f]{3,8})')),
+ 'stroke':opt(s(pattern=r'(?i:none|#[0-9a-f]{3,8})')),
+ 'strokeWidth':opt(n(min=0,max=30)),
+ 'strokeDasharray':opt(s(max=100,pattern=r'[0-9. ,]*')),
+ 'textAnchor':opt(s(enum=['start','middle','end'])),
+ 'fontSize':opt(n(min=.000000001,max=100)),
+ 'text':opt(s(max=300)),
+})
+map_diagram=ob({'viewBox':ar(n(min=-10000,max=10000),min=4,max=4),
+                'label':s(min=1,max=200),'shapes':ar(map_shape,min=1,max=500)})
 listening_content=ob({'collection':s(enum=['essential','academic','general','question_types','mcq'],default='academic'),
  'programme':opt(ob({'ref':s(pattern=r'[a-z0-9][a-z0-9-]{0,79}',default='listening-mcq-program'),'day':n(min=1,max=400,integer=True)},strict=True)),
  'audio':ob({'durationSec':n(min=.00000001,max=7200),'assetKey':s(pattern=KEY_PATTERN,default='audio.full'),'path':opt(s(max=200))},strict=True),
  'image':opt(nullable(ob({'assetKey':s(pattern=KEY_PATTERN,default='image.map')},strict=True))),
  'imagePath':opt(nullable(s(max=200))),
- 'mapDiagram':opt(spec('any')),
+ 'mapDiagram':opt(nullable(map_diagram)),
  'sections':ar(section,min=1,max=4),'questions':ar(question,max=40),
  'keyword1':ar(ob({**clip['fields'],'text':s(min=1,max=12000,trim=True)}),max=200,default=[]),
  'keyword2':ar(keyword2,max=40,default=[]),'vocabulary':ar(listening_vocab,max=40,default=[]),'studyPack':opt(study)},strict=True)
@@ -246,7 +261,7 @@ legacy_v1_schema=ob({'schemaVersion':n(min=1,max=1,integer=True),'testId':s(patt
  'provenance':s(trim=True,min=1,max=12000),
  'audio':ob({'path':s(max=200),'durationSec':n(min=.00000001,max=7200)}),
  'imagePath':nullable(s(max=200)),
- 'mapDiagram':opt(spec('any')),'sections':ar(section,min=1,max=4),
+ 'mapDiagram':opt(nullable(map_diagram)),'sections':ar(section,min=1,max=4),
  'questions':ar(question,min=0,max=40),
  'keyword1':ar(ob({**clip['fields'],'text':s(min=1,max=12000,trim=True)}),max=200),
  'keyword2':ar(keyword2,max=40),'vocabulary':ar(listening_vocab,max=40),

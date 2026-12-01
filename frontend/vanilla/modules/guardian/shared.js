@@ -21,7 +21,10 @@ export async function api(path, {signal, method = 'GET', body} = {}) {
   });
   let data = null;
   try { data = await response.json(); } catch { /* non-JSON error body */ }
-  if (!response.ok) throw Object.assign(new Error((data && data.error) || 'request_failed'), {status: response.status, data});
+  if (!response.ok) {
+    const code = typeof data?.error === 'string' ? data.error : 'request_failed';
+    throw Object.assign(new Error(code), {code, status: response.status, data});
+  }
   return data;
 }
 

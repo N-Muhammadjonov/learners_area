@@ -8,6 +8,10 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 let S={};try{S=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){}
 const stageAnswers=new Map();
+const captureCleanup=new Map();
+const disposeCards=()=>{for(const dispose of captureCleanup.values())dispose(true);};
+signal?.addEventListener('abort',disposeCards,{once:true});
+const optionButton=(className,label)=>{const b=$('button',className,esc(label));b.type='button';return b;};
 const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(S))}catch(e){}};
 function stat(u){return S[u.id]=S[u.id]||{}}
 function pct(u,si){const st=stat(u)[si]||{};let c=0,t=0;u.stages[si].ex.forEach((e,ei)=>{const n=e.kind==='write'?1:e.items.length;t+=n;c+=(st[ei]||0)});return t?Math.round(100*c/t):0}
@@ -23,9 +27,12 @@ function exCard(u,si,ei,e){
   retry.type='button';retry.dataset.grammarExerciseRetry=si+':'+ei;
   retry.hidden=!Object.prototype.hasOwnProperty.call(stat(u)[si]||{},ei);
   retry.onclick=()=>{
+    captureCleanup.get(card)?.(true);
     stageAnswers.get(u.id+':'+si)?.delete(ei);
     clearScore(u,si,ei);
-    card.replaceWith(exCard(u,si,ei,e));
+    const replacement=exCard(u,si,ei,e);
+    card.replaceWith(replacement);
+    replacement.querySelector('button:not([hidden]),input,select,textarea')?.focus();
   };
   const proofStatus=$('span','grammar-exercise-proof');
   proofStatus.setAttribute('role','status');proofStatus.hidden=true;
@@ -132,15 +139,107 @@ function exCard(u,si,ei,e){
       sels.push([select,item,feedback]);
     });
     const b=$('button','btn','Tekshirish');b.onclick=()=>{if(b.dataset.d||sels.some(([select])=>!select.value))return;b.dataset.d=1;sels.forEach(([s,it,fb])=>{const g=s.value===it.r;if(g)correct++;s.style.borderColor=g?'#2f7d5b':'#c0394b';fb.className='fb '+(g?'ok':'no');fb.innerHTML=g?' ✓':' ✗ <b>'+esc(it.r)+'</b>'});finish()};body.append(b)}
-  else if(kind==='bank'){const chips=$('div','chips');const blanks=[];let act=null;
-    e.bank.forEach(w=>{const c=$('span','chip',esc(w));c.onclick=()=>{if(c.classList.contains('used'))return;let t=act&&!act.dataset.v?act:blanks.find(x=>!x.dataset.v);if(!t)return;t.dataset.v=w;t.textContent=w;t.dataset.c=c.dataset.id=c.dataset.id||Math.random();c.classList.add('used');t._chip=c;act=null;blanks.forEach(x=>x.classList.remove('act'))};chips.append(c)});body.append(chips);
-    const items=[];e.items.forEach((it,i)=>{const row=$('div','item');row.append($('div','num',i+1));const m=$('div','main');const parts=it.q.split('___');const bl=[];parts.forEach((p,k)=>{m.append(document.createTextNode(p));if(k<parts.length-1){const b=$('span','blank','&nbsp;');b.onclick=()=>{if(b.dataset.d)return;if(b.dataset.v){b._chip&&b._chip.classList.remove('used');b.dataset.v='';b.innerHTML='&nbsp;';return}blanks.forEach(x=>x.classList.remove('act'));act=b;b.classList.add('act')};blanks.push(b);bl.push(b);m.append(b)}});const fb=$('div','fb');m.append(fb);items.push([bl,it,fb]);row.append(m);body.append(row)});
-    const b=$('button','btn','Tekshirish');b.onclick=()=>{if(b.dataset.d||items.some(([bl])=>bl.some(blank=>!blank.dataset.v)))return;b.dataset.d=1;items.forEach(([bl,it,fb])=>{let g=true;bl.forEach((x,k)=>{x.dataset.d=1;if(norm(x.dataset.v||'',false)!==norm(it.a[k],false))g=false;x.classList.add(norm(x.dataset.v||'',false)===norm(it.a[k],false)?'ok':'no')});if(g)correct++;else{fb.className='fb no';fb.innerHTML='<b>To\'g\'ri:</b> '+esc(it.a.join(' / '))}});finish()};body.append(b)}
-  else if(kind==='order'){const items=[];e.items.forEach((it,i)=>{const row=$('div','item');row.append($('div','num',i+1));const m=$('div','main');const pool=$('div','words');const line=$('div','line');const fb=$('div','fb');
-    it.words.forEach(w=>{const c=$('span','wchip',esc(w));c.onclick=()=>{if(c.parentNode===pool){line.append(c)}else{pool.append(c)}};pool.append(c)});m.append(pool,line,fb);items.push([line,it,fb]);row.append(m);body.append(row)});
-    const b=$('button','btn','Tekshirish');b.onclick=()=>{if(b.dataset.d||items.some(([line,it])=>line.children.length!==it.words.length))return;b.dataset.d=1;items.forEach(([line,it,fb])=>{const s=[...line.children].map(x=>x.textContent).join(' ');const g=ok(s,it.a,false);if(g){correct++;fb.className='fb ok';fb.textContent='✓'}else{fb.className='fb no';fb.innerHTML='<b>To\'g\'ri:</b> '+esc(it.a[0])}});finish()};body.append(b)}
+  else if(kind==='bank'){
+    const chips=$('div','chips'),blanks=[],words=[];let active=null;
+    const check=optionButton('btn','Tekshirish');check.disabled=true;
+    function select(blank){
+      active=blank;
+      for(const item of blanks){item.classList.toggle('act',item===blank);item.setAttribute('aria-pressed',String(item===blank));}
+    }
+    function labelBlank(blank){
+      const value=blank.dataset.v;
+      blank.textContent=value||'\u00a0';
+      blank.setAttribute('aria-label',blank.dataset.label+(value?' · '+value+' · Qaytarish':' · Bo‘sh'));
+    }
+    for(const word of e.bank){
+      const chip=optionButton('chip',word);
+      chip.onclick=()=>{
+        const blank=active||blanks.find(item=>!item.dataset.v);
+        if(!blank||check.dataset.d||chip.disabled)return;
+        blank.dataset.v=word;blank._chip=chip;labelBlank(blank);
+        chip.classList.add('used');chip.disabled=true;select(null);
+        check.disabled=blanks.some(item=>!item.dataset.v);
+        (blanks.find(item=>!item.dataset.v)||check).focus();
+      };
+      words.push(chip);chips.append(chip);
+    }
+    body.append(chips);
+    const items=e.items.map((it,i)=>{
+      const row=$('div','item'),main=$('div','main'),fields=[];
+      it.q.split('___').forEach((part,j,parts)=>{
+        main.append(document.createTextNode(part));if(j===parts.length-1)return;
+        const blank=optionButton('blank','');blank.dataset.label=`Gap ${i+1}, bo‘sh joy ${j+1}`;labelBlank(blank);
+        blank.onclick=()=>{
+          if(check.dataset.d)return;
+          if(blank._chip){blank._chip.disabled=false;blank._chip.classList.remove('used');blank._chip=null;delete blank.dataset.v;labelBlank(blank);check.disabled=true;}
+          select(blank);words.find(word=>!word.disabled)?.focus();
+        };
+        blank.setAttribute('aria-pressed','false');fields.push(blank);blanks.push(blank);main.append(blank);
+      });
+      const feedback=$('div','fb');feedback.setAttribute('role','status');
+      main.append(feedback);row.append($('div','num',i+1),main);body.append(row);
+      return {fields,it,feedback};
+    });
+    check.onclick=()=>{
+      if(check.disabled||check.dataset.d)return;
+      check.dataset.d='1';check.disabled=true;select(null);
+      for(const word of words)word.disabled=true;
+      for(const {fields,it,feedback} of items){
+        let correctRow=true;
+        fields.forEach((blank,k)=>{
+          const good=norm(blank.dataset.v,false)===norm(it.a[k],false);
+          if(!good)correctRow=false;
+          blank.classList.add(good?'ok':'no');blank.disabled=true;
+        });
+        if(correctRow){correct++;feedback.textContent='To‘g‘ri';feedback.className='fb ok';}
+        else{feedback.className='fb no';feedback.textContent='To‘g‘ri javob: '+it.a.join(' / ');}
+      }
+      finish();if(!retry.hidden)retry.focus();
+    };
+    body.append(check);
+  }
+  else if(kind==='order'){
+    const items=[];
+    const check=optionButton('btn','Tekshirish');check.disabled=true;
+    for(const [i,it] of e.items.entries()){
+      const row=$('div','item'),main=$('div','main'),pool=$('div','words'),line=$('div','line'),feedback=$('div','fb');
+      pool.setAttribute('role','group');pool.setAttribute('aria-label',`Gap ${i+1}, so‘zlar`);
+      line.setAttribute('role','group');line.setAttribute('aria-label',`Gap ${i+1}, javob`);
+      feedback.setAttribute('role','status');
+      for(const word of it.words){
+        const chip=optionButton('wchip',word);
+        chip.setAttribute('aria-pressed','false');
+        chip.onclick=()=>{
+          if(check.dataset.d)return;
+          const selected=chip.parentNode===pool;
+          (selected?line:pool).append(chip);chip.setAttribute('aria-pressed',String(selected));chip.focus();
+          check.disabled=items.some(({line,it})=>line.children.length!==it.words.length);
+        };
+        pool.append(chip);
+      }
+      main.append(pool,line,feedback);row.append($('div','num',i+1),main);body.append(row);items.push({line,it,feedback});
+    }
+    check.onclick=()=>{
+      if(check.disabled||check.dataset.d)return;
+      check.dataset.d='1';check.disabled=true;
+      for(const {line,it,feedback} of items){
+        const words=[...line.children];
+        words.forEach(chip=>{chip.disabled=true;});
+        const good=ok(words.map(chip=>chip.textContent).join(' '),it.a,false);
+        if(good)correct++;
+        feedback.className=good?'fb ok':'fb no';feedback.textContent=good?'To‘g‘ri':'To‘g‘ri javob: '+it.a[0];
+      }
+      finish();if(!retry.hidden)retry.focus();
+    };
+    body.append(check);
+  }
   else if(kind==='speak'){
     let completed=0;
+    const disposeRows=[];
+    captureCleanup.set(card, permanent=>{
+      disposeRows.forEach(dispose=>dispose(permanent));
+      if(permanent)captureCleanup.delete(card);
+    });
     const canRec=!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
     e.items.forEach((it,i)=>{
       const row=$('div','item');row.append($('div','num',i+1));
@@ -151,7 +250,7 @@ function exCard(u,si,ei,e){
       remove.hidden=true;remove.type='button';remove.setAttribute('aria-label','Ovozli xabarni o‘chirish');
       const sample=$('button','btn ghost','Namunani ko‘rish');
       sample.style.display='none';sample.style.marginLeft='8px';
-      let recorder=null,stream=null,audioUrl=null,marked=false,starting=false,disposed=false;
+      let recorder=null,stream=null,audioUrl=null,marked=false,starting=false,disposed=false,permissionGeneration=0;
       function stopTracks(){stream?.getTracks().forEach(track=>track.stop());stream=null}
       function clearAudio(){
         for(const audio of player.querySelectorAll('audio')){audio.pause();audio.removeAttribute('src');audio.load()}
@@ -169,14 +268,16 @@ function exCard(u,si,ei,e){
         marked=false;correct=Math.max(0,correct-1);completed=Math.max(0,completed-1);
         sample.style.display='none';clearScore(u,si,ei);
       }
-      signal?.addEventListener('abort',()=>{
-        disposed=true;
-        if(recorder?.state==='recording'){
-          recorder.onstop=null;
-          try{recorder.stop()}catch{}
+      disposeRows.push(permanent=>{
+        disposed=permanent;permissionGeneration++;
+        const active=recorder;recorder=null;
+        if(active){
+          active.onstop=active.ondataavailable=active.onerror=null;
+          if(active.state!=='inactive')try{active.stop()}catch{}
         }
-        stopTracks();clearAudio();
-      },{once:true});
+        stopTracks();clearAudio();starting=false;
+        if(!permanent&&canRec){record.textContent='● Yozish';record.classList.remove('live');record.disabled=false;remove.disabled=false;}
+      });
       sample.onclick=()=>{feedback.className='fb';feedback.innerHTML='<b>Namuna:</b> '+esc(it.a[0]);sample.style.display='none'};
       remove.onclick=()=>{
         if(disposed||starting||recorder?.state==='recording')return;
@@ -195,10 +296,11 @@ function exCard(u,si,ei,e){
             try{recorder.stop()}catch{record.disabled=false}
             return;
           }
+          const generation=++permissionGeneration;
           starting=true;record.disabled=true;remove.disabled=true;
           try{
             const requested=await navigator.mediaDevices.getUserMedia({audio:true});
-            if(disposed||signal?.aborted){requested.getTracks().forEach(t=>t.stop());return}
+            if(disposed||signal?.aborted||generation!==permissionGeneration){requested.getTracks().forEach(t=>t.stop());return}
             stream=requested;
             const chunks=[],active=new MediaRecorder(requested);
             let failed=false;
@@ -206,8 +308,8 @@ function exCard(u,si,ei,e){
             active.ondataavailable=ev=>{if(ev.data?.size)chunks.push(ev.data)};
             active.onerror=()=>{failed=true};
             active.onstop=()=>{
+              if(disposed||signal?.aborted||generation!==permissionGeneration)return;
               stopTracks();recorder=null;
-              if(disposed||signal?.aborted)return;
               record.disabled=false;remove.disabled=false;record.classList.remove('live');
               if(failed||!chunks.length){
                 feedback.className='fb no';feedback.textContent='Ovoz yozilmadi. Qayta urinib ko‘ring.';
@@ -228,6 +330,7 @@ function exCard(u,si,ei,e){
             active.start();
             record.textContent='■ To‘xtatish';record.classList.add('live');record.disabled=false;
           }catch{
+            if(disposed||generation!==permissionGeneration)return;
             stopTracks();recorder=null;
             if(!disposed){
               feedback.className='fb no';
@@ -235,9 +338,11 @@ function exCard(u,si,ei,e){
               record.textContent=audioUrl?'● Qayta yozish':'● Yozish';
             }
           }finally{
-            starting=false;
-            if(!disposed&&recorder?.state!=='recording')record.disabled=false;
-            if(!disposed)remove.disabled=false;
+            if(!disposed&&generation===permissionGeneration){
+              starting=false;
+              if(recorder?.state!=='recording')record.disabled=false;
+              remove.disabled=false;
+            }
           }
         };
       }
@@ -267,7 +372,11 @@ function build(){const main=root.getElementById('units');const side=root.getElem
   show(U[0].id)}
 function result(u,rp){const ps=u.stages.map((s,i)=>pct(u,i));const worst=ps.indexOf(Math.min(...ps));const need=ps.some((p,i)=>done(u,i)&&p<70)||ps.some((p,i)=>!done(u,i));
   rp.innerHTML=`<div class="res"><h3>${need?'Mashq kerak':'Zo\'r natija!'}</h3><p class="sub">${esc(u.title)}</p><div class="rows">`+u.stages.map((s,i)=>`<div class="row"><div class="nn">${s.n}</div><div>${esc(s.name)}</div><div class="bar"><i style="width:${ps[i]}%;background:${ps[i]>=80?'#2f7d5b':ps[i]>=50?'#d08a2b':'#c0394b'}"></i></div><div class="pp" style="color:${ps[i]>=80?'#2f7d5b':ps[i]>=50?'#d08a2b':'#c0394b'}">${ps[i]}%</div></div>`).join('')+`</div><p class="sub">70% dan past bosqichni qaytadan bajaring. Qoidani qayta o'qing.</p></div>`;
-  const b=$('button','btn ghost','Qaytadan');b.onclick=()=>{delete S[u.id];for(const key of stageAnswers.keys())if(key.startsWith(u.id+':'))stageAnswers.delete(key);save();root.getElementById('units').replaceChildren();root.getElementById('nav').replaceChildren();build()};rp.firstChild.append(b)}
-function show(id){root.querySelectorAll('.unit').forEach(s=>s.classList.toggle('on',s.id==='u-'+id));root.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));window.scrollTo(0,0)}
+  const b=$('button','btn ghost','Qaytadan');b.onclick=()=>{delete S[u.id];for(const key of stageAnswers.keys())if(key.startsWith(u.id+':'))stageAnswers.delete(key);save();disposeCards();root.getElementById('units').replaceChildren();root.getElementById('nav').replaceChildren();build()};rp.firstChild.append(b)}
+function show(id){
+  for(const [card,dispose] of captureCleanup){
+    if(card.closest('.unit.on')&&card.closest('.unit').id!=='u-'+id)dispose(false);
+  }
+  root.querySelectorAll('.unit').forEach(s=>s.classList.toggle('on',s.id==='u-'+id));root.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));window.scrollTo(0,0)}
 build();
 }

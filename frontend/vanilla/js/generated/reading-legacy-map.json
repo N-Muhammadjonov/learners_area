@@ -1,0 +1,13 @@
+{
+  "aliases": {
+    "academic": "academic",
+    "practice": "academic",
+    "general-reading": "general",
+    "types": "general",
+    "retention": "retention"
+  },
+  "filters": ["q", "topic", "type", "status", "page"],
+  "default": "academic",
+  "filterDestination": "general",
+  "retiredTab": "general"
+}

@@ -106,7 +106,7 @@ test('buyer confirms exact price with Ha, then sees the success receipt', async 
   dialog.querySelector('[data-coin-purchase-confirm]').click();
   await flush(); await flush();
   assert.equal(writes, 1);
-  assert.match(root.textContent, /Xaridingiz uchun raxmat tez orada admin sizga aloqaga chiqadi/);
+  assert.match(root.textContent, /Xaridingiz uchun rahmat.*administrator siz bilan bog‘lanadi/);
 });
 
 test('only fulfilled orders appear in completed purchase history', async () => {

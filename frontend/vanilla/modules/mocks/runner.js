@@ -5,6 +5,7 @@
  * Reuses existing Learners Area shell, theme tokens (`card`, `panel`, `chip`, `btn-primary`,
  * `btn-secondary`, `input`, `badge`), and 3D campus navigation with NO module sidebar.
  */
+import {sessionDraft} from '../../js/session-draft.js';
 import {el, listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
 import {createLocalTranscriptCapture} from './local-transcript.js';
@@ -880,6 +881,12 @@ export function createRevisionSafeAutosaveManager({
       status(entry,'unsaved');
       return schedule(entry);
     },
+    restore(key,payload,revision){
+      const entry=entryFor(key);
+      entry.localRevision=Math.max(entry.ackedRevision+1,revision);
+      entry.pending=structuredClone(payload);
+      status(entry,'unsaved');
+    },
     async retry(key=lastActiveKey){
       if(!key)return false;
       const entry=entryFor(key);
@@ -1157,6 +1164,8 @@ export function renderEnhancedCatalogue(context, host, catalog) {
   host.replaceChildren(wrapper);
 }
 
+const unsavedMockDrafts=new Map();
+
 export async function renderExamRunnerScreen(context, host, attemptId) {
   const L = labelsFor(context);
   const {signal} = context;
@@ -1185,6 +1194,45 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     task1: attempt.writingTasks?.find(t => t.taskType === 'task1')?.content || '',
     task2: attempt.writingTasks?.find(t => t.taskType === 'task2')?.content || '',
   };
+  const userId=context.session?.user?.id;
+  const draftKey=key=>`la:mock-draft:v1:${userId}:${attemptId}:${key}`;
+  const failedDraftKeys=new Set(),conflicts=new Map();
+  let leaving=false,submittingSection=false,disposeSectionMedia=()=>{};
+  const message=(uz,en)=>context.locale==='uz'?uz:en;
+  const activeKeys=()=>sections[activeIdx]?.skill==='writing'?['task1','task2']:
+    ['listening','reading'].includes(sections[activeIdx]?.skill)?[sections[activeIdx].skill]:[];
+  const storage=key=>sessionDraft(draftKey(key),()=>failedDraftKeys.add(key));
+  function clearDraft(key){
+    if(!userId)return;
+    unsavedMockDrafts.delete(draftKey(key));failedDraftKeys.delete(key);storage(key).clear();
+  }
+  function keepDraft(key,body,baseRevision,revision){
+    if(!userId)return;
+    const retained={body,baseRevision,revision};
+    unsavedMockDrafts.set(draftKey(key),retained);
+    if(storage(key).write(retained))failedDraftKeys.delete(key);
+  }
+  function currentDraft(key){
+    return key==='task1'||key==='task2'?{taskType:key,content:answersState[key]}:{answers:{...answersState[key]}};
+  }
+  function setDraft(key,body){
+    answersState[key]=typeof body.content==='string'?body.content:{...body.answers};
+  }
+  function validDraft(key,value){
+    const body=value?.body;
+    return Number.isSafeInteger(value?.baseRevision)&&value.baseRevision>=0&&
+      Number.isSafeInteger(value.revision)&&value.revision>value.baseRevision&&
+      (key==='task1'||key==='task2'?body?.taskType===key&&typeof body.content==='string'&&body.content.length<=80000:
+        body?.answers&&typeof body.answers==='object'&&!Array.isArray(body.answers)&&
+        Object.keys(body.answers).length<=100&&Object.values(body.answers).every(v=>typeof v==='string'));
+  }
+  function sameDraft(key,body){
+    const current=currentDraft(key);
+    if(typeof current.content==='string')return current.content===body.content;
+    const keys=Object.keys(current.answers);
+    return keys.length===Object.keys(body.answers).length&&keys.every(k=>current.answers[k]===body.answers[k]);
+  }
+  signal?.addEventListener('abort',()=>disposeSectionMedia(),{once:true});
   const speakingState = {};
   for (const sp of attempt.speakingParts || []) {
     speakingState[sp.questionId?sp.part+':'+sp.questionId:sp.part] = sp;
@@ -1235,15 +1283,41 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
 
   const stageHost = el('div', {class: 'flex flex-col gap-4', 'data-mock-stage': ''});
 
+  const recovery=el('div',{'data-mock-draft-recovery':'','aria-live':'polite'});
+  const leaveNotice=el('div',{'data-mock-leave-notice':'','aria-live':'polite'});
+  function paintRecovery(){
+    recovery.replaceChildren();
+    if(failedDraftKeys.size)recovery.append(el('p',{role:'status'},message(
+      'Brauzer qoralamani diskka yoza olmadi. Sahifani yangilashdan oldin saqlang yoki javoblarni nusxalang.',
+      'The browser could not store the draft. Save or copy your answers before refreshing.')));
+    for(const [key,old] of conflicts){
+      const use=el('button',{type:'button',class:'btn-secondary'},message('Mahalliy nusxani ochish','Use my local draft'));
+      listen(use,'click',()=>{
+        if(leaving||submittingSection||!activeKeys().includes(key))return;
+        conflicts.delete(key);setDraft(key,old.body);
+        void autosave.queueChange(key,old.body);paintRecovery();renderStage();
+      },signal);
+      const text=typeof old.body.content==='string'?old.body.content:Object.values(old.body.answers).join(' / ');
+      const keepServer=el('button',{type:'button',class:'btn-secondary'},message('Serverdagi nusxani qoldirish','Keep the server draft'));
+      listen(keepServer,'click',()=>{
+        if(window.confirm(message('Faqat mahalliy nusxani tashlaysizmi?','Discard the local copy?'))){
+          conflicts.delete(key);clearDraft(key);paintRecovery();
+        }
+      },signal);
+      recovery.append(el('details',{},el('summary',{},message('Boshqa nusxa serverda saqlangan','A different draft is saved on the server')),
+        el('p',{class:'whitespace-pre-wrap break-words'},text),use,keepServer));
+    }
+  }
   const autosave = createRevisionSafeAutosaveManager({
     attemptId,
     signal,
     initialRevisions,
     debounceMs:300,
-    currentPayload:key=>key==='task1'||key==='task2'
-      ?{taskType:key,content:answersState[key]}:{answers:{...answersState[key]}},
+    currentPayload:currentDraft,
     syncChannel,
     onStatusChange(st) {
+      if(st.hasUnsaved)keepDraft(st.key,currentDraft(st.key),st.ackedRevision,st.localRevision);
+      else if(st.status==='saved')clearDraft(st.key);
       saveIndicator.setAttribute('data-mock-save-status', st.status);
       if (st.status === 'unsaved') {
         saveIndicator.textContent = L.unsaved;
@@ -1264,8 +1338,21 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     },
   });
 
+  if(userId){
+    for(const key of ['listening','reading','task1','task2']){
+      if(!activeKeys().includes(key)){clearDraft(key);continue;}
+      const saved=unsavedMockDrafts.get(draftKey(key))??storage(key).read();
+      if(!validDraft(key,saved))continue;
+      if(sameDraft(key,saved.body)){clearDraft(key);continue;}
+      if(saved.baseRevision!==initialRevisions[key]){conflicts.set(key,saved);continue;}
+      setDraft(key,saved.body);
+      autosave.restore(key,saved.body,saved.revision);
+      retrySaveBtn.classList.remove('hidden');
+    }
+    paintRecovery();
+  }
   listen(retrySaveBtn, 'click', () => {
-    void autosave.retry();
+    if(!leaving&&!submittingSection)void autosave.retry();
   }, signal);
 
   if (syncChannel) {
@@ -1278,7 +1365,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
 
   if (typeof window !== 'undefined') {
     listen(window, 'beforeunload', ev => {
-      if (autosave.hasUnsavedChanges() || activeSpeakingRecorders.size > 0) {
+      if (autosave.hasUnsavedChanges() || conflicts.size > 0 || activeSpeakingRecorders.size > 0) {
         ev.preventDefault();
         ev.returnValue = '';
       }
@@ -1305,6 +1392,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
       });
     }
     if(nowServer>=dl+(speaking?speakingGraceMs:0)){
+      if(currentSec.skill==='listening')disposeSectionMedia();
       stageHost.querySelectorAll('input,textarea,select').forEach(input=>{input.disabled=true;});
       const submit=stageHost.querySelector('[data-mock-submit-section]');
       if(submit&&!submit.disabled&&Date.now()>=nextExpiredSubmit){
@@ -1334,6 +1422,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     : null;
 
   function renderStage() {
+    disposeSectionMedia();
     const activeFocusKey = typeof document !== 'undefined' ? document.activeElement?.getAttribute?.('data-focus-key') : null;
     const sec = sections[activeIdx];
     if (!sec) {
@@ -1387,6 +1476,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
 
       let audioWidget = null;
       if (sec.skill === 'listening' && listeningController) {
+        const sectionLife=new AbortController(),sectionSignal=sectionLife.signal;
         const pbState = listeningController.getState();
         const audioEl = el('audio', {
           preload: 'auto',
@@ -1428,7 +1518,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
               // ignore
             }
           }
-        }, signal);
+        }, sectionSignal);
 
         let lastHeartbeat=0, heartbeatPending=false;
         listen(audioEl, 'timeupdate', () => {
@@ -1445,15 +1535,20 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
               statusLine.textContent=L.listeningOtherTab;
             }
           }).finally(()=>{heartbeatPending=false;});
-        }, signal);
+        }, sectionSignal);
         const leave=()=>{
           if(!audioEl.ended&&!audioEl.paused){
             audioEl.pause();
             void listeningController.reportNetworkInterruption(Math.floor(audioEl.currentTime*1000),true);
           }
         };
-        if(typeof window!=='undefined')listen(window,'pagehide',leave,signal);
-        signal?.addEventListener('abort',leave,{once:true});
+        if(typeof window!=='undefined')listen(window,'pagehide',leave,sectionSignal);
+        disposeSectionMedia=()=>{
+          if(sectionSignal.aborted)return;
+          sectionLife.abort();
+          if(!sec.submittedAt)leave();
+          audioEl.pause();audioEl.removeAttribute('src');audioEl.load?.();
+        };
 
         listen(audioEl, 'stalled', () => {
           void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
@@ -1461,7 +1556,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           statusLine.textContent = L.listeningNetRecovery;
           playBtn.disabled = false;
           playBtn.textContent = L.resumeListeningAudio;
-        }, signal);
+        }, sectionSignal);
 
         listen(audioEl, 'error', () => {
           void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
@@ -1469,7 +1564,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           statusLine.textContent = L.listeningNetRecovery;
           playBtn.disabled = false;
           playBtn.textContent = L.resumeListeningAudio;
-        }, signal);
+        }, sectionSignal);
 
         async function completePlayback(){
           playBtn.disabled=true;
@@ -1487,13 +1582,14 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
             playBtn.textContent=L.resumeListeningAudio;
           }
         }
-        listen(audioEl,'ended',completePlayback,signal);
+        listen(audioEl,'ended',completePlayback,sectionSignal);
 
         listen(playBtn, 'click', async () => {
           if(audioEl.ended){await completePlayback();return;}
           playBtn.disabled = true;
           try {
             const nextState = await listeningController.requestStartOrResume();
+            if(sectionSignal.aborted)return;
             authorizedSec = ((nextState.positionMs || 0) / 1000);
             try {
               if (authorizedSec > 0) {
@@ -1511,7 +1607,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
             statusLine.textContent = err?.message || L.listeningOtherTab;
             playBtn.disabled = st.status === 'completed';
           }
-        }, signal);
+        }, sectionSignal);
 
         audioWidget = el('div', {class: 'flex flex-col gap-2', 'data-mock-listening-controls': ''},
           playBtn,
@@ -1552,7 +1648,6 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
 
       const textarea = el('textarea', {
         class: 'input min-h-[320px] font-sans leading-relaxed',
-        value: answersState[activeWritingTab],
         placeholder: L.yourEssayPlaceholder,
         'aria-label': activeWritingTab === 'task1' ? L.task1Label : L.task2Label,
         'data-mock-writing-editor': activeWritingTab,
@@ -1561,6 +1656,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         autocapitalize: 'off',
         autocomplete: 'off',
       });
+      textarea.value=answersState[activeWritingTab];
       listen(textarea, 'input', () => {
         answersState[activeWritingTab] = textarea.value;
         wordCountNode.textContent = `${L.wordsCount}: ${countWords(textarea.value)}`;
@@ -1784,13 +1880,17 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     }, activeIdx < sections.length - 1 ? L.nextPart : L.submitSection);
 
     listen(submitBtn, 'click', async () => {
-      if(submitBtn.disabled)return;
+      if(submitBtn.disabled||submittingSection||leaving)return;
+      submittingSection=true;
       submitBtn.disabled=true;
       const controls=[...bodyNode.querySelectorAll('input,textarea,select,button')].filter(control=>!control.disabled);
       controls.forEach(control=>{control.disabled=true;});
       submitBtn.textContent = L.submitting;
       try {
         const closed=sec.deadlineAt&&Date.now()+serverOffsetMs>=new Date(sec.deadlineAt).getTime();
+        if(!closed&&activeKeys().some(key=>conflicts.has(key)))throw Error(message(
+          'Server va brauzerdagi qoralamalar farq qiladi. Avval kerakli nusxani tanlang.',
+          'The server and browser drafts differ. Choose the draft you want first.'));
         if (!closed&&(sec.skill === 'listening' || sec.skill === 'reading')) {
           await autosave.flushAll([sec.skill]);
         } else if (!closed&&sec.skill === 'writing') {
@@ -1814,6 +1914,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         });
         if (signal?.aborted) return;
         sec.submittedAt = new Date().toISOString();
+        for(const key of activeKeys()){clearDraft(key);conflicts.delete(key);}
+        paintRecovery();
         sec.status = res?.status || 'completed';
         if (res?.allSectionsSubmitted || activeIdx >= sections.length - 1) {
           await navigateMockRoute(context, host, buildMockRouteUrl(attemptId, true));
@@ -1832,7 +1934,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           saveIndicator.setAttribute('data-mock-save-status', 'failed');
           saveIndicator.textContent = err?.data?.error?.message || err?.message || 'Submission failed — retry';
         }
-      }
+      } finally {submittingSection=false;}
     }, signal);
 
     stageHost.replaceChildren(
@@ -1861,15 +1963,37 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     class: 'btn-secondary btn-sm self-start',
     'data-mock-back-catalogue': '',
   }, L.backToCatalogue);
-  listen(backToCatalogueBtn, 'click', async () => {
-    try {
-      await autosave.flushAll();
-    } catch {
-      // Allow navigation back only after attempting flush
-    }
-    cleanupMediaResources();
-    await navigateMockRoute(context, host, buildMockRouteUrl(null, false));
-  }, signal);
+  async function leaveAttempt(discard=false,retry=false){
+    if(leaving||submittingSection||signal?.aborted)return;
+    leaving=true;backToCatalogueBtn.disabled=true;stageHost.inert=true;
+    leaveNotice.replaceChildren();
+    try{
+      if(discard){
+        for(const key of activeKeys())clearDraft(key);
+      }else{
+        if(conflicts.size)throw new Error('retained_conflict');
+        if(retry)for(const key of activeKeys())await autosave.retry(key);
+        await autosave.flushAll();
+      }
+      if(signal?.aborted)return;
+      cleanupMediaResources();
+      await navigateMockRoute(context,host,buildMockRouteUrl(null,false));
+    }catch{
+      if(signal?.aborted)return;
+      const retry=el('button',{type:'button',class:'btn-secondary','data-mock-retry-leave':''},L.retrySave);
+      const discardButton=el('button',{type:'button',class:'btn-secondary','data-mock-discard-leave':''},
+        message('Qoralamani tashlab chiqish','Discard draft and leave'));
+      listen(retry,'click',()=>void leaveAttempt(false,true),signal);
+      listen(discardButton,'click',()=>{
+        if(window.confirm(message('Saqlanmagan mahalliy qoralamani o‘chirasizmi?','Discard the unsaved local draft?')))void leaveAttempt(true);
+      },signal);
+      leaveNotice.append(el('p',{role:'alert'},message(
+        'Oxirgi qoralama serverda tasdiqlanmadi. Javoblarni tekshiring, qayta saqlang yoki qoralamani tashlab chiqing.',
+        'The server has yet to confirm the latest draft. Review your answers, retry saving, or discard the draft.')),retry,discardButton);
+      retry.focus();
+    }finally{leaving=false;stageHost.inert=false;backToCatalogueBtn.disabled=false;}
+  }
+  listen(backToCatalogueBtn,'click',()=>void leaveAttempt(),signal);
 
   const topHeader = el('div', {class: 'flex flex-wrap items-center justify-between gap-3'},
     el('div', {class: 'flex flex-col gap-1'},
@@ -1879,7 +2003,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     timerNode,
   );
 
-  container.append(topHeader, stageHost);
+  container.append(topHeader, leaveNotice, recovery, stageHost);
   host.replaceChildren(container);
   renderStage();
 }

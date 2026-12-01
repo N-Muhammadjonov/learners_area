@@ -137,6 +137,21 @@ test('race starts its clock on real input, reads back server verdict, animates l
 test('race distinguishes skipped/unverified answers from correct answers and cancels work on route exit',async()=>{
  const h=harness('race',[word('one'),word('one')]);try{h.result=null;typingRace(h.ctx,h.ctx.root,{words:h.words,answer:async()=>null});h.input(h.q('[data-race-input]'),'run');h.click(h.q('[data-race-submit]'));await tick();assert.equal(h.q('[data-race-feedback]').dataset.raceOutcome,'unverified');h.advance(3000);assert(h.q('[data-race-results]'));h.click(h.button(h.ctx.dict.vocabulary.games.again));h.click(h.q('[data-race-skip]'));assert.equal(h.q('[data-race-feedback]').dataset.raceOutcome,'skipped');h.controller.abort();assert.equal(h.timers.size,0);}finally{h.dispose();}
 });
+test('race checkpoint retry saves the same result without grading the answer twice',async()=>{
+ const h=harness('race',[word('one')]);
+ let grades=0;
+ const checkpoints=[];
+ try{
+  typingRace(h.ctx,h.ctx.root,{words:h.words,answer:async()=>{grades++;return {correct:true,verified:true};},
+   save:async state=>{checkpoints.push(structuredClone(state));return checkpoints.length!==2;}});
+  h.input(h.q('[data-race-input]'),'run');h.click(h.q('[data-race-submit]'));await tick();
+  assert(h.q('[data-race-retry-save]'));assert.equal(h.q('[data-race-feedback]'),null);
+  h.click(h.q('[data-race-retry-save]'));await tick();
+  assert.equal(grades,1);
+  assert.deepEqual(checkpoints[1],checkpoints[2]);
+  h.advance(3000);assert(h.q('[data-race-results]'));
+ }finally{h.dispose();}
+});
 test('game set controls retain selection in URL and back link, with no unrelated vocabulary reads',async()=>{
  const h=harness('cards');try{h.stub({'/api/vocabulary/folders':{folders:[{id:'folder-a',name:'Travel',count:1}]},'/api/vocabulary/packs':{packs:[]},'/api/vocabulary/games':{ok:true,total:1,due:0,words:h.words}});mountGames(h.ctx,h.ctx.root,'cards');await tick(7);h.change(h.q('[data-game-set]'),'folder');await tick(6);assert.equal(new URL(window.location.href).searchParams.get('folderId'),'folder-a');assert(h.q('[data-game-back]').href.includes('folderId=folder-a'));assert(h.q('[data-game-source]').textContent.includes('Travel'));assert.equal(h.calls.filter(c=>c.path==='/api/auth/state'||c.path.startsWith('/api/vocabulary?')).length,0);}finally{h.dispose();}
 });

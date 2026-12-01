@@ -358,7 +358,12 @@ async def update_game_attempt(req:Request,body):
             revision=body.get('revision')
             if not core.uuid_value(attempt_id) or type(revision)!=int or revision<0:
                 return core.j({'error':'invalid_input'},400,PRIVATE)
-            if not latest or str(latest['id'])!=attempt_id or latest['payload'].get('revision')!=revision:
+            if not latest or str(latest['id'])!=attempt_id:
+                return core.j({'error':'stale_attempt'},409,PRIVATE)
+            existing = latest['payload']
+            if existing.get('revision') == revision + 1 and existing.get('state') == state:
+                return core.j({'ok':True,'attempt':{**existing,'attemptId':attempt_id}},headers=PRIVATE)
+            if existing.get('revision') != revision:
                 return core.j({'error':'stale_attempt'},409,PRIVATE)
             data={**latest['payload'],'state':state,'revision':revision+1}
             row=await con.fetchrow('''UPDATE activity_events SET payload=$3::jsonb

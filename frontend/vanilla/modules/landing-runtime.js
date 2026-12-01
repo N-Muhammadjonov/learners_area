@@ -1,3 +1,4 @@
+import {sessionDraft} from '../js/session-draft.js';
 import {speakAmerican} from './shared/pronunciation.js';
 /** Landing interactions preserved from the approved visual preview. */
 export function initializeLanding(root,{signal,navigate}){
@@ -37,6 +38,42 @@ const Q=[{"l":0,"s":"g","q":"Choose the sentence about a daily routine.","opts":
 const $=s=>document.querySelector(s),app=$('#app');
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*0xffffffff))%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let S={m:0,i:0,a:[],qs:[],pc:{},t:'6.5',d:'',mn:'60',res:null};
+const publicQuestionId=q=>LV[q.l]+'-'+({g:'grammar',v:'vocabulary',r:'reading',l:'listening',u:'use'}[q.s])+'-'+Q.slice(0,Q.indexOf(q)+1).filter(x=>x.l===q.l&&x.s===q.s).length;
+const publicQuestions=new Map(Q.map(q=>[publicQuestionId(q),q]));
+let bankVersion=2166136261;
+for(const char of JSON.stringify(Q))bankVersion=Math.imul(bankVersion^char.charCodeAt(0),16777619);
+let draftUnavailable=false;
+const publicDraft=sessionDraft('la:public-assessment:v1',()=>{draftUnavailable=true;});
+let draftExpiry=0;
+function shownQuestion(id,q,order){
+ return {id,l:q.l,s:q.s,q:q.q,x:q.x,o:order.map(k=>({t:q.opts[k],k,ok:k===q.answer}))};
+}
+function savePublicDraft(){
+ if(![1,2].includes(S.m))return;
+ publicDraft.write({bankVersion,expiry:draftExpiry,mode:S.m,index:S.i,
+  order:S.qs.map(q=>[q.id,q.o.map(o=>o.k)]),answers:S.a,plays:S.pc});
+}
+function restorePublicDraft(){
+ const row=publicDraft.read();
+ if(!row)return;
+ if(row.bankVersion!==bankVersion||!Number.isFinite(row.expiry)||row.expiry<=Date.now()||
+    ![1,2].includes(row.mode)||!Number.isInteger(row.index)||row.index<0||row.index>(row.mode===1?16:17)||
+    !Array.isArray(row.order)||row.order.length!==17||!Array.isArray(row.answers)||row.answers.length!==17){
+  publicDraft.clear();return;
+ }
+ const unique=new Set(),questions=[];
+ for(const [i,entry] of row.order.entries()){
+  const [id,order]=Array.isArray(entry)?entry:[];
+  const q=publicQuestions.get(id),answer=row.answers[i];
+  if(!q||unique.has(id)||!Array.isArray(order)||order.length!==q.opts.length||new Set(order).size!==order.length||
+     order.some(k=>!Number.isInteger(k)||k<0||k>=q.opts.length)||
+     (answer!==null&&(!Number.isInteger(answer)||answer< -1||answer>=q.opts.length))||
+     (row.mode===2&&answer===null)){publicDraft.clear();return;}
+  unique.add(id);questions.push(shownQuestion(id,q,order));
+ }
+ draftExpiry=row.expiry;S.m=row.mode;S.i=row.index;S.qs=questions;S.a=row.answers;
+ S.pc=Object.fromEntries(Object.entries(row.plays??{}).filter(([i,v])=>/^([0-9]|1[0-6])$/.test(i)&&Number.isInteger(v)&&v>=0&&v<=3));
+}
 function payload(){
  const r=S.res||score();
  return {version:1,source:'public-level-check',level:LV[r.idx],estimated_ielts:IE[r.idx],
@@ -53,7 +90,7 @@ const stop=()=>{if(canTTS())speechSynthesis.cancel();if(window.laPublicAudio){wi
 
 /* Uzbek/English UI translation. Translating text nodes (not replacing cards or sections)
    preserves animations, visual layout rules, scrolling state and test answers. */
-const EN_UI = {"Learners Area — Darajangizni aniqlang, rejangizni oling":"Learners Area — Find your level and get your study plan","Imkoniyatlar":"Features","Natijalar":"Results","Kirish":"Sign in","Testni boshlash":"Start test","Hisob yaratish":"Create account","Birinchi marta keldingizmi?":"New to Learners Area?","Darajangizni aniqlang.":"Find your level.","Keyingi qadam:":"Next step:","17 ta savol, taxminan 10 daqiqa. Natijangiz asosida zaif ko‘nikmangizga qaratilgan shaxsiy 30 kunlik IELTS reja tuzilishiga yordam beramiz.":"17 questions, around 10 minutes. Identify your weaker skills and get ready for a personal 30-day IELTS study plan.","Platforma haqida":"About the platform","Login talab qilinmaydi":"No sign-in required","5 ta yo‘nalish":"5 skill areas","Natija darhol":"Instant results","DARAJA · NAMUNA":"LEVEL · PREVIEW","BUGUNGI REJA · NAMUNA":"TODAY’S PLAN · PREVIEW","Vocabulary: 15 so‘z":"Vocabulary: 15 words","30 KUNLIK REJA":"30-DAY PLAN","PLATFORMA HAQIDA":"ABOUT THE PLATFORM","Ko‘nikmalar bitta joyda. Reja esa":"All skills in one place. A plan","sizga moslangan.":"made for you.","Learners Area — IELTS va ingliz tili ko‘nikmalari uchun darslar, testlar, topshiriqlar va progressni birlashtiruvchi platforma. Har bir ko‘nikma ustida alohida va tizimli ishlaysiz.":"Learners Area brings lessons, tests, assignments and progress tracking together for English and IELTS preparation. Build each skill with focused practice.","QANDAY ISHLAYDI":"HOW IT WORKS","Kamroq chalg‘ish. Ko‘proq":"Fewer distractions. More","mazmunli mashq.":"meaningful practice.","PLATFORMA ICHIDAN":"INSIDE THE PLATFORM","Mashq sahifalaridan":"A few examples of","ba’zi namunalar.":"our practice pages.","Yopish":"Close","YORDAM MARKAZI":"HELP CENTER","Ko‘p beriladigan":"Frequently asked","savollar.":"questions.","BIRINCHI QADAM":"FIRST STEP","Darajangizni biling — keyin":"Find your level — then","reja o‘zi tuziladi.":"build your study plan.","17 savol, taxminan 10 daqiqa. Testni topshirish uchun ro‘yxatdan o‘tish shart emas.":"17 questions, about 10 minutes. You can take the test without signing up.","NARX":"PRICE","Test bepul":"Free test","KIRISH":"ACCESS","Telegram orqali":"Via Telegram","NATIJA":"RESULT","Qurilmangizda saqlanadi":"Saved on your device","KEYINGI QADAM":"NEXT STEP","Qaysi ko‘nikma sizni ortga tortayotganini":"Find out which skill is","aniqlang.":"holding you back.","17 ta savol orqali taxminiy darajangizni biling. Maqsadni belgilang, keyin Learners Area’da 30 kunlik o‘quv rejangizni boshlang.":"Answer 17 questions to estimate your level. Set your goal, then start your 30-day study plan on Learners Area.","Testni boshlash →":"Start test →","Hisob yaratish →":"Create account →","MAQSAD":"GOAL","TEST":"TEST","Bepul":"Free","Natijangiz o‘zingiz bilan.":"Keep your results.","© 2026 Learners Area · Barcha huquqlar himoyalangan.":"© 2026 Learners Area · All rights reserved.","DARAJA ANIQLASH TESTI":"LEVEL ASSESSMENT","17 savol · ≈10 daqiqa":"17 questions · ≈10 minutes","A1 dan C2 gacha, bitta test.":"One test covering A1 to C2.","Savollar osondan qiyinga boradi. Javobni bilmasangiz, “Bilmayman” tugmasini bosing — taxmin qilish natijani buzadi. Listening savollarini audio orqali tinglaysiz.":"Questions range from easier to harder. If you are not sure, select “I don’t know” instead of guessing. You will hear the listening questions as audio.","Boshlash →":"Start →","▶ Tinglash":"▶ Play audio","Matn ko‘rsatilmaydi. 3 martagacha tinglash mumkin.":"Transcript hidden. You can listen up to 3 times.","Javob variantlari":"Answer options","← Ortga":"← Back","Bilmayman":"I don’t know","Natijani ko‘rish":"View result","Keyingi →":"Next →","Maqsadingizni belgilang":"Set your goal","Maqsad (IELTS band)":"Target IELTS band","Imtihon sanasi (ixtiyoriy)":"Exam date (optional)","Kunlik vaqt":"Daily study time","30 daqiqa":"30 minutes","45 daqiqa":"45 minutes","60 daqiqa":"60 minutes","90 daqiqa":"90 minutes","120 daqiqa":"120 minutes","Testni qayta topshirish":"Retake test","Rejani saqlash va boshlash →":"Save plan and get started →","Natijangiz qurilmada saqlanadi. Hisob yaratgach, 30 kunlik rejangizni platformada boshlaysiz.":"Your result is saved on your device. Create an account to start your 30-day plan.","IELTS 4.0 dan past":"Below IELTS 4.0","Starter":"Starter","Elementary":"Elementary","Intermediate":"Intermediate","Upper-intermediate":"Upper-intermediate","Advanced":"Advanced","Proficiency":"Proficiency","Asoslardan boshlaymiz: sodda grammatika va kundalik lug‘at.":"Start with the basics: everyday vocabulary and simple grammar.","Poydevor mustahkamlanadi, so‘ng IELTS formatiga o‘tiladi.":"Build a foundation before moving to the IELTS format.","Poydevor bor — endi IELTS format va strategiyasiga o‘tamiz.":"You have the basics. Focus on IELTS formats and strategies next.","IELTS 6.0–6.5 uchun yaxshi asos. Zaif ko‘nikma ko‘tariladi.":"A good foundation for IELTS 6.0–6.5. Focus on your weakest skill.","Kuchli daraja. Reja nozik xatolar va vaqt boshqaruviga qaratiladi.":"A strong level. Focus on precise answers and time management.","Yuqori daraja. Reja aniqlik va tezlikka qaratiladi.":"An advanced level. Focus on accuracy and speed.","Audio bilan ishlash va savollarga javob berish mashqlari.":"Audio-based listening practice and comprehension questions.","Matn bilan ishlash va savollarga javob berish mashqlari.":"Reading passages with focused comprehension questions.","Yozma topshiriqlar: Task 1 va Task 2 bo‘yicha mashqlar.":"Writing practice for Task 1 and Task 2.","Part 1–3 bo‘yicha gapirish mashqlari.":"Speaking practice for Parts 1–3.","Jonli darslar":"Live classes","Live class va topshiriqlarni haftalik tartibga joylang.":"Organize live classes and assignments into your weekly routine.","Natijalar dinamikasi":"Progress trends","Mock va individual faoliyat ko‘rsatkichlarini oldingi davrlar bilan solishtiring.":"Compare mock results and personal performance over time.","Aniq maqsad":"Clear goals","Har hafta asosiy prioritetlarni belgilang, bo‘shliqlarni aniqlang.":"Set weekly priorities and identify learning gaps.","Faol mashq, feedback va maqsadli takrorlash — tizimli o‘sish uchun.":"Active practice, feedback and targeted repetition for steady progress.","Testni topshiring":"Take the test","17 savol, kirishsiz. Daraja va kuchli/zaif ko‘nikmalar aniqlanadi.":"Answer 17 questions without signing in to identify strengths and weaker areas.","Rejani sozlang":"Set up your plan","Maqsad, imtihon sanasi va kunlik vaqtni tanlang — 30 kunlik reja tuziladi.":"Choose your goal, exam date and daily study time to build a 30-day plan.","Telegram orqali kiring":"Sign in via Telegram","Hozircha platformaga kirish Telegram autentifikatsiyasi orqali.":"The platform currently uses Telegram authentication.","Mashq qiling":"Keep practising","Practice → Feedback → Repeat: har mashg‘ulot aniq natija bilan yakunlanadi.":"Practice → Feedback → Repeat: every session ends with actionable feedback.","Kattalashtirish ↗":"Enlarge ↗","NAMUNA":"PREVIEW","30 kunlik reja":"30-day plan","TED va podkastlar":"TED and podcasts","Sherik bilan gaplashish":"Speak with a partner","Learners Area saytida qanday imkoniyatlar mavjud?":"What features does Learners Area offer?","Bu yerda IELTS va ingliz tili bo‘yicha Listening, Reading, Writing, Speaking, Grammar, Vocabulary, topshiriqlar va natijalar bitta platformada jamlangan.":"The platform brings Listening, Reading, Writing, Speaking, Grammar, Vocabulary, assignments and results together for English and IELTS practice.","Platformaga qanday kiraman?":"How do I sign in?","Saytga Telegram orqali hisob yaratib kirishingiz mumkin.":"Create an account and sign in through Telegram.","Savol yoki taklif bo‘lsa, kimga yozaman?":"Who can I contact with questions or suggestions?","Savol va takliflaringizni administratorga yuboring.":"Send questions or suggestions to the administrator.","Adminga yozish ↗":"Message admin ↗","3 marta tinglab bo‘ldingiz.":"You have used all 3 audio plays.","Audio yuklanmadi. Qayta urinib ko‘ring.":"Audio failed to load. Please try again.","Brauzeringiz ovozni qo‘llamaydi.":"Your browser does not support audio playback.","IELTS 9.0 va boshlash":"IELTS 9.0 and getting started","Mashq skrinshotini ko‘rish":"View a practice screenshot","Rasmni yopish":"Close image","Tilni tanlang":"Choose a language","O‘zbekcha":"Uzbek"};
+const EN_UI = {"Learners Area — Darajangizni aniqlang, rejangizni oling":"Learners Area — Find your level and get your study plan","Imkoniyatlar":"Features","Natijalar":"Results","Kirish":"Sign in","Testni boshlash":"Start test","Hisob yaratish":"Create account","Birinchi marta keldingizmi?":"New to Learners Area?","Darajangizni aniqlang.":"Find your level.","Keyingi qadam:":"Next step:","17 ta savol, taxminan 10 daqiqa. Natijangiz asosida zaif ko‘nikmangizga qaratilgan shaxsiy 30 kunlik IELTS reja tuzilishiga yordam beramiz.":"17 questions, around 10 minutes. Identify your weaker skills and get ready for a personal 30-day IELTS study plan.","Platforma haqida":"About the platform","Login talab qilinmaydi":"No sign-in required","5 ta yo‘nalish":"5 skill areas","Natija darhol":"Instant results","DARAJA · NAMUNA":"LEVEL · PREVIEW","BUGUNGI REJA · NAMUNA":"TODAY’S PLAN · PREVIEW","Vocabulary: 15 so‘z":"Vocabulary: 15 words","30 KUNLIK REJA":"30-DAY PLAN","PLATFORMA HAQIDA":"ABOUT THE PLATFORM","Ko‘nikmalar bitta joyda. Reja esa":"All skills in one place. A plan","sizga moslangan.":"made for you.","Learners Area — IELTS va ingliz tili ko‘nikmalari uchun darslar, testlar, topshiriqlar va progressni birlashtiruvchi platforma. Har bir ko‘nikma ustida alohida va tizimli ishlaysiz.":"Learners Area brings lessons, tests, assignments and progress tracking together for English and IELTS preparation. Build each skill with focused practice.","QANDAY ISHLAYDI":"HOW IT WORKS","Kamroq chalg‘ish. Ko‘proq":"Fewer distractions. More","mazmunli mashq.":"meaningful practice.","PLATFORMA ICHIDAN":"INSIDE THE PLATFORM","Mashq sahifalaridan":"A few examples of","ba’zi namunalar.":"our practice pages.","Yopish":"Close","YORDAM MARKAZI":"HELP CENTER","Ko‘p beriladigan":"Frequently asked","savollar.":"questions.","BIRINCHI QADAM":"FIRST STEP","Darajangizni biling — keyin":"Find your level — then","reja o‘zi tuziladi.":"build your study plan.","17 savol, taxminan 10 daqiqa. Testni topshirish uchun ro‘yxatdan o‘tish shart emas.":"17 questions, about 10 minutes. You can take the test without signing up.","NARX":"PRICE","Test bepul":"Free test","KIRISH":"ACCESS","Telegram orqali":"Via Telegram","NATIJA":"RESULT","Qurilmangizda saqlanadi":"Saved on your device","KEYINGI QADAM":"NEXT STEP","Qaysi ko‘nikma sizni ortga tortayotganini":"Find out which skill is","aniqlang.":"holding you back.","17 ta savol orqali taxminiy darajangizni biling. Maqsadni belgilang, keyin Learners Area’da 30 kunlik o‘quv rejangizni boshlang.":"Answer 17 questions to estimate your level. Set your goal, then start your 30-day study plan on Learners Area.","Testni boshlash →":"Start test →","Hisob yaratish →":"Create account →","MAQSAD":"GOAL","TEST":"TEST","Bepul":"Free","Natijangiz o‘zingiz bilan.":"Keep your results.","© 2026 Learners Area · Barcha huquqlar himoyalangan.":"© 2026 Learners Area · All rights reserved.","DARAJA ANIQLASH TESTI":"LEVEL ASSESSMENT","17 savol · ≈10 daqiqa":"17 questions · ≈10 minutes","A1 dan C2 gacha, bitta test.":"One test covering A1 to C2.","Savollar turli qiyinlik darajalarida bo‘ladi. Javobni bilmasangiz, “Bilmayman” tugmasini bosing — taxmin qilish natijani buzadi. Listening savollarini audio orqali tinglaysiz.":"The questions vary in difficulty. If you are not sure, select “I don’t know” instead of guessing. You will hear the listening questions as audio.","Boshlash →":"Start →","▶ Tinglash":"▶ Play audio","Matn ko‘rsatilmaydi. 3 martagacha tinglash mumkin.":"Transcript hidden. You can listen up to 3 times.","Javob variantlari":"Answer options","← Ortga":"← Back","Bilmayman":"I don’t know","Natijani ko‘rish":"View result","Keyingi →":"Next →","Maqsadingizni belgilang":"Set your goal","Maqsad (IELTS band)":"Target IELTS band","Imtihon sanasi (ixtiyoriy)":"Exam date (optional)","Kunlik vaqt":"Daily study time","30 daqiqa":"30 minutes","45 daqiqa":"45 minutes","60 daqiqa":"60 minutes","90 daqiqa":"90 minutes","120 daqiqa":"120 minutes","Testni qayta topshirish":"Retake test","Rejani saqlash va boshlash →":"Save plan and get started →","Natijangiz qurilmada saqlanadi. Hisob yaratgach, 30 kunlik rejangizni platformada boshlaysiz.":"Your result is saved on your device. Create an account to start your 30-day plan.","IELTS 4.0 dan past":"Below IELTS 4.0","Starter":"Starter","Elementary":"Elementary","Intermediate":"Intermediate","Upper-intermediate":"Upper-intermediate","Advanced":"Advanced","Proficiency":"Proficiency","Asoslardan boshlaymiz: sodda grammatika va kundalik lug‘at.":"Start with the basics: everyday vocabulary and simple grammar.","Poydevor mustahkamlanadi, so‘ng IELTS formatiga o‘tiladi.":"Build a foundation before moving to the IELTS format.","Poydevor bor — endi IELTS format va strategiyasiga o‘tamiz.":"You have the basics. Focus on IELTS formats and strategies next.","IELTS 6.0–6.5 uchun yaxshi asos. Zaif ko‘nikma ko‘tariladi.":"A good foundation for IELTS 6.0–6.5. Focus on your weakest skill.","Kuchli daraja. Reja nozik xatolar va vaqt boshqaruviga qaratiladi.":"A strong level. Focus on precise answers and time management.","Yuqori daraja. Reja aniqlik va tezlikka qaratiladi.":"An advanced level. Focus on accuracy and speed.","Audio bilan ishlash va savollarga javob berish mashqlari.":"Audio-based listening practice and comprehension questions.","Matn bilan ishlash va savollarga javob berish mashqlari.":"Reading passages with focused comprehension questions.","Yozma topshiriqlar: Task 1 va Task 2 bo‘yicha mashqlar.":"Writing practice for Task 1 and Task 2.","Part 1–3 bo‘yicha gapirish mashqlari.":"Speaking practice for Parts 1–3.","Jonli darslar":"Live classes","Live class va topshiriqlarni haftalik tartibga joylang.":"Organize live classes and assignments into your weekly routine.","Natijalar dinamikasi":"Progress trends","Mock va individual faoliyat ko‘rsatkichlarini oldingi davrlar bilan solishtiring.":"Compare mock results and personal performance over time.","Aniq maqsad":"Clear goals","Har hafta asosiy prioritetlarni belgilang, bo‘shliqlarni aniqlang.":"Set weekly priorities and identify learning gaps.","Faol mashq, feedback va maqsadli takrorlash — tizimli o‘sish uchun.":"Active practice, feedback and targeted repetition for steady progress.","Testni topshiring":"Take the test","17 savol, kirishsiz. Daraja va kuchli/zaif ko‘nikmalar aniqlanadi.":"Answer 17 questions without signing in to identify strengths and weaker areas.","Rejani sozlang":"Set up your plan","Maqsad, imtihon sanasi va kunlik vaqtni tanlang — 30 kunlik reja tuziladi.":"Choose your goal, exam date and daily study time to build a 30-day plan.","Telegram orqali kiring":"Sign in via Telegram","Hozircha platformaga kirish Telegram autentifikatsiyasi orqali.":"The platform currently uses Telegram authentication.","Mashq qiling":"Keep practising","Practice → Feedback → Repeat: har mashg‘ulot aniq natija bilan yakunlanadi.":"Practice → Feedback → Repeat: every session ends with actionable feedback.","Kattalashtirish ↗":"Enlarge ↗","NAMUNA":"PREVIEW","30 kunlik reja":"30-day plan","TED va podkastlar":"TED and podcasts","Sherik bilan gaplashish":"Speak with a partner","Learners Area saytida qanday imkoniyatlar mavjud?":"What features does Learners Area offer?","Bu yerda IELTS va ingliz tili bo‘yicha Listening, Reading, Writing, Speaking, Grammar, Vocabulary, topshiriqlar va natijalar bitta platformada jamlangan.":"The platform brings Listening, Reading, Writing, Speaking, Grammar, Vocabulary, assignments and results together for English and IELTS practice.","Platformaga qanday kiraman?":"How do I sign in?","Saytga Telegram orqali hisob yaratib kirishingiz mumkin.":"Create an account and sign in through Telegram.","Savol yoki taklif bo‘lsa, kimga yozaman?":"Who can I contact with questions or suggestions?","Savol va takliflaringizni administratorga yuboring.":"Send questions or suggestions to the administrator.","Adminga yozish ↗":"Message admin ↗","3 marta tinglab bo‘ldingiz.":"You have used all 3 audio plays.","Audio yuklanmadi. Qayta urinib ko‘ring.":"Audio failed to load. Please try again.","Brauzeringiz ovozni qo‘llamaydi.":"Your browser does not support audio playback.","IELTS 9.0 va boshlash":"IELTS 9.0 and getting started","Mashq skrinshotini ko‘rish":"View a practice screenshot","Rasmni yopish":"Close image","Tilni tanlang":"Choose a language","O‘zbekcha":"Uzbek"};
 const sourceText = new WeakMap();
 let uiLocale='uz';
 function translateText(raw){
@@ -115,7 +152,7 @@ document.querySelector('.lang-switch').addEventListener('click',event=>{
 
 function intro(){return `<div class="hd"><span>DARAJA ANIQLASH TESTI</span><span>17 savol · ≈10 daqiqa</span></div>
 <h2 class="q" style="margin-top:24px">A1 dan C2 gacha, bitta test.</h2>
-<p class="lead" style="margin-top:0">Savollar osondan qiyinga boradi. Javobni bilmasangiz, “Bilmayman” tugmasini bosing — taxmin qilish natijani buzadi. Listening savollarini audio orqali tinglaysiz.</p>
+<p class="lead" style="margin-top:0">Savollar turli qiyinlik darajalarida bo‘ladi. Javobni bilmasangiz, “Bilmayman” tugmasini bosing — taxmin qilish natijani buzadi. Listening savollarini audio orqali tinglaysiz.</p>
 <button class="btn" data-a="start">Boshlash →</button>`}
 
 function quiz(){const q=S.qs[S.i],a=S.a[S.i];
@@ -146,8 +183,16 @@ ${ORD.map(k=>{const v=r.sk[k];return `<div class="sr"><span>${SK[k]}</span><div 
 <div class="n2"><button class="lk" data-a="again">Testni qayta topshirish</button><button class="btn" data-a="save">Rejani saqlash va boshlash →</button></div>
 <p class="fine">Natijangiz qurilmada saqlanadi. Hisob yaratgach, 30 kunlik rejangizni platformada boshlaysiz.</p>`}
 
-function draw(){stop();app.innerHTML=S.m===0?intro():S.m===1?quiz():result();localizeTree(app,{refresh:true})}
-const go=n=>{S.i=n;if(n>16){S.m=2}draw()};
+function draw(){
+ stop();app.innerHTML=S.m===0?intro():S.m===1?quiz():result();
+ if(draftUnavailable&&S.m===1){
+  const warning=document.createElement('p');warning.setAttribute('role','status');
+  warning.textContent=uiLocale==='en'?'Your answers may be lost if you leave this page.':'Bu sahifa yopilsa javoblar tiklanmasligi mumkin.';
+  app.append(warning);
+ }
+ localizeTree(app,{refresh:true});
+}
+const go=n=>{S.i=n;if(n>16){S.m=2}savePublicDraft();draw()};
 const act={
 start(){
  const counts=[2,3,3,3,3,3];let selected=[];
@@ -155,35 +200,36 @@ start(){
   selected=counts.flatMap((need,level)=>sh(Q.filter(q=>q.l===level)).slice(0,need));
   if(['g','v','r','l','u'].every(s=>selected.filter(q=>q.s===s).length>=2))break;
  }
- S.qs=sh(selected).map(q=>({id:LV[q.l]+'-'+({g:'grammar',v:'vocabulary',r:'reading',l:'listening',u:'use'}[q.s])+'-'+Q.slice(0,Q.indexOf(q)+1).filter(x=>x.l===q.l&&x.s===q.s).length,l:q.l,s:q.s,q:q.q,x:q.x,o:sh(q.opts.map((t,k)=>({t,k,ok:k===q.answer})))}));
- S.a=Array(17).fill(null);S.pc={};S.i=0;S.m=1;draw();app.scrollIntoView({block:'start'})},
-pick(b){S.a[S.i]=+b.dataset.k;draw()},
+ S.qs=sh(selected).map(q=>shownQuestion(publicQuestionId(q),q,sh(q.opts.map((_,k)=>k))));
+ draftExpiry=Date.now()+30*60*1000;
+ S.a=Array(17).fill(null);S.pc={};S.i=0;S.m=1;savePublicDraft();draw();app.scrollIntoView({block:'start'})},
+pick(b){S.a[S.i]=+b.dataset.k;savePublicDraft();draw()},
 skip(){S.a[S.i]=-1;go(S.i+1)},
 next(){go(S.i+1)},
 prev(){if(S.i)go(S.i-1)},
-again(){S.m=0;draw()},
+again(){publicDraft.clear();S.m=0;draw()},
 play(){const q=S.qs[S.i],note=$('#an');
 if(q.x.startsWith('/api/')){
  const src='https://learnersarea.uz'+q.x;stop();
  let audio=window.laPublicAudio;
  if(audio){audio.pause();audio.removeAttribute('src');}
  if((S.pc[S.i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return}
- S.pc[S.i]=(S.pc[S.i]||0)+1;
+ S.pc[S.i]=(S.pc[S.i]||0)+1;savePublicDraft();
  audio=new Audio(src);window.laPublicAudio=audio;
- audio.play().then(()=>{setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)}).catch(()=>{S.pc[S.i]--;setAudioNote(note,'Audio yuklanmadi. Qayta urinib ko‘ring.')});return;
+ audio.play().then(()=>{setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)}).catch(()=>{S.pc[S.i]--;savePublicDraft();setAudioNote(note,'Audio yuklanmadi. Qayta urinib ko‘ring.')});return;
  }
  if(!canTTS()){setAudioNote(note,'Brauzeringiz ovozni qo‘llamaydi.');return}
 if((S.pc[S.i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return}
 stop();
 if(!speakAmerican(q.x)){setAudioNote(note,'Bu qurilmada AQSH inglizcha ovozi mavjud emas.');return}
-S.pc[S.i]=(S.pc[S.i]||0)+1;setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
-save(){try{localStorage.setItem('la:level-check:v1',JSON.stringify(payload()));sessionStorage.setItem('la:public-plan-intent:v1',String(Date.now()))}catch(e){}void navigate(REGISTER)}
+S.pc[S.i]=(S.pc[S.i]||0)+1;savePublicDraft();setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
+save(){try{localStorage.setItem('la:level-check:v1',JSON.stringify(payload()));publicDraft.clear();sessionStorage.setItem('la:public-plan-intent:v1',String(Date.now()))}catch(e){}void navigate(REGISTER)}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b)});
 app.addEventListener('input',e=>{const id=e.target.id;if(id==='tb')S.t=e.target.value;else if(id==='dt')S.d=e.target.value;else if(id==='mn')S.mn=e.target.value;else return});
 onDocument('keydown',e=>{if(S.m!==1||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
 const k='1234'.indexOf(e.key);if(k>-1){act.pick({dataset:{k}})}else if(e.key==='Enter'&&S.a[S.i]!==null)act.next()});
-draw();
+restorePublicDraft();draw();
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll('.rv').forEach(n=>io.observe(n))}else document.querySelectorAll('.rv').forEach(n=>n.classList.add('in'));
 
 const rt=$('#rot'),RW=['Listening','Reading','Writing','Speaking'];let wi=0;

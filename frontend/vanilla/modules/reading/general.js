@@ -10,12 +10,7 @@ import {startPassageButton} from './start.js';
 /** Original src/app/app/(shell)/reading/general/page.tsx + ReadingLearningLibrary + ReadingFilters + ReadingPassageCard.
  * Filters are URL-backed: links replace the history entry, search commits after 300 ms or at once on submit/clear. */
 export function mountGeneral(context){
- const {root,url,signal,dict,locale,navigate}=context,host=el('div',{'data-native-view':'reading-general'});root.append(host);let busy=false;
- // Original page: legacy page / setsPage links are normalised to the first page of the same filters.
- if(url.searchParams.has('page')||url.searchParams.has('setsPage')){
-  const keep=new URLSearchParams();for(const key of ['q','topic','type','status'])if(url.searchParams.get(key))keep.set(key,url.searchParams.get(key));
-  void navigate(`/app/reading/general${keep.size?`?${keep}`:''}`,{replace:true});return;
- }
+ const {root,url,signal,dict,locale}=context,host=el('div',{'data-native-view':'reading-general'});root.append(host);let busy=false;
  const lang=locale==='uz'?'uz':'en';
  async function load(){
   if(busy||signal.aborted)return;busy=true;

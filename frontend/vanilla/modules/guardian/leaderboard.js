@@ -40,12 +40,25 @@ export async function mount(ctx) {
         h('button', {type: 'button', class: 'btn-secondary', onClick: () => void load()}, dict.errorPage.retry)));
     }
   }
+  const picker = h('div');
+  function pickChild(next) {
+    if (next.studentId === child.studentId) return;
+    child = next;
+    const url = new URL(location.href);
+    url.searchParams.set('child', child.studentId);
+    history.replaceState(history.state, '', url);
+    for (const [index, button] of [...picker.querySelectorAll('button')].entries()) {
+      button.setAttribute('aria-pressed', String(kids.children[index].studentId === child.studentId));
+    }
+    void load();
+  }
+  replaceOptionalChildren(picker, childPicker(ctx, kids.children, child, pickChild));
   paintBar();
   replaceOptionalChildren(page,
     h('div', {class: 'flex flex-wrap items-center justify-between gap-2'},
       h('div', {}, h('h1', {class: 'font-display text-2xl text-ink-900'}, dict.nav.leaderboard ?? tr(ctx, 'Reyting', 'Leaderboard')),
         h('p', {class: 'pc-muted'}, tr(ctx, 'Ommaviy reyting: boshqa o‘quvchilarning shaxsiy ma’lumoti ko‘rinmaydi', 'Public ranking only; other students’ private details are never shown'))), marker(ctx)),
-    childPicker(ctx, kids.children, child, c => { child = c; const u = new URL(location.href); u.searchParams.set('child', c.studentId); history.replaceState(null, '', u); void load(); }),
+    picker.childElementCount ? picker : null,
     bar, list);
   void load();
 }

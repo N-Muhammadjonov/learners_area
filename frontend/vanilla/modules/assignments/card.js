@@ -3,7 +3,7 @@ import {fmtDate} from '../shared/dates.js';
 
 /** One assignment card. Every fact shown is server data; nothing here is inferred (no overdue, no grade, no status). */
 export function assignmentCard(view) {
-  const {a, dict, locale, detail, detailsState, draft, busy, notice, error, onInput, onSubmit, onRetryDetails} = view;
+  const {a, dict, locale, detail, detailsState, draft, staleDraft, busy, notice, error, onInput, onSubmit, onRetryDetails} = view;
   const t = dict.assignments;
   const isBusy = busy.has(a.id);
   const evaluation = detail?.evaluation ?? null;
@@ -42,10 +42,13 @@ export function assignmentCard(view) {
     children.push(
       h('label', {for: id, class: 'text-sm font-medium text-ink-700'}, t.responseLabel),
       h('textarea', {
-        id, class: 'input min-h-[110px] w-full', value: draft ?? '', disabled: isBusy,
+        id, class: 'input min-h-[110px] w-full', value: draft ?? '', disabled: isBusy, maxLength: 20000,
         'aria-describedby': hintId, 'data-assignment-response': a.id,
         onInput: (e) => onInput(a.id, e.target.value),
       }),
+      staleDraft !== undefined ? h('details', {},
+        h('summary', {}, locale==='uz'?'Oldingi nusxani ko‘rish':'Review your earlier draft'),
+        h('p', {class:'whitespace-pre-wrap break-words'}, staleDraft)) : null,
       h('p', {id: hintId, class: 'text-xs text-ink-300'}, t.responseHint),
       error.get(a.id) ? h('p', {role: 'alert', class: 'text-xs text-band-bad', 'data-assignment-error': ''}, error.get(a.id)) : null,
       h('div', {},

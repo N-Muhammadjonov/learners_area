@@ -86,6 +86,7 @@ export function parseMapDiagram(d){
  if(!isObj(d))return bad('mapDiagram');const vb=d.viewBox;if(!Array.isArray(vb)||vb.length!==4||!vb.every(n=>num(n))||!(vb[2]>0)||!(vb[3]>0))return bad('mapDiagram.viewBox');
  if(typeof d.label!=='string'||d.label.length<1||d.label.length>200)return bad('mapDiagram.label');
  if(!Array.isArray(d.shapes)||d.shapes.length<1||d.shapes.length>500)return bad('mapDiagram.shapes');
+ const shapes=[];
  for(const s of d.shapes){if(!isObj(s)||!['rect','path','text','line','circle'].includes(s.tag))return bad('mapDiagram.shapes.tag');
   for(const k of ['x','y','cx','cy','x1','x2','y1','y2'])if(s[k]!==undefined&&!num(s[k]))return bad('mapDiagram.shapes.'+k);
   for(const k of ['width','height','rx','r'])if(s[k]!==undefined&&!num(s[k],{min:0}))return bad('mapDiagram.shapes.'+k);
@@ -95,8 +96,14 @@ export function parseMapDiagram(d){
   if(s.strokeDasharray!==undefined&&(typeof s.strokeDasharray!=='string'||!/^[0-9. ,]*$/.test(s.strokeDasharray)||s.strokeDasharray.length>100))return bad('mapDiagram.shapes.strokeDasharray');
   if(s.textAnchor!==undefined&&!['start','middle','end'].includes(s.textAnchor))return bad('mapDiagram.shapes.textAnchor');
   if(s.fontSize!==undefined&&!(num(s.fontSize,{max:100})&&s.fontSize>0))return bad('mapDiagram.shapes.fontSize');
-  if(s.text!==undefined&&(typeof s.text!=='string'||s.text.length>300))return bad('mapDiagram.shapes.text');}
- return {success:true,data:d};
+  if(s.text!==undefined&&(typeof s.text!=='string'||s.text.length>300))return bad('mapDiagram.shapes.text');
+  const shape={tag:s.tag};
+  for(const key of ['x','y','cx','cy','x1','x2','y1','y2','width','height','rx','r','d','fill','stroke','strokeWidth','strokeDasharray','textAnchor','fontSize','text']){
+   if(Object.hasOwn(s,key)&&s[key]!==undefined)shape[key]=s[key];
+  }
+  shapes.push(shape);
+ }
+ return {success:true,data:{viewBox:[...vb],label:d.label,shapes}};
 }
 /** Coordinates and literal text only; never serialize arbitrary SVG or execute source HTML. */
 export function extractMapDiagram(svg){

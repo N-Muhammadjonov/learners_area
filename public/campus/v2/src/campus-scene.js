@@ -25,8 +25,9 @@ export class LearnersAreaCampusScene {
 
     this.width = this.container.clientWidth || 1024;
     this.height = this.container.clientHeight || 571;
-    this.isPaused = false;
-    this.reducedMotion=resolveReducedMotion(options.motion);
+    this.isPaused = document.hidden;
+    this.motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    this.reducedMotion=resolveReducedMotion(options.motion,this.motionPreference?.matches);
     this.buildingMeshes = new Map();
 
     this.init();
@@ -145,7 +146,11 @@ export class LearnersAreaCampusScene {
     // 12. Clock & Start Loop
     this.clock = new THREE.Clock();
     this.animate = this.animate.bind(this);
-    this.animId = requestAnimationFrame(this.animate);
+    this.animId = null;
+    this.cameraController.controls.enableDamping=!this.reducedMotion;
+    this.onCameraChange=()=>{if(this.reducedMotion)this.requestFrame();};
+    this.cameraController.controls.addEventListener('change',this.onCameraChange);
+    this.requestFrame();
   }
 
   setupBackgroundTexture() {
@@ -418,6 +423,7 @@ export class LearnersAreaCampusScene {
           this.renderer.domElement.style.cursor = 'default';
         }
         this.hoveredModuleId = newId;
+        if(this.reducedMotion)this.requestFrame();
       }
     };
     this.renderer.domElement.addEventListener('mousemove',this.onMouseMove);
@@ -425,6 +431,7 @@ export class LearnersAreaCampusScene {
     this.onCanvasLeave=()=>{
       if(this.hoveredModuleId){const active=this.labelHoveredModules.has(this.hoveredModuleId);this.labels.setHighlight(this.hoveredModuleId,active);setBuildingHover(this.buildingMeshes,this.hoveredModuleId,active);}
       this.hoveredModuleId=null;this.renderer.domElement.style.cursor='default';
+      if(this.reducedMotion)this.requestFrame();
     };
     this.renderer.domElement.addEventListener('pointerleave',this.onCanvasLeave);
     this.onModuleHover=(e)=>{
@@ -433,6 +440,7 @@ export class LearnersAreaCampusScene {
       const selected=active||this.hoveredModuleId===id;
       this.labels.setHighlight(id,selected);
       setBuildingHover(this.buildingMeshes,id,selected);
+      if(this.reducedMotion)this.requestFrame();
     };
     window.addEventListener('campus-module-hover',this.onModuleHover);
   }
@@ -444,14 +452,29 @@ export class LearnersAreaCampusScene {
     this.resizeObserver.observe(this.container);
 
     this.onVisibilityChange=()=>{
-      this.isPaused = document.hidden;
-      if (!this.isPaused) {
-        this.clock.getDelta();
-        cancelAnimationFrame(this.animId);
-        this.animId = requestAnimationFrame(this.animate);
-      }
+      this.isPaused=document.hidden;
+      this.cancelFrame();
+      if(!this.isPaused){this.clock.getDelta();this.requestFrame();}
+    };
+    this.onMotionChange=()=>{
+      const reduced=resolveReducedMotion(this.options.motion,this.motionPreference?.matches);
+      if(reduced===this.reducedMotion)return;
+      this.reducedMotion=reduced;
+      this.cameraController.controls.enableDamping=!reduced;
+      this.clock.getDelta();
+      this.requestFrame();
     };
     document.addEventListener('visibilitychange',this.onVisibilityChange);
+    this.motionPreference?.addEventListener?.('change',this.onMotionChange);
+  }
+
+  requestFrame(){
+    if(this.animId===null&&!this.isPaused)this.animId=requestAnimationFrame(this.animate);
+  }
+
+  cancelFrame(){
+    if(this.animId!==null)cancelAnimationFrame(this.animId);
+    this.animId=null;
   }
 
   onResize() {
@@ -471,9 +494,11 @@ export class LearnersAreaCampusScene {
     this.composer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
     this.composer.setSize(this.width,this.height);
     this.labels.update(this.width, this.height);
+    this.requestFrame();
   }
 
   animate() {
+    this.animId=null;
     if (this.isPaused) return;
 
     const delta = Math.min(this.clock.getDelta(), 0.1);
@@ -491,12 +516,15 @@ export class LearnersAreaCampusScene {
     this.labels.update(this.width, this.height);
 
     this.composer.render();
-    this.animId = requestAnimationFrame(this.animate);
+    if(!this.reducedMotion)this.requestFrame();
   }
 
   destroy() {
-    this.isPaused=true;
-    cancelAnimationFrame(this.animId);
+    if(this.destroyed)return;
+    this.destroyed=true;this.isPaused=true;
+    this.cancelFrame();
+    this.motionPreference?.removeEventListener?.('change',this.onMotionChange);
+    this.cameraController?.controls.removeEventListener('change',this.onCameraChange);
     this.cameraController?.dispose();
     this.resizeObserver?.disconnect();
     this.bloom?.dispose();

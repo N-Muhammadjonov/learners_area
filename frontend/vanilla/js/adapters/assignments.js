@@ -1,21 +1,7 @@
 import {api, ApiError} from '../api-client.js';
 import {regionPayload} from './view-region.js';
 
-/**
- * V59 Assignments adapters.
- *
- * REAL backend contracts (src/app/api/assignments/*):
- *   GET  /api/assignments                — the learner's rows from assignment_targets (not target_user_id).
- *   POST /api/assignments/:id/evaluate   — submit a response; the server evaluates and marks the target completed.
- *
- * PROPOSED contract, NOT served by the backend today (reported BLOCKED live):
- *   GET  /api/frontend/view?route=/app/assignments&region=assignmentDetails
- *        saved response, evaluation summary and materials. In the original these come from server
- *        functions inside a React Server Component, so no HTTP route exists yet.
- *
- * Every payload is validated fail-closed: a shape the page does not understand becomes a 502 and is never
- * rendered as data. Status, deadline and grade are never inferred in the browser.
- */
+/** Learner assignment list, shared response projection, and exact-revision submission. */
 const bad = () => { throw new ApiError(502, 'invalid_assignments_adapter'); };
 const object = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const text = (x, max = 2000) => typeof x === 'string' && x.length <= max;
@@ -94,6 +80,7 @@ export function assignmentDetailsDTO(rows) {
     if (!object(d) || typeof d.assignmentId !== 'string' || !UUID.test(d.assignmentId)) bad();
     if (byId.has(d.assignmentId)) bad();
     if (d.response !== null && !text(d.response, MAX_RESPONSE_LENGTH)) bad();
+    if (d.responseId != null && !UUID.test(d.responseId)) bad();
     let evaluation = null;
     if (d.evaluation !== null) {
       if (!object(d.evaluation) || !text(d.evaluation.checkedByName, 200)) bad();
@@ -101,7 +88,7 @@ export function assignmentDetailsDTO(rows) {
       evaluation = {checkedByName: d.evaluation.checkedByName, verdict: d.evaluation.verdict};
     }
     if (!Array.isArray(d.materials) || d.materials.length > 50) bad();
-    byId.set(d.assignmentId, {response: d.response, evaluation, materials: d.materials.map(resourceBlock)
+    byId.set(d.assignmentId, {response: d.response, responseId: d.responseId ?? null, evaluation, materials: d.materials.map(resourceBlock)
       .sort((a, b) => a.position - b.position)});
   }
   return byId;
@@ -113,13 +100,13 @@ export async function fetchAssignmentList(signal, {fresh = false} = {}) {
 }
 
 /** Real: POST /api/assignments/:id/evaluate. Never retried by the transport; a double click is blocked by the page. */
-export async function submitAssignment(assignmentId, response, signal) {
+export async function submitAssignment(assignmentId, response, signal, expected = {}) {
   if (!UUID.test(assignmentId)) throw new TypeError('invalid assignment id');
-  const body = {response};
+  const body = {response, ...expected};
   return submitResultDTO(await api.request(`/api/assignments/${assignmentId}/evaluate`, {method: 'POST', body, signal}));
 }
 
-/** PROPOSED (BLOCKED live): saved responses, evaluation summaries and materials. */
+/** Assignment details include the response revision, evaluation summary and materials. */
 export async function fetchAssignmentDetails(signal, {fresh = false} = {}) {
   const route = '/app/assignments';
   const raw = await api.request('/api/frontend/view?route=' + encodeURIComponent(route) + '&region=assignmentDetails', {signal, fresh});

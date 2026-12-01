@@ -149,3 +149,5 @@ html[data-theme="night"] #root [data-owner-academic-filters] input[type="search"
   .vocabulary-hub-tab {padding:7px 9px;}
   .vocabulary-game-switcher {padding:12px;}
 }
+
+[hidden]:not([hidden="until-found" i]) { display: none !important; }

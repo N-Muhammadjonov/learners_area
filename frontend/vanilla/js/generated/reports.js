@@ -10,7 +10,7 @@ const FORMAT_LABELS = {
 export function render({ dict, locale, role, query, students, scopes, errorText }) {
     const t = dict.reporter, staff = role !== 'student', teacher = role === 'teacher', STUDENT_LIST_CAP = 1000;
     const periodLabel = { on_demand: t.periodOnDemand, weekly: t.periodWeekly, monthly: t.periodMonthly, yearly: t.periodYearly, custom: t.periodCustom };
-    const scopeLabel = { owner: t.scopeOwner, teacher: teacher ? t.scopeRoster : t.scopeTeacher, student: staff ? t.scopeStudent : t.scopeSelf };
+    const scopeLabel = { operations: t.scopeOperations ?? (locale === 'uz' ? 'Faqat markaz operatsiyalari' : 'Centre operations only'), owner: t.scopeOwner, teacher: teacher ? t.scopeRoster : t.scopeTeacher, student: staff ? t.scopeStudent : t.scopeSelf };
     return (h("div", { className: "flex flex-col gap-4", "data-reporter": true },
         h("div", null,
             h("h1", { className: "font-display text-2xl text-ink-900" }, t.title),

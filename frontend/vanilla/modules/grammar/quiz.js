@@ -30,7 +30,7 @@ export function GrammarQuiz({context, dict, topicId, exercises}) {
     const options = ex.options.map(opt => {
       const input = h('input', {type: 'radio', name: ex.id, value: opt});
       input.addEventListener('change', () => {
-        if (results) return;
+        if (results || submitting) return;
         answers.set(ex.id, opt);
         paint();
       }, {signal});
@@ -61,7 +61,7 @@ export function GrammarQuiz({context, dict, topicId, exercises}) {
       view.card.className = `card p-5 ${result ? (result.isCorrect ? 'border-band-good/40' : 'border-band-bad/40') : ''}`;
       for (const radio of view.radios) {
         radio.input.checked = answers.get(ex.id) === radio.opt;
-        radio.input.disabled = results !== null;
+        radio.input.disabled = submitting || results !== null;
         radio.span.className = result && radio.opt === result.correctOption ? 'font-medium text-band-good' : '';
       }
       if (result) {

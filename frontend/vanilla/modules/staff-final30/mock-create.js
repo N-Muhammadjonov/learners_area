@@ -80,7 +80,7 @@ export const mockCreateMount=mountStaff({
       sourceMode.value=state.sourceModes[key]||'existing';
       listen(sourceMode,'change',()=>{state.sourceModes[key]=sourceMode.value;view.rerender();},signal);
       const useExisting=el('button',{type:'button',class:'btn-secondary btn-sm','data-mock-existing-bind':key},L.bind);
-      listen(useExisting,'click',async()=>{if(state.busy||signal.aborted||!selectedSource.value)return;state.busy=true;useExisting.disabled=true;try{const result=await api.request('/api/staff/mocks/existing',{method:'POST',body:{slot:key,track:state.track,sourceId:selectedSource.value},signal});if(signal.aborted)return;state.sections[key]=result.id;state.error=false;state.message=L.saved;await view.reload();}catch(e){if(!signal.aborted)notify(`${L.error} (${e.code||'source_failed'})`,true);}finally{state.busy=false;useExisting.disabled=false;}},signal);
+      listen(useExisting,'click',async()=>{if(state.busy||signal.aborted||!selectedSource.value)return;state.busy=true;useExisting.disabled=true;try{const result=await api.request('/api/staff/mocks/existing',{method:'POST',body:{slot:key,track:state.track,sourceId:selectedSource.value},signal});if(signal.aborted)return;state.sections[key]=result.id;state.error=false;state.message=L.saved;await view.reload();}catch(e){if(!signal.aborted)notify(`${L.error} (${e.code||'source_failed'})`,true);}finally{state.busy=false;if(!signal.aborted)view.rerender();}},signal);
       const nameInput=el('input',{type:'text',class:'input w-full',maxlength:'160',
         placeholder:ctx.locale==='uz'?'Yangi material nomi':'New material title',
         'aria-label':`${label} title`,'data-mock-material-title':key});
@@ -111,7 +111,7 @@ export const mockCreateMount=mountStaff({
           state.message=L.uploaded;state.error=false;
           await view.reload();
         }catch(e){if(!signal.aborted)notify(`${L.error} (${e.code||'upload_failed'})`,true);}
-        finally{state.busy=false;upload.disabled=false;}
+        finally{state.busy=false;if(!signal.aborted)view.rerender();}
       },signal);
       return el('div',{class:'panel flex flex-col gap-3','data-mock-material-slot':key},
         el('label',{class:'flex flex-col gap-2 text-sm text-ink-700'},el('span',{class:'font-medium'},label),select),
@@ -202,13 +202,13 @@ export const mockCreateMount=mountStaff({
             try{const result=await api.request(`/api/staff/mocks/${encodeURIComponent(test.id)}/preview`,{signal,fresh:true});
               if(!signal.aborted){state.preview=result;view.rerender();}}
             catch(e){if(!signal.aborted)notify(`${L.error} (${e.code||'preview_failed'})`,true);}
-            finally{state.busy=false;b.disabled=false;}},signal);return b;})(),
+            finally{state.busy=false;if(!signal.aborted)view.rerender();}},signal);return b;})(),
         test.status==='published'?(()=>{const b=el('button',{type:'button',class:'btn-secondary btn-sm','data-mock-author-access':test.id,'aria-pressed':String(test.locked)},test.locked?L.unlock:L.lock);
           listen(b,'click',async()=>{if(state.busy||signal.aborted)return;state.busy=true;b.disabled=true;
             try{await api.request(`/api/staff/mocks/${encodeURIComponent(test.id)}/access`,{method:'PATCH',body:{locked:!test.locked},signal});
               if(!signal.aborted){state.message=L.accessSaved;state.error=false;await view.reload();}}
             catch(e){if(!signal.aborted)notify(`${L.error} (${e.code||'access_failed'})`,true);}
-            finally{state.busy=false;b.disabled=false;}},signal);return b;})():null,removeControl(test)),
+            finally{state.busy=false;if(!signal.aborted)view.rerender();}},signal);return b;})():null,removeControl(test)),
       test.status==='draft'?(()=>{const b=el('button',{type:'button',class:'btn-secondary btn-sm','data-mock-author-edit':test.id,disabled:state.busy},L.edit);
         listen(b,'click',()=>{if(state.busy)return;Object.assign(state,{id:test.id,version:test.version,title:test.title,track:test.track,
           sections:{...test.sections},speakingTopics:{...(test.speakingTopics||{})},

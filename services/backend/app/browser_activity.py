@@ -347,13 +347,13 @@ async def read(req, user, path, q, region):
             raise HTTPException(400, 'invalid_region')
         if path == '/app/assignments' and region == 'assignmentDetails':
             from .browser_staff_academic import ASSIGNMENT_RESPONSE_JOIN, ASSIGNMENT_EVALUATION_JOIN
-            rows = await con.fetch(f"""SELECT a.id,r.content,e.verdict FROM assignments a
+            rows = await con.fetch(f"""SELECT a.id,r.id AS response_id,r.content,e.verdict FROM assignments a
               LEFT JOIN assignment_targets t ON t.assignment_id=a.id AND t.student_user_id=$1
               {ASSIGNMENT_RESPONSE_JOIN} {ASSIGNMENT_EVALUATION_JOIN}
               WHERE t.assignment_id IS NOT NULL OR (a.target_user_id=$1 AND NOT EXISTS(
                 SELECT 1 FROM assignment_targets tx WHERE tx.assignment_id=a.id))
               ORDER BY a.created_at DESC,a.id DESC LIMIT 500""", uid)
-            return {region: [{'assignmentId': str(r['id']), 'response': r['content'], 'evaluation': {'checkedByName': 'RIWI', 'verdict': r['verdict']} if r['verdict'] is not None else None, 'materials': await material_blocks(con, 'assignment', r['id'])} for r in rows]}
+            return {region: [{'assignmentId': str(r['id']), 'response': r['content'], 'responseId': str(r['response_id']) if r['response_id'] else None, 'evaluation': {'checkedByName': 'RIWI', 'verdict': r['verdict']} if r['verdict'] is not None else None, 'materials': await material_blocks(con, 'assignment', r['id'])} for r in rows]}
         if path == '/app/coach' and region == 'coach':
             from .browser_coach import coach
             return {region: await coach(con, uid)}

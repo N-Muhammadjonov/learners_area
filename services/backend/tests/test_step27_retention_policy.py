@@ -28,7 +28,8 @@ class DummyCon:
         raise AssertionError('preview and contention do not write')
 
 @pytest.mark.asyncio
-async def test_preview_is_read_only_and_contract_is_exact():
+async def test_preview_is_read_only_and_contract_is_exact(monkeypatch):
+    monkeypatch.setenv('AUTH_SECRET','local-test-retention-key-1234567')
     con=DummyCon()
     out=await run_policy(con,True,UID,datetime(2026,10,23,tzinfo=timezone.utc))
     assert con.writes==[]
@@ -44,7 +45,7 @@ async def test_lock_contention_does_not_delete():
     con=DummyCon(False)
     out=await run_policy(con,False,UID)
     assert not con.writes
-    assert out['results']==[{'rule':'run','affected':0,'applied':False,'note':'another retention run holds the lock'}]
+    assert out=={'error':'retention_busy','status':409}
 
 def test_non_owner_is_forbidden_before_database(monkeypatch):
     async def student(*a,**k):return {'id':UUID(UID),'role':'student'}

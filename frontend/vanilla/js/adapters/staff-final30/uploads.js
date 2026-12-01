@@ -23,7 +23,7 @@ const ALIASES={invalid_input:'unknown',invalid_purpose:'forbidden',invalid_size:
 export const isRetryable=c=>RETRYABLE.has(c);
 export function normalizeCode(raw){const s=typeof raw==='string'?raw:'';if(CODES.includes(s))return s;if(s.startsWith('file_too_large'))return 'file_too_large';return ALIASES[s]??'unknown';}
 export function failureFromResponse(status,body){
- const b=body&&typeof body==='object'?body:{};const technical=typeof b.code==='string'?b.code:typeof b.error==='string'?b.error:undefined;let code;
+ const b=body&&typeof body==='object'?body:{};const technical=typeof b.code==='string'?b.code:typeof b.error==='string'?b.error:typeof b.error?.code==='string'?b.error.code:undefined;let code;
  if(technical)code=normalizeCode(technical);else if(status===401)code='unauthenticated';else if(status===403)code='forbidden';else if(status===404)code='not_found';else if(status===413)code='file_too_large';else if(status===429)code='rate_limited';else if(status===504||status===408)code='upload_timeout';else if(status>=500)code='server_error';else code='unknown';
  if(code==='unknown'&&status>=500)code='server_error';
  return {code,technical:technical??`http_${status}`,retryable:typeof b.retryable==='boolean'?b.retryable:isRetryable(code),correlationId:typeof b.correlationId==='string'?b.correlationId.slice(0,64):undefined};
@@ -65,47 +65,155 @@ export function verifySignature(name,head){
 }
 export const readHead=async(file,n=4096)=>new Uint8Array(await file.slice(0,n).arrayBuffer());
 /* ---- engine ---- */
-const inflight=new Map();
+const inflight=new WeakMap();
+const resumable=new WeakMap();
 const fail=(code,extra={})=>({ok:false,error:code,failure:{code,retryable:isRetryable(code),...extra}});
-/** Only https presigned URLs (or same-origin paths) may receive bytes; anything else is a storage rejection. */
-function safeUploadUrl(u){try{const x=new URL(u,globalThis.location?.href??'https://invalid.invalid');return x.protocol==='https:'||(x.origin===globalThis.location?.origin);}catch{return false;}}
-export function startUpload(file,options,deps={}){
- const key=[options.purpose,options.blockKind??'',options.materialId??'',file.name,file.size,file.lastModified??0].join('|'),running=inflight.get(key);if(running)return running;
- const h=once(file,options,deps);inflight.set(key,h);void h.promise.finally(()=>inflight.delete(key));return h;
+function safeUploadUrl(url) {
+ try {
+  const parsed=new URL(url,globalThis.location?.href??'https://invalid.invalid');
+  return parsed.protocol==='https:'||parsed.origin===globalThis.location?.origin;
+ } catch {return false;}
 }
-function once(file,options,deps){
- const f=deps.fetch??globalThis.fetch.bind(globalThis),XHR=deps.XHR??globalThis.XMLHttpRequest;let xhr=null,cancelled=false,uploadId=null;
- const setState=s=>{if(!cancelled)options.onState?.(s);};
- let dropped=false;const discard=async id=>{if(dropped)return;dropped=true;try{await f(`/api/uploads/${id}`,{method:'DELETE',signal:AbortSignal.timeout(5000)});}catch{/* best effort: the intent expires and cleanup reclaims it */}};
- const promise=(async()=>{
-  setState('queued');
-  try{const v=verifySignature(file.name,await readHead(file));if(!v.ok)return fail(v.reason==='executable'?'dangerous_type':'type_mismatch');}catch{return fail('missing_file');}
-  let intent;
-  try{const res=await f('/api/uploads/intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:options.purpose,blockKind:options.blockKind,materialId:options.materialId,filename:file.name,contentType:file.type||'application/octet-stream',size:file.size})});
-   const data=await res.json().catch(()=>null);if(!res.ok){const fl=failureFromResponse(res.status,data);return {ok:false,error:fl.code,failure:fl};}
-   if(!data||typeof data.uploadId!=='string')return fail('server_error',{technical:'intent_malformed'});intent=data;uploadId=intent.uploadId;}catch{return fail('network_error');}
-  if(cancelled)return fail('cancelled');
-  setState('uploading');const put=await sendBytes(intent);
-  if(cancelled){void discard(uploadId);return fail('cancelled');}
-  if(!put.ok)return {ok:false,error:put.failure.code,failure:put.failure};
-  setState('finalizing');
-  try{const res=await f('/api/uploads/finalize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:intent.uploadId})});const data=await res.json().catch(()=>null);if(!res.ok){const fl=failureFromResponse(res.status,data);return {ok:false,error:fl.code,failure:fl};}}catch{return fail('network_error');}
-  if(cancelled)return fail('cancelled');
-  setState('complete');return {ok:true,uploadId:intent.uploadId,objectKey:intent.objectKey};
- })();
- function sendBytes(intent){
-  const direct=intent.mode==='direct'&&intent.uploadUrl;
-  if(direct&&!safeUploadUrl(intent.uploadUrl))return Promise.resolve({ok:false,failure:{code:'storage_rejected',technical:'unsafe_upload_url',retryable:true}});
+
+export function startUpload(file,options,deps={}){
+ const scope=[options.purpose,options.blockKind??'',options.materialId??'',options.speakingAttemptId??''].join('|');
+ let handles=inflight.get(file);
+ if(!handles)inflight.set(file,handles=new Map());
+ if(handles.has(scope))return handles.get(scope);
+ let checkpoints=resumable.get(file);
+ if(!checkpoints)resumable.set(file,checkpoints=new Map());
+ let state=checkpoints.get(scope);
+ if(!state)checkpoints.set(scope,state={requestId:crypto.randomUUID(),intent:null,mayHaveBytes:false});
+ const handle=once(file,options,deps,state,()=>checkpoints.delete(scope));
+ handles.set(scope,handle);
+ void handle.promise.then(()=>handles.delete(scope));
+ return handle;
+}
+
+function once(file,options,deps,state,forget){
+ const send=deps.fetch??globalThis.fetch.bind(globalThis),XHR=deps.XHR??globalThis.XMLHttpRequest;
+ const life=new AbortController();
+ const controlMs=deps.controlMs??20000,stallMs=deps.stallMs??45000,bytesMs=deps.bytesMs??15*60*1000;
+ const setState=phase=>{if(!life.signal.aborted)options.onState?.(phase);};
+ let finalizing=false;
+ function aborted(){return fail('cancelled');}
+ async function json(path, body){
+  const timeout=AbortSignal.timeout(controlMs);
+  const signal=AbortSignal.any([life.signal,timeout]);
+  try {
+   const response=await send(path,{method:'POST',credentials:'same-origin',cache:'no-store',signal,
+    headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(body)});
+   const data=await response.json().catch(()=>null);
+   if(signal.aborted)throw signal.reason;
+   if(!response.ok){
+    const failure=failureFromResponse(response.status,data);
+    return {ok:false,error:failure.code,failure,status:response.status};
+   }
+   return data?{ok:true,data}:fail('server_error');
+  }catch{
+   return life.signal.aborted?aborted():fail(timeout.aborted?'upload_timeout':'network_error');
+  }
+ }
+ async function ensureIntent(){
+  const result=await json('/api/uploads/intent',{purpose:options.purpose,blockKind:options.blockKind,
+   materialId:options.materialId,speakingAttemptId:options.speakingAttemptId,requestId:state.requestId,
+   filename:file.name,contentType:file.type||'application/octet-stream',size:file.size});
+  if(!result.ok)return result;
+  const intent=result.data;
+  if(typeof intent.uploadId!=='string'||!['proxy','direct'].includes(intent.mode)||
+     (intent.mode==='direct'&&!safeUploadUrl(intent.uploadUrl)))return fail('storage_rejected');
+  state.intent=intent;
+  return result;
+ }
+ async function finalize(){
+  finalizing=true;setState('finalizing');
+  const result=await json('/api/uploads/finalize',{uploadId:state.intent.uploadId});
+  finalizing=false;
+  if(!result.ok){
+   if(result.error==='intent_expired'||result.error==='not_found')forget();
+   return result;
+  }
+  forget();setState('complete');
+  return {ok:true,uploadId:state.intent.uploadId,objectKey:result.data.objectKey??state.intent.objectKey};
+ }
+ function transfer(){
+  const intent=state.intent,direct=intent.mode==='direct';
   return new Promise(resolve=>{
-   const r=new XHR();xhr=r;
-   r.upload.addEventListener('progress',e=>{if(e.lengthComputable)options.onProgress?.(Math.round(e.loaded/e.total*100));});
-   r.addEventListener('load',()=>{if(r.status>=200&&r.status<300){options.onProgress?.(100);resolve({ok:true});}else{let body=null;try{body=JSON.parse(r.responseText);}catch{}resolve({ok:false,failure:direct&&!body&&r.status>=400&&r.status<500?{code:'storage_rejected',technical:`storage_${r.status}`,retryable:true}:failureFromResponse(r.status,body)});}});
-   r.addEventListener('error',()=>resolve({ok:false,failure:{code:direct?'storage_rejected':'network_error',technical:'xhr_error',retryable:true}}));
-   r.addEventListener('abort',()=>resolve({ok:false,failure:{code:'cancelled',retryable:false}}));
-   r.addEventListener('timeout',()=>resolve({ok:false,failure:{code:'upload_timeout',retryable:true}}));
-   if(direct){r.open('PUT',intent.uploadUrl);r.setRequestHeader('Content-Type',intent.contentType);for(const [header,value] of Object.entries(intent.uploadHeaders||{}))r.setRequestHeader(header,value);r.send(file);}
-   else{const fd=new FormData();fd.append('uploadId',intent.uploadId);fd.append('file',file);r.open('POST','/api/uploads');r.send(fd);}
+   if(life.signal.aborted){resolve(aborted());return;}
+   const xhr=new XHR();
+   let timer,settled=false;
+   const onAbort=()=>{finish(aborted());xhr.abort();};
+   const finish=result=>{
+    if(settled)return;
+    settled=true;clearTimeout(timer);life.signal.removeEventListener('abort',onAbort);resolve(result);
+   };
+   const watch=()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>{finish(fail('upload_timeout'));xhr.abort();},stallMs);
+   };
+   life.signal.addEventListener('abort',onAbort,{once:true});
+   xhr.upload.addEventListener('progress',event=>{
+    watch();
+    if(event.lengthComputable)options.onProgress?.(Math.round(event.loaded/event.total*100));
+   });
+   xhr.addEventListener('load',()=>{
+    if(xhr.status>=200&&xhr.status<300){options.onProgress?.(100);finish({ok:true});return;}
+    let data=null;try{data=JSON.parse(xhr.responseText);}catch{/* A storage response need not be JSON. */}
+    const failure=direct&&!data&&xhr.status>=400&&xhr.status<500
+      ?{code:'storage_rejected',technical:`storage_${xhr.status}`,retryable:true}:failureFromResponse(xhr.status,data);
+    finish({ok:false,error:failure.code,failure});
+   });
+   xhr.addEventListener('error',()=>finish(fail(direct?'storage_rejected':'network_error')));
+   xhr.addEventListener('abort',()=>finish(aborted()));
+   xhr.addEventListener('timeout',()=>finish(fail('upload_timeout')));
+   try {
+    xhr.open(direct?'PUT':'POST',direct?intent.uploadUrl:'/api/uploads',true);
+    xhr.timeout=bytesMs;watch();
+    if(direct){
+     xhr.setRequestHeader('Content-Type',intent.contentType);
+     for(const [key,value] of Object.entries(intent.uploadHeaders||{}))xhr.setRequestHeader(key,value);
+     xhr.send(file);
+    }else{
+     const form=new FormData();
+     form.append('uploadId',intent.uploadId);form.append('file',file);xhr.send(form);
+    }
+   }catch{finish(fail('network_error'));}
   });
  }
- return {promise,cancel:()=>{cancelled=true;xhr?.abort();if(uploadId)void discard(uploadId);}};
+ async function run(){
+  setState('queued');
+  if(options.verifySignature!==false){
+   try{
+    const verdict=(options.verifySignature??verifySignature)(file.name,await readHead(file));
+    if(!verdict.ok)return fail(verdict.reason==='executable'?'dangerous_type':'type_mismatch');
+   }catch{return fail('missing_file');}
+  }
+  if(life.signal.aborted)return aborted();
+  if(state.mayHaveBytes&&state.intent){
+   const result=await finalize();
+   if(result.ok)return result;
+   if(result.error!=='size_mismatch')return result;
+  }
+  const ready=await ensureIntent();
+  if(!ready.ok){
+   if(ready.error==='intent_expired'||ready.error==='not_found')forget();
+   return ready;
+  }
+  setState('uploading');state.mayHaveBytes=true;
+  if(state.intent.finalized)return finalize();
+  const put=await transfer();
+  if(!put.ok)return put;
+  return finalize();
+ }
+ const promise=run().catch(()=>life.signal.aborted?aborted():fail('network_error'));
+ return {promise,cancel({discard=true}={}){
+  if(life.signal.aborted)return;
+  const uploadId=state.intent?.uploadId;
+  life.abort();
+  if(discard&&!finalizing){
+   forget();
+   if(uploadId)void send('/api/uploads/'+encodeURIComponent(uploadId),{method:'DELETE',credentials:'same-origin',
+    signal:AbortSignal.timeout(5000)}).catch(()=>{});
+  }
+ }};
 }

@@ -232,20 +232,20 @@ export const detailMount=mountStaff({
 
   let editSection=null;
   if(editState.open){
-   const titleIn=el('input',{class:'input',value:editState.title,'data-edit-title':''});
+   const titleIn=el('input',{class:'input',value:editState.title,id:'live-edit-title-'+c.id,'data-edit-title':''});
    listen(titleIn,'input',()=>{editState.title=titleIn.value;},signal);
-   const descIn=el('textarea',{class:'input min-h-[60px]','data-edit-description':''});
+   const descIn=el('textarea',{class:'input min-h-[60px]',id:'live-edit-description-'+c.id,'data-edit-description':''});
    descIn.value=editState.description;
    listen(descIn,'input',()=>{editState.description=descIn.value;},signal);
-   const ytIn=el('input',{class:'input',value:editState.youtubeVideoId,placeholder:'11-char YouTube ID','data-edit-youtube':''});
+   const ytIn=el('input',{class:'input',value:editState.youtubeVideoId,id:'live-edit-youtube-'+c.id,placeholder:'11-char YouTube ID','data-edit-youtube':''});
    listen(ytIn,'input',()=>{editState.youtubeVideoId=ytIn.value;},signal);
    const saveBtn=el('button',{type:'submit',class:'btn-primary',disabled:editState.pending},editState.pending?dict.common.saving:dict.common.save);
    const cancelBtn=el('button',{type:'button',class:'btn-ghost'},dict.common.cancel);
    listen(cancelBtn,'click',()=>{editState.open=false;view.rerender();},signal);
    editSection=el('form',{class:'card flex flex-col gap-3 p-4','data-edit-class-form':''},
-    el('div',{},el('label',{class:'mb-1 block text-xs font-medium text-ink-700'},dict.formCopy.title),titleIn),
-    el('div',{},el('label',{class:'mb-1 block text-xs font-medium text-ink-700'},dict.formCopy.topicOptional),descIn),
-    el('div',{},el('label',{class:'mb-1 block text-xs font-medium text-ink-700'},t.youtubeUrlLabel||'YouTube Video ID'),ytIn),
+    el('div',{},el('label',{for:'live-edit-title-'+c.id,class:'mb-1 block text-xs font-medium text-ink-700'},dict.formCopy.title),titleIn),
+    el('div',{},el('label',{for:'live-edit-description-'+c.id,class:'mb-1 block text-xs font-medium text-ink-700'},dict.formCopy.topicOptional),descIn),
+    el('div',{},el('label',{for:'live-edit-youtube-'+c.id,class:'mb-1 block text-xs font-medium text-ink-700'},t.youtubeUrlLabel||'YouTube Video ID'),ytIn),
     editState.error?el('p',{role:'alert',class:'text-sm text-band-bad'},editState.error):null,
     el('div',{class:'flex gap-2'},saveBtn,cancelBtn));
    listen(editSection,'submit',async e=>{
