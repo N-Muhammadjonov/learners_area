@@ -13,6 +13,7 @@ BUILT_IN_PACK_FILES = (
     'vocabulary_builtin_packs.json',
     'vocabulary_ielts_packs.json',
     'vocabulary_travel_pack.json',
+    'vocabulary_crime_pack.json',
 )
 
 

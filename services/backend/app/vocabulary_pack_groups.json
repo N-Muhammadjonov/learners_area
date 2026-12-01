@@ -2724,5 +2724,67 @@
       "start": 311,
       "end": 324
     }
+  ],
+  "crime": [
+    {
+      "label": "Jinoyat va jamoat xavfsizligi / Crime and public safety",
+      "start": 0,
+      "end": 27
+    },
+    {
+      "label": "O‘g‘rilik va mulkka qarshi jinoyatlar / Theft and property crime",
+      "start": 27,
+      "end": 51
+    },
+    {
+      "label": "Og‘ir jinoyatlar va noqonuniy savdo / Serious crime and illegal trade",
+      "start": 51,
+      "end": 77
+    },
+    {
+      "label": "Jinoyatchilar va ularga ta’sir qiluvchi omillar / Offenders and influences",
+      "start": 77,
+      "end": 103
+    },
+    {
+      "label": "Politsiya, tergov va dalillar / Policing and evidence",
+      "start": 103,
+      "end": 128
+    },
+    {
+      "label": "Ayblov, sud jarayoni va sudlanganlik / Charges and trials",
+      "start": 128,
+      "end": 150
+    },
+    {
+      "label": "Sud ishtirokchilari va hukmlar / Court participants and verdicts",
+      "start": 150,
+      "end": 174
+    },
+    {
+      "label": "Jazolar va jazo tayinlash / Penalties and sentencing",
+      "start": 174,
+      "end": 198
+    },
+    {
+      "label": "Qamoqdan ozod bo‘lish va reabilitatsiya / Release and rehabilitation",
+      "start": 198,
+      "end": 221
+    },
+    {
+      "label": "Qonun, majburiyat va adolat / Law and justice",
+      "start": 221,
+      "end": 242
+    },
+    {
+      "label": "Jinoyat va munosabatlarni tasvirlash / Describing crime and reactions",
+      "start": 242,
+      "end": 254
+    },
+    {
+      "label": "Firibgarlik, kiberjinoyat va shaxsiy xavfsizlik / Fraud and personal safety",
+      "start": 254,
+      "end": 271
+    }
   ]
 }

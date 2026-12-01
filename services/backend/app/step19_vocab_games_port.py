@@ -86,12 +86,14 @@ async def get_games(req:Request):
         if saved_ids is not None:
             args.append(saved_ids)
             where+=f' AND uv.id=ANY(${len(args)}::uuid[])'
-        if game=='cards' and req.query_params.get('batches')=='1':
+        if game and req.query_params.get('batches')=='1':
+            if game!='cards' and key not in ('topic','folder'):
+                return core.j({'error':'invalid_batch'},400,PRIVATE)
             raw=req.query_params.get('batch')
             if raw is not None and (not raw.isdecimal() or len(raw)>7):return core.j({'error':'invalid_batch'},400,PRIVATE)
             if folder and not core.uuid_value(folder):return core.j({'error':'invalid_input'},400,PRIVATE)
             from .vocabulary_flashcard_batches import read_batch
-            return await read_batch(con,user['id'],key,folder,topic,int(raw) if raw is not None else None)
+            return await read_batch(con,user['id'],key,folder,topic,int(raw) if raw is not None else None,game)
         rows=await con.fetch(f'''SELECT uv.id,l.term,l.accepted_translations AS "acceptedTranslations",
             l.part_of_speech AS "partOfSpeech",l.definition_en AS "definitionEn",
             l.translation_uz AS "translationUz",l.example_sentence AS "exampleSentence",
@@ -143,7 +145,8 @@ def input_valid(b):
     if b.get('topicPack') is not None and (not isinstance(b['topicPack'],str) or len(b['topicPack'])>100):return False
     if 'attemptId' in b and (b['set'] not in ('due','weak') or b['gameId']=='cards'
                              or not core.uuid_value(b['attemptId'])):return False
-    if 'batchIndex' in b and (b.get('gameId')!='cards' or type(b['batchIndex'])!=int or not 0<=b['batchIndex']<=1000000):return False
+    if 'batchIndex' in b and (type(b['batchIndex'])!=int or not 0<=b['batchIndex']<=1000000
+                             or b['gameId']!='cards' and b['set'] not in ('topic','folder')):return False
     sub=b.get('submission')
     if not isinstance(sub,dict) or sub.get('kind') not in ('spelling','sentence','pair','self'):return False
     kind=sub['kind']
@@ -198,7 +201,7 @@ async def answer_game(req:Request):
             return core.j({'error':'not_in_set'},404)
         if 'batchIndex' in b:
             from .vocabulary_flashcard_batches import load_groups,group_ids
-            ids,marks,groups,due=await load_groups(con,user['id'],b['set'],b.get('folderId'),b.get('topicPack'))
+            ids,marks,groups,due=await load_groups(con,user['id'],b['set'],b.get('folderId'),b.get('topicPack'),b['gameId'])
             batch=b['batchIndex']
             if batch>=len(groups) or str(entry['id']) not in {str(i) for i in group_ids(ids,groups,batch)}:
                 return core.j({'error':'batch_changed'},409,PRIVATE)
@@ -267,8 +270,10 @@ def attempt_scope(data):
     topic=data.get('topicPack') if key=='topic' else None
     if key=='folder' and not core.uuid_value(folder):return None
     if key=='topic' and (not isinstance(topic,str) or not 1<=len(topic)<=100):return None
-    batch=data.get('batchIndex') if game=='cards' else None
-    if game=='cards' and (type(batch)!=int or not 0<=batch<=1000000):return None
+    batch=data.get('batchIndex')
+    if game=='cards' or batch is not None:
+        if type(batch)!=int or not 0<=batch<=1000000:return None
+        if game!='cards' and key not in ('topic','folder'):return None
     return {'gameId':game,'set':key,'folderId':folder,'topicPack':topic,'batchIndex':batch,
             'scope':json.dumps([game,key,folder,topic,batch],separators=(',',':'))}
 
@@ -336,9 +341,9 @@ async def update_game_attempt(req:Request,body):
                 for entry in rows:
                     if not await in_set(con,entry,scope['set'],scope['folderId'],scope['topicPack'],user['id'],now):
                         return core.j({'error':'invalid_deck'},400,PRIVATE)
-                if scope['gameId']=='cards':
+                if scope['batchIndex'] is not None:
                     from .vocabulary_flashcard_batches import load_groups,group_ids
-                    ids,marks,groups,due=await load_groups(con,user['id'],scope['set'],scope['folderId'],scope['topicPack'])
+                    ids,marks,groups,due=await load_groups(con,user['id'],scope['set'],scope['folderId'],scope['topicPack'],scope['gameId'])
                     batch=scope['batchIndex']
                     if batch>=len(groups) or not groups[batch]['unlocked']:
                         return core.j({'error':'batch_locked'},409,PRIVATE)
