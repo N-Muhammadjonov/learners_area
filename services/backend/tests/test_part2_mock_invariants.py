@@ -158,3 +158,33 @@ async def test_listening_clone_keeps_source_alternatives_and_pairs(journey):
         assert sum(item['correct'] for item in graded(package,response))==total
         mapped={q['id']:response.get(str(q['order']),'') for q in clone['questions']}
         assert grade_mock_section('listening',clone['questions'],mapped)['rawScore']==total
+
+
+@pytest.mark.asyncio
+async def test_parallel_exports_have_unique_codes_and_retries_keep_the_manifest(journey):
+    from uuid import uuid4
+    from app.security import SESSION_COOKIE, issue_token
+
+    conn,client=journey
+    owner=await create_actor(conn,'Export owner','owner')
+    a=await create_actor(conn,'Export learner A','student')
+    b=await create_actor(conn,'Export learner B','student')
+    mock_id=await mock_definition(conn,owner)
+    one=await attempt(conn,a,mock_id,['writing'],1)
+    two=await attempt(conn,b,mock_id,['writing'],1)
+    await conn.execute("""INSERT INTO mock_section_submissions(attempt_id,skill,status,submitted_at)
+        VALUES($1,'writing','awaiting_export',now()),($2,'writing','awaiting_export',now())""",one,two)
+    await conn.execute("""INSERT INTO mock_writing_answers(attempt_id,task_type,prompt_text,content)
+        SELECT a,t,'Synthetic question','Synthetic response' FROM unnest($1::uuid[]) a
+        CROSS JOIN unnest(ARRAY['task1','task2']) t""",[one,two])
+    path='/api/staff/mocks/exports'
+    headers={'origin':'https://journey.test','cookie':SESSION_COOKIE+'='+issue_token(owner)}
+    payloads=[{'section':'writing','attemptIds':[str(aid)],'requestId':str(uuid4())} for aid in (one,two)]
+    results=await asyncio.gather(*(client.post(path,headers=headers,json=body) for body in payloads))
+    assert all(r.status_code==200 for r in results), [(r.status_code,r.text) for r in results]
+    first,second=(r.json()['batches'][0] for r in results)
+    assert first['batchCode']!=second['batchCode']
+    duplicate=await request(client,owner,'POST',path,json=payloads[0])
+    assert duplicate['idempotent'] and duplicate['batches']==[first]
+    await request(client,owner,'POST',path,409,json={**payloads[0],'attemptIds':[str(two)]})
+    assert await conn.fetchval('SELECT count(*) FROM mock_grading_batches')==2
