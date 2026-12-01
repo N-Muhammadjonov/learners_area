@@ -77,7 +77,7 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
  const prep=prompt.part==='part2'?60:Math.max(0,prompt.prepSeconds??0),limit=prompt.part==='part2'?120:Math.max(1,prompt.answerSeconds??30);
  const busy=()=>['starting','prepping','recording','uploading','submitting'].includes(phase);
  const clear=()=>{clearInterval(timer);timer=null;};
- const cleanup=()=>{epoch++;clear();rec?.cancel();rec=null;controller?.abort();controller=null;pending=false;preview?.destroy();preview=null;if(url){URL.revokeObjectURL(url);url=null;}onBusyChange(false);};
+ const cleanup=()=>{epoch++;clear();rec?.cancel();rec=null;controller?.abort();controller=null;pending=false;preview?.destroy();preview=null;if(url){URL.revokeObjectURL(url);url=null;}blob=null;uploadFile=null;uploaded=null;attached=false;onBusyChange(false);};
  signal.addEventListener('abort',cleanup,{once:true});
  const b=(label,fn,klass='btn-secondary',extra={})=>{const x=action(label,fn,{class:klass,attrs:extra});ctl.append(x);return x;};
  function render(){if(signal.aborted||stopped)return;host.dataset.questionPhase=phase;if(phase!=='reviewing')preview?.pause();ctl.replaceChildren();onBusyChange(busy());
@@ -106,7 +106,7 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
   }catch(e){if(epoch===key&&!signal.aborted){phase='idle';notice.textContent=t.errors[e.code??e.message]??t.errors.unknown;render();}}
  }
  async function finish(){if(phase!=='recording'||!rec)return;const key=epoch,current=rec;rec=null;clear();try{const data=await current.stop();if(signal.aborted||epoch!==key)return;if(!data?.size){notice.textContent=t.errors.unknown;phase='idle';render();return;}blob=data;url=URL.createObjectURL(data.blob);phase='reviewing';render();}catch{if(epoch===key){notice.textContent=t.errors.unknown;phase='idle';render();}}}
- function discard(){cleanup();stopped=false;phase='idle';blob=null;uploadFile=null;uploaded=null;attached=false;if(attempt){const id=attempt;attempt=null;void api.request(`/api/speaking/attempts/${id}`,{method:'DELETE',timeoutMs:5000}).catch(()=>{});}render();}
+ function discard(){cleanup();stopped=false;phase='idle';if(attempt){const id=attempt;attempt=null;void api.request(`/api/speaking/attempts/${id}`,{method:'DELETE',timeoutMs:5000}).catch(()=>{});}render();}
  async function submit(){if(pending||!attempt||!blob)return;pending=true;const key=epoch;const ctlr=new AbortController();controller=ctlr;const stop=()=>ctlr.abort();signal.addEventListener('abort',stop,{once:true});
   try{phase='uploading';render();
    uploadFile??=new File([blob.blob],`speaking-${Date.now()}.${extensionForMime(blob.mimeType)}`,{type:blob.mimeType});
@@ -117,7 +117,7 @@ export function questionRecorder(context,{prompt,index,onBusyChange=()=>{},onSub
    }
    if(signal.aborted||key!==epoch)return;
    phase='submitting';render();await api.request(`/api/speaking/attempts/${attempt}/submit${plan?'?mode=practice':''}`,{method:'POST',body:{durationMs:blob.durationMs},signal:ctlr.signal,timeoutMs:60000});
-   if(signal.aborted||key!==epoch)return;phase='done';cleanup();blob=null;uploadFile=null;uploaded=null;onSubmitted(attempt);render();
+   if(signal.aborted||key!==epoch)return;phase='done';cleanup();onSubmitted(attempt);render();
   }catch(e){if(!signal.aborted&&key===epoch){phase='reviewing';notice.textContent=t.errors[e?.code]??t.uploadFailed;render();}}
   finally{pending=false;signal.removeEventListener('abort',stop);}
  }

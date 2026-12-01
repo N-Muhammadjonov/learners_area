@@ -129,7 +129,10 @@ function once(file,options,deps,state,forget){
   finalizing=true;setState('finalizing');
   const result=await json('/api/uploads/finalize',{uploadId:state.intent.uploadId});
   finalizing=false;
-  if(!result.ok)return result;
+  if(!result.ok){
+   if(result.error==='intent_expired'||result.error==='not_found')forget();
+   return result;
+  }
   forget();setState('complete');
   return {ok:true,uploadId:state.intent.uploadId,objectKey:result.data.objectKey??state.intent.objectKey};
  }
@@ -189,10 +192,7 @@ function once(file,options,deps,state,forget){
   if(state.mayHaveBytes&&state.intent){
    const result=await finalize();
    if(result.ok)return result;
-   if(result.error!=='size_mismatch'){
-    if(result.error==='intent_expired'||result.error==='not_found')forget();
-    return result;
-   }
+   if(result.error!=='size_mismatch')return result;
   }
   const ready=await ensureIntent();
   if(!ready.ok){

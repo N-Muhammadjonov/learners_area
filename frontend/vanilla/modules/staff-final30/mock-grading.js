@@ -66,6 +66,9 @@ const STRINGS = {
     importPlaceholder: 'Paste the grading JSON from your AI assistant here…',
     promptsPanelTitle: 'AI grading prompts (copy and paste)',
     pageOf: 'Page {page} of {total}',
+    reloadQueue: 'Reload grading queue',
+    gradeChanged: 'The server has a newer grade. Review it before making another change.',
+    batchChanged: 'The approved revisions changed on the server. Review the batch before publishing again.',
     prev: 'Previous',
     next: 'Next',
   },
@@ -120,6 +123,9 @@ const STRINGS = {
     importPlaceholder: 'AI yordamchi qaytargan JSON matnini joylang…',
     promptsPanelTitle: 'AI baholash promptlari (nusxalash)',
     pageOf: '{page} / {total} sahifa',
+    reloadQueue: 'Baholash navbatini yangilash',
+    gradeChanged: 'Serverda bahoning yangi tahriri bor. Keyingi o‘zgarishdan oldin uni tekshiring.',
+    batchChanged: 'Serverda tasdiqlangan baholar ro‘yxati o‘zgardi. Qayta e’lon qilishdan oldin batchni tekshiring.',
     prev: 'Oldingi',
     next: 'Keyingi',
   },
@@ -177,10 +183,15 @@ export const mockGradingMount = mountStaff({
     const promptsPanel = el('div', {class: 'panel hidden flex-col gap-3', 'data-mock-prompts-panel': ''});
     const publishPanel = el('div', {class: 'panel hidden flex-col gap-3', 'data-mock-publish-panel': ''});
 
-    function showNotice(text, isError = false) {
+    function showNotice(text, isError = false, offerReload = false) {
       statusAlert.textContent = text;
       statusAlert.className = `panel text-sm ${isError ? 'border-band-bad/40 text-band-bad' : 'border-band-good/40 text-band-good'}`;
       statusAlert.classList.remove('hidden');
+      if (offerReload) {
+        const reload=el('button',{type:'button',class:'btn-secondary btn-sm ml-2'},L.reloadQueue);
+        listen(reload,'click',()=>void viewApi.reload(),signal);
+        statusAlert.append(reload);
+      }
     }
 
     // Filter controls
@@ -275,19 +286,64 @@ export const mockGradingMount = mountStaff({
       'aria-label': L.importPanelTitle,
       'data-import-json-textarea': '',
     });
-    async function gradeRequest(path, body, control) {
+    const validatePath='/api/staff/mocks/grade-imports/validate';
+    const stale=message=>({ok:false,status:409,data:{error:{code:'stale_revision',message}}});
+    async function currentQueue(params) {
+      const query=new URLSearchParams({status:'all',...params});
+      const res=await api.request('/api/frontend/staff/mock-grading?'+query,{fresh:true,signal});
+      return res?.data||res;
+    }
+    async function currentGrade(item, action) {
+      const queue=await currentQueue({student:item.attemptId,section:item.section});
+      const current=queue?.items?.find(row=>row.attemptId===item.attemptId&&row.section===item.section)?.revision;
+      if (!current) return null;
+      if (current.id!==item.revision.id) return stale(L.gradeChanged);
+      if (action==='approve'&&['approved','published'].includes(current.status)) return {ok:true,data:current};
+      return null;
+    }
+    async function currentBatch(batch) {
+      const queue=await currentQueue();
+      const current=queue?.batches?.find(row=>row.id===batch.id);
+      if (!current) return null;
+      if (current.status==='published') return {ok:true,data:{}};
+      if (Array.isArray(current.approvedRevisionIds)&&Array.isArray(batch.approvedRevisionIds)) {
+        const approved=new Set(current.approvedRevisionIds);
+        if (approved.size!==batch.approvedRevisionIds.length||!batch.approvedRevisionIds.every(id=>approved.has(id))) {
+          return stale(L.batchChanged);
+        }
+      }
+      return null;
+    }
+
+    async function confirmCommittedImport(payload) {
+      const current=await rawJson('POST',validatePath,payload,signal);
+      const report=current.data?.report;
+      const revisionIds=Object.keys(payload.expectedRevisions);
+      if (!current.ok||!report?.ok||!revisionIds.length||report.validRows?.length!==revisionIds.length) return null;
+      const confirmed=new Set(report.validRows.filter(row=>row.idempotentDuplicate).map(row=>row.attemptId));
+      if (!revisionIds.every(id=>confirmed.has(id))) return null;
+      return {ok:true,data:{committed:true,revisions:report.validRows}};
+    }
+    async function gradeRequest(path, body, control, reconcile) {
       if (signal.aborted || control?.getAttribute('aria-busy') === 'true') return null;
       if(control){control.disabled=true;control.setAttribute('aria-busy','true');}
       try {
-        const result=await rawJson('POST',path,body,signal);
-        if(result.ok&&(!result.data||result.data.ok===false))return {ok:false,status:502,data:null};
-        return result;
-      } catch {
+        let result;
+        try {
+          result=await rawJson('POST',path,body,signal);
+        } catch {
+          if(signal.aborted)return null;
+        }
+        if (result && (result.ok?result.data&&result.data.ok!==false:result.status<500&&result.status!==408)) return result;
+        if (reconcile && !signal.aborted) {
+          const confirmed=await reconcile(body).catch(()=>null);
+          if (confirmed) return confirmed;
+        }
         if(signal.aborted)return null;
         const message=ctx.locale==='uz'
           ?'Server amal natijasini tasdiqlamadi. Kiritgan ma’lumotlar saqlandi. Holatni qayta tekshiring.'
           :'The server has yet to confirm the result. Your input is still here. Check the current status before retrying.';
-        return {ok:false,status:0,data:{error:{message}}};
+        return {ok:false,status:result?.status??0,data:{error:{message}}};
       } finally {
         if(control){control.disabled=false;control.removeAttribute('aria-busy');}
       }
@@ -316,7 +372,7 @@ export const mockGradingMount = mountStaff({
         batchId: batchSelectForImport.value || parsed.batch_id,
         gradingJson: parsed,
       };
-      const res = await gradeRequest('/api/staff/mocks/grade-imports/validate', reqBody, validateBtn);
+      const res = await gradeRequest(validatePath, reqBody, validateBtn);
       if (!res||signal.aborted||generation!==validationGeneration) return;
       const rep = res.data?.report;
       if (!res.ok || !rep) {
@@ -340,7 +396,7 @@ export const mockGradingMount = mountStaff({
     listen(commitBtn, 'click', async () => {
       if (!lastValidatedPayload) return;
       const payload=lastValidatedPayload;
-      const res = await gradeRequest('/api/staff/mocks/grade-imports/commit', payload, commitBtn);
+      const res = await gradeRequest('/api/staff/mocks/grade-imports/commit', payload, commitBtn, confirmCommittedImport);
       if (!res||signal.aborted) return;
       commitBtn.disabled=lastValidatedPayload!==payload;
       if (!res.ok || !res.data?.committed) {
@@ -349,6 +405,7 @@ export const mockGradingMount = mountStaff({
         return;
       }
       showNotice(`Imported ${res.data.revisions?.length || 0} grading draft(s).`);
+      if (lastValidatedPayload!==payload) return;
       importPanel.classList.add('hidden');
       await viewApi.reload();
     }, signal);
@@ -395,11 +452,11 @@ export const mockGradingMount = mountStaff({
               }, `${L.publishNowBtn} (${confirmText})`);
               listen(pubBtn, 'click', async () => {
                 pubBtn.disabled = true;
-                const res = await gradeRequest(`/api/staff/mocks/batches/${encodeURIComponent(b.id)}/publish`, {expectedRevisionIds:b.approvedRevisionIds}, pubBtn);
+                const res = await gradeRequest(`/api/staff/mocks/batches/${encodeURIComponent(b.id)}/publish`, {expectedRevisionIds:b.approvedRevisionIds}, pubBtn, ()=>currentBatch(b));
                 if (!res||signal.aborted) return;
                 if (!res.ok) {
-                  pubBtn.disabled = false;
-                  showNotice(res.data?.error?.message || 'Publish failed.', true);
+                  pubBtn.disabled = res.status===409;
+                  showNotice(res.data?.error?.message || 'Publish failed.', true, res.status===409);
                   return;
                 }
                 showNotice(res.data?.summaryMessage || 'Published approved grades.');
@@ -429,6 +486,7 @@ export const mockGradingMount = mountStaff({
 
     // Queue Rows
     const queueRows = items.map(item => {
+      let staleRevision=false;
       const rev = item.revision;
       const stLabel = item.status === 'approved'
         ? L.approvedStatus
@@ -456,12 +514,13 @@ export const mockGradingMount = mountStaff({
           'data-approve-revision': rev.id,
         }, rev.status === 'approved' ? L.approvedDone : L.approveBtn);
         listen(approveBtn, 'click', async () => {
-          approveBtn.disabled = true;
-          const res = await gradeRequest(`/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/approve`, {}, approveBtn);
+          if (staleRevision) return;
+          const res = await gradeRequest(`/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/approve`, {}, approveBtn, ()=>currentGrade(item,'approve'));
           if (!res||signal.aborted) return;
           if (!res.ok) {
-            approveBtn.disabled = false;
-            showNotice(res.data?.error?.message || 'Approval failed.', true);
+            staleRevision=res.data?.error?.code==='stale_revision';
+            if (staleRevision) approveBtn.disabled=saveRevBtn.disabled=true;
+            showNotice(res.data?.error?.message || 'Approval failed.', true, staleRevision);
             return;
           }
           showNotice(`Approved ${item.studentAlias} (${res.data?.calculatedBand ?? ''}).`);
@@ -524,20 +583,20 @@ export const mockGradingMount = mountStaff({
         }, L.saveRevisionBtn);
 
         listen(saveRevBtn, 'click', async () => {
-          if(!updateBand())return;
+          if(staleRevision||!updateBand())return;
           if(reason&&!reason.value.trim()){reason.focus();return;}
-          saveRevBtn.disabled = true;
           const body = {overallFeedback: fbInput.value,...(reason?{correctionReason:reason.value.trim()}:{})};
           if(item.section==='writing'){
             body.tasks={task1:{criteria:readScores('task1')},task2:{criteria:readScores('task2')}};
           }else{
             body.criteria=readScores('speaking');
           }
-          const res = await gradeRequest(`/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/revise`, body, saveRevBtn);
+          const res = await gradeRequest(`/api/staff/mocks/grades/${encodeURIComponent(rev.id)}/revise`, body, saveRevBtn, ()=>currentGrade(item,'revise'));
           if (!res||signal.aborted) return;
           if (!res.ok) {
-            saveRevBtn.disabled = false;
-            showNotice(res.data?.error?.message || 'Could not save revision.', true);
+            staleRevision=res.data?.error?.code==='stale_revision';
+            if (staleRevision) approveBtn.disabled=saveRevBtn.disabled=true;
+            showNotice(res.data?.error?.message || 'Could not save revision.', true, staleRevision);
             return;
           }
           showNotice(`Saved new revision for ${item.studentAlias}.`);

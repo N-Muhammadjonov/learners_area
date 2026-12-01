@@ -20,7 +20,7 @@ export function createDraftStore({materialId,signal,changed,onError,start=startU
  function launch(id,file,kind){
   const h=start(file,{purpose:'material_block',blockKind:kind,materialId,onState:s=>patch(id,{state:s}),onProgress:p=>patch(id,{progress:p})});handles.set(id,h);
   void h.promise.then(o=>{if(!alive||handles.get(id)!==h)return;handles.delete(id);
-   if(o.ok){S.blocks=S.blocks.map(b=>{if(b.localId!==id||!isMedia(b))return b;if(b.previewUrl&&URL.revokeObjectURL)URL.revokeObjectURL(b.previewUrl);return {...b,state:'complete',progress:100,uploadId:o.uploadId,objectKey:o.objectKey,previewUrl:undefined,error:undefined};});fire();}
+   if(o.ok){S.blocks=S.blocks.map(b=>{if(b.localId!==id||!isMedia(b))return b;if(b.previewUrl&&URL.revokeObjectURL)URL.revokeObjectURL(b.previewUrl);return {...b,state:'complete',progress:100,uploadId:o.uploadId,objectKey:o.objectKey,previewUrl:undefined,file:undefined,error:undefined};});fire();}
    else patch(id,{state:o.error==='cancelled'?'cancelled':'failed',error:o.error});});
  }
  const api={get blocks(){return S.blocks;},get anyUploading(){return S.blocks.some(b=>isMedia(b)&&BUSY.includes(b.state));},
@@ -89,7 +89,7 @@ export function primaryField(ctx,{value,onChange,materialId,onError,start=startU
   if(!pre.ok){onError?.(describeUploadError(pre.error,dict.uploadErrors));return;}
   emit({...base,state:'queued',progress:0},gen);
   const h=start(f,{purpose:'material_primary',materialId,onState:s=>emit({...base,state:s,progress:0},gen),onProgress:p=>emit({...base,state:'uploading',progress:p},gen)});S.handle=h;
-  void h.promise.then(o=>{if(signal.aborted||gen!==S.gen)return;S.handle=null;o.ok?emit({...base,state:'complete',progress:100,uploadId:o.uploadId,objectKey:o.objectKey},gen):emit({...base,state:o.error==='cancelled'?'cancelled':'failed',progress:0,error:o.error},gen);});
+  void h.promise.then(o=>{if(signal.aborted||gen!==S.gen)return;S.handle=null;o.ok?emit({...base,state:'complete',progress:100,uploadId:o.uploadId,objectKey:o.objectKey,file:undefined},gen):emit({...base,state:o.error==='cancelled'?'cancelled':'failed',progress:0,error:o.error},gen);});
  }
  listen(file,'change',()=>{const f=file.files?.[0];if(f)begin(f);file.value='';},signal);
  function paint(){

@@ -6,7 +6,7 @@ import {chromium} from 'playwright-core';
 
 const source=path.resolve(process.env.PART3_SOURCE??new URL('../',import.meta.url).pathname);
 const origin='https://part3-fixture.local';
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE??'/usr/bin/chromium',args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE??'/usr/bin/chromium',args:['--no-sandbox',...(process.env.PART3_GPU==='1'?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[])]});
 const empty='<meta name="viewport" content="width=device-width"><meta name="la-build" content="aaaaaaaaaaaaaaaaaaaa"><link rel="stylesheet" href="/css/global.css"><link rel="stylesheet" href="/css/campus.css"><main id="root"></main>';
 async function fixture(run,{width=1024,height=760,theme='day',reducedMotion='no-preference',routes,serviceWorkers='block'}={}){
  const c=await browser.newContext({viewport:{width,height},reducedMotion,serviceWorkers});
@@ -597,6 +597,313 @@ try {
   }}});
   return true;
  }});
+ let resolveActivation;
+ const activationReply=new Promise(resolve=>{resolveActivation=resolve;});
+ await check('Activation locks Skip and the answer while its verdict is pending',async page=>{
+  await page.evaluate(async()=>{
+   const {mountTab}=await import('/modules/writing/activation.js');
+   const {default:dict}=await import('/js/i18n/en.js');
+   mountTab({signal:new AbortController().signal,dict,locale:'en',url:new URL('/app/writing?tab=activation',location.href)},document.querySelector('#root'));
+  });
+  await page.locator('[data-activation-start]').click();
+  const input=page.locator('[data-activation-answer]');
+  await input.fill('The synthetic first entry stays selected.');
+  await page.locator('[data-activation-check]').click();
+  assert(await input.isDisabled());
+  assert(await page.getByRole('button',{name:'Skip',exact:true}).isDisabled());
+  resolveActivation();
+  await page.locator('[data-activation-result=accepted]').waitFor();
+  assert.match(await page.locator('[data-activation-item]').innerText(),/first vocabulary entry/);
+ },{routes:async(route,url)=>{
+  if(url.pathname==='/api/frontend/view')await route.fulfill({json:{version:1,route:'/app/writing?tab=activation',data:{aiReady:true,vocabularyCount:2}}});
+  else if(url.pathname==='/api/writing/activation/items')await route.fulfill({json:{items:[{entryId:'first',term:'first vocabulary entry'},{entryId:'second',term:'second vocabulary entry'}]}});
+  else if(url.pathname==='/api/writing/activation/check'){
+   assert.equal(route.request().postDataJSON().entryId,'first');
+   await activationReply;
+   await route.fulfill({json:{verdict:'accepted',stats:{attempts:1,accepted:1,needsRevision:0,items:2,usageRecorded:1}}});
+  }else return false;
+  return true;
+ }});
+
+ let releaseQuiz;
+ const quizReply=new Promise(resolve=>{releaseQuiz=resolve;});
+ await check('Grammar binds the quiz selection and clears stale practice and production verdicts',async page=>{
+  await page.evaluate(async()=>{
+   const {GrammarQuiz}=await import('/modules/grammar/quiz.js');
+   const {PracticeActivities}=await import('/modules/grammar/practice.js');
+   const {default:dict}=await import('/js/i18n/en.js');
+   const exercises=[{id:'question-one',order:1,options:['Option A','Option B'],promptText:'Fixture quiz',
+    translatePromptUz:'Fixture translation',activationPrompt:'Fixture activation',targetStructures:[]}];
+   const context={signal:new AbortController().signal,dict};
+   document.querySelector('#root').append(GrammarQuiz({context,dict,topicId:'fixture-topic',exercises}),
+    PracticeActivities({context,dict,exercises}));
+  });
+  await page.getByRole('radio',{name:'Option A',exact:true}).check();
+  await page.locator('[data-grammar-quiz] > button').click();
+  assert(await page.getByRole('radio',{name:'Option B',exact:true}).isDisabled());
+  releaseQuiz();
+  await page.getByText('Fixture explanation',{exact:false}).first().waitFor();
+  for(const [input,button,verdict] of [
+   ['[data-translate-input]','[data-translate-check]','[data-translate-verdict]:not([hidden])'],
+   ['[data-activate-input]','[data-activate-check]','[data-activate-verdict]:not([hidden])'],
+   ['[data-production-answer] textarea','[data-production-answer] button','[data-production-answer] [data-checked-by]:not([hidden])']
+  ]){
+   await page.locator(input).fill('A synthetic answer.');
+   await page.locator(button).click();await page.locator(verdict).waitFor();
+   await page.locator(input).fill('This is a changed answer.');
+   assert.equal(await page.locator(verdict).count(),0);
+  }
+ },{routes:async(route,url)=>{
+  if(url.pathname==='/api/grammar/topics/fixture-topic/submit'){
+   const body=route.request().postDataJSON();
+   assert.equal(body.answers[0].selectedOption,'Option A');await quizReply;
+   await route.fulfill({json:{results:[{exerciseId:'question-one',isCorrect:true,correctOption:'Option A',explanation:'Fixture explanation'}]}});
+  }else if(url.pathname.endsWith('/practice')||url.pathname.endsWith('/produce')){
+   await route.fulfill({json:{verdict:'correct',checkedBy:'Fixture evaluator',sampleAnswer:'A synthetic answer.',explanation:'Fixture result.'}});
+  }else return false;
+  return true;
+ }});
+
+ let deliverMoreQuestions;
+ const moreQuestionReply=new Promise(resolve=>{deliverMoreQuestions=resolve;});
+ await check('Speaking More appends a late response without ending recording',async page=>{
+  await page.evaluate(async()=>{
+   const {mount}=await import('/modules/speaking/practice.js');
+   const {default:dict}=await import('/js/i18n/en.js');
+   window.fixtureStops=0;
+   const track={stop(){window.fixtureStops++;}};
+   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>({getTracks:()=>[track]})});
+   window.MediaRecorder=class extends EventTarget {
+    static isTypeSupported(){return true;}
+    constructor(){super();this.state='inactive';}
+    start(){this.state='recording';}
+    stop(){this.state='inactive';this.dispatchEvent(new Event('stop'));}
+   };
+   const controller=new AbortController();window.stopFixture=()=>controller.abort();
+   mount({root:document.querySelector('#root'),url:new URL('/app/speaking/practice?part=part1&topic=fixture',location.href),
+    locale:'en',dict,signal:controller.signal,navigate(){}});
+  });
+  await page.locator('[data-practice-more-questions]').click();
+  await page.locator('[data-local-recorder] button').first().click();
+  await page.locator('[data-record-count]').waitFor();
+  deliverMoreQuestions();
+  await page.getByRole('button',{name:/Synthetic second prompt/}).waitFor();
+  assert(await page.locator('[data-record-count]').isVisible());
+  assert.equal(await page.evaluate(()=>window.fixtureStops),0);
+  assert(await page.locator('[data-practice-more-questions]').isDisabled());
+  await page.evaluate(()=>window.stopFixture());
+  assert.equal(await page.evaluate(()=>window.fixtureStops),1);
+ },{routes:async(route,url)=>{
+  if(url.pathname==='/api/speaking/practice/questions'){
+   if(url.searchParams.has('cursor')){
+    await moreQuestionReply;
+    await route.fulfill({json:{prompts:[{id:'prompt-two',part:'part1',promptText:'Synthetic second prompt'}],nextCursor:'more',matching:3}});
+   }else await route.fulfill({json:{prompts:[{id:'prompt-one',part:'part1',promptText:'Synthetic first prompt'}],nextCursor:'more',matching:3}});
+  }else if(url.pathname==='/api/live-partner')await route.fulfill({json:{ok:true}});
+  else return false;
+  return true;
+ }});
+ const paymentA='00000000-0000-4000-8000-000000000071',paymentB='00000000-0000-4000-8000-000000000072';
+ let answerPaymentA,firstPaymentRead;
+ const pendingPaymentA=new Promise(resolve=>{answerPaymentA=resolve;});
+ const paymentAStarted=new Promise(resolve=>{firstPaymentRead=resolve;});
+ const paymentPosition={advanceMinor:0,balanceDueMinor:100000,chargedMinor:100000,creditedMinor:0,allocatedMinor:0,refundedMinor:0};
+ const paymentProvider={id:'payme',label:'Fixture provider',available:true,minimumMinor:1000,maximumMinor:1000000,environment:'sandbox'};
+ const paymentSummary={position:paymentPosition,history:[],providers:[paymentProvider],pagination:{offset:0,total:0},
+  beneficiaryName:'Synthetic learner',asOf:'2026-12-01'};
+ const paymentRow=(intentId,status)=>({intentId,status,provider:'payme',beneficiaryName:'Synthetic learner',amountMinor:10000,merchantCheckoutUrl:null});
+ let bReads=0;
+ await check('Payment ignores a late intent A response and a stale pending status for paid B',async page=>{
+  await page.evaluate(async oldIntent=>{
+   const {mount}=await import('/modules/payments/page.js');
+   const {default:dict}=await import('/js/i18n/en.js');
+   await mount({root:document.querySelector('#root'),url:new URL('/app/payments?intent='+oldIntent,location.href),
+    locale:'en',dict,signal:new AbortController().signal,session:{user:{id:'student',role:'student'}}});
+  },paymentA);
+  await paymentAStarted;
+  await page.locator('#payment-amount').fill('10000');
+  await page.locator('[data-payment-form] button[type=submit]').click();
+  await page.getByRole('button',{name:'Continue to provider',exact:true}).click();
+  const state=page.locator('[data-payment-status]');
+  await state.getByText('Payment confirmed',{exact:true}).waitFor();
+  answerPaymentA();
+  const staleRead=page.waitForResponse(response=>response.url().endsWith(paymentB));
+  await state.getByRole('button',{name:'Refresh status',exact:true}).click();
+  await staleRead;
+  assert.equal(await state.locator('h2').innerText(),'Payment confirmed');
+  assert.equal(bReads,2);
+ },{routes:async(route,url)=>{
+  const p=url.pathname;
+  if(p==='/api/finance/me/payments')await route.fulfill({json:paymentSummary});
+  else if(p==='/api/finance/me/intents')await route.fulfill({json:paymentRow(paymentB,'pending')});
+  else if(p.endsWith(paymentA)){
+   firstPaymentRead();
+   await pendingPaymentA;
+   await route.fulfill({json:paymentRow(paymentA,'pending')}).catch(()=>{});
+  }else if(p.endsWith(paymentB)){
+   bReads++;await route.fulfill({json:paymentRow(paymentB,bReads===1?'paid':'pending')});
+  }else return false;
+  return true;
+ }});
+
+ await check('Payment clears the old child and aborts its intent request on a child switch',async page=>{
+  const childA='fixture-child-a',childB='fixture-child-b';
+  let releaseIntent;
+  const pending=new Promise(resolve=>{releaseIntent=resolve;});
+  await page.context().route('**/api/guardian/**',async route=>{
+   const pathname=new URL(route.request().url()).pathname;
+   if(pathname==='/api/guardian/children'){
+    return route.fulfill({json:{children:[{studentId:childA,name:'First child'},{studentId:childB,name:'Second child'}]}});
+   }
+   if(pathname.endsWith(paymentA)){
+    await pending;
+    return route.fulfill({json:{...paymentRow(paymentA,'paid'),beneficiaryName:'First child'}}).catch(()=>{});
+   }
+   return route.fulfill({json:{...paymentSummary,beneficiaryName:pathname.includes(childA)?'First child':'Second child'}});
+  });
+  await page.evaluate(async oldIntent=>{
+   const nativeFetch=window.fetch.bind(window);
+   window.fetch=(url,options)=>{
+    if(String(url).endsWith(oldIntent)){
+     window.paymentChildStarted=true;
+     options.signal.addEventListener('abort',()=>{window.paymentChildAborted=true;},{once:true});
+    }
+    return nativeFetch(url,options);
+   };
+   const {mount}=await import('/modules/payments/page.js');
+   const {default:dict}=await import('/js/i18n/en.js');
+   await mount({root:document.querySelector('#root'),url:new URL('/app/payments?intent='+oldIntent,location.href),
+    locale:'en',dict,signal:new AbortController().signal,session:{user:{id:'guardian',role:'guardian'}}});
+  },paymentA);
+  try{
+   const picker=page.locator('#payment-child');
+   await page.waitForFunction(()=>window.paymentChildStarted===true);
+   await picker.selectOption(childB);
+   await page.waitForFunction(()=>window.paymentChildAborted===true);
+   releaseIntent();
+   await page.locator('[data-payment-form]').waitFor();
+   assert.equal(await picker.inputValue(),childB);
+   assert(await page.locator('[data-payment-status]').isHidden());
+   await page.locator('#payment-amount').fill('10000');
+   await page.locator('[data-payment-form] button[type=submit]').click();
+   await page.getByText(/Second child ·/).waitFor();
+  }finally{releaseIntent();}
+ });
+
+ if(process.env.PART3_GPU==='1')await check('Campus auto mode renders on demand and resumes with an OS preference change',async page=>{
+  await page.evaluate(async()=>{
+   const {LearnersAreaCampusScene}=await import('/campus/v2/src/campus-scene.js');
+   const root=document.querySelector('#root');
+   root.style.cssText='width:300px;height:300px;position:relative';
+   const request=window.requestAnimationFrame.bind(window);
+   window.sceneFrames=0;
+   window.requestAnimationFrame=callback=>request(timestamp=>{window.sceneFrames++;callback(timestamp);});
+   window.sceneFixture=new LearnersAreaCampusScene(root,{motion:'auto'});
+  });
+  await page.waitForFunction(()=>window.sceneFrames>0);
+  assert(await page.evaluate(()=>window.sceneFixture.reducedMotion));
+  const frames=await page.evaluate(()=>window.sceneFrames);
+  await page.waitForTimeout(600);
+  assert(await page.evaluate(frames=>window.sceneFrames-frames<=2,frames));
+  await page.evaluate(()=>{document.querySelector('#root').style.width='320px';});
+  await page.waitForFunction(()=>window.sceneFixture.width===320);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>!window.sceneFixture.reducedMotion);
+  const running=await page.evaluate(()=>window.sceneFrames);
+  await page.waitForFunction(running=>window.sceneFrames>running+2,running);
+  await page.evaluate(()=>window.sceneFixture.destroy());
+  const frozen=await page.evaluate(()=>window.sceneFrames);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(()=>window.sceneFrames),frozen);
+ },{width:390,height:844,reducedMotion:'reduce'});
+ const uploadWav=Buffer.alloc(1024*1024+44);
+ uploadWav.write('RIFF',0);uploadWav.writeUInt32LE(uploadWav.length-8,4);uploadWav.write('WAVEfmt ',8);
+ uploadWav.writeUInt32LE(16,16);uploadWav.writeUInt16LE(1,20);uploadWav.writeUInt16LE(1,22);
+ uploadWav.writeUInt32LE(16000,24);uploadWav.writeUInt32LE(32000,28);uploadWav.writeUInt16LE(2,32);
+ uploadWav.writeUInt16LE(16,34);uploadWav.write('data',36);uploadWav.writeUInt32LE(uploadWav.length-44,40);
+ for(const [surface,purpose] of [['learner Speaking','speaking_recording'],['lesson authoring','material_block'],['staff material','material_primary']]){
+  const desk='/app/listening/lessons/author';
+  const unitId='00000000-0000-4000-8000-000000000081';
+  const attemptId='00000000-0000-4000-8000-000000000082';
+  const objectKey='fixture/'+purpose+'/audio';
+  const calls={intent:0,bytes:0,finalize:0,attach:0,submit:0};
+  let uploadId;
+  await check('Upload retries lost finalization ACK in '+surface,async page=>{
+   await page.evaluate(async({purpose,desk})=>{
+    const {default:dict}=await import('/js/i18n/en.js');
+    const context={root:document.querySelector('#root'),locale:'en',dict,signal:new AbortController().signal,
+     session:{user:{role:'owner'}},navigate(){}};
+    if(purpose==='material_block'){
+     const {mount}=await import('/modules/listening/lesson-authoring.js');
+     mount({...context,url:new URL(desk,location.href)});
+    }else if(purpose==='material_primary'){
+     const {primaryField}=await import('/modules/staff-final30/speaking.js');
+     const field=primaryField(context,{value:{mode:'empty'},onChange(){}});
+     context.root.append(field.node);window.readUploadState=()=>field.value;
+    }else{
+     const {questionRecorder}=await import('/modules/speaking/ai.js');
+     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>({getTracks:()=>[{stop(){}}]})});
+     window.MediaRecorder=class extends EventTarget{
+      static isTypeSupported(){return true;}
+      constructor(){super();this.state='inactive';this.mimeType='audio/webm';}
+      start(){this.state='recording';}
+      stop(){
+       this.state='inactive';
+       const sample=new Uint8Array(1024*1024);sample.set([0x1a,0x45,0xdf,0xa3]);
+       const data=new Event('dataavailable');data.data=new Blob([sample],{type:this.mimeType});
+       this.dispatchEvent(data);this.dispatchEvent(new Event('stop'));
+      }
+     };
+     context.root.append(questionRecorder(context,{prompt:{id:'fixture-prompt',part:'part1',promptText:'Fixture Speaking'},index:1}).node);
+    }
+   },{purpose,desk});
+   const file={name:'fixture.wav',mimeType:'audio/wav',buffer:uploadWav};
+   if(purpose==='material_block'){
+    await page.locator('[data-lesson-authoring-new]').click();
+    await page.locator('[data-lesson-authoring-add=audio]').click();
+    const chooser=page.waitForEvent('filechooser');
+    await page.locator('[data-lesson-authoring-upload]').click();
+    await (await chooser).setFiles(file);
+    await page.locator('[data-lesson-upload-retry]').click();
+    await page.locator('[data-lesson-authoring-object]').waitFor();
+   }else if(purpose==='material_primary'){
+    await page.locator('[data-primary-file]').setInputFiles(file);
+    await page.locator('[data-primary-retry]').click();
+    await page.locator('[data-primary-state=complete]').waitFor();
+    assert.equal(await page.evaluate(()=>Boolean(window.readUploadState().file)),false);
+   }else{
+    await page.locator('[data-speak-start]').click();
+    await page.locator('[data-speak-stop]').click();
+    await page.locator('[data-speak-submit]').click();
+    await page.locator('[data-question-recorder] [role=alert]').filter({hasText:/\S/}).waitFor();
+    await page.locator('[data-speak-submit]').click();
+    await page.locator('[data-speak-done]').waitFor();
+   }
+   assert.deepEqual(calls,{intent:1,bytes:1,finalize:2,attach:purpose==='speaking_recording'?1:0,submit:purpose==='speaking_recording'?1:0});
+  },{routes:async(route,url)=>{
+   const p=url.pathname;
+   if(p==='/api/uploads/intent'){
+    const body=route.request().postDataJSON();
+    assert.equal(body.purpose,purpose);assert(body.size>=1024*1024);uploadId=body.requestId;calls.intent++;
+    await route.fulfill({json:{uploadId,mode:'proxy',objectKey}});
+   }else if(p==='/api/uploads'){
+    assert(route.request().postDataBuffer().length>=1024*1024);calls.bytes++;
+    await route.fulfill({json:{ok:true,uploadId,objectKey}});
+   }else if(p==='/api/uploads/finalize'){
+    assert.equal(route.request().postDataJSON().uploadId,uploadId);calls.finalize++;
+    if(calls.finalize===1)await route.abort('failed');
+    else await route.fulfill({json:{ok:true,uploadId,objectKey}});
+   }else if(p==='/api/frontend/view')await route.fulfill({json:{version:1,route:desk,data:{authorized:true,canPublish:true,lessons:[],units:[{id:unitId,label:'Fixture unit',course:'Fixture course'}]}}});
+   else if(p==='/api/speaking/attempts')await route.fulfill({json:{attempt:{id:attemptId}}});
+   else if(p==='/api/live-partner')await route.fulfill({json:{ok:true}});
+   else if(p.endsWith(attemptId+'/submit')){calls.submit++;await route.fulfill({json:{ok:true}});}
+   else if(p.endsWith(attemptId)){calls.attach++;await route.fulfill({json:{ok:true}});}
+   else return false;
+   return true;
+  }});
+ }
+
  await check('old-tab failure preserves an editable draft and offers a manual update',async page=>{
   await page.evaluate(async()=>{
    const {createRouter}=await import('/js/router.js');
