@@ -1,0 +1,76 @@
+name: Part 1 PostgreSQL capacity review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/part1-capacity.yml'
+      - 'services/backend/tests/load_validation/academy_http.py'
+      - 'services/backend/tests/load_validation/academy_payments_http.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: part1-capacity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capacity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: coin_qa
+          POSTGRES_PASSWORD: coin_qa_local
+          POSTGRES_DB: coin_qa
+        ports: ['55442:5432']
+        options: >-
+          --health-cmd "pg_isready -U coin_qa -d coin_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: test
+      LOAD_TEST_ONLY: '1'
+      RATE_LIMIT_BACKEND: postgres
+      DATABASE_POOL_MAX: '5'
+      REQUEST_BUDGET_ORDINARY: '64'
+      AUTH_SECRET: isolated-part1-capacity-signing-key
+      DATABASE_URL: postgresql://coin_qa:coin_qa_local@127.0.0.1:55442/coin_qa
+      ACADEMY_LOAD_LEVELS: '100'
+      ACADEMY_LOAD_SECONDS: '30'
+      ACADEMY_LOAD_MIXED: '1'
+      ACADEMY_LOAD_PART1_PROFILE: '1'
+      ACADEMY_LOAD_RECEIPT: /tmp/part1-capacity/receipt.json
+      PYTHONPATH: services/backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r services/backend/requirements-dev.txt
+      - run: python scripts/build_native_assets.py
+      - name: Exercise the committed PostgreSQL workload
+        run: python services/backend/tests/load_validation/academy_payments_http.py
+      - name: Check the capacity objective and fixture
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          receipt = json.loads(Path(os.environ['ACADEMY_LOAD_RECEIPT']).read_text())
+          level, = receipt['levels']
+          assert receipt['registeredStudents'] == 10000 and not receipt['workingTreeModified']
+          assert receipt['fixture']['academy_branches'] == 2
+          assert level['concurrency'] == 100 and level['readRequestsInFlightPeak'] == 100
+          assert level['crossScopeDenied'] and receipt['callbackBurst']['balanced']
+          assert receipt['mixedWorkload']['journalBalanced']
+          assert level['readObjectiveMet'], 'The PostgreSQL workload exceeded its acceptance limits'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part1-postgresql-capacity
+          path: /tmp/part1-capacity/receipt.json
+          if-no-files-found: warn
+          retention-days: 14

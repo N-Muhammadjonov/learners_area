@@ -22,6 +22,7 @@ from .runtime_config import academy_enabled, development, environment as runtime
 PROVIDERS = ('click', 'payme', 'uzum')
 MAX_AMOUNT = 90071992547409
 TERMINAL = ('paid', 'failed', 'cancelled', 'expired')
+UZUM_RECONCILIATION_ATTEMPTS = 12
 
 INTENT_VIEW_SQL = '''SELECT i.*,s.name AS beneficiary_name,u.name AS payer_name,
     p.status AS payment_status,p.receipt_no,

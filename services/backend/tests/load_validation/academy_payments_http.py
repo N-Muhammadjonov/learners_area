@@ -16,7 +16,7 @@ import platform
 import resource
 import subprocess
 from time import perf_counter,process_time
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import asyncpg
 import httpx
@@ -26,6 +26,7 @@ from academy_http import DSN,ROOT,STUDENTS,percentile,seed
 from measurements import Measurements
 from soak_scenarios import MixedPulse
 from app import db,tuition_ledger as ledger,self_service_payments as payments
+from app.access_paths import BRANCH_API
 from app.asgi import application
 from app.security import SESSION_COOKIE,issue_token
 
@@ -57,13 +58,15 @@ async def main() -> None:
     # Exact DSN + empty-database guard in seed: production hosts, existing databases,
     # production environment and inherited live merchant credentials are refused.
     assert os.environ.get('DATABASE_URL')==DSN and os.getenv('APP_ENV')=='test'
-    assert os.getenv('LOAD_TEST_ONLY')=='1' and os.getenv('RATE_LIMIT_BACKEND')=='memory'
+    rate_backend = os.getenv('RATE_LIMIT_BACKEND')
+    assert os.getenv('LOAD_TEST_ONLY')=='1' and rate_backend in ('memory', 'postgres')
     assert not any(os.getenv(key) for key in ('CLICK_SECRET_KEY','PAYME_KEY','UZUM_API_KEY'))
     duration=float(os.getenv('ACADEMY_LOAD_SECONDS','5'))
     assert 1<=duration<=86400
     levels=[int(n) for n in os.getenv('ACADEMY_LOAD_LEVELS','100,250,500,1000,2000').split(',')]
     assert levels and all(1<=n<=2000 for n in levels)
-    users,volume=await seed()
+    part1_profile = os.getenv('ACADEMY_LOAD_PART1_PROFILE') == '1'
+    users,volume=await seed(include_branches=part1_profile)
     actors={u['name']:u for u in users}
     owner,student=actors['owner1'],actors['student1']
     for key,value in {'PAYME_ENVIRONMENT':'sandbox','PAYME_SANDBOX_VERIFIED':'1','PAYME_LIVE_VERIFIED':'0',
@@ -104,7 +107,8 @@ async def main() -> None:
         'externalProviderVerified':False,'registeredStudents':STUDENTS,'fixture':volume,
         'environment':{'python':platform.python_version(),'postgres':version,'cpuCount':os.cpu_count(),
             'poolMax':db.pool_settings()[0],'requestBudget':os.getenv('REQUEST_BUDGET_ORDINARY','64'),
-            'workers':1,'transport':'localhost HTTP; shared load generator/application/DB machine'},'levels':[]}
+            'rateBackend':rate_backend,'workers':1,
+            'transport':'localhost HTTP; shared load generator/application/DB machine'},'levels':[]}
     print(json.dumps({'fixture':receipt['fixture'],'environment':receipt['environment']}),flush=True)
     server=uvicorn.Server(uvicorn.Config(application,host='127.0.0.1',port=4197,backlog=4096,access_log=False,log_config=None))
     active=asyncio.create_task(server.serve())
@@ -122,8 +126,11 @@ async def main() -> None:
             if os.getenv('ACADEMY_LOAD_MIXED')=='1':
                 pulse=MixedPulse(api,actors,cookies,auth,DSN)
                 await pulse.prepare()
+            north = UUID(hashlib.md5(b'part1-north', usedforsecurity=False).hexdigest())
+            south = UUID(hashlib.md5(b'part1-south', usedforsecurity=False).hexdigest())
+
             async def read(index: int):
-                kind=index%10;n=index%1000+1
+                kind=index%(14 if part1_profile else 10);n=index%1000+1
                 if kind<4:
                     who='student'+str(1 if kind==0 else index%STUDENTS+1);path='/api/finance/me/payments';name='student_payments'
                 elif kind<6:
@@ -133,8 +140,17 @@ async def main() -> None:
                     who='student'+str(index%STUDENTS+1);path='/api/academy/journey';name='student_journey'
                 elif kind==7:
                     who='teacher'+str(index%100+1);path='/api/staff/academy/today';name='teacher_today'
-                else:
+                elif kind<10:
                     who='owner1';path='/api/staff/finance/debtors' if kind==8 else '/api/staff/finance/summary';name='debtor_queue' if kind==8 else 'owner_summary'
+                elif kind==10:
+                    who='student'+str(n);path='/api/frontend/session';name='student_session'
+                elif kind==11:
+                    who='branch-admin1';path=f'{BRANCH_API}/{north}/finance';name='branch_finance'
+                elif kind==12:
+                    who='guardian'+str(n);child=actors['student'+str(n)]['id']
+                    path=f'/api/guardian/children/{child}/progress?region=reading';name='guardian_progress'
+                else:
+                    who='student'+str(n);path='/api/vocabulary/packs';name='vocabulary_packs'
                 started=perf_counter();reason=None
                 try:
                     response=await api.get(path,headers={'cookie':cookies[who]});code=response.status_code
@@ -152,6 +168,7 @@ async def main() -> None:
             for concurrency in levels:
                 WAITS.clear();SQL_MS.clear();SQL.clear();cpu=process_time();started=perf_counter();deadline=started+duration
                 lock_peak=0;event_loop_lag=deque(maxlen=200000);monitoring=True
+                in_flight = peak_in_flight = 0
                 measurements=Measurements()
                 async def monitor():
                     nonlocal lock_peak
@@ -174,9 +191,16 @@ async def main() -> None:
                 heartbeat_task=asyncio.create_task(heartbeat())
                 pulse_task=asyncio.create_task(pulse.run(deadline)) if pulse else None
                 async def worker(i):
+                    nonlocal in_flight, peak_in_flight
                     index=i
                     while perf_counter()<deadline:
-                        measurements.add(*(await read(index)));index+=concurrency
+                        in_flight += 1
+                        peak_in_flight = max(peak_in_flight, in_flight)
+                        try:
+                            measurements.add(*(await read(index)))
+                        finally:
+                            in_flight -= 1
+                        index+=concurrency
                 try:await asyncio.gather(*(worker(i) for i in range(concurrency)))
                 finally:
                     monitoring=False
@@ -186,13 +210,17 @@ async def main() -> None:
                     if pulse_task:await pulse_task
                 elapsed=perf_counter()-started
                 result={**measurements.summary(),'concurrency':concurrency,'admissionSeconds':duration,'elapsedSeconds':round(elapsed,2),
-                    'rps':round(measurements.times.count/elapsed,2),
+                    'readRequestsInFlightPeak':peak_in_flight,'rps':round(measurements.times.count/elapsed,2),
                     'poolWaitP95Ms':measured(WAITS,.95),'poolLeasesSampled':len(WAITS),'sqlCalls':dict(SQL),'sqlP95Ms':measured(SQL_MS,.95),
                     'lockWaitersPeak':lock_peak,'eventLoopLagP95Ms':measured(event_loop_lag,.95),
                     'appAndClientCpuSeconds':round(process_time()-cpu,2),'appAndClientPeakRssKiB':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
                 # Probe a real unrelated child at every level; never infer isolation from latency.
                 forbidden=await api.get(f"/api/guardian/children/{actors['student1001']['id']}/payments",headers={'cookie':cookies['guardian1']})
                 assert forbidden.status_code==403
+                if part1_profile:
+                    denied = await api.get(f'{BRANCH_API}/{south}/finance',
+                        headers={'cookie':cookies['branch-admin1']})
+                    assert denied.status_code == 404
                 result['crossScopeDenied']=True;receipt['levels'].append(result)
                 print(json.dumps(result),flush=True)
                 assert (await api.get('/readyz')).status_code==200

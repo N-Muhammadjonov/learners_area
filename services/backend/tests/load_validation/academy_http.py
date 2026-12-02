@@ -23,7 +23,7 @@ ROOT = BACKEND.parents[1]
 STUDENTS = 10_000
 
 
-async def seed() -> tuple[list[dict], dict]:
+async def seed(*, include_branches: bool = False) -> tuple[list[dict], dict]:
     connection = await asyncpg.connect(DSN)
     await initialize_connection(connection)
     try:
@@ -37,12 +37,25 @@ async def seed() -> tuple[list[dict], dict]:
                         await connection.execute(sql)
         for relative in json.loads((BACKEND/'tests/platform-migrations.json').read_text()):
             await connection.execute((ROOT/relative).read_text())
+        if include_branches:
+            for relative in json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text()):
+                await connection.execute((ROOT/relative).read_text())
         await connection.execute(
             """INSERT INTO users(id,name,role,locale,account_status,onboarding_completed_at)
                SELECT md5(kind || n)::uuid, kind || n, kind::role, 'en','active', now()
                  FROM (VALUES ('student',10000),('guardian',1000),('teacher',100),('owner',1)) t(kind, amount)
                  CROSS JOIN LATERAL generate_series(1,amount) n"""
         )
+        if include_branches:
+            await connection.execute("""INSERT INTO academy_branches(id,name,slug)
+                VALUES (md5('part1-north')::uuid,'Synthetic North','synthetic-north'),
+                       (md5('part1-south')::uuid,'Synthetic South','synthetic-south');
+                UPDATE users SET academy_branch_id=CASE
+                    WHEN substring(name FROM '[0-9]+$')::int <= 5000 THEN md5('part1-north')::uuid
+                    ELSE md5('part1-south')::uuid END WHERE role='student';
+                INSERT INTO users(id,name,role,locale,account_status,onboarding_completed_at,academy_branch_id)
+                VALUES(md5('branch-admin1')::uuid,'branch-admin1','branch_admin','en','active',now(),
+                    md5('part1-north')::uuid);""")
         await connection.execute(
             """INSERT INTO courses(id,slug,title) VALUES(md5('load-course')::uuid,'load','Synthetic IELTS');
                INSERT INTO academy_groups(id,course_id,name,branch,room,capacity,starts_on)
@@ -93,6 +106,8 @@ async def seed() -> tuple[list[dict], dict]:
         for table in ('users','academy_groups','academy_attendance','reading_attempts','tuition_charges',
                       'finance_journal_lines','guardian_links'):
             counts[table] = await connection.fetchval(f'SELECT count(*) FROM {table}')
+        if include_branches:
+            counts['academy_branches'] = await connection.fetchval('SELECT count(*) FROM academy_branches')
         users = [dict(row) for row in await connection.fetch(
             """SELECT id,name,locale,role,auth_version,onboarding_completed_at FROM users
                ORDER BY role, substring(name FROM '[0-9]+$')::int"""

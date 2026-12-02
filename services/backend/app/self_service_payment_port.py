@@ -1,6 +1,7 @@
 """Narrow student/linked-child payment portal; no staff money-write permissions."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Literal
 from uuid import UUID
 
@@ -265,11 +266,22 @@ async def provider_review(req: Request):
     db=await core.pool()
     async with db.acquire() as conn:
         rows=await conn.fetch("""SELECT id,provider,provider_environment,status,
-             provider_transaction_id,checkout_state,updated_at,verification_error_code
+             provider_transaction_id,checkout_state,updated_at,verification_error_code,
+             verification_attempts,verification_attempts >= $1 AS verification_exhausted
             FROM tuition_payment_intents WHERE provider='uzum'
-              AND (checkout_state='unknown' OR verification_error_code IS NOT NULL)
-            ORDER BY updated_at DESC,id DESC LIMIT 50""")
+              AND (checkout_state='unknown' OR verification_error_code IS NOT NULL
+                   OR (status IN ('created','pending') AND verification_attempts >= $1))
+            ORDER BY updated_at DESC,id DESC LIMIT 50""", payments.UZUM_RECONCILIATION_ATTEMPTS)
     return core.j({'items':[finance.serialize(row) for row in rows]},headers=finance.PRIVATE)
+
+
+def _uzum_recovery_pending(row: Mapping[str, object]) -> bool:
+    attempts = row.get('verification_attempts')
+    return row['checkout_state'] == 'unknown' or (
+        row['status'] in ('created', 'pending')
+        and isinstance(attempts, int)
+        and attempts >= payments.UZUM_RECONCILIATION_ATTEMPTS
+    )
 
 
 @router.post('/api/staff/finance/provider-review/{intent_id}/recover')
@@ -292,7 +304,7 @@ async def recover_uzum_order(req: Request, intent_id: UUID):
         async with db.acquire() as conn:
             snapshot=await payments.intent_row(conn,intent_id)
         payments.require(snapshot is not None,'provider_order_not_found',404)
-        payments.require(snapshot['checkout_state']=='unknown','order_recovery_not_required')
+        payments.require(_uzum_recovery_pending(snapshot),'order_recovery_not_required')
         proof=await vendors.fetch_uzum_status(snapshot,config,candidate_vendor=vendor)
         async with db.acquire() as conn, conn.transaction():
             active=await conn.fetchval("""SELECT id FROM users WHERE id=$1 AND role='owner'
@@ -300,9 +312,12 @@ async def recover_uzum_order(req: Request, intent_id: UUID):
             payments.require(active is not None,'forbidden',403)
             row=await payments.intent_row(conn,intent_id,lock=True)
             payments.require(row is not None,'provider_order_not_found',404)
-            payments.require(row['checkout_state']=='unknown','order_recovery_not_required')
+            payments.require(_uzum_recovery_pending(row),'order_recovery_not_required')
             was_unknown=row['provider_transaction_id'] is None
             row=await vendors.apply_uzum_status(conn,row,config,proof,candidate_vendor=vendor)
+            if row['status'] in payments.TERMINAL:
+                await conn.execute("""UPDATE tuition_payment_intents SET verification_error_code=NULL
+                    WHERE id=$1 AND verification_error_code IS NOT NULL""", intent_id)
             if was_unknown:
                 from .tuition_ledger import audit_event
                 await audit_event(conn,actor_user_id=user['id'],action='provider_order_recovered',

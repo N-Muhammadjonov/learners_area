@@ -34,13 +34,14 @@ async def reconcile_batch(pool, *, limit: int = 25) -> dict:
                   AND EXISTS(SELECT 1 FROM tuition_refunds r WHERE r.payment_id=tuition_payment_intents.payment_id
                     AND r.method='provider' AND r.status='approved')))
                   AND provider_environment=$2
-                  AND provider_transaction_id IS NOT NULL AND verification_attempts<12
+                  AND provider_transaction_id IS NOT NULL AND verification_attempts<$4
                   AND next_check_at<=now() AND NOT(id=ANY($1::uuid[]))
                 ORDER BY next_check_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
             ) UPDATE tuition_payment_intents i
               SET verification_attempts=i.verification_attempts+1,
                   next_check_at=now()+least(3600,10*power(2,i.verification_attempts+1))*interval '1 second'
-              FROM due WHERE i.id=due.id RETURNING i.*""",checked,config['environment'],check_paid)
+              FROM due WHERE i.id=due.id RETURNING i.*""",checked,config['environment'],check_paid,
+              payments.UZUM_RECONCILIATION_ATTEMPTS)
         if not row:break
         checked.append(row['id'])
         result['checked']+=1

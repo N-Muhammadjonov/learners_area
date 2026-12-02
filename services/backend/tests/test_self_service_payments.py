@@ -639,6 +639,51 @@ async def test_uzum_status_recovery_is_bounded_and_never_invents_money(family,mo
     assert await conn.fetchval('SELECT count(*) FROM tuition_payments')==0
 
 
+@pytest.mark.asyncio
+async def test_uzum_exhausted_registered_order_can_only_recover_from_canonical_proof(family, monkeypatch):
+    from app import payment_providers as vendors, self_service_payments as payments
+
+    conn, client, actors, _ = family
+    for key, value in {
+        'UZUM_LIVE_VERIFIED': '1', 'UZUM_TERMINAL_ID': str(uuid4()), 'UZUM_API_KEY': 'isolated-key',
+        'UZUM_BASE_URL': 'https://isolated.uzumbank.uz',
+        'UZUM_CHECKOUT_ORIGIN': 'https://checkout.uzumbank.uz',
+        'PAYMENTS_RETURN_ORIGIN': 'https://journey.test',
+    }.items():
+        monkeypatch.setenv(key, value)
+    order, vendor = None, str(uuid4())
+    valid_amount = False
+
+    async def transport(config, path, body):
+        nonlocal order
+        if path.endswith('/register'):
+            order = body['orderNumber']
+            return {'orderId': vendor, 'paymentRedirectUrl': 'https://checkout.uzumbank.uz/isolated'}
+        assert body == {'orderId': vendor}
+        return {'orderId': vendor, 'merchantOrderId': order, 'status': 'COMPLETED',
+                'amount': 15000000 if valid_amount else 15000001, 'completedAmount': 15000000,
+                'refundedAmount': 0, 'reversedAmount': 0}
+
+    monkeypatch.setattr(vendors, 'uzum_request', transport)
+    intent = await new_intent(client, actors['student'], provider='uzum')
+    await conn.execute("""UPDATE tuition_payment_intents SET verification_attempts=$2
+        WHERE id=$1""", UUID(intent['intentId']), payments.UZUM_RECONCILIATION_ATTEMPTS)
+    base = '/api/staff/finance/provider-review'
+    review = await request(client, actors['owner'], 'GET', base)
+    assert any(item['id'] == order and item['verification_exhausted'] for item in review['items'])
+    path = f'{base}/{order}/recover'
+    body = {'orderId': vendor}
+    await request(client, actors['admin'], 'POST', path, 403, json=body)
+    rejected = await request(client, actors['owner'], 'POST', path, 409, json=body)
+    assert rejected['error'] == 'provider_proof_mismatch'
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments') == 0
+    valid_amount = True
+    await request(client, actors['owner'], 'POST', path, json=body)
+    await request(client, actors['owner'], 'POST', path, 409, json=body)
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments') == 1
+    assert (await ledger.journal_is_balanced(conn))['balanced']
+
+
 def test_sandbox_flags_never_enable_production_checkout_or_callbacks(monkeypatch,payme_config):
     from app.self_service_payments import provider_config
     monkeypatch.setenv('APP_ENV','production')

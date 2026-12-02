@@ -14,6 +14,7 @@ invariants hold no matter which client called.
 """
 from __future__ import annotations
 
+import asyncio
 import csv
 import hashlib
 import io
@@ -22,8 +23,9 @@ import re
 
 from datetime import date, datetime, timedelta, timezone
 from collections.abc import Awaitable, Callable
-from uuid import UUID
+from uuid import UUID, uuid4
 
+import asyncpg
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 
@@ -1012,24 +1014,31 @@ async def sandbox_provider_callback(req: Request):
                   headers=PRIVATE)
 
 
-async def _write_refusal_audit(event: dict) -> None:
-    """Persist a refused money action on its own connection.
-
-    The command that was refused is rolling back, so this must not share its transaction.
-    Failure to write the audit is logged but never turns a correct refusal into a 500.
-    """
-    try:
-        db = await core.pool()
-        async with db.acquire() as conn:
-            await conn.execute(
-                'INSERT INTO finance_audit_events (actor_user_id, action, subject_type,'
-                ' subject_id, period_key, amount_minor, currency_code, reason, request_id,'
-                ' detail) VALUES ($1::uuid,$2,$3,$4::uuid,$5,$6,$7,$8,$9,$10::jsonb)',
-                event['actorUserId'], event['action'], event['subjectType'], event['subjectId'],
-                event['periodKey'], event['amountMinor'], event['currency'], event['reason'],
-                event['requestId'], json.dumps(event['detail'], sort_keys=True, default=str))
-    except Exception:  # pragma: no cover - audit must never mask the refusal itself
-        core.LOG.exception('refusal_audit_write_failed')
+async def _write_refusal_audit(event: dict[str, object]) -> None:
+    """Persist a refused money action after its transaction releases its connection."""
+    event_id = uuid4()
+    for attempt in range(2):
+        try:
+            db = await core.pool()
+            async with db.acquire() as conn:
+                await conn.execute(
+                    'INSERT INTO finance_audit_events (id, actor_user_id, action, subject_type,'
+                    ' subject_id, period_key, amount_minor, currency_code, reason, request_id,'
+                    ' detail) VALUES ($1,$2::uuid,$3,$4,$5::uuid,$6,$7,$8,$9,$10,$11::jsonb)'
+                    ' ON CONFLICT (id) DO NOTHING',
+                    event_id, event['actorUserId'], event['action'], event['subjectType'],
+                    event['subjectId'], event['periodKey'], event['amountMinor'],
+                    event['currency'], event['reason'], event['requestId'],
+                    json.dumps(event['detail'], sort_keys=True, default=str))
+            return
+        except (asyncpg.PostgresConnectionError, asyncpg.TransactionRollbackError, OSError) as exc:
+            failure_type = type(exc).__name__
+            if attempt == 0:
+                await asyncio.sleep(0.05)
+        except Exception as exc:
+            failure_type = type(exc).__name__
+            break
+    core.LOG.error('refusal_audit_write_failed event=%s error=%s', event_id, failure_type)
 
 
 def install(app):

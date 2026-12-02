@@ -759,6 +759,18 @@ async def post_credit_note(conn, *, actor_user_id, credit_note_id):
     return dict(updated)
 
 
+async def _deferred_revenue_balance(conn: asyncpg.Connection, student_user_id: UUID) -> int:
+    balance = await conn.fetchval(
+        """SELECT coalesce(sum(amount_minor) FILTER (WHERE direction='credit'),0)
+                - coalesce(sum(amount_minor) FILTER (WHERE direction='debit'),0)
+             FROM finance_journal_lines l
+             JOIN finance_journal_entries e ON e.transaction_id = l.transaction_id
+            WHERE l.account_id = (SELECT id FROM finance_accounts WHERE code='deferred_tuition_revenue')
+              AND e.student_user_id = $1""", student_user_id,
+    )
+    return int(balance or 0)
+
+
 @transactional
 async def reverse_charge(conn, *, actor_user_id, charge_id, reason):
     """Correct a posted charge with a NEW reversing document; the original is never edited."""
@@ -785,7 +797,13 @@ async def reverse_charge(conn, *, actor_user_id, charge_id, reason):
         recognized = await conn.fetchval('''SELECT EXISTS(
             SELECT 1 FROM finance_journal_entries WHERE student_user_id=$1
             AND source_type='revenue_recognition' AND created_at >= $2)''', student_id, charge['posted_at'])
-        _require(not recognized, 'charge_requires_revenue_correction', 409)
+        # A recognition transaction can start before the charge commits. Its timestamp
+        # cannot prove the remaining balance. Both operations hold the student finance lock.
+        deferred = await _deferred_revenue_balance(conn, student_id)
+        _require(not recognized and deferred >= charge['net_amount_minor'],
+                 'charge_requires_revenue_correction', 409, chargeId=str(charge_id),
+                 chargePeriod=charge['period_key'],
+                 requiredAction='approved_revenue_recognition_correction')
     today = business_date(datetime.now(timezone.utc))
     await _assert_period_open(conn, period_key(today))
     # period_key is the accounting period of the correction (today); due_date is inherited
@@ -1379,13 +1397,7 @@ async def recognize_revenue(conn, *, actor_user_id, student_user_id, amount_mino
     await finance_lock(conn, student_user_id)
     await _student_exists(conn, student_user_id)
     await _assert_period_open(conn, target_period)
-    deferred = await conn.fetchval(
-        '''SELECT coalesce(sum(amount_minor) FILTER (WHERE direction='credit'),0)
-                - coalesce(sum(amount_minor) FILTER (WHERE direction='debit'),0)
-             FROM finance_journal_lines l
-             JOIN finance_journal_entries e ON e.transaction_id = l.transaction_id
-            WHERE l.account_id = (SELECT id FROM finance_accounts WHERE code='deferred_tuition_revenue')
-              AND e.student_user_id = $1''', student_user_id) or 0
+    deferred = await _deferred_revenue_balance(conn, student_user_id)
     _require(amount <= deferred, 'insufficient_deferred_revenue', 409, deferredMinor=deferred,
              requestedMinor=amount)
     document_id = uuid4()

@@ -11,6 +11,40 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 LOG = logging.getLogger(__name__)
+RUNTIME_ROLE_SQL = """
+    SELECT rolname, session_user <> current_user
+      OR rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication
+      OR has_database_privilege(current_user, current_database(), 'CREATE')
+      OR EXISTS (
+          SELECT 1 FROM pg_namespace n
+          WHERE left(n.nspname, 3) <> 'pg_'
+            AND has_schema_privilege(runtime.oid, n.oid, 'CREATE')
+      )
+      OR EXISTS (
+          SELECT 1 FROM pg_roles elevated
+          WHERE elevated.oid <> runtime.oid
+            AND (elevated.rolsuper OR elevated.rolbypassrls OR elevated.rolcreaterole
+                 OR elevated.rolcreatedb OR elevated.rolreplication
+                 OR left(elevated.rolname, 3) = 'pg_')
+            AND pg_has_role(runtime.oid, elevated.oid, 'MEMBER')
+      )
+      OR EXISTS (
+          SELECT 1 FROM pg_auth_members m
+          WHERE m.admin_option AND pg_has_role(runtime.oid, m.member, 'MEMBER')
+      )
+      OR EXISTS (
+          SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE left(n.nspname, 3) <> 'pg_' AND c.relkind IN ('r','p','S','v','m','f')
+            AND (pg_has_role(runtime.oid, c.relowner, 'MEMBER')
+                 OR (c.relkind IN ('r','p','f')
+                     AND has_table_privilege(runtime.oid, c.oid, 'TRUNCATE,TRIGGER')))
+      )
+      OR EXISTS (
+          SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE left(n.nspname, 3) <> 'pg_' AND pg_has_role(runtime.oid, p.proowner, 'MEMBER')
+      ) AS elevated
+    FROM pg_roles runtime WHERE rolname = current_user
+"""
 try:
     import asyncpg
 except ImportError:
@@ -153,28 +187,11 @@ async def _create_pool():
     raw = await asyncpg.create_pool(dsn=dsn, min_size=1, max_size=size,
                                       timeout=8, command_timeout=20, ssl=tls, init=initialize_connection,
                                       statement_cache_size=cache_size)
-    expected_role=os.getenv('DATABASE_EXPECTED_ROLE')
+    expected_role = os.getenv('DATABASE_EXPECTED_ROLE', '').strip()
     if expected_role or os.getenv('DATABASE_ROLE_AUDIT')=='1':
         try:
             async with raw.acquire(timeout=wait) as con:
-                role = await con.fetchrow("""SELECT rolname, rolsuper OR rolbypassrls
-                    OR rolcreaterole OR rolcreatedb OR rolreplication
-                    OR has_schema_privilege(current_user, 'public', 'CREATE')
-                    OR has_database_privilege(current_user, current_database(), 'CREATE')
-                    OR EXISTS (
-                        SELECT 1 FROM pg_roles elevated
-                        WHERE elevated.oid <> runtime.oid
-                          AND (elevated.rolsuper OR elevated.rolbypassrls OR elevated.rolcreaterole
-                               OR elevated.rolcreatedb OR elevated.rolreplication
-                               OR left(elevated.rolname, 3) = 'pg_')
-                          AND pg_has_role(current_user, elevated.oid, 'MEMBER')
-                    )
-                    OR EXISTS (
-                        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                        WHERE n.nspname = 'public' AND c.relkind IN ('r','p','S','v','m','f')
-                          AND pg_has_role(current_user, c.relowner, 'MEMBER')
-                    ) AS elevated
-                    FROM pg_roles runtime WHERE rolname = current_user""")
+                role = await con.fetchrow(RUNTIME_ROLE_SQL)
             elevated = role['elevated']
             deployment=os.getenv('RAILWAY_DEPLOYMENT_ID','local')
             logging.getLogger('uvicorn.error').info('DB runtime identity: deployment=%s role=%s elevated=%s',

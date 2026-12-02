@@ -32,6 +32,8 @@ async def _rejected_account_cleanup():
 async def lifespan(_app):
     from .security import warn_deployment_settings
     warn_deployment_settings()
+    if os.getenv('DATABASE_EXPECTED_ROLE', '').strip():
+        await core.pool()
     worker_state = control.start()
     from .ai_runtime import control as ai_control
     ai_state = ai_control.state()  # Anchor private deduplication for this worker lifespan.
