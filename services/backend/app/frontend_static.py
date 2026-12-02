@@ -15,7 +15,9 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 from . import main as core
 from .security import add_security_headers, build_csp, verify_token
-from .seo import robots_document, sitemap_document, public_document, private_document
+from .seo import robots_document, sitemap_document, public_document, private_document, canonical_home
+from .seo_catalog import is_public_catalog_path, load_catalog, material_sitemap, render_catalog_page
+from .runtime_config import environment
 
 ROOT = Path(__file__).resolve().parents[3]
 LOG = logging.getLogger(__name__)
@@ -72,6 +74,32 @@ class StaticFrontend:
                                     headers={'Cache-Control': 'public, max-age=300'})
             except ValueError:
                 response = core.j({'error': 'configuration_unavailable'}, 503, core.PRIVATE)
+        elif path == '/ielts' or path.startswith('/ielts/'):
+            if not is_public_catalog_path(path):
+                response = core.j({'error': 'not_found'}, 404, core.PRIVATE)
+            else:
+                try:
+                    home = canonical_home()
+                    preview = environment() == 'preview'
+                    built = await run_in_threadpool(self.build)
+                    articles = built[1].get('seoArticles', []) if built else []
+                    if path == '/ielts/sitemap.xml':
+                        if preview:
+                            body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>\n'
+                        else:
+                            body = material_sitemap(home, await load_catalog(articles=articles))
+                        response = Response(body, media_type='application/xml', headers={'Cache-Control': 'public, max-age=0, must-revalidate'})
+                    else:
+                        category = path.split('/')[2] if path != '/ielts' else None
+                        entries = await load_catalog(category, articles=articles) if category else []
+                        html = render_catalog_page(home, path, entries, preview=preview)
+                        response = (Response(html, media_type='text/html', headers={
+                            'Cache-Control': 'public, max-age=0, must-revalidate',
+                            'Content-Security-Policy': build_csp(req, secrets.token_hex(16))})
+                            if html is not None else core.j({'error': 'not_found'}, 404, core.PRIVATE))
+                except Exception as exc:
+                    LOG.warning('Public catalogue unavailable: %s', type(exc).__name__)
+                    response = core.j({'error': 'configuration_unavailable'}, 503, core.PRIVATE)
         elif path in ('/health', '/healthz'):
             response = core.j({'ok': True, 'service': 'learners-area-fastapi'}, headers=core.PRIVATE)
         elif path == '/readyz':
@@ -133,10 +161,21 @@ class StaticFrontend:
                 if response is not None:
                     pass
                 elif name in manifest['files'] and name != 'index.html':
-                    target = await run_in_threadpool(checked_asset, root, name)
+                    # Reading assets contain learning material, not public SEO metadata.
+                    protected_asset = (name.startswith(('modules/reading/article-assets/', 'modules/reading/passage-assets/'))
+                                       or name == 'modules/reading/articles-data.js')
+                    if protected_asset:
+                        try:
+                            viewer = await core.current_user(req, active=True)
+                            if not viewer or viewer['role'] == 'guardian':
+                                response = core.j({'error': 'unauthenticated'}, 401, core.PRIVATE)
+                        except Exception as exc:
+                            response = core.db_failure(exc)
+                    target = await run_in_threadpool(checked_asset, root, name) if response is None else None
                     if target:
                         row=manifest['files'][name]
-                        cache='public, max-age=31536000, immutable' if versioned else 'public, max-age=0, must-revalidate'
+                        cache=('private, no-store' if protected_asset else
+                               'public, max-age=31536000, immutable' if versioned else 'public, max-age=0, must-revalidate')
                         accepts={part.split(';',1)[0].strip():part for part in req.headers.get('accept-encoding','').lower().split(',')}
                         gzip_allowed='gzip' in accepts and not re.search(r'q\s*=\s*0(?:\.0*)?\s*(?:;|$)',accepts['gzip'])
                         compressed = None

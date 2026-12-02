@@ -104,6 +104,7 @@ def test_discovery_documents_only_list_the_public_canonical_home():
         assert f'Disallow: /{path}\n' in robots.text
     assert 'Disallow: /\n' not in robots.text
     assert 'Sitemap: https://learnersarea.uz/sitemap.xml' in robots.text
+    assert 'Sitemap: https://learnersarea.uz/ielts/sitemap.xml' in robots.text
     sitemap = client.get('/sitemap.xml')
     assert sitemap.status_code == 200 and sitemap.headers['content-type'].startswith('application/xml')
     document = ET.fromstring(sitemap.text)

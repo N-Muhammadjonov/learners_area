@@ -5,6 +5,7 @@ import re
 from urllib.parse import urlsplit
 from .runtime_config import environment
 from .security import normalize_origin
+from .seo_catalog import is_public_catalog_path
 
 CANONICAL = 'https://learnersarea.uz/'
 PRIVATE_ROBOTS = 'noindex, nofollow, noarchive'
@@ -41,7 +42,7 @@ def robots_document():
         return 'User-agent: *\nDisallow: /\n'
     return ('User-agent: *\nAllow: /$\n' +
             ''.join(f'Disallow: /{segment}\n' for segment in PRIVATE_SEGMENTS) +
-            f'\nSitemap: {home}sitemap.xml\n')
+            f'\nSitemap: {home}sitemap.xml\nSitemap: {home}ielts/sitemap.xml\n')
 
 
 def sitemap_document():
@@ -83,7 +84,7 @@ class IndexingPolicy:
         async def indexed_send(message):
             if message['type'] == 'http.response.start':
                 path = scope['path']
-                public = (path in ('/', '/robots.txt', '/sitemap.xml') and
+                public = ((path in ('/', '/robots.txt', '/sitemap.xml') or is_public_catalog_path(path)) and
                           message['status'] == 200 and environment() != 'preview')
                 policy = 'index, follow' if public else PRIVATE_ROBOTS
                 message = dict(message)

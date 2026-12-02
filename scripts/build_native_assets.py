@@ -190,6 +190,19 @@ def build(base=BASE):
                     content=content.replace(READING_AUDIO_LOCALE,READING_AMERICAN_AUDIO)
                 target.write_bytes(content)
                 files[relative.as_posix()]={'sha256':hashlib.sha256(content).hexdigest(),'bytes':len(content)}
+        # Generate an allowlisted public title/ID projection, never the vocabulary or text.
+        seo_articles = []
+        article_source = base/'modules/reading/articles-data.js'
+        if article_source.is_file():
+            article_text = article_source.read_text(encoding='utf-8').strip()
+            prefix = 'export const articles = '
+            if not article_text.startswith(prefix) or not article_text.endswith(';'):
+                raise ValueError('Invalid article catalogue source')
+            article_rows = json.loads(article_text[len(prefix):-1])
+            for row in article_rows:
+                if not re.fullmatch(r'[a-z0-9-]+', row['id']) or not isinstance(row['title'], str):
+                    raise ValueError('Invalid article metadata')
+                seo_articles.append({'id':row['id'], 'title':row['title']})
         feature_bundles = overlay_feature_bundles(temporary, files, base)
         bundled_paths = set()
         if feature_bundles['enabled']:
@@ -197,7 +210,7 @@ def build(base=BASE):
             bundled_paths = {row['path'] for row in report['chunks']}
         revision,stats=optimize(temporary,files,bundled_paths)
         stats['featureBundles'] = feature_bundles
-        manifest={'version':1,'revision':revision,'files':files,'routes':routes['routes'],'redirects':routes['redirects'],'optimization':stats}
+        manifest={'version':1,'revision':revision,'files':files,'routes':routes['routes'],'redirects':routes['redirects'],'optimization':stats,'seoArticles':seo_articles}
         (temporary/'asset-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
         target=base/'build'
         if target.exists(): shutil.rmtree(target)
