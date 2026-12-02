@@ -6,6 +6,7 @@ from pathlib import Path
 
 import httpx
 from app.frontend_static import StaticFrontend
+from app import main as core
 
 
 def builder():
@@ -80,6 +81,13 @@ def test_static_headers_gzip_etag_range_and_stale_deployment(tmp_path,monkeypatc
             assert "'nonce-"+nonce+"'" in probe.headers['content-security-policy']
             assert "'strict-dynamic'" in probe.headers['content-security-policy']
             assert probe.headers['cache-control']=='private, no-store'
+            async def anonymous(*args, **kwargs): return None
+            monkeypatch.setattr(core, 'current_user', anonymous)
+            for path in ('/modules/reading/article-assets/plastic-bags.html', '/assets/'+info['revision']+'/modules/reading/article-assets/plastic-bags.html'):
+                denied=await client.get(path)
+                assert denied.status_code==401 and denied.headers['cache-control']=='private, no-store'
+            async def active(*args, **kwargs): return {'role':'student','account_status':'active'}
+            monkeypatch.setattr(core, 'current_user', active)
             for slug in ('plastic-bags','advertising','remote-work-wars','unemployment','food-market-growth','dreams','science-education','gen-z-success'):
                 article=await client.get(f'/modules/reading/article-assets/{slug}.html')
                 article_nonce=re.search(r'nonce="([a-f0-9]+)"',article.text)[1]
