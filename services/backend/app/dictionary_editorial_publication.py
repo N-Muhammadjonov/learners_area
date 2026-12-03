@@ -598,7 +598,7 @@ async def run():
         job = uuid.uuid5(uuid.NAMESPACE_URL, "learners-area:dictionary-editorial:" + release)
         db = await pool()
         token = uuid.uuid4()
-        async with asyncio.timeout(2700):
+        async with asyncio.timeout(5400):
             while True:
                 try:
                     async with db.acquire() as con:
@@ -622,23 +622,30 @@ async def run():
                 await pulse()
                 edited = await build_shards(db, con, release, changes, additions, base_count, pulse)
                 sizes = await verify_catalogue(con, release, base_count, edited)
-                LOG.info("Dictionary editorial search index building")
-                ordered = await con.fetch(
-                    "SELECT lexeme_id FROM dictionary_entries WHERE release_id=$1 ORDER BY lemma_norm,lexeme_id", release
+                checkpoint = await con.fetchval(
+                    "SELECT descriptor FROM dictionary_search_indexes WHERE release_id=$1", release
                 )
-                descriptions = [decoded(row["descriptor"]) for row in await con.fetch(
-                    "SELECT descriptor FROM dictionary_r2_shards WHERE release_id=$1 ORDER BY shard", release
-                )]
-                async with IndexWriter() as writer:
-                    index = await build_publisher_index(
-                        release, descriptions, {str(row["lexeme_id"]): i for i, row in enumerate(ordered)},
-                        pulse, writer=writer, shard_reader=shard_reader
+                if checkpoint is None:
+                    LOG.info("Dictionary editorial search index building")
+                    ordered = await con.fetch(
+                        "SELECT lexeme_id FROM dictionary_entries WHERE release_id=$1 ORDER BY lemma_norm,lexeme_id", release
                     )
-                await con.execute(
-                    """INSERT INTO dictionary_search_indexes(release_id,descriptor) VALUES($1,$2::jsonb)
-                    ON CONFLICT(release_id) DO UPDATE SET descriptor=EXCLUDED.descriptor""",
-                    release, stable(index)
-                )
+                    descriptions = [decoded(row["descriptor"]) for row in await con.fetch(
+                        "SELECT descriptor FROM dictionary_r2_shards WHERE release_id=$1 ORDER BY shard", release
+                    )]
+                    async with IndexWriter() as writer:
+                        index = await build_publisher_index(
+                            release, descriptions, {str(row["lexeme_id"]): i for i, row in enumerate(ordered)},
+                            pulse, writer=writer, shard_reader=shard_reader
+                        )
+                    await con.execute(
+                        """INSERT INTO dictionary_search_indexes(release_id,descriptor) VALUES($1,$2::jsonb)
+                        ON CONFLICT(release_id) DO UPDATE SET descriptor=EXCLUDED.descriptor""",
+                        release, stable(index)
+                    )
+                else:
+                    index = decoded(checkpoint)
+                    LOG.info("Verifying the committed Dictionary index checkpoint: %s", release)
                 manifest = await make_manifest(con, release)
                 if any(manifest[key] != sizes[key] for key in ("senses", "examples")):
                     raise ValueError("editorial_candidate_manifest_mismatch")
