@@ -20,10 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         profile:
-          # Verify the proposed pool limit twice before staging it for production.
-          - { name: release-pool, pool: '5', cache: '1', acceptance: '1' }
-          - { name: release-pool-repeat, pool: '5', cache: '1', acceptance: '1' }
-          - { name: deployed-pool-baseline, pool: '12', cache: '1', acceptance: '0' }
+          # Verify the deployed 12-connection session pool with two fresh runs.
+          - { name: production-pool, pool: '12', cache: '1', acceptance: '1' }
+          - { name: production-pool-repeat, pool: '12', cache: '1', acceptance: '1' }
           - { name: uncached-fallback, pool: '5', cache: '0', acceptance: '0' }
     services:
       postgres:

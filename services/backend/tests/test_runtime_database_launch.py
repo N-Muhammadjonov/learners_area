@@ -13,7 +13,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from _finance_schema import DSN
+from _finance_schema import DSN, apply_finance_migrations
 from app import db
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -159,7 +159,8 @@ async def test_runtime_start_rejects_role_membership_ddl_and_relation_ownership(
 
 @pytest.mark.asyncio
 async def test_restricted_runtime_can_authenticate_revoke_and_receive_access_events(runtime_database, monkeypatch):
-    from app import api
+    from datetime import datetime, timezone
+    from app import api, tuition_ledger as ledger
     from app.access_events import AccessChangeBus
     from app.security import SESSION_COOKIE, issue_token
 
@@ -175,6 +176,7 @@ async def test_restricted_runtime_can_authenticate_revoke_and_receive_access_eve
             token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES public.users(id),
             expires_at timestamptz NOT NULL
         );
+        CREATE TABLE public.courses (id uuid PRIMARY KEY, title text);
         ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
         ALTER TABLE public.auth_session_revocations ENABLE ROW LEVEL SECURITY;
         GRANT USAGE ON SCHEMA public TO "{runtime}";
@@ -195,6 +197,22 @@ async def test_restricted_runtime_can_authenticate_revoke_and_receive_access_eve
 
     bus = AccessChangeBus()
     student = next(user for user in users if user['role'] == 'student')
+    owner = next(user for user in users if user['role'] == 'owner')
+    admin = next(user for user in users if user['role'] == 'admin')
+    await apply_finance_migrations(setup)
+    for relation in ('tuition_charges', 'tuition_payment_allocations', 'tuition_credit_notes',
+                     'tuition_payments', 'tuition_refunds'):
+        await setup.execute(f"""
+            GRANT SELECT ON public.{relation} TO "{runtime}";
+            CREATE POLICY runtime_finance_read ON public.{relation} FOR SELECT TO "{runtime}" USING (true);
+        """)
+    observed = datetime.now(timezone.utc)
+    charge = await ledger.create_charge(
+        setup, actor_user_id=admin['id'], student_user_id=student['id'],
+        period=ledger.period_key(observed), gross_amount_minor=800_000, due_date=ledger.business_date(observed),
+    )
+    await ledger.approve_charge(setup, actor_user_id=owner['id'], charge_id=charge['id'])
+    await ledger.post_charge(setup, actor_user_id=owner['id'], charge_id=charge['id'])
     inbox = await bus.subscribe(str(student['id']), target, version=0)
     try:
         pool = await db.pool()
@@ -205,6 +223,8 @@ async def test_restricted_runtime_can_authenticate_revoke_and_receive_access_eve
                 'CREATE TEMP TABLE should_be_refused(id integer)',
                 'TRUNCATE public.auth_session_revocations',
                 "UPDATE public.users SET name = 'changed' WHERE false",
+                'UPDATE public.tuition_charges SET net_amount_minor=1 WHERE false',
+                'SELECT id FROM public.finance_accounts',
             ):
                 with pytest.raises(asyncpg.InsufficientPrivilegeError):
                     await con.execute(statement)
@@ -220,6 +240,10 @@ async def test_restricted_runtime_can_authenticate_revoke_and_receive_access_eve
                 assert response.json()['role'] == role
 
             student_headers = {'cookie': f"{SESSION_COOKIE}={tokens['student']}", 'origin': origin}
+            response = await client.get('/api/finance/me', headers=student_headers)
+            assert response.status_code == 200 and response.json()['position']['balanceDueMinor'] == 800_000
+            response = await client.get('/api/staff/finance/summary', headers=student_headers)
+            assert response.status_code == 403
             response = await client.post('/api/auth/logout', headers=student_headers)
             assert response.status_code == 200, response.text
             assert await asyncio.wait_for(inbox.get(), timeout=5)
