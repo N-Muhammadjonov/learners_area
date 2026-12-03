@@ -150,6 +150,34 @@ async def test_mock_catalogue_staff_attempt_access_and_delete_preserve_existing_
 
 
 @pytest.mark.asyncio
+async def test_coin_and_vocabulary_rankings_include_owner_without_a_study_plan(journey):
+    conn, client = journey
+    owner = await create_actor(conn, 'Ranking owner', 'owner')
+    learner = await create_actor(conn, 'Ranking learner', 'student')
+    uid = owner['id']
+    await conn.execute("""
+        INSERT INTO coin_ledger(user_id,event_key,coins,module,activity_type)
+        VALUES($1,'ranking-test',4,'reading','exam')
+    """, uid)
+    await conn.execute("""
+        INSERT INTO vocab_point_events(user_id,kind,points,dedupe_key,ref_type,ref_id)
+        VALUES($1,'game_answer',1,'vocab-ranking-test','user_vocabulary','ranking-test')
+    """, uid)
+
+    coins = '/api/study-plan/leaderboard'
+    assert (await request(client, owner, 'GET', coins))['standings'] == []
+    await request(client, owner, 'PUT', coins+'/participation', json={'enabled': True})
+    ranked = (await request(client, owner, 'GET', coins))['standings']
+    assert len(ranked) == 1 and ranked[0]['mine'] and ranked[0]['coins'] == 4
+    assert not await conn.fetchval('SELECT EXISTS(SELECT 1 FROM study_plan_preferences WHERE user_id=$1)', uid)
+    vocab = await request(client, owner, 'GET', '/api/vocabulary/leaderboard?view=standing')
+    assert vocab['rank'] == 1 and vocab['points'] == 1 and vocab['top'][0]['isMe']
+
+    await request(client, owner, 'PUT', coins+'/participation', json={'enabled': False})
+    assert (await request(client, learner, 'GET', coins))['standings'] == []
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('journey', ['1115'], indirect=True)
 async def test_managed_release_upgrades_a_live_baseline_atomically(journey, monkeypatch):
     conn, _ = journey
