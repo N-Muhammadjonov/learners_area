@@ -120,7 +120,7 @@ async def bot_post(client, path, payload, expected=200):
 
 
 @pytest.mark.asyncio
-async def test_mock_catalogue_staff_preview_and_delete_preserve_existing_attempts(journey):
+async def test_mock_catalogue_staff_attempt_access_and_delete_preserve_existing_attempts(journey):
     conn, client = journey
     teacher = await create_actor(conn, 'Mock author', 'teacher')
     outsider = await create_actor(conn, 'Second teacher', 'teacher')
@@ -133,7 +133,9 @@ async def test_mock_catalogue_staff_preview_and_delete_preserve_existing_attempt
     catalogue = '/api/mocks/catalog'
     staff = '/api/staff/mocks/' + str(mock)
     author_view = (await request(client, teacher, 'GET', catalogue))['tests'][0]
-    assert author_view['canPreview'] is True and author_view['canStart'] is False
+    assert author_view['canPreview'] is True and author_view['canStart'] is True
+    outsider_view = (await request(client, outsider, 'GET', catalogue))['tests'][0]
+    assert outsider_view['canStart'] is True and outsider_view['canPreview'] is False
     learner_view = (await request(client, learner, 'GET', catalogue))['tests'][0]
     assert learner_view['canStart'] is True and learner_view['canPreview'] is False
     await request(client, learner, 'DELETE', staff, 403)
