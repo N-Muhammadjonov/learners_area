@@ -649,8 +649,8 @@ async def test_payment_history_enrichment_is_bounded_and_matches_individual_inte
 
     observed=ObservedConnection()
     page=await payments.summary(observed,a['student']['id'])
-    # Schema detection and the bounded service-policy list add two constant queries.
-    assert len(page['history'])==20 and observed.calls<=14
+    # Account position, complete history, schema detection and service-policy list.
+    assert len(page['history'])==20 and observed.calls==4
     assert {r['intentId'] for r in page['history'] if r['intentId']}==set(ids)
     for row in page['history']:
         if row['intentId']:
@@ -658,6 +658,12 @@ async def test_payment_history_enrichment_is_bounded_and_matches_individual_inte
             assert row==individual
         else:
             assert row['acknowledgement']['kind']=='internal' and row['allocatedMinor']>0
+
+    paid = [row for row in page['history'] if row['status'] == 'paid']
+    first = await payments.summary(conn, a['student']['id'], limit=1, status='paid')
+    rest = await payments.summary(conn, a['student']['id'], offset=1, status='paid')
+    assert first['history'] == paid[:1] and first['pagination']['hasMore']
+    assert rest['history'] == paid[1:] and not rest['pagination']['hasMore']
 
 
 @pytest.mark.asyncio

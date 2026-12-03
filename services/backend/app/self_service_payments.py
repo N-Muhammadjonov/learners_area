@@ -39,6 +39,35 @@ LEGACY_VIEW_SQL = '''SELECT p.*,u.name AS student_name,
     coalesce((SELECT sum(r.amount_minor) FROM tuition_refunds r WHERE r.payment_id=p.id AND r.status='settled'),0)::bigint AS refunded
     FROM tuition_payments p JOIN users u ON u.id=p.student_user_id'''
 
+PAYMENT_HISTORY_SQL = f"""
+    WITH page AS MATERIALIZED (
+        SELECT * FROM (
+            SELECT 'intent'::text AS kind,i.id,i.created_at AS at,
+              CASE WHEN p.status IN ('partially_refunded','refunded') THEN p.status
+                   WHEN i.status='created' AND i.payment_id IS NULL AND i.expires_at<=now() THEN 'expired'
+                   ELSE i.status END AS status
+              FROM tuition_payment_intents i LEFT JOIN tuition_payments p ON p.id=i.payment_id
+             WHERE i.student_user_id=$1
+            UNION ALL
+            SELECT 'legacy',p.id,p.occurred_at,
+              CASE p.status WHEN 'confirmed' THEN 'paid' WHEN 'pending_provider' THEN 'pending'
+                   WHEN 'initiated' THEN 'created' WHEN 'rejected' THEN 'failed' ELSE p.status END
+              FROM tuition_payments p WHERE p.student_user_id=$1
+              AND NOT EXISTS(SELECT 1 FROM tuition_payment_intents i WHERE i.payment_id=p.id)
+        ) h WHERE ($2::varchar IS NULL OR h.status=$2)
+        ORDER BY at DESC,id DESC LIMIT ($3::int + 1) OFFSET $4
+    ), visible AS (
+        SELECT * FROM page ORDER BY at DESC,id DESC LIMIT $3
+    )
+    SELECT h.kind,h.at,
+           CASE WHEN h.kind='intent' THEN to_jsonb(intent) ELSE to_jsonb(legacy) END AS details,
+           intent.expires_at,(SELECT count(*) > $3 FROM page) AS has_more
+    FROM visible h
+    LEFT JOIN LATERAL ({INTENT_VIEW_SQL} WHERE h.kind='intent' AND i.id=h.id) intent ON true
+    LEFT JOIN LATERAL ({LEGACY_VIEW_SQL} WHERE h.kind='legacy' AND p.id=h.id) legacy ON true
+    ORDER BY h.at DESC,h.id DESC
+"""
+
 
 class IntentCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -196,33 +225,20 @@ async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
     position, name, due = await ledger.student_account_snapshot(conn, student_id)
     # Existing monetary obligations retain their monthly presentation. Explicitly
     # approved service contracts appear separately, with their own exact conversion.
-    rows = await conn.fetch("""SELECT * FROM (
-        SELECT 'intent'::text AS kind,i.id,i.created_at AS at,
-          CASE WHEN p.status IN ('partially_refunded','refunded') THEN p.status
-               WHEN i.status='created' AND i.payment_id IS NULL AND i.expires_at<=now() THEN 'expired'
-               ELSE i.status END AS status
-          FROM tuition_payment_intents i LEFT JOIN tuition_payments p ON p.id=i.payment_id
-         WHERE i.student_user_id=$1
-        UNION ALL
-        SELECT 'legacy',p.id,p.occurred_at,
-          CASE p.status WHEN 'confirmed' THEN 'paid' WHEN 'pending_provider' THEN 'pending'
-               WHEN 'initiated' THEN 'created' WHEN 'rejected' THEN 'failed' ELSE p.status END
-          FROM tuition_payments p WHERE p.student_user_id=$1
-          AND NOT EXISTS(SELECT 1 FROM tuition_payment_intents i WHERE i.payment_id=p.id)
-        ) h WHERE ($2::varchar IS NULL OR h.status=$2)
-        ORDER BY at DESC,id DESC LIMIT $3 OFFSET $4""",student_id,status,limit+1,offset)
-    intent_ids=[r['id'] for r in rows[:limit] if r['kind']=='intent']
-    legacy_ids=[r['id'] for r in rows[:limit] if r['kind']=='legacy']
-    # At most two enrichment queries for any page size, rather than 2–6 per item.
-    intents={r['id']:intent_view(r) for r in await conn.fetch(INTENT_VIEW_SQL+' WHERE i.id=ANY($1::uuid[])',intent_ids)} if intent_ids else {}
-    legacy={r['id']:legacy_view(r) for r in await conn.fetch(LEGACY_VIEW_SQL+' WHERE p.id=ANY($1::uuid[])',legacy_ids)} if legacy_ids else {}
-    history=[(intents if r['kind']=='intent' else legacy)[r['id']] for r in rows[:limit]]
+    # Select and enrich the bounded page in one PostgreSQL snapshot.
+    rows = await conn.fetch(PAYMENT_HISTORY_SQL, student_id, status, limit, offset)
+    history = []
+    for row in rows:
+        if row['kind'] == 'intent':
+            history.append(intent_view({**row['details'], 'created_at': row['at'], 'expires_at': row['expires_at']}))
+        else:
+            history.append(legacy_view({**row['details'], 'occurred_at': row['at']}))
     from .prepaid_services import accounts
     service_accounts=await accounts(conn,student_id)
     return {'beneficiaryStudentId':str(student_id),'beneficiaryName':name,'position':position,'serviceAccounts':service_accounts,
             'billingPolicy':{'mode':'MONTHLY_INVOICE','version':'monthly-invoice-v1','advanceUse':'money_on_account'},
             'nextDueDate':due.isoformat() if due else None,'providers':capabilities(),
-            'history':history,'pagination':{'offset':offset,'limit':limit,'hasMore':len(rows)>limit},
+            'history':history,'pagination':{'offset':offset,'limit':limit,'hasMore':bool(rows and rows[0]['has_more'])},
             'asOf':position['asOf']}
 
 
