@@ -293,8 +293,11 @@ async def validate_purchase_amount(conn: Connection,policy: Mapping,amount: int)
         'service_purchase_limit',422)
 
 
-async def accounts(conn: Connection,student: UUID) -> list[dict]:
-    if not await schema_available(conn):return []
+async def accounts(conn: Connection, student: UUID, *, schema_ready: bool | None = None) -> list[dict]:
+    if schema_ready is None:
+        schema_ready = await schema_available(conn)
+    if not schema_ready:
+        return []
     rows=await conn.fetch('''SELECT p.*,c.status AS contract_status,co.title AS course_title
         FROM tuition_service_policies p JOIN tuition_contracts c ON c.id=p.contract_id
         JOIN courses co ON co.id=p.course_id WHERE p.student_user_id=$1

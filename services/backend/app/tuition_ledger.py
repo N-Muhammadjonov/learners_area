@@ -30,6 +30,7 @@ configuration decision, not a silent behaviour change.
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from hashlib import sha256
 
 import asyncpg
@@ -1414,17 +1415,24 @@ async def recognize_revenue(conn, *, actor_user_id, student_user_id, amount_mino
 
 
 # ─────────────────────────────── read models ───────────────────────────────
+@dataclass(frozen=True, slots=True)
+class StudentAccountSnapshot:
+    position: dict
+    name: str | None
+    next_due: date | None
+    prepaid_schema_ready: bool
+
+
 async def student_position(conn, student_user_id) -> dict:
     """The single authoritative receivable position, derived from source transactions.
 
     ``receivable = posted charges (net, reversals included) - applied allocations``
     ``balance_due = max(receivable, 0)`` and the surplus stays visible as an advance.
     """
-    position, _, _ = await student_account_snapshot(conn, student_user_id)
-    return position
+    return (await student_account_snapshot(conn, student_user_id)).position
 
 
-async def student_account_snapshot(conn, student_user_id) -> tuple[dict, str | None, date | None]:
+async def student_account_snapshot(conn, student_user_id) -> StudentAccountSnapshot:
     """Read the position, beneficiary name and next unpaid due date together."""
     # One PostgreSQL statement gives every component the same MVCC snapshot.
     # Separate READ COMMITTED queries could straddle a settlement/refund commit,
@@ -1450,6 +1458,7 @@ async def student_account_snapshot(conn, student_user_id) -> tuple[dict, str | N
               FILTER(WHERE {POSTED_EVENT}
                 AND due_date<(now() AT TIME ZONE 'Asia/Tashkent')::date),0),0) AS overdue,
             (SELECT name FROM users WHERE id=$1) AS beneficiary_name,
+            to_regclass('public.tuition_service_policies') IS NOT NULL AS prepaid_schema_ready,
             min(due_date) FILTER (WHERE status='posted' AND NOT is_reversal
                                    AND net_amount_minor>applied+relieved) AS next_due
           FROM charges""", student_user_id, list(SETTLED_PAYMENT_STATES))
@@ -1470,7 +1479,7 @@ async def student_account_snapshot(conn, student_user_id) -> tuple[dict, str | N
         'overdueMinor': int(overdue),
         'asOf': datetime.now(timezone.utc).isoformat(),
     }
-    return position, row['beneficiary_name'], row['next_due']
+    return StudentAccountSnapshot(position, row['beneficiary_name'], row['next_due'], row['prepaid_schema_ready'])
 
 
 async def student_payment_statuses(conn, student_ids: list[UUID]) -> dict[UUID, str]:

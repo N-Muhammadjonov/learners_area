@@ -238,12 +238,13 @@ def intent_view(row, *, config: dict | None = None) -> dict:
 
 async def read_summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
                        status: str | None = None) -> PaymentSummary:
-    position, name, due = await ledger.student_account_snapshot(conn, student_id)
+    account = await ledger.student_account_snapshot(conn, student_id)
     # Select and enrich the bounded page in one PostgreSQL snapshot.
     rows = await conn.fetch(PAYMENT_HISTORY_SQL, student_id, status, limit, offset)
     from .prepaid_services import accounts
-    service_accounts = await accounts(conn, student_id)
-    return PaymentSummary(student_id, position, name, due, rows, service_accounts, offset, limit)
+    service_accounts = await accounts(conn, student_id, schema_ready=account.prepaid_schema_ready)
+    return PaymentSummary(student_id, account.position, account.name, account.next_due, rows,
+                          service_accounts, offset, limit)
 
 
 def summary_view(snapshot: PaymentSummary) -> dict:

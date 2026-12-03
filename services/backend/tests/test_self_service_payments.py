@@ -711,8 +711,8 @@ async def test_payment_history_enrichment_is_bounded_and_matches_individual_inte
 
     observed=ObservedConnection()
     page=await payments.summary(observed,a['student']['id'])
-    # Account position, complete history, schema detection and service-policy list.
-    assert len(page['history'])==20 and observed.calls==4
+    # The account position also checks the optional schema in the same statement.
+    assert len(page['history'])==20 and observed.calls==3
     assert {r['intentId'] for r in page['history'] if r['intentId']}==set(ids)
     for row in page['history']:
         if row['intentId']:

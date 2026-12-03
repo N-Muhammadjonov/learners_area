@@ -20,10 +20,10 @@ jobs:
       fail-fast: false
       matrix:
         profile:
-          # The production startup log confirms a 12-connection session pool and
-          # 100 cached statements. Direct local PostgreSQL models that session behavior.
-          - { name: production-pool, pool: '12', cache: '1', acceptance: '1' }
-          - { name: production-pool-repeat, pool: '12', cache: '1', acceptance: '1' }
+          # Verify the proposed pool limit twice before staging it for production.
+          - { name: release-pool, pool: '5', cache: '1', acceptance: '1' }
+          - { name: release-pool-repeat, pool: '5', cache: '1', acceptance: '1' }
+          - { name: deployed-pool-baseline, pool: '12', cache: '1', acceptance: '0' }
           - { name: uncached-fallback, pool: '5', cache: '0', acceptance: '0' }
     services:
       postgres:
