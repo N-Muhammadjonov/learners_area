@@ -107,7 +107,8 @@ async def main() -> None:
         'externalProviderVerified':False,'registeredStudents':STUDENTS,'fixture':volume,
         'environment':{'python':platform.python_version(),'postgres':version,'cpuCount':os.cpu_count(),
             'poolMax':db.pool_settings()[0],'requestBudget':os.getenv('REQUEST_BUDGET_ORDINARY','64'),
-            'rateBackend':rate_backend,'workers':1,
+            'rateBackend': rate_backend, 'statementCacheSize': db.statement_cache_size(DSN),
+            'eventLoop': type(asyncio.get_running_loop()).__module__, 'workers': 1,
             'transport':'localhost HTTP; shared load generator/application/DB machine'},'levels':[]}
     print(json.dumps({'fixture':receipt['fixture'],'environment':receipt['environment']}),flush=True)
     server=uvicorn.Server(uvicorn.Config(application,host='127.0.0.1',port=4197,backlog=4096,access_log=False,log_config=None))
@@ -260,4 +261,8 @@ async def main() -> None:
     print(json.dumps({'receipt':str(output),'callbackBurst':receipt['callbackBurst']}),flush=True)
 
 
-if __name__=='__main__':asyncio.run(main())
+if __name__ == '__main__':
+    native_profile = os.getenv('ACADEMY_LOAD_PART1_PROFILE') == '1'
+    loop_factory = uvicorn.Config(application).get_loop_factory() if native_profile else None
+    with asyncio.Runner(loop_factory=loop_factory) as runner:
+        runner.run(main())
