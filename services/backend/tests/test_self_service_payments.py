@@ -116,6 +116,50 @@ async def test_stale_guardian_channel_is_rechecked_outside_the_database_lease(fa
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('stale', (False, True))
+async def test_guardian_progress_reuses_fresh_lease_and_releases_it_before_telegram(family, monkeypatch, stale):
+    from app import guardian_port, main
+
+    conn, client, actors, _ = family
+    if stale:
+        await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
+                           actors['guardian']['id'])
+    pool = await main.pool()
+    active = leases = checks = 0
+
+    class MeasuredPool:
+        @asynccontextmanager
+        async def acquire(self):
+            nonlocal active, leases
+            leases += 1
+            async with pool.acquire() as connection:
+                active += 1
+                try:
+                    yield connection
+                finally:
+                    active -= 1
+
+    async def measured_pool():
+        return MeasuredPool()
+
+    async def verify_channel(_telegram_user_id):
+        nonlocal checks
+        assert active == 0
+        checks += 1
+        return 'ok'
+
+    monkeypatch.setattr(main, 'pool', measured_pool)
+    monkeypatch.setattr(guardian_port, 'channel_status', verify_channel)
+    path = f"/api/guardian/children/{actors['student']['id']}/progress?region=progressSummary"
+    result = await request(client, actors['guardian'], 'GET', path)
+    assert result['child']['studentId'] == str(actors['student']['id'])
+    assert 'progressSummary' in result['data']
+    assert active == 0 and checks == int(stale)
+    if not stale:
+        assert leases == 1
+
+
+@pytest.mark.asyncio
 async def test_guardian_unlinked_child_finance_forbidden(family):
     _,client,actors,_=family
     await request(client,actors['guardian'],'GET',child_path(actors,'outsider'),403)

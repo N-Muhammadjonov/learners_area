@@ -53,10 +53,10 @@ async def authority(req: Request, *, active=True, roles=None):
 
 @router.get('/api/frontend/session')
 async def session(req: Request):
-    current = await authority(req, active=False)
-    user = current['user']
-    db = await core.pool()
-    async with db.acquire() as con:
+    async with core.authenticated_read(req) as connection:
+        current = await authority(req, active=False)
+        user = current['user']
+        con = await connection()
         has_photo = False
         if await con.fetchval("SELECT to_regclass('public.user_profile_photos')"):
             has_photo = bool(await con.fetchval('SELECT 1 FROM user_profile_photos WHERE user_id=$1', user['id']))
