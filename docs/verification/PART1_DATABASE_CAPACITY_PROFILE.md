@@ -1,0 +1,7 @@
+# Part 1 database capacity profile
+
+The Railway production startup log for deployed revision `8a45184` reports `max=12`, `acquire_timeout=5.0s`, `transport=supabase_session_pooler`, `verified_tls=True` and `statement_cache=100`. The service runs one backend replica. [Production deployment logs](https://railway.com/project/7d1f50bb-3847-4d7c-b2c2-ef63f08a98dd/service/c4cb2c24-6777-4b90-a04e-43bc88d69e1c?environmentId=5255a4eb-401d-4fed-aec7-cd1433edc24f&id=e7eb577d-27d4-4d1b-b391-7e67fc601b48#deploy)
+
+The acceptance workflow runs the same workload in two clean PostgreSQL instances with the observed pool size and statement cache. Supavisor session mode assigns each client its own database connection for the life of the session. Local PostgreSQL exercises those session semantics and measures the API and database on one runner. A hosted test would also measure the network and pooler hop. [Supavisor session mode](https://supabase.com/kb/troubleshooting/supavisor-and-connection-terminology-explained-9pr_ZO)
+
+Both production-profile runs require 10,000 synthetic students, 100 requests in flight, zero HTTP errors, and p95 at or below 300 ms overall and for every read endpoint. They also verify branch isolation and balanced journals under duplicate callbacks and mixed writes. The five-connection profile keeps prepared statements disabled and records its latency separately. A production move to transaction pooling requires its own capacity acceptance before rollout.

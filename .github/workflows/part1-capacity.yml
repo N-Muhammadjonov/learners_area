@@ -20,9 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         profile:
-          - { name: default-pool, pool: '5', cache: '0', acceptance: '1' }
-          - { name: pool-eight, pool: '8', cache: '0', acceptance: '0' }
-          - { name: direct-prepared, pool: '5', cache: '1', acceptance: '0' }
+          # The production startup log confirms a 12-connection session pool and
+          # 100 cached statements. Direct local PostgreSQL models that session behavior.
+          - { name: production-pool, pool: '12', cache: '1', acceptance: '1' }
+          - { name: production-pool-repeat, pool: '12', cache: '1', acceptance: '1' }
+          - { name: uncached-fallback, pool: '5', cache: '0', acceptance: '0' }
     services:
       postgres:
         image: postgres:17
@@ -74,6 +76,9 @@ jobs:
           assert receipt['fixture']['academy_branches'] == 2
           assert receipt['environment']['clientProcess'] == 'separate'
           assert receipt['environment']['clientLibrary'] == 'aiohttp'
+          assert receipt['environment']['poolMax'] == int(os.environ['DATABASE_POOL_MAX'])
+          cache_size = 100 if os.environ['DATABASE_DIRECT_STATEMENT_CACHE'] == '1' else 0
+          assert receipt['environment']['statementCacheSize'] == cache_size
           assert level['concurrency'] == 100 and level['readRequestsInFlightPeak'] == 100
           assert level['applicationCpuSeconds'] > 0 and level['loadClientCpuSeconds'] > 0
           assert level['crossScopeDenied'] and receipt['callbackBurst']['balanced']
