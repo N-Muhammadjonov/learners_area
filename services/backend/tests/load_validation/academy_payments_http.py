@@ -148,7 +148,7 @@ async def main() -> None:
                     who='branch-admin1';path=f'{BRANCH_API}/{north}/finance';name='branch_finance'
                 elif kind==12:
                     who='guardian'+str(n);child=actors['student'+str(n)]['id']
-                    path=f'/api/guardian/children/{child}/progress?region=reading';name='guardian_progress'
+                    path=f'/api/guardian/children/{child}/progress?region=progressSummary';name='guardian_progress'
                 else:
                     who='student'+str(n);path='/api/vocabulary/packs';name='vocabulary_packs'
                 started=perf_counter();reason=None

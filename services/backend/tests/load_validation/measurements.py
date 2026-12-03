@@ -55,13 +55,16 @@ class Measurements:
     def summary(self) -> dict:
         endpoints = {name: {
             'requests': row.times.count, 'status': dict(row.status),
+            'p50Ms': row.times.percentile(.5),
             'p95Ms': row.times.percentile(.95),
+            'p99Ms': row.times.percentile(.99),
             'successfulP95Ms': row.endpoints['success'].times.percentile(.95) if 'success' in row.endpoints else None,
         } for name, row in sorted(self.endpoints.items())}
         p95, p99 = self.times.percentile(.95), self.times.percentile(.99)
         return {
             'requests': self.times.count, 'status': dict(self.status),
             'p50Ms': self.times.percentile(.5), 'p95Ms': p95, 'p99Ms': p99,
+            'errorPercent': round(100 * (self.times.count - self.status[200]) / max(1, self.times.count), 3),
             'errors': dict(self.errors), 'endpoints': endpoints,
             'latencyResolutionMs': 1, 'latencyOverflow': self.times.buckets[self.times.maximum_ms + 1],
             'readObjectiveMet': self.times.count > 0 and self.status[200] == self.times.count
