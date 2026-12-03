@@ -278,6 +278,14 @@ async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
     return summary_view(await read_summary(conn, student_id, offset=offset, limit=limit, status=status))
 
 
+async def require_prepareable(conn, row, *, accepted_by_provider: bool = False) -> None:
+    require(row['status'] in ('created','pending'),'intent_not_prepareable')
+    require(accepted_by_provider or row['expires_at'] > datetime.now(timezone.utc),'intent_expired')
+    if row['guardian_link_id'] and not accepted_by_provider:
+        link = await conn.fetchrow("SELECT status FROM guardian_links WHERE id=$1 FOR SHARE",row['guardian_link_id'])
+        require(bool(link and link['status']=='linked'),'guardian_link_revoked')
+
+
 async def prepare(conn, row, transaction_id: str, *, created_ms: int | None = None,
                   accepted_by_provider: bool = False):
     """Bind the vendor's immutable reference once, before any settlement."""
@@ -287,11 +295,7 @@ async def prepare(conn, row, transaction_id: str, *, created_ms: int | None = No
     if row['payment_id']:
         require(created_ms is None or row['provider_created_ms']==created_ms,'provider_creation_time_mismatch')
         return row
-    require(row['status'] in ('created','pending'),'intent_not_prepareable')
-    require(accepted_by_provider or row['expires_at'] > datetime.now(timezone.utc),'intent_expired')
-    if row['guardian_link_id'] and not accepted_by_provider:
-        link = await conn.fetchrow("SELECT status FROM guardian_links WHERE id=$1 FOR SHARE",row['guardian_link_id'])
-        require(bool(link and link['status']=='linked'),'guardian_link_revoked')
+    await require_prepareable(conn, row, accepted_by_provider=accepted_by_provider)
     payment, _, _ = await ledger.record_payment(conn,actor_user_id=row['payer_user_id'],
         student_user_id=row['student_user_id'],amount_minor=row['amount_minor'],method='provider',
         provider=row['provider'],provider_transaction_id=transaction_id,idempotency_key=str(row['id']),confirm=False,

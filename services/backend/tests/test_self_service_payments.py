@@ -212,11 +212,15 @@ async def test_live_providers_disabled_without_credentials(family,monkeypatch):
     _,client,actors,_=family
     for provider in ('CLICK','PAYME','UZUM'):
         monkeypatch.delenv(provider+'_LIVE_VERIFIED',raising=False)
+        monkeypatch.setenv(provider+'_ENVIRONMENT', 'disabled')
     result=await request(client,actors['student'],'GET','/api/finance/me/payments')
     assert {row['id'] for row in result['providers']}=={'click','payme','uzum'}
     assert all(not row['available'] and row['checkoutUrl'] is None for row in result['providers'])
-    await request(client,actors['student'],'POST','/api/finance/me/intents',409,
-                  json={'amountMinor':150000,'provider':'payme','idempotencyKey':str(uuid4())})
+    for provider in ('click', 'payme', 'uzum'):
+        await request(client,actors['student'],'POST','/api/finance/me/intents',409,
+                      json={'amountMinor':150000,'provider':provider,'idempotencyKey':str(uuid4())})
+        response = await client.post('/api/payments/callbacks/' + provider, json={})
+        assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -256,6 +260,44 @@ async def pay(client,auth,intent,tx='isolated-provider-tx',*,perform=True):
         assert settled['result']['state']==2,settled
         return settled
     return result
+
+
+@pytest.mark.asyncio
+async def test_payme_check_matches_prepare_eligibility(family, payme_config, monkeypatch):
+    from datetime import datetime, timedelta
+    from app import self_service_payments as domain
+
+    conn, client, actors, links = family
+    path = child_path(actors) + '/intents'
+    reserved = await new_intent(client, actors['guardian'], path)
+    unreserved = await new_intent(client, actors['guardian'], path)
+    student = await new_intent(client, actors['student'])
+
+    async def check(intent, **params):
+        return await rpc(client, payme_config, 'CheckPerformTransaction', {
+            'amount': intent['amountMinor'] * 100,
+            'account': {'order_id': intent['intentId']},
+            **params,
+        })
+
+    assert (await check(reserved))['result']['allow']
+    assert (await check(student, amount=str(student['amountMinor'] * 100)))['error']['code'] == -31001
+    unknown = (await check(student, account={'order_id': 123}))['error']
+    assert unknown['code'] == -31050 and unknown['data'] == 'order_id'
+    assert set(unknown['message']) == {'uz', 'ru', 'en'}
+    await pay(client, payme_config, reserved, perform=False)
+    await conn.execute("UPDATE guardian_links SET status='revoked',revoked_at=now() WHERE id=$1", links['student'])
+    assert (await check(unreserved))['error']['message'] == 'guardian_link_revoked'
+    assert (await check(reserved))['result']['allow']
+
+    class AfterExpiry(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) + timedelta(minutes=31)
+
+    monkeypatch.setattr(domain, 'datetime', AfterExpiry)
+    assert (await check(student))['error']['message'] == 'intent_expired'
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments') == 1
 
 
 @pytest.mark.asyncio
@@ -550,6 +592,8 @@ async def test_click_official_prepare_complete_signature_and_duplicate(family,mo
         return {**payload,'sign_string':hashlib.md5(value.encode(),usedforsecurity=False).hexdigest()}
     invalid=await client.post('/api/payments/callbacks/click',data={**data,'sign_string':'0'*32})
     assert invalid.json()['error']==-1
+    malformed=await client.post('/api/payments/callbacks/click',data={**data,'sign_string':'₿'*32})
+    assert malformed.status_code==200 and malformed.json()['error']==-1
     prepared=(await client.post('/api/payments/callbacks/click',data=signed(data))).json()
     assert prepared['error']==0,prepared
     data.update(action='1',merchant_prepare_id=str(prepared['merchant_prepare_id']))
@@ -576,6 +620,9 @@ async def test_uzum_unauthenticated_wakeup_requires_authenticated_exact_status(f
     monkeypatch.setattr(vendors,'uzum_request',transport)
     intent=await new_intent(client,a['student'],provider='uzum')
     body={'orderId':vendor,'orderNumber':intent['intentId'],'operationState':'SUCCESS','operationType':'PAYMENT'}
+    for invalid in ({**body,'orderId':123}, {**body,'orderNumber':[]}, []):
+        response=await client.post('/api/payments/callbacks/uzum',json=invalid)
+        assert response.status_code==400
     response=await client.post('/api/payments/callbacks/uzum',json=body)
     assert response.status_code==409
     assert (await ledger.student_position(conn,a['student']['id']))['collectedMinor']==0
@@ -757,6 +804,12 @@ def test_sandbox_flags_never_enable_production_checkout_or_callbacks(monkeypatch
     monkeypatch.setenv('PAYME_CALLBACKS_ENABLED','1')
     config=provider_config('payme')
     assert not config['available'] and not config['callbacksAvailable']
+
+
+def test_payme_rejects_non_ascii_authorization():
+    from app.payment_providers import payme_authorized
+
+    assert not payme_authorized('Basic æ', {'LOGIN': 'Paycom', 'KEY': 'isolated-key'})
 
 
 @pytest.mark.asyncio

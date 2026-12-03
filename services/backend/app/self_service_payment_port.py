@@ -239,9 +239,11 @@ async def uzum_callback(req: Request):
     raw=await req.body()
     if len(raw)>16384:return finance.err('invalid_provider_payload',400)
     body=await finance.payload(req)
+    if not isinstance(body, dict) or any(not isinstance(body.get(key), str) for key in ('orderNumber', 'orderId')):
+        return finance.err('invalid_provider_payload',400)
     try:
         order=UUID(body['orderNumber']);vendor=UUID(body['orderId'])
-    except (ValueError,KeyError,TypeError):return finance.err('invalid_provider_payload',400)
+    except ValueError:return finance.err('invalid_provider_payload',400)
     # A wake-up is not proof. Rate-limit BEFORE a paid authenticated status query.
     limited=await finance._write_gate(req,{'id':order},'uzum_status')
     if limited:return limited
