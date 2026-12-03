@@ -151,3 +151,45 @@ html[data-theme="night"] #root [data-owner-academic-filters] input[type="search"
 }
 
 [hidden]:not([hidden="until-found" i]) { display: none !important; }
+
+/* Preserve answer colours when the shell styles buttons and disabled controls. */
+[data-theme] [data-game-frame] :is(button[data-option][data-state="right"],button[data-match-state="matched"]) {
+  background: #dcfce7 !important;
+  border-color: #64a985 !important;
+  color: #145332 !important;
+  opacity: 1;
+}
+[data-theme] [data-game-frame] :is(button[data-option][data-state="wrong"],button[data-match-state="wrong"]) {
+  background: #ffe4e6 !important;
+  border-color: #d58b91 !important;
+  color: #8a2632 !important;
+  opacity: 1;
+}
+[data-global-dictionary] button.dictionary-clear {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 50% !important;
+  line-height: 1;
+}
+[data-global-dictionary] button.dictionary-clear[hidden] { display: none; }
+[data-global-dictionary] :is(button[data-dictionary-back],button.dictionary-expand-all) {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .55rem .9rem;
+  border: 1px solid #476683;
+  border-radius: .7rem;
+  background: #1a304a;
+  color: #eef8ff !important;
+  line-height: 1.35;
+  white-space: normal;
+}
+[data-global-dictionary] :is(button[data-dictionary-back],button.dictionary-expand-all):is(:hover,:focus-visible) {
+  border-color: #97c9ed;
+  background: #274564;
+  color: #fff !important;
+}

@@ -1,4 +1,4 @@
-import {h,shuffle,gameButton,gameFrame,gameTimers} from './game-common.js';
+import {h,shuffle,gameButton,gameFrame,gameTimers,repeatMissedButton} from './game-common.js';
 const time=value=>Math.max(0,value).toFixed(1)+' s';
 
 /** One clock per item, one verified submission and a record for every outcome. */
@@ -9,7 +9,7 @@ export function typingRace(ctx,host,{words,answer,progress={},save=async()=>true
  const accuracy=()=>stats.correct+stats.incorrect?Math.round(stats.correct/(stats.correct+stats.incorrect)*100):null;
  const duration=()=>startedAt===null?0:Math.max(0,Math.round((now()-startedAt)/100)/10);
  function resetItem(){value='';startedAt=null;status=null;elapsed=0;lit=0;}
- function restart(){timers.cancel();deck=(ordered?eligible:shuffle(eligible)).slice(0,10);index=0;records=[];stats={correct:0,incorrect:0,skipped:0,unverified:0,characters:0,seconds:0};finished=false;resetItem();void save(snapshot());paint();}
+ function restart(review){timers.cancel();deck=Array.isArray(review)?deck.filter(w=>review.includes(w.id)):(ordered?eligible:shuffle(eligible)).slice(0,10);index=0;records=[];stats={correct:0,incorrect:0,skipped:0,unverified:0,characters:0,seconds:0};finished=false;resetItem();void save(snapshot());paint();}
  function snapshot(){return {deck:deck.map(w=>w.id),index,records,stats,finished};}
  function restore(){if(!Array.isArray(progress.deck)||!progress.deck.length)return false;const lookup=new Map(eligible.map(w=>[w.id,w]));deck=progress.deck.map(k=>lookup.get(k)).filter(Boolean);if(deck.length!==progress.deck.length)return false;index=Number.isSafeInteger(progress.index)?Math.max(0,Math.min(progress.index,deck.length-1)):0;records=Array.isArray(progress.records)?progress.records.slice(0,deck.length):[];stats={correct:0,incorrect:0,skipped:0,unverified:0,characters:0,seconds:0,...progress.stats};finished=progress.finished===true;resetItem();return true;}
  function clockTick(){if(status!==null||startedAt===null||ctx.signal.aborted)return;clock.textContent=time(duration());counter.textContent=`${g.raceProgress} ${index+1} / ${deck.length} · ${g.itemTime}: ${time(duration())}`;timers.later(clockTick,100);}
@@ -19,7 +19,7 @@ export function typingRace(ctx,host,{words,answer,progress={},save=async()=>true
  }
  async function record(outcome){
   status=outcome;stats[outcome]++;stats.characters+=value.length;stats.seconds+=elapsed;
-  records.push({term:deck[index].term,seconds:elapsed,outcome});
+  records.push({id:deck[index].id,term:deck[index].term,seconds:elapsed,outcome});
   checkpoint={...snapshot(),index:index+1>=deck.length?index:index+1,finished:index+1>=deck.length};
   await saveCheckpoint();
  }
@@ -41,7 +41,7 @@ export function typingRace(ctx,host,{words,answer,progress={},save=async()=>true
  function paint(){if(ctx.signal.aborted)return;
   if(!deck.length){host.replaceChildren(gameFrame(ctx,'race','0 / 0',h('p',{class:'text-sm text-ink-500'},g.noEligible),true));return;}
   if(finished){const acc=accuracy(),wpm=records.length===deck.length&&stats.correct===deck.length&&stats.characters>=25&&stats.seconds>=5?Math.round((stats.characters/5)/(stats.seconds/60)):null;
-   host.replaceChildren(gameFrame(ctx,'race',`${stats.correct} / ${deck.length}`,h('section',{'data-race-results':'','aria-labelledby':'race-results-title',class:'flex flex-col gap-3'},h('h3',{id:'race-results-title',class:'game-display text-base font-medium text-ink-900'},g.result),h('dl',{class:'grid grid-cols-2 gap-2 sm:grid-cols-3'},metric(g.correctCount,`${stats.correct} / ${deck.length}`),metric(g.accuracy,acc===null?'—':acc+'%'),metric(g.totalTime,time(stats.seconds)),metric(g.incorrectCount,stats.incorrect),metric(g.skippedCount,stats.skipped),wpm===null?null:metric(g.wpm,wpm)),h('ul',{class:'max-h-48 divide-y divide-ink-100 overflow-y-auto rounded-sm border border-ink-100 px-3','aria-label':g.itemTimes},records.map(r=>h('li',{class:'flex flex-wrap justify-between gap-2 py-2 text-xs'},h('span',{},r.term),h('span',{class:'text-ink-500'},time(r.seconds)+' · '+g[{correct:'raceCorrect',incorrect:'raceIncorrect',skipped:'raceSkipped',unverified:'raceUnverified'}[r.outcome]])))),stats.unverified?h('p',{class:'text-xs text-warn-800',role:'status'},g.raceUnverified+': '+stats.unverified):null,gameButton(g.again,onRetry??restart,{class:'btn-primary w-fit'})),true));return;
+   host.replaceChildren(gameFrame(ctx,'race',`${stats.correct} / ${deck.length}`,h('section',{'data-race-results':'','aria-labelledby':'race-results-title',class:'flex flex-col gap-3'},h('h3',{id:'race-results-title',class:'game-display text-base font-medium text-ink-900'},g.result),h('dl',{class:'grid grid-cols-2 gap-2 sm:grid-cols-3'},metric(g.correctCount,`${stats.correct} / ${deck.length}`),metric(g.accuracy,acc===null?'—':acc+'%'),metric(g.totalTime,time(stats.seconds)),metric(g.incorrectCount,stats.incorrect),metric(g.skippedCount,stats.skipped),wpm===null?null:metric(g.wpm,wpm)),h('ul',{class:'max-h-48 divide-y divide-ink-100 overflow-y-auto rounded-sm border border-ink-100 px-3','aria-label':g.itemTimes},records.map(r=>h('li',{class:'flex flex-wrap justify-between gap-2 py-2 text-xs'},h('span',{},r.term),h('span',{class:'text-ink-500'},time(r.seconds)+' · '+g[{correct:'raceCorrect',incorrect:'raceIncorrect',skipped:'raceSkipped',unverified:'raceUnverified'}[r.outcome]])))),stats.unverified?h('p',{class:'text-xs text-warn-800',role:'status'},g.raceUnverified+': '+stats.unverified):null,h('div',{class:'flex flex-wrap gap-2'},repeatMissedButton(ctx,records.flatMap((record,i)=>record.outcome==='incorrect'?[record.id??deck[i].id]:[]),restart),gameButton(g.again,onRetry??restart,{class:'btn-primary w-fit'}))),true));return;
   }
   const w=deck[index],acc=accuracy(),source=w.sourceType?g.sourceTypes?.[w.sourceType]:null,resolved=status!==null&&status!=='checking';
   boxes=h('div',{class:'flex min-h-10 flex-wrap items-center justify-center gap-3','aria-hidden':'true','data-race-answer-boxes':''});clock=h('span',{},time(status===null?duration():elapsed));

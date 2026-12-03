@@ -27,7 +27,7 @@ test('flashcards flip with the keyboard and speak more slowly without changing t
   assert.equal(card.dataset.flipped,'true');
  }finally{h.dispose();}
 });
-test('Not yet adds one repeat to the pass and retains both words in the final review',async()=>{
+test('Not yet waits until the remaining cards are shown, then keeps requeueing until learned',async()=>{
  const ids=['one','two','three','four','five'];
  const h=harness('cards',ids.map(id=>word(id,id)));
  try{
@@ -45,20 +45,21 @@ test('Not yet adds one repeat to the pass and retains both words in the final re
   flashcards(h.ctx,h.ctx.root,props);
   await mark('notYet');
   assert.deepEqual(h.submissions,[{entryId:'one',submission:{kind:'self',known:false}}]);
-  assert.deepEqual(progress.repeats,[[0,4]]);
+  assert.deepEqual(progress.repeats,[[0,5]]);
   for(const id of ids.slice(1,4)){
    assert.equal(current(),id);
    await mark('known');
   }
   flashcards(h.ctx,h.ctx.root,{...props,progress,marks:{one:'notYet',two:'known',three:'known',four:'known'}});
+  assert.equal(current(),'five');
+  await mark('notYet');
   assert.equal(current(),'one');
+  await mark('notYet');
+  assert.equal(current(),'five');
   await mark('known');
-  assert.equal(current(),'five');
-  assert.equal(h.submissions.length,4);
-  await mark('notYet');
-  assert.equal(current(),'five');
+  assert.equal(current(),'one');
   assert.equal(h.q('[data-flashcard-complete]'),null);
-  await mark('notYet');
+  await mark('known');
   assert(h.q('[data-flashcard-complete]'));
   assert.equal(h.submissions.length,5);
   h.click(h.button(h.ctx.dict.vocabulary.games.reviewNotYet.replace('{count}','2')));

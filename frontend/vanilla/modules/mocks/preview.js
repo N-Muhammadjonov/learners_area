@@ -1,5 +1,5 @@
 import {el,listen} from '../../js/dom.js';
-import {renderObjectiveMaterial,renderObjectiveReview} from './objective-material.js';
+import {renderObjectiveMaterial} from './objective-material.js';
 
 export function renderMockPreview(data,{signal,locale='uz',onClose}){
   const uz=locale==='uz';const stage=el('div',{});const tabs=el('nav',{class:'flex flex-wrap gap-2'});
@@ -14,15 +14,7 @@ export function renderMockPreview(data,{signal,locale='uz',onClose}){
     if(slot==='reading'||slot==='listening'){
       const audio=slot==='listening'?el('audio',{src:material.audioUrl,controls:'',preload:'metadata',class:'w-full'}):null;
       const content=renderObjectiveMaterial({material,skill:slot,answers:answers[slot],onAnswer:()=>{},signal,audioWidget:audio});
-      const review=el('button',{type:'button',class:'btn-secondary mt-3'},uz?'Javob va izohlarni ko‘rish':'Show answer explanations');
-      const reviewHost=el('div',{});
-      listen(review,'click',()=>reviewHost.replaceChildren(renderObjectiveReview(material.questions.map((q,index)=>({
-        questionId:String(q.id),number:q.order||index+1,
-        questionText:String(material.groups?.find(g=>g.id===q.groupId)?.stimulusText||q.questionText||'').replace(/\{\{(\d+)\}\}/g,'$1. ______'),
-        studentAnswer:answers[slot][String(q.id)]||'',correctAnswer:q.correctAnswer||q.correct_answer||'',
-        explanation:q.explanation||'',evidenceQuote:q.evidenceQuote||'',evidence:q.evidence||{}
-      })),locale)),signal);
-      stage.replaceChildren(content,review,reviewHost);
+      stage.replaceChildren(content);
     }else if(slot==='speaking'){
       stage.replaceChildren(el('section',{class:'panel flex flex-col gap-4'},
         material.speakingMode==='auto'?el('p',{class:'text-sm text-ink-500'},uz?'Avtomatik tanlov namunasi':'Sample of the automatic selection'):null,

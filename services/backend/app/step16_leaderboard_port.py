@@ -41,7 +41,7 @@ async def standing(conn,user_id):
       COALESCE(SUM(scores.effective_points),0)::int AS points
       FROM scores JOIN users u ON u.id=scores.user_id
       LEFT JOIN onboarding_profiles op ON op.user_id=u.id
-      WHERE u.role='student'
+      WHERE u.role IN ('student','teacher','admin','owner') AND u.account_status='active'
       GROUP BY scores.user_id,u.name,op.current_level
       HAVING SUM(scores.effective_points)>0
       ORDER BY SUM(scores.effective_points) DESC,u.name ASC,scores.user_id ASC''')

@@ -440,19 +440,27 @@ def build_objective_review(material: dict[str, Any], answers: dict[str, str], sk
     for index, question in enumerate(questions, 1):
         qid = str(question.get('id') or index)
         group = groups.get(str(question.get('groupId') or question.get('group_id') or ''), {})
-        prompt = group.get('stimulusText') or question.get('questionText') or question.get('question_text') or ''
-        prompt = re.sub(r'\{\{(\d+)\}\}', r'\1. ______', str(prompt))
-        key = question.get('correctAnswer', question.get('correct_answer', question.get('key', '')))
+        number = question.get('order') or index
+        prompt = question.get('questionText') or question.get('question_text') or ''
+        stimulus = str(group.get('stimulusText') or '')
+        token = f'{{{{{number}}}}}'
+        line = next((line.strip() for line in stimulus.splitlines() if token in line), '')
+        if line:
+            prompt = line.replace(token, '______')
+        elif stimulus and prompt == stimulus:
+            prompt = ''
+        key = next((question[field] for field in ANSWER_KEY_FIELDS if question.get(field)), '')
+        response = str(answers.get(qid) or '')
+        answered = bool(response.strip())
         accepted = question.get('acceptedAnswers') or question.get('accepted_answers') or []
         result.append({
-            'questionId': qid, 'number': question.get('order') or index,
-            'questionText': prompt,
-            'studentAnswer': answers.get(qid, ''), 'correctAnswer': key,
-            'acceptedAnswers': accepted if isinstance(accepted, list) else [],
-            'isCorrect': bool(items.get(qid, {}).get('isCorrect')),
-            'explanation': question.get('explanation') or '',
-            'evidenceQuote': question.get('evidenceQuote') or question.get('evidence_quote') or '',
-            'evidence': question.get('evidence') if isinstance(question.get('evidence'), dict) else {},
+            'questionId': qid, 'number': number, 'questionText': prompt,
+            'studentAnswer': response, 'correctAnswer': key if answered else '',
+            'acceptedAnswers': accepted if answered and isinstance(accepted, list) else [],
+            'isCorrect': bool(items.get(qid, {}).get('isCorrect')) if answered else None,
+            'explanation': (question.get('explanation') or '') if answered else '',
+            'evidenceQuote': (question.get('evidenceQuote') or question.get('evidence_quote') or '') if answered else '',
+            'evidence': question.get('evidence') if answered and isinstance(question.get('evidence'), dict) else {},
         })
     return result
 

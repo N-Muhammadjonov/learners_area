@@ -13,6 +13,8 @@ from fastapi import APIRouter, Request
 from . import main as core
 from .course_lesson_access import published_lesson_access
 from .rate_limit import RULES, async_counter as counter
+from .db import PooledReads
+from .dictionary_reader_metadata import enrich_search
 from .step17_dictionary_read_port import pinned
 from .step26_dictionary_owner_read import search as search_dict
 
@@ -200,21 +202,34 @@ async def content_search(query,user_id,role):
 
 
 async def dictionary_search_hits(query):
-    db=await core.pool()
-    async with db.acquire() as con:
-        release=await pinned(con)
+    con = PooledReads(await core.pool())
+    release = await pinned(con)
+
     async def run(direction):
-        async with db.acquire() as con:
-            return await search_dict(con,query,direction,release)
-    two=await asyncio.gather(run('EN'),run('UZ'))
-    seen=set();hits=[]
-    for idx,items in enumerate(two):
-        for entry in items[:5]:
-            identifier=str(entry['lexeme_id'])
-            if identifier in seen:continue
+        results = await search_dict(con, query, direction, release)
+        return await enrich_search(con, release, results[:5], direction)
+
+    directions = ('EN', 'UZ')
+    results = await asyncio.gather(*(run(direction) for direction in directions), return_exceptions=True)
+    partial = any(isinstance(items, Exception) for items in results)
+    if all(isinstance(items, Exception) for items in results):
+        raise results[0]
+    seen = set()
+    hits = []
+    for direction, items in zip(directions, results):
+        if isinstance(items, Exception):
+            continue
+        for entry in items:
+            identifier = str(entry['lexeme_id'])
+            if identifier in seen:
+                continue
             seen.add(identifier)
-            hits.append(hit('dictionary',entry['display_lemma'],entry.get('translation_uz'),'/app/vocabulary?'+urlencode({'tab':'dictionary','q':query,'direction':'UZ' if idx else 'EN','entry':identifier})))
-    return hits
+            translation = entry.get('translation_uz') or entry.get('primary_translation_uz')
+            href = '/app/vocabulary?' + urlencode({
+                'tab': 'dictionary', 'q': query, 'direction': direction, 'entry': identifier,
+            })
+            hits.append(hit('dictionary', entry['display_lemma'], translation, href))
+    return {'results': hits, 'partial': partial}
 
 
 @router.get('/api/search')
@@ -229,11 +244,18 @@ async def global_search(req:Request):
     locale=lang if lang in ('en','uz') else 'uz'
     nav=navigation_search(q,locale)
     content,dict_result=await asyncio.gather(content_search(q,user['id'],user['role']),dictionary_search_hits(q),return_exceptions=True)
-    partial=isinstance(content,BaseException) or (not isinstance(content,BaseException) and content['failedCategories']>0) or isinstance(dict_result,BaseException)
-    combined=nav+(content['results'] if not isinstance(content,BaseException) else [])+(dict_result if not isinstance(dict_result,BaseException) else [])
-    ranked=rank_search(combined,q)
-    if partial and not ranked:return core.j({'error':'search_unavailable'},503,PRIVATE)
-    return core.j({'query':q,'results':ranked,'partial':partial},headers=PRIVATE)
+    content_failed = isinstance(content, Exception)
+    dictionary_failed = isinstance(dict_result, Exception)
+    if not content_failed:
+        content_failed = content['failedCategories'] == 12
+    partial = (content_failed or dictionary_failed or content['failedCategories'] > 0
+               or dict_result['partial'])
+    combined = (nav + ([] if isinstance(content, Exception) else content['results'])
+                + ([] if dictionary_failed else dict_result['results']))
+    ranked = rank_search(combined, q)
+    if content_failed and dictionary_failed and not ranked:
+        return core.j({'error': 'search_unavailable'}, 503, PRIVATE)
+    return core.j({'query': q, 'results': ranked, 'partial': partial}, headers=PRIVATE)
 
 
 def install(app):app.include_router(router)

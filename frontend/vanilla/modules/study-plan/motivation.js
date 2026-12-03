@@ -93,6 +93,29 @@ function leaderboard(ctx, content) {
         button(ctx.dict.errorPage.retry, () => void load())));
     }
   }
+  let updatingParticipation = false;
+  async function toggleParticipation(event, enabled) {
+    if (updatingParticipation) return;
+    const control = event.currentTarget;
+    const status = control.parentElement.querySelector('[role=status]');
+    updatingParticipation = true;
+    control.disabled = true;
+    status.textContent = '';
+    try {
+      await request(ctx, '/leaderboard/participation', {
+        method: 'PUT', body: {enabled},
+      });
+      privateScope.invalidate('view:leaderboard:');
+      await load({background: true});
+    } catch {
+      if (!ctx.signal.aborted) status.textContent = ctx.dict.errors.unknown;
+    } finally {
+      updatingParticipation = false;
+      control.disabled = false;
+      const current = content.querySelector('[data-ranking-participation]');
+      if (current) current.disabled = false;
+    }
+  }
   const changePeriod = key => {
     if (period === key && panel === 'ranking') return;
     period = key;
@@ -153,13 +176,22 @@ function leaderboard(ctx, content) {
           h('td', {}, String(item.stars ?? item.points ?? 0), ' ⭐'),
           h('td', {}, String(item.coins ?? 0), ' ', goldCoin()),
           h('td', {}, practiceLabel(item.practiceMs))))))) : null;
+    const participating = Boolean(data.alias);
+    const participation = h('div', {class: 'coin-ranking-participation-row'},
+      participating ? null : detail(text(ctx, 'Ismingiz va natijalaringiz reytingda ko‘rinishi uchun qo‘shiling.',
+        'Join to show your name and results on the leaderboard.')),
+      h('span', {role: 'status'}),
+      button(participating ? text(ctx, 'Reytingdan chiqish', 'Leave ranking') :
+        text(ctx, 'Reytingga qo‘shilish', 'Join ranking'),
+        event => void toggleParticipation(event, !participating),
+        {class: 'coin-ranking-participation', 'data-ranking-participation': '', disabled: updatingParticipation}));
     const rankingPanel = h('div', {class: 'coin-ranking-content', role: 'tabpanel'},
       scopeControl ? h('div', {class: 'coin-ranking-filters'}, scopeControl) : null,
       rows.length ? [podium, table] :
         h('div', {class: 'coin-ranking-empty'}, h('span', {'aria-hidden': 'true'}, '🏆'),
           h('p', {}, text(ctx, 'Bu davrda ishtirokchilar yo‘q.',
             'There are no participants in this period.'))),
-      null);
+      participation);
     const featureModes = [
       ['ranking', 'Reyting', 'Ranking'],
       ['earn', 'Tanga yig‘ish', 'Earn coins'],

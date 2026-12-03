@@ -4,7 +4,7 @@ import {privateScope} from '../../js/private-scope.js';
 import {flashcards} from './game-flashcards.js';
 import {classicGame,matchingGame} from './game-classic.js';
 import {typingRace} from './game-race.js';
-import {nextHandoffWord,handoffSlice,handoffSourceDeck,mergeHandoffState,completedHandoffWords} from './game-handoff.js';
+import {nextHandoffWord,handoffSourceDeck,mergeHandoffState,completedHandoffWords} from './game-handoff.js';
 import {practiceRoundComplete,practiceSectionPanel} from './game-sections.js';
 export const gameURL=(id,set,folderId,topicPack,extras={})=>`/app/vocabulary/games/${id}?${params({set,...set==='folder'?{folderId}:{},...set==='topic'?{topicPack}:{},...extras})}`;
 const setQuery=(set,folder,pack)=>params({set,...set==='folder'?{folderId:folder}:{},...set==='topic'?{topicPack:pack}:{}});
@@ -258,7 +258,7 @@ export function mountGames(ctx,host,id=null){
     if(id==='cards'){
      data=section??await request('/api/vocabulary/games?'+query+'&game=cards&batches=1'+(batch!==null?'&batch='+batch:''),options);
     }else{
-     const ids=handoffSlice(full,cursor,24).filter(wordId=>!handoff.completed.includes(wordId));
+     const ids=[cursor,...full.filter(wordId=>wordId!==cursor&&!handoff.completed.includes(wordId))].slice(0,24);
      if(!ids.length)throw Error('handoff_deck_empty');
      data=await request('/api/vocabulary/games?'+query+'&limit=24&game='+id+'&entryIds='+encodeURIComponent(ids.join(',')),options);
      if(!guardArray(data,'words').some(word=>word.id===cursor))throw Error('handoff_word_not_eligible');
@@ -332,8 +332,8 @@ export function mountGames(ctx,host,id=null){
    if(!attempt){
     const initial=handoff
      ?mergeHandoffState(id,id==='cards'
-       ?{deck:handoff.sourceDeck,index:handoff.sourceDeck.indexOf(handoff.cursor),
-         _handoff:{completed:handoff.completed}}
+       ?{deck:[handoff.cursor,...handoff.sourceDeck.filter(wordId=>wordId!==handoff.cursor&&!handoff.completed.includes(wordId))],
+         index:0,_handoff:{completed:handoff.completed}}
        :{_handoff:{completed:handoff.completed}},sessionDeck,sessionBatch)
      :initialGroup?mergeHandoffState(id,{...(continuation?{_handoff:{completed:continuation.completed}}:{})},sessionDeck,sessionBatch):{};
     const created=await request('/api/vocabulary/games',{method:'POST',body:{

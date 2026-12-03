@@ -1017,6 +1017,8 @@ async function renderMockRouteForUrl(context, host, targetUrl) {
 export async function mountMockWorkspace(context, host) {
   const handleRouteUrlChange = nextUrl => {
     if (nextUrl.pathname !== '/app/mocks') return false;
+    const layoutFor = context.route?.layoutFor;
+    if (layoutFor && layoutFor(nextUrl) !== context.route.layout) return false;
     void renderMockRouteForUrl(context, host, nextUrl);
     return true;
   };
@@ -1077,9 +1079,8 @@ export function renderEnhancedCatalogue(context, host, catalog) {
             signal,
           });
           if (signal?.aborted) return;
-          if (started?.attemptId) {
-            await navigateMockRoute(context, host, buildMockRouteUrl(started.attemptId, false));
-          }
+          if (!started?.attemptId) throw new MockRunnerError('invalid_attempt', L.startFailed);
+          await navigateMockRoute(context, host, buildMockRouteUrl(started.attemptId, false));
         } catch (err) {
           if (signal?.aborted) return;
           actionBtn.disabled = false;
@@ -1481,9 +1482,10 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         const audioEl = el('audio', {
           preload: 'auto',
           src: mat.audioUrl,
-          class: 'hidden',
+          hidden: true,
           'data-mock-audio-player': '',
         });
+        let playbackAuthorized = false;
         let authorizedSec = ((pbState.positionMs || 0) / 1000);
         const statusLine = el('p', {
           class: 'text-xs font-medium text-ink-700',
@@ -1529,6 +1531,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           void listeningController.reportProgress(Math.floor(audioEl.currentTime*1000)).catch(err=>{
             const code=err?.data?.error?.code||err?.code;
             if(code==='listening_already_playing_in_other_tab'){
+              playbackAuthorized = false;
               audioEl.pause();
               playBtn.disabled=false;
               playBtn.textContent=L.resumeListeningAudio;
@@ -1537,7 +1540,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           }).finally(()=>{heartbeatPending=false;});
         }, sectionSignal);
         const leave=()=>{
-          if(!audioEl.ended&&!audioEl.paused){
+          if(!audioEl.ended&&(playbackAuthorized||!audioEl.paused)){
+            playbackAuthorized = false;
             audioEl.pause();
             void listeningController.reportNetworkInterruption(Math.floor(audioEl.currentTime*1000),true);
           }
@@ -1551,6 +1555,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         };
 
         listen(audioEl, 'stalled', () => {
+          if(!playbackAuthorized||audioEl.paused)return;
+          playbackAuthorized = false;
           void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
           statusLine.setAttribute('data-mock-listening-status', 'interrupted');
           statusLine.textContent = L.listeningNetRecovery;
@@ -1559,7 +1565,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         }, sectionSignal);
 
         listen(audioEl, 'error', () => {
-          void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
+          if(playbackAuthorized)void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
+          playbackAuthorized = false;
           statusLine.setAttribute('data-mock-listening-status', 'interrupted');
           statusLine.textContent = L.listeningNetRecovery;
           playBtn.disabled = false;
@@ -1584,30 +1591,36 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         }
         listen(audioEl,'ended',completePlayback,sectionSignal);
 
-        listen(playBtn, 'click', async () => {
-          if(audioEl.ended){await completePlayback();return;}
+        async function playListening() {
+          if (playBtn.disabled || sectionSignal.aborted || !audioEl.paused) return;
+          if (audioEl.ended) { await completePlayback(); return; }
           playBtn.disabled = true;
           try {
-            const nextState = await listeningController.requestStartOrResume();
-            if(sectionSignal.aborted)return;
-            authorizedSec = ((nextState.positionMs || 0) / 1000);
-            try {
-              if (authorizedSec > 0) {
-                audioEl.currentTime = authorizedSec;
-              }
-            } catch {
-              // ignore if metadata not loaded yet
+            if (!playbackAuthorized) {
+              const nextState = await listeningController.requestStartOrResume();
+              if (sectionSignal.aborted) return;
+              authorizedSec = (nextState.positionMs || 0) / 1000;
+              if (authorizedSec > 0) audioEl.currentTime = authorizedSec;
+              playbackAuthorized = true;
             }
+            await audioEl.play();
+            if (sectionSignal.aborted) { audioEl.pause(); return; }
             statusLine.setAttribute('data-mock-listening-status', 'playing');
             statusLine.textContent = L.listeningPlaying;
-            await audioEl.play?.();
           } catch (err) {
+            if (sectionSignal.aborted) return;
             const st = listeningController.getState();
-            statusLine.setAttribute('data-mock-listening-status', st.status);
-            statusLine.textContent = err?.message || L.listeningOtherTab;
+            const blocked = err?.name === 'NotAllowedError';
+            statusLine.setAttribute('data-mock-listening-status', blocked ? 'waiting_for_gesture' : st.status);
+            statusLine.textContent = blocked
+              ? (context.locale === 'uz' ? 'Audioni boshlash uchun tugmani bosing.' : 'Press Start Listening audio to play the recording.')
+              : err?.message || L.listeningOtherTab;
             playBtn.disabled = st.status === 'completed';
           }
-        }, sectionSignal);
+        }
+        listen(playBtn, 'click', () => void playListening(), sectionSignal);
+        if (pbState.status === 'not_started' && !pbState.positionMs) queueMicrotask(() => void playListening());
+
 
         audioWidget = el('div', {class: 'flex flex-col gap-2', 'data-mock-listening-controls': ''},
           playBtn,

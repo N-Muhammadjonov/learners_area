@@ -42,8 +42,10 @@ export function focusFrame(context,staging){
  const body=el('div',{'data-shell-main':'',class:readingWorkspace?'flex min-h-0 flex-1 flex-col overflow-hidden':'min-h-0 flex-1 overflow-auto'});
  const examParent=()=>body.querySelector('[data-listening-exam-parent]')?.dataset.listeningExamParent;
  const readingGeneral=context.url.pathname.startsWith('/app/reading/general/');
- const {top}=createTopbar(readingGeneral||listeningParent||listeningAttempt?{...context,back:fallback=>{
-  const leave=readingGeneral&&body.querySelector('[data-general-back]');
+ const mockExam=context.url.pathname==='/app/mocks'&&context.url.searchParams.has('attempt');
+ const {top}=createTopbar(readingGeneral||listeningParent||listeningAttempt||mockExam?{...context,back:fallback=>{
+  const leave=readingGeneral?body.querySelector('[data-general-back]'):
+   mockExam?body.querySelector('[data-mock-back-catalogue]'):null;
   if(leave){leave.click();return;}
   const parent=examParent()||listeningParent;
   return parent?context.navigate(parent):context.back?.(fallback);

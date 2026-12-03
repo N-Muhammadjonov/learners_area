@@ -329,9 +329,11 @@ async def leaderboard(req: Request, period: str = "week", scope: str = "all", pa
 
 @router.put("/leaderboard/participation")
 async def participation(req: Request) -> JSONResponse:
-    user,error = await student(req)
-    if error is not None:
-        return error
+    user = await core.current_user(req, active=True)
+    if not user:
+        return failure("unauthenticated", 401)
+    if user["role"] not in ("student", "teacher", "admin", "owner"):
+        return failure("forbidden", 403)
     data = await body_object(req,{"enabled"})
     if data is None or type(data.get("enabled")) is not bool:
         return failure("invalid_participation",400)
@@ -341,8 +343,6 @@ async def participation(req: Request) -> JSONResponse:
         if not data["enabled"]:
             await con.execute("DELETE FROM study_leaderboard_participants WHERE user_id=$1",uid)
             return response({"alias":None})
-        if not await con.fetchval("SELECT user_id FROM study_plan_preferences WHERE user_id=$1",uid):
-            return failure("configure_first",409)
         alias = await con.fetchval("""INSERT INTO study_leaderboard_participants(user_id,alias) VALUES($1,$2)
           ON CONFLICT(user_id) DO UPDATE SET alias=study_leaderboard_participants.alias RETURNING alias""",
           uid,"Learner-"+secrets.token_hex(6))
