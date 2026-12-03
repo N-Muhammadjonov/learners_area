@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import os
 import hashlib
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from asyncpg import Record
 from pydantic import BaseModel, ConfigDict, Field, Strict
 
 from . import tuition_ledger as ledger
@@ -67,6 +69,18 @@ PAYMENT_HISTORY_SQL = f"""
     LEFT JOIN LATERAL ({LEGACY_VIEW_SQL} WHERE h.kind='legacy' AND p.id=h.id) legacy ON true
     ORDER BY h.at DESC,h.id DESC
 """
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentSummary:
+    student_id: UUID
+    position: dict
+    name: str | None
+    due: date | None
+    rows: list[Record]
+    service_accounts: list[dict]
+    offset: int
+    limit: int
 
 
 class IntentCreate(BaseModel):
@@ -123,9 +137,11 @@ def provider_config(provider: str) -> dict:
             'maximumMinor': min(MAX_AMOUNT, 9999999999) if provider == 'uzum' else MAX_AMOUNT}
 
 
-def capabilities() -> list[dict]:
+def capabilities(configs: dict[str, dict] | None = None) -> list[dict]:
+    if configs is None:
+        configs = {name: provider_config(name) for name in PROVIDERS}
     return [{'id': key, 'label': {'click':'Click','payme':'Payme','uzum':'Uzum'}[key],
-             'available': (config := provider_config(key))['available'],
+             'available': (config := configs[key])['available'],
              'status': 'ready' if config['available'] else 'unavailable',
              'environment':config['environment'] if config['available'] else None,
              'minimumMinor': config['minimumMinor'], 'maximumMinor': config['maximumMinor'],
@@ -198,7 +214,7 @@ async def public_intent(conn, row) -> dict:
     return intent_view(await conn.fetchrow(INTENT_VIEW_SQL+' WHERE i.id=$1',row['id']))
 
 
-def intent_view(row) -> dict:
+def intent_view(row, *, config: dict | None = None) -> dict:
     """Pure presentation shared by individual status and a batched history page."""
     allocated,refunded=row['allocated'],row['refunded']
     status = row['status']
@@ -207,7 +223,7 @@ def intent_view(row) -> dict:
     if status == 'paid' and row['payment_id']:
         status = {'partially_refunded':'partially_refunded','refunded':'refunded'}.get(row['payment_status'],'paid')
     resumable = status in ('created','pending') and row['expires_at'] > datetime.now(timezone.utc)
-    provider=provider_config(row['provider'])
+    provider = provider_config(row['provider']) if config is None else config
     return {'intentId':str(row['id']),'status':status,'beneficiaryStudentId':str(row['student_user_id']),
             'servicePolicyId':str(row['service_policy_id']) if row.get('service_policy_id') else None,
             'beneficiaryName':row['beneficiary_name'],'payerName':row['payer_name'],'amountMinor':row['amount_minor'],'currency':row['currency_code'],
@@ -220,26 +236,46 @@ def intent_view(row) -> dict:
             'fiscalStatus':row['fiscal_status'],'fiscalReceiptUrl':row['fiscal_url'] if row['fiscal_status']=='issued' else None}
 
 
-async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
-                  status: str | None = None) -> dict:
+async def read_summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
+                       status: str | None = None) -> PaymentSummary:
     position, name, due = await ledger.student_account_snapshot(conn, student_id)
-    # Existing monetary obligations retain their monthly presentation. Explicitly
-    # approved service contracts appear separately, with their own exact conversion.
     # Select and enrich the bounded page in one PostgreSQL snapshot.
     rows = await conn.fetch(PAYMENT_HISTORY_SQL, student_id, status, limit, offset)
+    from .prepaid_services import accounts
+    service_accounts = await accounts(conn, student_id)
+    return PaymentSummary(student_id, position, name, due, rows, service_accounts, offset, limit)
+
+
+def summary_view(snapshot: PaymentSummary) -> dict:
+    configs = {name: provider_config(name) for name in PROVIDERS}
     history = []
-    for row in rows:
+    for row in snapshot.rows:
         if row['kind'] == 'intent':
-            history.append(intent_view({**row['details'], 'created_at': row['at'], 'expires_at': row['expires_at']}))
+            details = {**row['details'], 'created_at': row['at'], 'expires_at': row['expires_at']}
+            history.append(intent_view(details, config=configs[details['provider']]))
         else:
             history.append(legacy_view({**row['details'], 'occurred_at': row['at']}))
-    from .prepaid_services import accounts
-    service_accounts=await accounts(conn,student_id)
-    return {'beneficiaryStudentId':str(student_id),'beneficiaryName':name,'position':position,'serviceAccounts':service_accounts,
-            'billingPolicy':{'mode':'MONTHLY_INVOICE','version':'monthly-invoice-v1','advanceUse':'money_on_account'},
-            'nextDueDate':due.isoformat() if due else None,'providers':capabilities(),
-            'history':history,'pagination':{'offset':offset,'limit':limit,'hasMore':bool(rows and rows[0]['has_more'])},
-            'asOf':position['asOf']}
+    return {
+        'beneficiaryStudentId': str(snapshot.student_id),
+        'beneficiaryName': snapshot.name,
+        'position': snapshot.position,
+        'serviceAccounts': snapshot.service_accounts,
+        'billingPolicy': {'mode': 'MONTHLY_INVOICE', 'version': 'monthly-invoice-v1', 'advanceUse': 'money_on_account'},
+        'nextDueDate': snapshot.due.isoformat() if snapshot.due else None,
+        'providers': capabilities(configs),
+        'history': history,
+        'pagination': {
+            'offset': snapshot.offset,
+            'limit': snapshot.limit,
+            'hasMore': bool(snapshot.rows and snapshot.rows[0]['has_more']),
+        },
+        'asOf': snapshot.position['asOf'],
+    }
+
+
+async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
+                  status: str | None = None) -> dict:
+    return summary_view(await read_summary(conn, student_id, offset=offset, limit=limit, status=status))
 
 
 async def prepare(conn, row, transaction_id: str, *, created_ms: int | None = None,

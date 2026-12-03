@@ -112,8 +112,8 @@ async def my_payments(req: Request,offset: int=Query(0,ge=0,le=100000),limit: in
                 return denied
             conn = await connection()
             async with conn.transaction():
-                result = await payments.summary(conn, user['id'], offset=offset, limit=limit, status=status)
-        return core.j(result, headers=finance.PRIVATE)
+                snapshot = await payments.read_summary(conn, user['id'], offset=offset, limit=limit, status=status)
+        return core.j(payments.summary_view(snapshot), headers=finance.PRIVATE)
     except LedgerError as exc:
         return finance.failure(exc)
 
@@ -138,6 +138,7 @@ async def refresh_my_intent(req: Request,intent_id: UUID):
 async def child_payments(req: Request,child_id: UUID,offset: int=Query(0,ge=0,le=100000),
                          limit: int=Query(20,ge=1,le=50),
                          status: Literal['created','pending','paid','failed','cancelled','expired','partially_refunded','refunded'] | None=None):
+    snapshot = None
     try:
         async with core.authenticated_read(req) as connection:
             user, profile, denied = await guardian.guardian_identity(req, connection)
@@ -150,8 +151,9 @@ async def child_payments(req: Request,child_id: UUID,offset: int=Query(0,ge=0,le
                 async with conn.transaction(isolation='repeatable_read', readonly=True):
                     if not await guardian.child_user(conn, profile['id'], child_id):
                         return finance.err('forbidden', 403)
-                    result = await payments.summary(conn, child_id, offset=offset, limit=limit, status=status)
-                return core.j(result, headers=finance.PRIVATE)
+                    snapshot = await payments.read_summary(conn, child_id, offset=offset, limit=limit, status=status)
+        if snapshot is not None:
+            return core.j(payments.summary_view(snapshot), headers=finance.PRIVATE)
         # The stale-channel path can call Telegram after the read lease has ended.
         return await portal(req, child_id, offset=offset, limit=limit, status=status)
     except LedgerError as exc:

@@ -79,14 +79,16 @@ async def test_guardian_linked_child_can_get_finance_summary(family):
 
 
 @pytest.mark.asyncio
-async def test_stale_guardian_channel_is_rechecked_outside_the_database_lease(family, monkeypatch):
-    from app import guardian_port, main
+@pytest.mark.parametrize('mode', ('student', 'guardian', 'stale_guardian'))
+async def test_payment_summary_connection_scope(family, monkeypatch, mode):
+    from app import guardian_port, main, self_service_payments as payments
 
     conn, client, actors, _ = family
-    await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
-                       actors['guardian']['id'])
+    if mode == 'stale_guardian':
+        await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
+                           actors['guardian']['id'])
     pool = await main.pool()
-    active = checks = 0
+    active = checks = rendered = 0
 
     class ObservedPool:
         @asynccontextmanager
@@ -108,11 +110,24 @@ async def test_stale_guardian_channel_is_rechecked_outside_the_database_lease(fa
         assert active == 0
         return 'ok'
 
+    summary_view = payments.summary_view
+
+    def render(snapshot):
+        nonlocal rendered
+        rendered += 1
+        if mode != 'stale_guardian':
+            assert active == 0
+        return summary_view(snapshot)
+
     monkeypatch.setattr(main, 'pool', observed_pool)
     monkeypatch.setattr(guardian_port, 'channel_status', verify_channel)
-    result = await request(client, actors['guardian'], 'GET', child_path(actors))
+    monkeypatch.setattr(payments, 'summary_view', render)
+    if mode == 'student':
+        result = await request(client, actors['student'], 'GET', '/api/finance/me/payments')
+    else:
+        result = await request(client, actors['guardian'], 'GET', child_path(actors))
     assert result['position']['balanceDueMinor'] == 900000
-    assert checks == 1 and active == 0
+    assert checks == int(mode == 'stale_guardian') and rendered == 1 and active == 0
 
 
 @pytest.mark.asyncio
