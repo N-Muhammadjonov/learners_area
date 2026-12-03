@@ -15,7 +15,9 @@ from pathlib import Path
 import platform
 import resource
 import subprocess
+import sys
 from time import perf_counter,process_time
+from typing import TypedDict
 from uuid import UUID, uuid4
 
 import asyncpg
@@ -52,6 +54,131 @@ class ObservedConnection(asyncpg.Connection):
 
 def measured(values,point: float) -> float | None:
     return percentile(list(values),point) if values else None
+
+
+class ReadFixture(TypedDict):
+    cookies: dict[str, str]
+    student_ids: dict[str, str]
+    expected_due: int
+    part1_profile: bool
+
+
+async def run_reads(
+    api: httpx.AsyncClient, fixture: ReadFixture, concurrency: int, deadline: float,
+    measurements: Measurements,
+) -> int:
+    cookies = fixture['cookies']
+    children = fixture['student_ids']
+    north = UUID(hashlib.md5(b'part1-north', usedforsecurity=False).hexdigest())
+    kind_count = 14 if fixture['part1_profile'] else 10
+    in_flight = peak_in_flight = 0
+
+    async def read(index: int) -> tuple[str, int, float, str | None]:
+        kind, n = index % kind_count, index % 1000 + 1
+        student = f'student{index % STUDENTS + 1}'
+        if kind < 4:
+            who = 'student1' if kind == 0 else student
+            path, name = '/api/finance/me/payments', 'student_payments'
+        elif kind < 6:
+            who = f'guardian{n}'
+            path, name = f'/api/guardian/children/{children[f"student{n}"]}/payments', 'guardian_payments'
+        elif kind == 6:
+            who, path, name = student, '/api/academy/journey', 'student_journey'
+        elif kind == 7:
+            who, path, name = f'teacher{index % 100 + 1}', '/api/staff/academy/today', 'teacher_today'
+        elif kind == 8:
+            who, path, name = 'owner1', '/api/staff/finance/debtors', 'debtor_queue'
+        elif kind == 9:
+            who, path, name = 'owner1', '/api/staff/finance/summary', 'owner_summary'
+        elif kind == 10:
+            who, path, name = f'student{n}', '/api/frontend/session', 'student_session'
+        elif kind == 11:
+            who, path, name = 'branch-admin1', f'{BRANCH_API}/{north}/finance', 'branch_finance'
+        elif kind == 12:
+            who, name = f'guardian{n}', 'guardian_progress'
+            path = f'/api/guardian/children/{children[f"student{n}"]}/progress?region=progressSummary'
+        else:
+            who, path, name = f'student{n}', '/api/vocabulary/packs', 'vocabulary_packs'
+
+        started = perf_counter()
+        reason = None
+        try:
+            response = await api.get(path, headers={'cookie': cookies[who]})
+            code, value = response.status_code, response.json()
+            if code == 200:
+                if name.endswith('payments'):
+                    beneficiary = who if name == 'student_payments' else f'student{n}'
+                    assert value['beneficiaryStudentId'] == children[beneficiary]
+                if name == 'student_payments' and who == 'student1':
+                    assert value['position']['balanceDueMinor'] == fixture['expected_due']
+                    assert len(value['history']) == 20
+            elif code >= 500:
+                reason = value.get('reason', value.get('error', 'unexplained'))
+        except httpx.HTTPError as exc:
+            code, reason = 0, type(exc).__name__
+        return name, code, (perf_counter() - started) * 1000, reason
+
+    async def worker(index: int) -> None:
+        nonlocal in_flight, peak_in_flight
+        while perf_counter() < deadline:
+            in_flight += 1
+            peak_in_flight = max(peak_in_flight, in_flight)
+            try:
+                measurements.add(*(await read(index)))
+            finally:
+                in_flight -= 1
+            index += concurrency
+
+    await asyncio.gather(*(worker(index) for index in range(concurrency)))
+    return peak_in_flight
+
+
+def http_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        base_url=ORIGIN, trust_env=False, timeout=30,
+        limits=httpx.Limits(max_connections=2100, max_keepalive_connections=2100),
+    )
+
+
+async def read_client() -> None:
+    fixture, concurrency = json.loads(sys.stdin.buffer.readline())
+    async with http_client() as api:
+        print('ready', flush=True)
+        deadline = float(sys.stdin.buffer.readline())
+        measurements = Measurements()
+        cpu_started = process_time()
+        peak = await run_reads(api, fixture, concurrency, deadline, measurements)
+        print(json.dumps({
+            **measurements.summary(), 'readRequestsInFlightPeak': peak,
+            'loadClientCpuSeconds': round(process_time() - cpu_started, 2),
+            'loadClientPeakRssKiB': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        }), flush=True)
+
+
+async def start_read_client(fixture: ReadFixture, concurrency: int) -> asyncio.subprocess.Process:
+    client = await asyncio.create_subprocess_exec(
+        sys.executable, __file__, '--read-client', stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+    )
+    try:
+        assert client.stdin is not None and client.stdout is not None
+        client.stdin.write((json.dumps([fixture, concurrency]) + '\n').encode())
+        await client.stdin.drain()
+        if await asyncio.wait_for(client.stdout.readline(), 30) != b'ready\n':
+            raise RuntimeError('isolated read client did not start')
+    except BaseException:
+        await stop_read_client(client)
+        raise
+    return client
+
+
+async def stop_read_client(client: asyncio.subprocess.Process) -> None:
+    if client.returncode is None:
+        try:
+            client.terminate()
+        except ProcessLookupError:
+            pass
+        await client.wait()
 
 
 async def main() -> None:
@@ -96,6 +223,11 @@ async def main() -> None:
         original_observe(self,seconds)
     db.BoundedPool._observe_acquire=observe
     cookies={name:SESSION_COOKIE+'='+issue_token(user) for name,user in actors.items()}
+    fixture: ReadFixture = {
+        'cookies': cookies,
+        'student_ids': {name: str(user['id']) for name, user in actors.items() if name.startswith('student')},
+        'expected_due': expected_due, 'part1_profile': part1_profile,
+    }
     source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     dirty=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())
     receipt={'sourceCommit':source,'workingTreeModified':dirty,'verificationLevel':'LOCALLY_TESTED',
@@ -109,15 +241,15 @@ async def main() -> None:
             'poolMax':db.pool_settings()[0],'requestBudget':os.getenv('REQUEST_BUDGET_ORDINARY','64'),
             'rateBackend': rate_backend, 'statementCacheSize': db.statement_cache_size(DSN),
             'eventLoop': type(asyncio.get_running_loop()).__module__, 'workers': 1,
-            'transport':'localhost HTTP; shared load generator/application/DB machine'},'levels':[]}
+            'transport': 'localhost HTTP; application/DB share runner',
+            'clientProcess': 'separate' if part1_profile else 'shared'},'levels':[]}
     print(json.dumps({'fixture':receipt['fixture'],'environment':receipt['environment']}),flush=True)
     server=uvicorn.Server(uvicorn.Config(application,host='127.0.0.1',port=4197,backlog=4096,access_log=False,log_config=None))
     active=asyncio.create_task(server.serve())
     auth='Basic '+base64.b64encode(b'Paycom:isolated-load-key').decode()
     pulse=None
     try:
-        async with httpx.AsyncClient(base_url=ORIGIN,trust_env=False,timeout=30,
-                limits=httpx.Limits(max_connections=2100,max_keepalive_connections=2100)) as api:
+        async with http_client() as api:
             for _ in range(100):
                 try:
                     if (await api.get('/readyz')).status_code==200:break
@@ -127,50 +259,19 @@ async def main() -> None:
             if os.getenv('ACADEMY_LOAD_MIXED')=='1':
                 pulse=MixedPulse(api,actors,cookies,auth,DSN)
                 await pulse.prepare()
-            north = UUID(hashlib.md5(b'part1-north', usedforsecurity=False).hexdigest())
             south = UUID(hashlib.md5(b'part1-south', usedforsecurity=False).hexdigest())
 
-            async def read(index: int):
-                kind=index%(14 if part1_profile else 10);n=index%1000+1
-                if kind<4:
-                    who='student'+str(1 if kind==0 else index%STUDENTS+1);path='/api/finance/me/payments';name='student_payments'
-                elif kind<6:
-                    who='guardian'+str(n);child=actors['student'+str(n)]['id']
-                    path=f'/api/guardian/children/{child}/payments';name='guardian_payments'
-                elif kind==6:
-                    who='student'+str(index%STUDENTS+1);path='/api/academy/journey';name='student_journey'
-                elif kind==7:
-                    who='teacher'+str(index%100+1);path='/api/staff/academy/today';name='teacher_today'
-                elif kind<10:
-                    who='owner1';path='/api/staff/finance/debtors' if kind==8 else '/api/staff/finance/summary';name='debtor_queue' if kind==8 else 'owner_summary'
-                elif kind==10:
-                    who='student'+str(n);path='/api/frontend/session';name='student_session'
-                elif kind==11:
-                    who='branch-admin1';path=f'{BRANCH_API}/{north}/finance';name='branch_finance'
-                elif kind==12:
-                    who='guardian'+str(n);child=actors['student'+str(n)]['id']
-                    path=f'/api/guardian/children/{child}/progress?region=progressSummary';name='guardian_progress'
-                else:
-                    who='student'+str(n);path='/api/vocabulary/packs';name='vocabulary_packs'
-                started=perf_counter();reason=None
-                try:
-                    response=await api.get(path,headers={'cookie':cookies[who]});code=response.status_code
-                    value=response.json()
-                    if code==200:
-                        if name.endswith('payments'):
-                            expected=str(actors[who]['id']) if name=='student_payments' else str(child)
-                            assert value['beneficiaryStudentId']==expected
-                        if name=='student_payments' and who=='student1':
-                            assert value['position']['balanceDueMinor']==expected_due and len(value['history'])==20
-                    elif code>=500:reason=value.get('reason',value.get('error','unexplained'))
-                except httpx.HTTPError as exc:code=0;reason=type(exc).__name__
-                return name,code,(perf_counter()-started)*1000,reason
-
             for concurrency in levels:
-                WAITS.clear();SQL_MS.clear();SQL.clear();cpu=process_time();started=perf_counter();deadline=started+duration
-                lock_peak=0;event_loop_lag=deque(maxlen=200000);monitoring=True
-                in_flight = peak_in_flight = 0
-                measurements=Measurements()
+                read_client_process = await start_read_client(fixture, concurrency) if part1_profile else None
+                WAITS.clear()
+                SQL_MS.clear()
+                SQL.clear()
+                cpu, started = process_time(), perf_counter()
+                deadline = started + duration
+                lock_peak = 0
+                event_loop_lag: deque[float] = deque(maxlen=200000)
+                monitoring = True
+                measurements = Measurements()
                 async def monitor():
                     nonlocal lock_peak
                     observer=await asyncpg.connect(DSN)
@@ -189,32 +290,40 @@ async def main() -> None:
                                 'rssKiB':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                                 'mixedPulses':pulse.pulses if pulse else 0}),flush=True)
                 monitor_task=asyncio.create_task(monitor())
-                heartbeat_task=asyncio.create_task(heartbeat())
-                pulse_task=asyncio.create_task(pulse.run(deadline)) if pulse else None
-                async def worker(i):
-                    nonlocal in_flight, peak_in_flight
-                    index=i
-                    while perf_counter()<deadline:
-                        in_flight += 1
-                        peak_in_flight = max(peak_in_flight, in_flight)
-                        try:
-                            measurements.add(*(await read(index)))
-                        finally:
-                            in_flight -= 1
-                        index+=concurrency
-                try:await asyncio.gather(*(worker(i) for i in range(concurrency)))
+                heartbeat_task = asyncio.create_task(heartbeat()) if not part1_profile else None
+                pulse_task = asyncio.create_task(pulse.run(deadline)) if pulse else None
+                try:
+                    if read_client_process is None:
+                        peak = await run_reads(api, fixture, concurrency, deadline, measurements)
+                        sample = {**measurements.summary(), 'readRequestsInFlightPeak': peak}
+                    else:
+                        stdout, _ = await asyncio.wait_for(
+                            read_client_process.communicate(f'{deadline}\n'.encode()), duration + 45,
+                        )
+                        if read_client_process.returncode != 0:
+                            raise RuntimeError('isolated read client failed')
+                        sample = json.loads(stdout)
                 finally:
-                    monitoring=False
-                    heartbeat_task.cancel()
-                    await asyncio.gather(heartbeat_task,return_exceptions=True)
+                    monitoring = False
+                    if heartbeat_task:
+                        heartbeat_task.cancel()
+                        await asyncio.gather(heartbeat_task, return_exceptions=True)
+                    if read_client_process:
+                        await stop_read_client(read_client_process)
                     await monitor_task
-                    if pulse_task:await pulse_task
-                elapsed=perf_counter()-started
-                result={**measurements.summary(),'concurrency':concurrency,'admissionSeconds':duration,'elapsedSeconds':round(elapsed,2),
-                    'readRequestsInFlightPeak':peak_in_flight,'rps':round(measurements.times.count/elapsed,2),
-                    'poolWaitP95Ms':measured(WAITS,.95),'poolLeasesSampled':len(WAITS),'sqlCalls':dict(SQL),'sqlP95Ms':measured(SQL_MS,.95),
-                    'lockWaitersPeak':lock_peak,'eventLoopLagP95Ms':measured(event_loop_lag,.95),
-                    'appAndClientCpuSeconds':round(process_time()-cpu,2),'appAndClientPeakRssKiB':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+                    if pulse_task:
+                        await pulse_task
+                elapsed = perf_counter() - started
+                rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                cpu_used = round(process_time() - cpu, 2)
+                usage = {'applicationCpuSeconds': cpu_used, 'applicationPeakRssKiB': rss} if part1_profile else {
+                    'appAndClientCpuSeconds': cpu_used, 'appAndClientPeakRssKiB': rss,
+                }
+                result = {**sample, **usage, 'concurrency': concurrency, 'admissionSeconds': duration,
+                    'elapsedSeconds': round(elapsed, 2), 'rps': round(sample['requests'] / elapsed, 2),
+                    'poolWaitP95Ms': measured(WAITS, .95), 'poolLeasesSampled': len(WAITS),
+                    'sqlCalls': dict(SQL), 'sqlP95Ms': measured(SQL_MS, .95), 'lockWaitersPeak': lock_peak,
+                    'eventLoopLagP95Ms': measured(event_loop_lag, .95)}
                 # Probe a real unrelated child at every level; never infer isolation from latency.
                 forbidden=await api.get(f"/api/guardian/children/{actors['student1001']['id']}/payments",headers={'cookie':cookies['guardian1']})
                 assert forbidden.status_code==403
@@ -265,4 +374,4 @@ if __name__ == '__main__':
     native_profile = os.getenv('ACADEMY_LOAD_PART1_PROFILE') == '1'
     loop_factory = uvicorn.Config(application).get_loop_factory() if native_profile else None
     with asyncio.Runner(loop_factory=loop_factory) as runner:
-        runner.run(main())
+        runner.run(read_client() if sys.argv[1:] == ['--read-client'] else main())

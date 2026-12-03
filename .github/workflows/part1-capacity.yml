@@ -20,8 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         profile:
-          - { name: default-pool, pool: '5', cache: '0', acceptance: '0' }
-          - { name: tuned-direct, pool: '10', cache: '1', acceptance: '1' }
+          - { name: default-pool, pool: '5', cache: '0', acceptance: '1' }
+          - { name: direct-prepared, pool: '5', cache: '1', acceptance: '0' }
     services:
       postgres:
         image: postgres:17
@@ -71,14 +71,16 @@ jobs:
           level, = receipt['levels']
           assert receipt['registeredStudents'] == 10000 and not receipt['workingTreeModified']
           assert receipt['fixture']['academy_branches'] == 2
+          assert receipt['environment']['clientProcess'] == 'separate'
           assert level['concurrency'] == 100 and level['readRequestsInFlightPeak'] == 100
+          assert level['applicationCpuSeconds'] > 0 and level['loadClientCpuSeconds'] > 0
           assert level['crossScopeDenied'] and receipt['callbackBurst']['balanced']
           assert receipt['mixedWorkload']['journalBalanced']
           assert level['errorPercent'] == 0.0
           print(json.dumps({'overallP95Ms': level['p95Ms'], 'readObjectiveMet': level['readObjectiveMet'],
                             'acceptanceProfile': os.environ['CAPACITY_ACCEPTANCE_PROFILE'] == '1'}))
           if os.environ['CAPACITY_ACCEPTANCE_PROFILE'] == '1':
-              assert level['readObjectiveMet'], 'The tuned PostgreSQL workload exceeded its acceptance limits'
+              assert level['readObjectiveMet'], 'The representative PostgreSQL workload exceeded its acceptance limits'
           PY
       - uses: actions/upload-artifact@v4
         if: always()
