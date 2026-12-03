@@ -14,7 +14,7 @@ LOG = logging.getLogger(__name__)
 RUNTIME_ROLE_SQL = """
     SELECT rolname, session_user <> current_user
       OR rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication
-      OR has_database_privilege(current_user, current_database(), 'CREATE')
+      OR has_database_privilege(current_user, current_database(), 'CREATE,TEMPORARY')
       OR EXISTS (
           SELECT 1 FROM pg_namespace n
           WHERE left(n.nspname, 3) <> 'pg_'
@@ -37,7 +37,9 @@ RUNTIME_ROLE_SQL = """
           WHERE left(n.nspname, 3) <> 'pg_' AND c.relkind IN ('r','p','S','v','m','f')
             AND (pg_has_role(runtime.oid, c.relowner, 'MEMBER')
                  OR (c.relkind IN ('r','p','f')
-                     AND has_table_privilege(runtime.oid, c.oid, 'TRUNCATE,TRIGGER')))
+                     AND has_table_privilege(runtime.oid, c.oid,
+                         CASE WHEN current_setting('server_version_num')::int >= 170000
+                              THEN 'TRUNCATE,TRIGGER,MAINTAIN' ELSE 'TRUNCATE,TRIGGER' END)))
       )
       OR EXISTS (
           SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
