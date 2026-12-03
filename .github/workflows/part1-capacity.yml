@@ -21,6 +21,7 @@ jobs:
       matrix:
         profile:
           - { name: default-pool, pool: '5', cache: '0', acceptance: '1' }
+          - { name: pool-eight, pool: '8', cache: '0', acceptance: '0' }
           - { name: direct-prepared, pool: '5', cache: '1', acceptance: '0' }
     services:
       postgres:

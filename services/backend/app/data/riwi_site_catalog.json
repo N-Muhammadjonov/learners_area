@@ -2244,7 +2244,7 @@
     "services/backend/app/academy_assistant_port.py": "d6eb99d90baac0dc9af9ed57f459c964edbbd2ac0dc663a9ce5ba518152070bf",
     "services/backend/app/tuition_ledger.py": "cf4165d9dc967d6dbda3d4f50826102a00e05b737635a39711aef45896c9e38b",
     "services/backend/app/prepaid_services.py": "33f7211031b2677acf67fa753344733d6a5a31004bc21edde357f34ddf95a048",
-    "services/backend/app/self_service_payments.py": "aaab7216b7c99d4c06a88c486dfdc6221630604cc4f5b739035449da82491652",
+    "services/backend/app/self_service_payments.py": "3893435b3b3770dad22650bfb877487cb817bee2815b2fa70a43e271463ab0ba",
     "services/backend/app/finance_balance_packets.py": "5bc8b260d955d92d30fc95205af2be7aabe7db3f1d422ed1322af6126252d214"
   }
 }
