@@ -38,6 +38,19 @@ async def seed(*, include_branches: bool = False) -> tuple[list[dict], dict]:
         for relative in json.loads((BACKEND/'tests/platform-migrations.json').read_text()):
             await connection.execute((ROOT/relative).read_text())
         if include_branches:
+            # The managed platform supplies these roles. A standalone PostgreSQL seed
+            # needs the same grant targets before applying the branch migrations.
+            await connection.execute("""DO $roles$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN
+                    CREATE ROLE anon NOLOGIN;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
+                    CREATE ROLE authenticated NOLOGIN;
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
+                    CREATE ROLE service_role NOLOGIN;
+                END IF;
+            END $roles$;""")
             for relative in json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text()):
                 await connection.execute((ROOT/relative).read_text())
         await connection.execute(

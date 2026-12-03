@@ -2242,9 +2242,9 @@
     "services/backend/app/academy_ai_tools.py": "3dd23b822612cd871b82cb14002693bf297bdc4fec794f4404022f40e81a6948",
     "services/backend/app/academy_assistant.py": "9bf963ba63dd5257c8f080b6a611bbeea9eb2bdbc650fe44706ecba5011d439b",
     "services/backend/app/academy_assistant_port.py": "d6eb99d90baac0dc9af9ed57f459c964edbbd2ac0dc663a9ce5ba518152070bf",
-    "services/backend/app/tuition_ledger.py": "87db74e74a274119ddfbb09bf310d938566e1cbcec599f558e0a8043e33f56c3",
+    "services/backend/app/tuition_ledger.py": "cf4165d9dc967d6dbda3d4f50826102a00e05b737635a39711aef45896c9e38b",
     "services/backend/app/prepaid_services.py": "33f7211031b2677acf67fa753344733d6a5a31004bc21edde357f34ddf95a048",
-    "services/backend/app/self_service_payments.py": "59cd0b3ef8c0cde60478500cab74ccc73d94b3afd11bf47194f1dd9e38e2a648",
+    "services/backend/app/self_service_payments.py": "aaab7216b7c99d4c06a88c486dfdc6221630604cc4f5b739035449da82491652",
     "services/backend/app/finance_balance_packets.py": "5bc8b260d955d92d30fc95205af2be7aabe7db3f1d422ed1322af6126252d214"
   }
 }
