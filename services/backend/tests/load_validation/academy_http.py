@@ -50,6 +50,9 @@ async def seed(*, include_branches: bool = False) -> tuple[list[dict], dict]:
                 IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN
                     CREATE ROLE service_role NOLOGIN;
                 END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='postgres') THEN
+                    CREATE ROLE postgres NOLOGIN;
+                END IF;
             END $roles$;""")
             for relative in json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text()):
                 await connection.execute((ROOT/relative).read_text())

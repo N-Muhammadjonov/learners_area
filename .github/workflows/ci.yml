@@ -70,9 +70,44 @@ jobs:
           test -n "$CHROMIUM_EXECUTABLE"
           cd services/backend
           python -m pytest -q -s --timeout=100 tests/rescue_browser_journey.py
+      - name: Prepare disposable PostgreSQL for retention and upload tests
+        run: |
+          node --input-type=module <<'JS'
+          import pg from 'pg';
+          import { applyTestMigrations } from './scripts/apply-test-migrations.mjs';
+
+          const endpoint = 'postgresql://coin_qa:coin_qa_local@127.0.0.1:55439/';
+          const admin = new pg.Client({ connectionString: endpoint + 'coin_qa' });
+          await admin.connect();
+          try {
+            await admin.query('CREATE DATABASE part3_qa');
+            await admin.query(`DO $roles$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='postgres') THEN
+                    CREATE ROLE postgres NOLOGIN;
+                END IF;
+            END $roles$;`);
+          } finally {
+            await admin.end();
+          }
+
+          const isolated = new pg.Client({ connectionString: endpoint + 'part3_qa' });
+          await isolated.connect();
+          try {
+            const report = await applyTestMigrations({ exec: sql => isolated.query(sql) },
+              process.cwd(), { academyAudit: true });
+            console.log(JSON.stringify({ applied: report.applied, deferredContent: report.deferred.length }));
+          } finally {
+            await isolated.end();
+          }
+          JS
       - name: Full backend suite
         working-directory: services/backend
+        env:
+          PART3_POSTGRES_DSN: postgresql://coin_qa:coin_qa_local@127.0.0.1:55439/part3_qa
         run: python -m pytest -q --timeout=90 -ra
+      - name: Standalone Live Partner WebSocket regression
+        working-directory: services/live-signal
+        run: python -m pytest -q -ra test_server.py
       - name: Academy role screenshots with PostgreSQL
         env:
           ACADEMY_UX_STAGE: after
