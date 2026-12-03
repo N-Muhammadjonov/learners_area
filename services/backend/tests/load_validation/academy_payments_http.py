@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections import Counter,deque
+from collections.abc import Awaitable, Callable
 import hashlib
 import json
 import os
@@ -17,7 +18,7 @@ import resource
 import subprocess
 import sys
 from time import perf_counter,process_time
-from typing import TypedDict
+from typing import Any, TypedDict
 from uuid import UUID, uuid4
 
 import asyncpg
@@ -56,6 +57,9 @@ def measured(values,point: float) -> float | None:
     return percentile(list(values),point) if values else None
 
 
+PayloadReader = Callable[[str, str], Awaitable[tuple[int, dict[str, Any], str | None]]]
+
+
 class ReadFixture(TypedDict):
     cookies: dict[str, str]
     student_ids: dict[str, str]
@@ -64,7 +68,7 @@ class ReadFixture(TypedDict):
 
 
 async def run_reads(
-    api: httpx.AsyncClient, fixture: ReadFixture, concurrency: int, deadline: float,
+    request: PayloadReader, fixture: ReadFixture, concurrency: int, deadline: float,
     measurements: Measurements,
 ) -> int:
     cookies = fixture['cookies']
@@ -101,21 +105,16 @@ async def run_reads(
             who, path, name = f'student{n}', '/api/vocabulary/packs', 'vocabulary_packs'
 
         started = perf_counter()
-        reason = None
-        try:
-            response = await api.get(path, headers={'cookie': cookies[who]})
-            code, value = response.status_code, response.json()
-            if code == 200:
-                if name.endswith('payments'):
-                    beneficiary = who if name == 'student_payments' else f'student{n}'
-                    assert value['beneficiaryStudentId'] == children[beneficiary]
-                if name == 'student_payments' and who == 'student1':
-                    assert value['position']['balanceDueMinor'] == fixture['expected_due']
-                    assert len(value['history']) == 20
-            elif code >= 500:
-                reason = value.get('reason', value.get('error', 'unexplained'))
-        except httpx.HTTPError as exc:
-            code, reason = 0, type(exc).__name__
+        code, value, reason = await request(path, cookies[who])
+        if code == 200:
+            if name.endswith('payments'):
+                beneficiary = who if name == 'student_payments' else f'student{n}'
+                assert value['beneficiaryStudentId'] == children[beneficiary]
+            if name == 'student_payments' and who == 'student1':
+                assert value['position']['balanceDueMinor'] == fixture['expected_due']
+                assert len(value['history']) == 20
+        elif code >= 500:
+            reason = value.get('reason', value.get('error', 'unexplained'))
         return name, code, (perf_counter() - started) * 1000, reason
 
     async def worker(index: int) -> None:
@@ -141,13 +140,26 @@ def http_client() -> httpx.AsyncClient:
 
 
 async def read_client() -> None:
+    import aiohttp
+
     fixture, concurrency = json.loads(sys.stdin.buffer.readline())
-    async with http_client() as api:
+    async with aiohttp.ClientSession(
+        base_url=ORIGIN, timeout=aiohttp.ClientTimeout(total=30), trust_env=False,
+        cookie_jar=aiohttp.DummyCookieJar(), connector=aiohttp.TCPConnector(limit=2100),
+        headers={'Accept-Encoding': 'gzip, deflate'},
+    ) as api:
+        async def request(path: str, cookie: str) -> tuple[int, dict[str, Any], str | None]:
+            try:
+                async with api.get(path, headers={'cookie': cookie}, allow_redirects=False) as response:
+                    return response.status, json.loads(await response.read()), None
+            except (aiohttp.ClientError, TimeoutError) as exc:
+                return 0, {}, type(exc).__name__
+
         print('ready', flush=True)
         deadline = float(sys.stdin.buffer.readline())
         measurements = Measurements()
         cpu_started = process_time()
-        peak = await run_reads(api, fixture, concurrency, deadline, measurements)
+        peak = await run_reads(request, fixture, concurrency, deadline, measurements)
         print(json.dumps({
             **measurements.summary(), 'readRequestsInFlightPeak': peak,
             'loadClientCpuSeconds': round(process_time() - cpu_started, 2),
@@ -242,7 +254,8 @@ async def main() -> None:
             'rateBackend': rate_backend, 'statementCacheSize': db.statement_cache_size(DSN),
             'eventLoop': type(asyncio.get_running_loop()).__module__, 'workers': 1,
             'transport': 'localhost HTTP; application/DB share runner',
-            'clientProcess': 'separate' if part1_profile else 'shared'},'levels':[]}
+            'clientProcess': 'separate' if part1_profile else 'shared',
+            'clientLibrary': 'aiohttp' if part1_profile else 'httpx'},'levels':[]}
     print(json.dumps({'fixture':receipt['fixture'],'environment':receipt['environment']}),flush=True)
     server=uvicorn.Server(uvicorn.Config(application,host='127.0.0.1',port=4197,backlog=4096,access_log=False,log_config=None))
     active=asyncio.create_task(server.serve())
@@ -250,6 +263,13 @@ async def main() -> None:
     pulse=None
     try:
         async with http_client() as api:
+            async def request(path: str, cookie: str) -> tuple[int, dict[str, Any], str | None]:
+                try:
+                    response = await api.get(path, headers={'cookie': cookie})
+                    return response.status_code, response.json(), None
+                except httpx.HTTPError as exc:
+                    return 0, {}, type(exc).__name__
+
             for _ in range(100):
                 try:
                     if (await api.get('/readyz')).status_code==200:break
@@ -294,7 +314,7 @@ async def main() -> None:
                 pulse_task = asyncio.create_task(pulse.run(deadline)) if pulse else None
                 try:
                     if read_client_process is None:
-                        peak = await run_reads(api, fixture, concurrency, deadline, measurements)
+                        peak = await run_reads(request, fixture, concurrency, deadline, measurements)
                         sample = {**measurements.summary(), 'readRequestsInFlightPeak': peak}
                     else:
                         stdout, _ = await asyncio.wait_for(
