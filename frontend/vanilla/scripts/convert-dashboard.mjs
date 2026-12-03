@@ -10,7 +10,7 @@ function functions(source){const ast=ts.createSourceFile('input.tsx',source,ts.S
 const text=read('src/app/app/(shell)/page.tsx'),f=functions(text);
 const declaration=name=>f.get(name).getText().replace(/^async /,'');
 let content=declaration('DashboardContent').replace('const data = await getDashboardData(user.id);','const data = scope.dashboard;');
-let lessons=declaration('DashboardOpenLessons').replace('const result = await openLessonsPromise;','const result = scope.openLessonsResult;');
+let lessons=declaration('DashboardOpenLessons').replace('const result = await openLessonsPromise;','const result = scope.openLessonsResult;').replace('href="/app/courses/ielts"','href="/app/study-plan"');
 let mock=functions(read('src/components/progress/MockProgressOverview.tsx')).get('MockProgressOverview').getText().replace('export async function','function').replace('data = await getMockOverview(userId);','data = scope.mock;');
 const expr=f.get('DashboardPage').body.statements.filter(ts.isReturnStatement).at(-1).expression.getText();
 const imports=`import {h,fragment,Link} from '../native.js';

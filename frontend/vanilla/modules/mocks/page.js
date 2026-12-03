@@ -11,8 +11,9 @@ export async function mount(context) {
   const route = url.pathname;
   const retry = dict.errorPage.retry;
   const host = h('div', {class: 'flex flex-col gap-4', 'data-mocks-host': ''});
-  root.append(h('div', {class: 'mx-auto flex max-w-3xl flex-col gap-4', 'data-route-usable': 'mocks'},
-    h('div', {},
+  const inExam = context.route?.layout === 'focus';
+  root.append(h('div', {class: inExam ? 'mx-auto flex w-full flex-col gap-4 px-3 py-4 sm:px-6' : 'mx-auto flex max-w-3xl flex-col gap-4', 'data-route-usable': 'mocks'},
+    inExam ? null : h('div', {},
       h('h1', {class: 'font-display text-2xl text-ink-900'}, dict.nav.mocks),
       h('p', {class: 'text-sm text-ink-500'}, t.subtitle)),
     host));

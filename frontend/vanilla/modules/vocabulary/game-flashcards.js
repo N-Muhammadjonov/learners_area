@@ -2,8 +2,6 @@ import {h,shuffle,gameButton,gameFrame,gameTimers,pronounceButton} from './game-
 import {collocations} from './shared.js';
 import {vocabularyCopy,fillCopy} from './copy.js';
 
-const CARDS_BEFORE_REPEAT = 3;
-
 /** Stable DOM faces let CSS animate the turn without replacing the painted card. */
 export function flashcards(ctx,host,{words,source,marks:initial={},answer,batches=[],batchIndex=0,onBatch,progress={},save=async()=>true,ordered=false}){
  const g=ctx.dict.vocabulary.games,copy=vocabularyCopy(ctx),timers=gameTimers(ctx),marks={...initial},groups=batches.map(b=>({...b}));
@@ -15,19 +13,18 @@ export function flashcards(ctx,host,{words,source,marks:initial={},answer,batche
  let pass=Number.isSafeInteger(progress.pass)?Math.max(1,progress.pass):1;
  let flipped=false,marking=null,article,announcement,flipButton,front,back,saveError='';
 
- // Each pending repeat stores its original card position and the cursor at
- // which it becomes due. The saved deck and cursor still count unique cards.
+ // Deferred cards cycle in FIFO order once the main deck has been shown.
  let repeats=[];
  if(Array.isArray(progress.repeats)&&progress.deck?.length===deck.length){
   const restored=new Map();
   for(const item of progress.repeats){
    if(!Array.isArray(item))continue;
-   const [card,after]=item;
-   if(Number.isInteger(card)&&card>=0&&card<index&&Number.isInteger(after)&&after>card&&after<=deck.length){
-    restored.set(card,after);
+   const [card]=item;
+   if(Number.isInteger(card)&&card>=0&&card<index){
+    restored.set(card,deck.length);
    }
   }
-  repeats=[...restored].sort(([cardA,afterA],[cardB,afterB])=>afterA-afterB||cardA-cardB);
+  repeats=[...restored];
  }
  const skipConsumed=()=>{while(index<deck.length&&skipped.has(deck[index].id))index++;};
  const activePosition=()=>repeats[0]?.[1]<=index?repeats[0][0]:index;
@@ -75,12 +72,8 @@ export function flashcards(ctx,host,{words,source,marks:initial={},answer,batche
   flipButton.disabled=true;
 
   const nextIndex=isRepeat?index:index+1;
-  let nextRepeats=repeats;
-  if(isRepeat){
-   nextRepeats=repeats.slice(1);
-  }else if(!known){
-   nextRepeats=[...repeats,[position,Math.min(nextIndex+CARDS_BEFORE_REPEAT,deck.length)]];
-  }
+  const nextRepeats=isRepeat?repeats.slice(1):[...repeats];
+  if(!known)nextRepeats.push([position,deck.length]);
   try{
    // The extra appearance is practice. The original assessment determines
    // the end-of-pass Not yet list until the learner starts another pass.
@@ -97,7 +90,7 @@ export function flashcards(ctx,host,{words,source,marks:initial={},answer,batche
    marking=null;saveError=copy.saveFailed;paint();return;
   }
   if(ctx.signal.aborted)return;
-  const learned=known&&!isRepeat;
+  const learned=known;
   article.dataset.marking=learned?'known':'notYet';
   article.querySelector('.flashcard-back-actions').append(h('p',{class:`flashcard-mark-feedback ${learned?'is-learned':'is-not-yet'}`,role:'status','aria-live':'polite'},learned?g.learned:g.notYetLabel));
   timers.later(()=>{

@@ -46,7 +46,8 @@ export function createRouter({root,routes,notFound,onError,canonicalize,prepare,
   const id=++serial;controller?.abort(navigation.refresh?'route-refresh':'superseded');controller=new AbortController();const flight=controller,signal=flight.signal;
   if(active&&(navigation.refresh||active.pendingMount)){dispose(active,navigation.refresh?'route-refresh':'route-left');active=null;}
   if(!navigation.refresh){if(!active)for(const key of Object.keys(state))delete state[key];state={};}sameDocument=null;
-  const record=exactRoutes.get(url.pathname)??(url.pathname.endsWith('/')?exactRoutes.get(url.pathname.slice(0,-1)||'/'):undefined)??dynamicRoutes.find(r=>r.match.test(url.pathname));
+  const route=exactRoutes.get(url.pathname)??(url.pathname.endsWith('/')?exactRoutes.get(url.pathname.slice(0,-1)||'/'):undefined)??dynamicRoutes.find(r=>r.match.test(url.pathname));
+  const record=route?.layoutFor?{...route,layout:route.layoutFor(url)}:route;
   const measurement=metrics?.begin({pattern:record?.pattern??'other',kind:navigation.refresh?'refresh':navigation.kind??'navigate',signal});
   let context,staging,cleanup;
   const resume=[],pause=[],hooks={history:null,navigate:null};

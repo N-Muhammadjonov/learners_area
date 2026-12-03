@@ -5,17 +5,22 @@ const CSS = `
 .mock-native *{box-sizing:border-box}.mock-native button,.mock-native input,.mock-native select{font:inherit;color:inherit}
 .mock-native-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#f5f7f9;border-bottom:1px solid #cad3dd}
 .mock-native-tabs,.mock-native-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mock-native button{background:white;border:1px solid #aab8c7;border-radius:5px;padding:6px 11px;cursor:pointer}
+html[data-theme] #root .mock-native[data-mock-native] :is(.mock-native-tabs,.mock-native-nav) button:hover,
+.mock-native[data-mock-native] :is(.mock-native-tabs,.mock-native-nav) button:focus-visible{background:#e5f1ff!important;border-color:#476d95!important;color:#173f6b!important}
+.mock-native[data-mock-native] :is(.mock-native-tabs,.mock-native-nav) button:focus-visible{outline:2px solid #287dbd;outline-offset:2px}
+html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],select):is(:focus,:focus-visible,:hover){background:#f5faff!important;color:#17212d!important;border-color:#476d95!important}
 .mock-native button[aria-selected=true]{background:#dfedfb;border-color:#155a9f;color:#124777}.mock-native-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:430px}
 .mock-native-pane{min-width:0;padding:clamp(12px,2.4vw,24px);max-height:66vh;overflow:auto}.mock-native-pane:first-child{border-right:1px solid #cad3dd}.mock-native h3{font-size:21px;margin:0 0 18px}.mock-native h4{font-size:18px;margin:0 0 12px}
 [data-mock-native="listening"] .mock-native-grid{grid-template-columns:minmax(0,1fr);min-height:0}
 [data-mock-native="listening"] .mock-native-pane{max-height:none;overflow:visible}
 [data-mock-native="listening"] .mock-native-pane:first-child{border-right:0;border-bottom:1px solid #cad3dd;background:#f5f7f9}
 [data-mock-native="listening"] .mock-native-pane>div,[data-mock-native="listening"] .mock-native-audio{width:min(100%,52rem);margin-inline:auto}
-.mock-native-audio audio{width:100%;display:block}
+.mock-native-audio audio:not([hidden]){width:100%;display:block}
 .mock-native-audio p{margin:8px 0 0}
 .mock-native p{margin:0 0 14px;white-space:pre-wrap}.mock-native-group{margin-bottom:30px}.mock-native-question{padding:14px 0;border-bottom:1px solid #e1e7ed;scroll-margin-top:20px}
 .mock-native :is(input,select){color-scheme:light!important}
-.mock-native:is([data-mock-native]) :is(input[type=text],select){border:1px solid #8c9eaf!important;border-radius:4px;background:#fff!important;color:#17212d!important;min-width:0;max-width:100%;padding:7px 9px}
+html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],select),
+.mock-native[data-mock-native] :is(input[type=text],select){border:1px solid #8c9eaf!important;border-radius:4px;background:#fff!important;color:#17212d!important;min-width:0;max-width:100%;padding:7px 9px}
 .mock-native input[type=text]{width:min(100%,13rem)}
 .mock-native input::placeholder{color:#526378!important}
 .mock-native-gap{display:inline-flex;align-items:baseline;gap:.4rem;vertical-align:baseline;max-width:100%;margin:.2rem .3rem}
@@ -202,14 +207,27 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
 
 export function renderObjectiveReview(items,locale='en'){
   const uz=locale==='uz';
-  return el('section',{class:'mock-review','data-mock-objective-review':''},el('style',{},CSS),
-    el('h3',{class:'font-display text-lg'},uz?'Javoblar va izohlar':'Answers and explanations'),
-    ...items.map(item=>el('details',{'data-mock-review-question':item.questionId},
-      el('summary',{},`${item.number}. ${typeof item.isCorrect==='boolean'?(item.isCorrect?(uz?'To‘g‘ri':'Correct'):(uz?'Noto‘g‘ri':'Incorrect'))+' · ':''}${item.correctAnswer}`),
-      el('p',{class:'mt-3 whitespace-pre-wrap'},item.questionText),
-      el('p',{},`${uz?'Sizning javobingiz':'Your answer'}: ${item.studentAnswer||'—'}`),
-      el('p',{},`${uz?'To‘g‘ri javob':'Correct answer'}: ${item.correctAnswer}`),
-      item.explanation?el('p',{class:'mt-2 whitespace-pre-wrap'},item.explanation):null,
-      item.evidenceQuote?el('blockquote',{},item.evidenceQuote):null,
-      item.evidence?.passageNo?el('p',{class:'text-xs text-ink-500'},`Passage ${item.evidence.passageNo} · ${uz?'Paragraf':'Paragraph'} ${item.evidence.paragraph||''}`):null)));
+  const labels=uz
+    ? {title:'Javoblar va izohlar',correct:'To‘g‘ri',incorrect:'Noto‘g‘ri',empty:'Javobsiz',
+       response:'Sizning javobingiz',expected:'To‘g‘ri javob',alternatives:'Qabul qilinadigan boshqa javoblar',paragraph:'Paragraf'}
+    : {title:'Answers and explanations',correct:'Correct',incorrect:'Incorrect',empty:'Unanswered',
+       response:'Your answer',expected:'Correct answer',alternatives:'Other accepted answers',paragraph:'Paragraph'};
+  const entries=items.map(item=>{
+    const response=String(item.studentAnswer??'').trim();
+    const status=response?(typeof item.isCorrect==='boolean'?(item.isCorrect?'correct':'incorrect'):''): 'empty';
+    const tone=status==='correct'?'text-band-good':status==='incorrect'?'text-band-bad':'text-ink-500';
+    const alternatives=(item.acceptedAnswers??[]).filter(value=>value!==item.correctAnswer);
+    return el('details',{'data-mock-review-question':item.questionId,'data-mock-review-outcome':status},
+      el('summary',{},el('strong',{},'Q'+item.number+' '),status?el('span',{class:tone},labels[status]):null),
+      item.questionText?el('p',{class:'mt-3 whitespace-pre-wrap'},item.questionText):null,
+      response?el('p',{},labels.response+': ',el('strong',{class:tone},response)):null,
+      response&&item.correctAnswer&&status==='incorrect'
+        ?el('p',{},labels.expected+': ',el('strong',{},String(item.correctAnswer))):null,
+      response&&alternatives.length?el('p',{},labels.alternatives+': '+alternatives.join(' · ')):null,
+      response&&item.explanation?el('p',{class:'mt-2 whitespace-pre-wrap'},item.explanation):null,
+      response&&item.evidenceQuote?el('blockquote',{class:'text-[#17212d]'},item.evidenceQuote):null,
+      response&&item.evidence?.passageNo?el('p',{class:'text-xs text-ink-500'},`Passage ${item.evidence.passageNo} · ${labels.paragraph} ${item.evidence.paragraph||''}`):null);
+  });
+  return el('details',{class:'mock-review','data-mock-objective-review':''},
+    el('summary',{class:'font-medium'},labels.title),el('style',{},CSS),...entries);
 }

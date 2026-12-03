@@ -1,4 +1,4 @@
-import {h,button,loading,fail,request,guardArray,fmt} from './shared.js';
+import {h,loading,fail,request,guardArray,fmt} from './shared.js';
 /** Standing stays visible when award history fails, and compact still shows the class ranking. */
 export function mountBoard(ctx,host,{compact=false}={}){
  const {dict,signal}=ctx,t=dict.vocabulary.board,node=h('div',{class:'card flex flex-col gap-3 p-4','data-leaderboard':''});host.append(node);let data=null,awards=[],awardsFailed=false,failed=false,busy=false,queued=false,awardsBusy=false;
@@ -12,7 +12,7 @@ export function mountBoard(ctx,host,{compact=false}={}){
   if(awardsFailed)node.append(fail(ctx,'award-history',readAwards));
   const labels={new_word:t.legacyAward,revision:t.revisionAward,game_answer:t.gameAward,sentence:t.sentenceAward};if(awards.length)node.append(h('div',{class:'border-t border-ink-100 pt-3'},h('h3',{class:'text-xs font-medium uppercase tracking-wide text-ink-300'},t.recent),h('ul',{class:'mt-2 space-y-1 text-xs text-ink-500'},awards.slice(0,5).map(award=>h('li',{class:'flex items-center justify-between gap-2'},h('span',{},labels[award.kind]??award.kind),h('span',{class:'text-ink-300'},'+'+award.points+' · '+fmt(award.createdAt,ctx.locale)))))));else if(!awardsFailed)node.append(h('p',{class:'text-xs text-ink-300'},t.noRecent));
  }
- async function load(standingOnly=false){if(busy){queued=true;return;}busy=true;failed=false;if(!data)paint();try{const result=await request('/api/vocabulary/leaderboard'+(compact||standingOnly?'?view=standing':''),{signal});if(signal.aborted)return;data=result;if(!compact&&!standingOnly){awards=guardArray(result,'awards');awardsFailed=result.awardsUnavailable===true;}}catch{failed=true;}finally{busy=false;if(!signal.aborted){paint();if(queued){queued=false;void load();}}}}
+ async function load(standingOnly=false){if(busy){queued=true;return;}busy=true;failed=false;if(!data)paint();try{const result=await request('/api/vocabulary/leaderboard'+(compact||standingOnly?'?view=standing':''),{signal,fresh:true});if(signal.aborted)return;data=result;if(!compact&&!standingOnly){awards=guardArray(result,'awards');awardsFailed=result.awardsUnavailable===true;}}catch{failed=true;}finally{busy=false;if(!signal.aborted){paint();if(queued){queued=false;void load();}}}}
  async function readAwards(){if(awardsBusy)return;awardsBusy=true;try{const result=await request('/api/vocabulary/leaderboard?view=awards',{signal});if(signal.aborted)return;awards=guardArray(result,'awards');awardsFailed=false;}catch{awardsFailed=true;}finally{awardsBusy=false;if(!signal.aborted)paint();}}
  const ledger=()=>void load();window.addEventListener('vocab:ledger-changed',ledger,{signal});void load();
 }

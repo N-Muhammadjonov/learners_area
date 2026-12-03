@@ -637,7 +637,7 @@ async def preview_mock_materials(req: Request, testId: str):
         materials = {}
         for section in sections:
             slot = 'writingTask1' if section['content_type'] == 'task1' else ('writingTask2' if section['content_type'] == 'task2' else section['skill'])
-            material = await mock._load_section_questions_from_version(con, dict(section), reveal_keys=True)
+            material = await mock._load_section_questions_from_version(con, dict(section), reveal_keys=False)
             if slot == 'speaking' and material.get('speakingMode') == 'auto':
                 material = mock.select_attempt_speaking_material(material) if mock._valid_auto_speaking_pool(material) else {}
             materials[slot] = material

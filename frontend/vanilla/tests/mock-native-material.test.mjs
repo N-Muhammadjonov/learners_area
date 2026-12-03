@@ -94,9 +94,11 @@ test('review renders rationale as text and staff preview does not invent a grade
   let closed=false;
   const preview=renderMockPreview({testId:'test-1',title:'Mock 1',materials:{reading:{...material,questions:material.questions.map(q=>({...q,explanation:'Clear reason.',correctAnswer:'A'}))}}},
     {locale:'uz',onClose:()=>{closed=true;}});
-  [...preview.querySelectorAll('button')].find(b=>b.textContent==='Javob va izohlarni ko‘rish').click();
-  assert.equal(preview.querySelectorAll('[data-mock-review-question]').length,7);
-  assert.doesNotMatch(preview.querySelector('[data-mock-objective-review]').textContent,/Noto‘g‘ri/);
+  assert.equal(preview.querySelector('[data-mock-objective-review]'),null);
+  assert.doesNotMatch(preview.textContent,/Clear reason/);
+  const unanswered=renderObjectiveReview([{...item,studentAnswer:'',isCorrect:null}],'en');
+  assert.equal(unanswered.querySelector('[data-mock-review-outcome]').dataset.mockReviewOutcome,'empty');
+  assert.doesNotMatch(unanswered.textContent,/Incorrect|Correct answer|Exact passage evidence/);
   [...preview.querySelectorAll('button')].find(b=>b.textContent==='Ko‘rishni yopish').click();
   assert.equal(closed,true);
 });

@@ -113,7 +113,7 @@ async def allow_resource(con,user,key):
         if not isinstance(payload,dict) or payload.get('mediaObjectKey')!=key:return 'not_found'
         if user['role']=='owner':return 'allowed'
         if user['role'] in ('teacher','admin') and row['created_by_user_id']==user['id']:return 'allowed'
-        if user['role'] not in ('student','teacher'):return 'forbidden'
+        if user['role'] not in ('student','teacher','admin'):return 'forbidden'
         linked=await con.fetchval("""SELECT EXISTS(
             SELECT 1 FROM mock_attempts a,
             LATERAL jsonb_array_elements(a.mock_snapshot->'sections') s
@@ -148,7 +148,7 @@ async def allow_resource(con,user,key):
               JOIN mock_attempts a ON a.id=r.attempt_id WHERE r.object_key=$1 LIMIT 1''',key)
     if not attempt:return 'not_found'
     if user['role']=='owner':return 'allowed'
-    if user['role']=='student':return 'allowed' if attempt['user_id']==user['id'] else 'forbidden'
+    if attempt['user_id']==user['id'] and user['role'] in ('student','teacher','admin'):return 'allowed'
     if user['role']=='teacher':
         allowed=await con.fetchval('''SELECT EXISTS(SELECT 1 FROM teacher_student_links l JOIN users s
           ON s.id=l.student_user_id AND s.role='student' WHERE l.teacher_user_id=$1 AND l.student_user_id=$2)''',

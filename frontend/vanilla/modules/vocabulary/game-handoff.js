@@ -3,18 +3,27 @@
  * The shared source order is carried inside each attempt's state, never in
  * browser-local persistent storage.
  */
+function activeCardRepeat(state, index) {
+  return (Array.isArray(state.repeats)?state.repeats:[])
+    .find(repeat=>Array.isArray(repeat)&&Number.isSafeInteger(repeat[0])&&repeat[0]>=0&&
+      repeat[0]<index&&index===state.deck.length)?.[0];
+}
+
 export function nextHandoffWord(gameId, state = {}, sourceDeck = []) {
   if (!Array.isArray(sourceDeck) || sourceDeck.length === 0) return null;
   const deck = gameId === 'match' ? state.left : state.deck;
   if (!Array.isArray(deck) || deck.length === 0) return sourceDeck[0];
   if (gameId === 'match') {
     const matched = new Set(Array.isArray(state.matched) ? state.matched : []);
+    if(deck.includes(state.selected)&&!matched.has(state.selected)&&sourceDeck.includes(state.selected))return state.selected;
     const pending = deck.find(id => !matched.has(id) && sourceDeck.includes(id));
     if (pending) return pending;
   } else {
     const index = gameId === 'race' && state.finished === true
       ? deck.length : Number.isSafeInteger(state.index)
         ? Math.max(0, Math.min(state.index, deck.length)) : 0;
+    const repeat = gameId==='cards'?activeCardRepeat(state,index):undefined;
+    if (repeat!==undefined&&sourceDeck.includes(deck[repeat])) return deck[repeat];
     if (index < deck.length && sourceDeck.includes(deck[index])) return deck[index];
   }
   const final = deck.at(-1);
@@ -39,6 +48,11 @@ export function completedHandoffWords(gameId,attempt,sourceDeck=[]) {
       index=gameId==='race'&&state.finished===true?deck.length:
         Number.isSafeInteger(state.index)?Math.max(0,Math.min(deck.length,state.index)):0;
     for(const id of deck.slice(0,index))completed.add(id);
+    if(gameId==='cards'&&Array.isArray(state.repeats)){
+      for(const repeat of state.repeats){
+        if(Array.isArray(repeat))completed.delete(deck[repeat[0]]);
+      }
+    }
   }
   return [...completed].filter(id=>all.has(id));
 }

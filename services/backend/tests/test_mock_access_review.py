@@ -82,7 +82,7 @@ class AccessAndReviewTests(unittest.TestCase):
         self.db.mock_tests[self.db.mock_test_id]['publication_state'] = 'draft'
         self.assertEqual(self.call(author.set_mock_access, {'locked': False}).status_code, 409)
 
-    def test_admin_can_preview_only_own_uploaded_media(self):
+    def test_admin_can_play_other_mock_media_only_from_an_owned_attempt(self):
         from app.step20_media_port import allow_resource
 
         key = f'mock/materials/{uuid.uuid4()}/recording.mp3'
@@ -92,8 +92,12 @@ class AccessAndReviewTests(unittest.TestCase):
         own_admin = {'id': self.db.owner_id, 'role': 'admin'}
         other_admin = {'id': uuid.uuid4(), 'role': 'admin'}
         self.assertEqual(asyncio.run(allow_resource(con, own_admin, key)), 'allowed')
-        self.assertEqual(asyncio.run(allow_resource(con, other_admin, key)), 'forbidden')
         con.fetchval.assert_not_awaited()
+        con.fetchval.return_value = False
+        self.assertEqual(asyncio.run(allow_resource(con, other_admin, key)), 'forbidden')
+        con.fetchval.return_value = True
+        self.assertEqual(asyncio.run(allow_resource(con, other_admin, key)), 'allowed')
+        self.assertEqual(con.fetchval.await_args.args[2:], (other_admin['id'], False))
 
     def test_publication_opens_the_test_to_students_in_the_same_update(self):
         rows = [{'id': uuid.uuid4(), 'title': slot, 'module': 'mock', 'track': 'academic',
