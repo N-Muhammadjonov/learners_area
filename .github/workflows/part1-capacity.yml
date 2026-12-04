@@ -24,6 +24,7 @@ jobs:
           - { name: production-pool, pool: '12', cache: '1', acceptance: '1' }
           - { name: production-pool-repeat, pool: '12', cache: '1', acceptance: '1' }
           - { name: uncached-fallback, pool: '5', cache: '0', acceptance: '0' }
+          - { name: application-profile, pool: '12', cache: '1', acceptance: '0', diagnose: '1' }
     services:
       postgres:
         image: postgres:17
@@ -61,8 +62,25 @@ jobs:
       - run: python -m pip install -r services/backend/requirements-dev.txt aiohttp==3.14.5
       - run: python scripts/build_native_assets.py
       - name: Exercise the committed PostgreSQL workload
+        if: matrix.profile.diagnose != '1'
         run: python services/backend/tests/load_validation/academy_payments_http.py
+      - name: Profile application work separately from acceptance
+        if: matrix.profile.diagnose == '1'
+        run: |
+          profile_path="$RUNNER_TEMP/part1-application.prof"
+          workload_status=0
+          python -m cProfile -o "$profile_path" services/backend/tests/load_validation/academy_payments_http.py || workload_status=$?
+          python - "$profile_path" <<'PY'
+          import pstats
+          import sys
+
+          profile = pstats.Stats(sys.argv[1]).strip_dirs()
+          profile.sort_stats('tottime').print_stats(45)
+          profile.sort_stats('cumulative').print_stats(r'routing\.py|security\.py|main\.py|request_lifecycle\.py|connection\.py', 45)
+          PY
+          exit "$workload_status"
       - name: Check the capacity objective and fixture
+        if: matrix.profile.diagnose != '1'
         run: |
           python - <<'PY'
           import json
