@@ -49,7 +49,7 @@ def public_row(row):
 async def upload_response(req:Request,id:str):
     from . import mock_system_port as mock
     user=await mock._auth_user(req)
-    denied=mock._require_student(user)
+    denied=mock._require_attempt_role(user)
     if denied:return denied
     from .rate_limit import async_counter,too_many
     limited=await async_counter('upload_intent',str(user['id']),consume=True)

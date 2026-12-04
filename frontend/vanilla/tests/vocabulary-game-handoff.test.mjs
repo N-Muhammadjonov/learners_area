@@ -62,3 +62,12 @@ test('matching out of order remembers all completed IDs so a new game cannot for
  const carry=mergeHandoffState('choice',{_handoff:{completed:done,sourceDeck:source}},source,2);
  assert.deepEqual(carry._handoff.completed,done);
 });
+
+test('handoff keeps a deferred flashcard as the current word after the main deck ends',()=>{
+ const state={deck:source,index:24,repeats:[[2,24],[10,24]]};
+ assert.equal(nextHandoffWord('cards',state,source),'word-3');
+ const completed=completedHandoffWords('cards',{state},source);
+ assert(!completed.includes('word-3'));
+ assert(!completed.includes('word-11'));
+ assert.equal(completed.length,22);
+});

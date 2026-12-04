@@ -60,4 +60,7 @@ def test_partial_failures_preserve_navigation(monkeypatch):
     assert r.status_code==200 and r.json()['partial'] is True
     assert any(h['href']=='/app/grammar' for h in r.json()['results'])
     r=TestClient(core.app).get('/api/search?q=unlikely-nonsense-1022')
+    assert r.status_code==200 and r.json()['results']==[] and r.json()['partial'] is True
+    monkeypatch.setattr(s, 'content_search', AsyncMock(return_value={'results': [], 'failedCategories': 12}))
+    r=TestClient(core.app).get('/api/search?q=unlikely-nonsense-1022')
     assert r.status_code==503 and r.json()=={'error':'search_unavailable'}

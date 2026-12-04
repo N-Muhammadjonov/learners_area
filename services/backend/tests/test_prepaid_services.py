@@ -1,5 +1,5 @@
 """Configurable tariffs and confirmed-cash service accounting on real PostgreSQL."""
-from datetime import date,datetime,timedelta,timezone
+from datetime import date,datetime,time,timedelta,timezone
 from fractions import Fraction
 from math import ceil
 from uuid import UUID,uuid4
@@ -7,7 +7,7 @@ from uuid import UUID,uuid4
 import asyncpg
 import pytest
 
-from app import prepaid_services as service,tuition_ledger as ledger
+from app import academy_sessions,prepaid_services as service,tuition_ledger as ledger
 from test_academy_learning_journey import journey,request,API
 from test_self_service_payments import family,payme_config,new_intent,pay,rpc,child_path
 
@@ -148,6 +148,14 @@ async def test_held_lesson_deducts_once_attendance_edits_never_charge(family,mon
     sessions=await request(client,a['owner'],'POST',path+'/sessions',201,json={
         'seriesId':str(uuid4()),'room':'P1','localDate':str(day),'localStart':'00:00','durationMinutes':15})
     route=path+'/sessions/'+sessions['sessions'][0]['id']
+
+    class AfterLesson(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            finished = cls.combine(day, time(0, 16), academy_sessions.Calendar)
+            return finished.astimezone(tz)
+
+    monkeypatch.setattr(academy_sessions, 'datetime', AfterLesson)
     await request(client,a['owner'],'PUT',route,json={'status':'held','revision':1})
     await request(client,a['owner'],'PUT',route,json={'status':'held','revision':1})
     await request(client,a['owner'],'PUT',route+'/attendance',json={

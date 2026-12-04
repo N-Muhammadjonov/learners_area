@@ -304,11 +304,13 @@ def _mock_access_locked(row: dict[str, Any]) -> bool:
     return isinstance(metadata, dict) and metadata.get('accessLocked') is True
 
 
-def _require_student(user: dict[str, Any] | None):
+MOCK_ATTEMPT_ROLES = ('student', 'teacher', 'admin', 'owner')
+
+def _require_attempt_role(user: dict[str, Any] | None):
     if not user:
         return _err('unauthenticated', 'Sign in again.', 401)
-    if user.get('role') != 'student':
-        return _err('forbidden', 'Only students can take mock exams.', 403)
+    if user.get('role') not in MOCK_ATTEMPT_ROLES:
+        return _err('forbidden', 'This account cannot take mock exams.', 403)
     return None
 
 
@@ -578,7 +580,7 @@ async def get_mocks_catalog(req: Request):
             'publishAt': _iso(t['publish_at']),
             'sectionCount': int(t['section_count'] or 0),
             'resumableAttemptId': str(resumable['id']) if resumable else None,
-            'canStart': user.get('role') == 'student' and is_published and not access_locked,
+            'canStart': user.get('role') in MOCK_ATTEMPT_ROLES and is_published and not access_locked,
             'canPreview': user.get('role') == 'owner' or (
                 user.get('role') in ('teacher', 'admin') and t.get('created_by_user_id') == user['id']),
         })
@@ -626,7 +628,7 @@ async def get_mocks_catalog(req: Request):
 @router.post('/api/mocks/{testId}/attempts')
 async def start_or_resume_mock_attempt(req: Request, testId: str):
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     tid = core.uuid_value(testId)
@@ -975,7 +977,7 @@ async def get_mock_attempt_snapshot(req: Request, id: str):
 async def update_mock_listening_playback(req: Request, id: str):
     """TASK 4: Authoritative server-persisted Listening single-play policy."""
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     aid = core.uuid_value(id)
@@ -1122,7 +1124,7 @@ async def update_mock_listening_playback(req: Request, id: str):
 @router.put('/api/mocks/attempts/{id}/sections/{skill}/draft')
 async def save_mock_section_draft(req: Request, id: str, skill: str):
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     aid = core.uuid_value(id)
@@ -1236,7 +1238,7 @@ async def save_mock_section_draft(req: Request, id: str, skill: str):
 async def create_mock_speaking_upload_intent(req: Request, id: str):
     """TASK 1 & TASK 2: Create an authenticated upload intent bound to (user, attempt, part, sha256, bytes)."""
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     aid = core.uuid_value(id)
@@ -1359,7 +1361,7 @@ async def create_mock_speaking_upload_intent(req: Request, id: str):
 async def upload_mock_speaking_bytes(req: Request, id: str, uploadId: str):
     """TASK 1 & TASK 2: Receive raw recorded audio bytes, verify size, SHA-256, and container magic, and store in R2/local storage."""
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     aid = core.uuid_value(id)
@@ -1436,7 +1438,7 @@ async def finalize_mock_speaking_upload(req: Request, id: str):
     Never trusts client-supplied metadata or hashes without storage verification.
     """
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     aid = core.uuid_value(id)
@@ -1610,7 +1612,7 @@ async def finalize_mock_speaking_upload(req: Request, id: str):
 @router.post('/api/mocks/attempts/{id}/sections/{skill}/submit')
 async def submit_mock_section(req: Request, id: str, skill: str):
     user = await _auth_user(req)
-    err_resp = _require_student(user)
+    err_resp = _require_attempt_role(user)
     if err_resp:
         return err_resp
     aid = core.uuid_value(id)
@@ -1934,14 +1936,13 @@ async def get_mock_attempt_results(req: Request, id: str):
         if not attempt:
             return _err('not_found', 'Attempt not found.', 404)
 
-        if user['role'] == 'student':
-            if attempt['user_id'] != user['id']:
+        if user['role'] not in MOCK_ATTEMPT_ROLES:
+            return _err('forbidden', 'Forbidden.', 403)
+        if attempt['user_id'] != user['id']:
+            if user['role'] not in TEACHER_OWNER_ROLES:
                 return _err('not_found', 'Attempt not found.', 404)
-        elif user['role'] in TEACHER_OWNER_ROLES:
             if not await _verify_teacher_can_access_attempts(con, user, [aid]):
                 return _err('forbidden', 'Student is not assigned to your roster.', 403)
-        else:
-            return _err('forbidden', 'Forbidden.', 403)
 
         subs = await con.fetch(
             'SELECT * FROM mock_section_submissions WHERE attempt_id = $1 ORDER BY started_at, skill',
@@ -1959,9 +1960,12 @@ async def get_mock_attempt_results(req: Request, id: str):
 
         # Feedback must not reveal answers while any part of this full exam is active.
         submitted = {s['skill'] for s in subs if s['submitted_at'] is not None}
-        if attempt['submitted_at'] is not None and all(sk in submitted for sk in FULL_MOCK_SKILLS):
-            snapshot = attempt['mock_snapshot']
-            snapshot = json.loads(snapshot) if isinstance(snapshot, str) else (snapshot or {})
+        snapshot = attempt['mock_snapshot']
+        snapshot = json.loads(snapshot) if isinstance(snapshot, str) else (snapshot or {})
+        expected = {section.get('skill') for section in snapshot.get('sections', [])}
+        if snapshot.get('kind', 'full') == 'full':
+            expected.update(FULL_MOCK_SKILLS)
+        if attempt['submitted_at'] is not None and expected and expected <= submitted:
             for sk in ('listening', 'reading'):
                 definition = next((s for s in snapshot.get('sections', []) if s.get('skill') == sk), None)
                 submission = next((s for s in subs if s['skill'] == sk), None)

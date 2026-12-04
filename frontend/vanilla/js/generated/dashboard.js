@@ -58,7 +58,7 @@ export function render(scope) {
         return (h(Card, { "data-open-lessons": true },
             h("div", { className: "flex flex-wrap items-center justify-between gap-2" },
                 h("h2", { className: "font-display text-lg text-ink-900" }, dict.dashboard.openNow),
-                h(Link, { href: "/app/courses/ielts", className: "btn-secondary " },
+                h(Link, { href: "/app/study-plan", className: "btn-secondary " },
                     dict.dashboard.fullRoadmap,
                     " \u2192")),
             openLessons.length === 0 ? (h("p", { className: "mt-1 text-sm text-ink-500", "data-open-lessons-empty": true }, dict.dashboard.nothingOpenYet)) : (h("ul", { className: "mt-2 flex flex-col divide-y divide-ink-100" }, openLessons.map((lesson) => (h("li", { key: lesson.id, className: "py-2", "data-open-lesson": lesson.id },
