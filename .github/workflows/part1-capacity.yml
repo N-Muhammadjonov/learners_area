@@ -69,7 +69,7 @@ jobs:
         run: |
           profile_path="$RUNNER_TEMP/part1-application.prof"
           workload_status=0
-          python -m cProfile -o "$profile_path" services/backend/tests/load_validation/academy_payments_http.py || workload_status=$?
+          python -m cProfile -o "$profile_path" "$GITHUB_WORKSPACE/services/backend/tests/load_validation/academy_payments_http.py" || workload_status=$?
           python - "$profile_path" <<'PY'
           import pstats
           import sys
