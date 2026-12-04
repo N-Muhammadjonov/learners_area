@@ -1,9 +1,9 @@
 import {el,listen} from '../../js/dom.js';
 import {captureAudioSession} from '../shared/recording-playback.js';
 import {createRecordingPreview} from '../shared/recording-preview.js';
+import {practiceSubmission} from './upload.js';
 /** Port of src/lib/audio/recorder.ts and LocalAnswerRecorder.tsx.
- * Local practice recordings never leave the browser. The stop/cancel methods
- * release media tracks even on cancellation, rejection and route exit. */
+ * The stop/cancel methods release media tracks on cancellation, rejection and route exit. */
 const CANDIDATES=[['audio/webm;codecs=opus','webm'],['audio/webm','webm'],['audio/ogg;codecs=opus','ogg'],['audio/mp4','m4a'],['audio/aac','aac'],['','webm']];
 export class RecorderError extends Error{constructor(code){super(code);this.code=code;this.name='RecorderError';}}
 export const isSupported=()=>typeof MediaRecorder!=='undefined'&&!!navigator.mediaDevices?.getUserMedia;
@@ -51,16 +51,19 @@ export function createStreamRecorder(tracks,releaseTracks=()=>{}){
   });},cancel,elapsedMs:()=>Date.now()-started
  };
 }
-/** Native local-only Practice answer recording. Mirrors preparation and answer limits. */
-export function localAnswerRecorder(context,{id,part,lock,answerSeconds}){
- const t=context.dict.speakingStudy,{signal}=context;
+/** Practice plays back locally, with an explicit submission for assigned plan questions. */
+export function localAnswerRecorder(context,{id,part,lock,answerSeconds,fromPlan=false}){
+ const t=context.dict.speakingStudy,copy=context.dict.speakingPractice,{signal}=context;
+ const submitLabel=context.locale==='uz'?'Reja uchun topshirish':'Submit for study plan';
  const host=el('div',{class:'mt-3 space-y-3','data-local-recorder':id}),actions=el('div',{class:'flex flex-wrap gap-2'}),output=el('div',{}),err=el('p',{role:'alert',class:'text-band-bad'});
  host.append(actions,output,err);
  const limit=answerSeconds??(part==='part2'?120:part==='part3'?45:30);
  let phase='idle',epoch=0,record=null,media=null,objectURL=null,timer=null,started=0,prepStart=0,busy=false,getting=false,preview=null;
+ let submission=null,submitted=false,saveController=null;
+ const discardSubmission=()=>{saveController?.abort();submission?.discard();submission=null;};
  const clear=()=>{if(timer)clearInterval(timer);timer=null;};
  const releaseAudio=()=>{preview?.destroy();preview=null;if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null;output.replaceChildren();};
- const destroy=()=>{epoch++;clear();record?.cancel();record=null;releaseAudio();getting=false;busy=false;lock(id,false);};
+ const destroy=()=>{epoch++;clear();record?.cancel();record=null;discardSubmission();releaseAudio();getting=false;busy=false;lock(id,false);};
  signal.addEventListener('abort',destroy,{once:true});
  function setBusy(v){if(busy!==v){busy=v;lock(id,v);}}
  function render(){if(signal.aborted)return;actions.replaceChildren();
@@ -69,10 +72,19 @@ export function localAnswerRecorder(context,{id,part,lock,answerSeconds}){
   if(phase==='preparing'){actions.append(el('span',{role:'status','data-prep-count':''},`${t.prepare} ${duration(Math.max(0,60000-(Date.now()-prepStart)))}`));b(`${t.talk} 2:00`,()=>void start(),'btn-primary');b(t.cancel,()=>{clear();phase='idle';setBusy(false);render();});}
   if(phase==='recording'){actions.append(el('span',{role:'status','data-record-count':''},`${duration(Date.now()-started)} / ${duration(limit*1000)}`));b('■ '+t.stop,()=>void stop(),'btn-primary');}
   if(phase==='starting'||phase==='stopping')actions.append(el('span',{role:'status'},phase==='starting'?t.openingMic:t.preparingRecording));
-  if(phase==='idle'&&objectURL){if(!output.querySelector('audio')){preview=createRecordingPreview({blob:media.blob,url:objectURL,dict:context.dict,label:t.playback});output.append(preview.node);}b(t.deleteRecording,()=>{releaseAudio();media=null;err.textContent='';render();},'btn-secondary',{'data-delete-recording':id});}
+  if(phase==='saving')actions.append(el('span',{role:'status'},copy.submitting));
+  if(phase==='idle'&&objectURL){
+   if(!output.querySelector('audio')){
+    preview=createRecordingPreview({blob:media.blob,url:objectURL,dict:context.dict,label:t.playback});
+    output.append(preview.node);
+   }
+   if(fromPlan&&!submitted)b(submitLabel,()=>void save(),'btn-primary',{'data-submit-practice-plan':''});
+   b(t.deleteRecording,()=>{discardSubmission();releaseAudio();media=null;err.textContent='';render();},'btn-secondary',{'data-delete-recording':id});
+  }
+  if(submitted)actions.append(el('span',{role:'status','data-practice-plan-saved':''},copy.saved));
  }
  function startClock(){clear();timer=setInterval(()=>{if(phase==='preparing'){const left=60000-(Date.now()-prepStart);const n=actions.querySelector('[data-prep-count]');if(n)n.textContent=`${t.prepare} ${duration(left)}`;if(left<=0)void start();}if(phase==='recording'){const elapsed=Date.now()-started;const n=actions.querySelector('[data-record-count]');if(n)n.textContent=`${duration(elapsed)} / ${duration(limit*1000)}`;if(elapsed>=limit*1000)void stop();}},200);}
- async function start(){if(getting||signal.aborted)return;getting=true;const e=++epoch;clear();releaseAudio();media=null;setBusy(true);phase='starting';render();err.textContent='';
+ async function start(){if(getting||signal.aborted)return;getting=true;const e=++epoch;clear();discardSubmission();releaseAudio();media=null;setBusy(true);phase='starting';render();err.textContent='';
   try{
    try{const c=new AbortController(),clock=setTimeout(()=>c.abort(),5000);const res=await fetch('/api/live-partner',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'practice_started'}),signal:c.signal});clearTimeout(clock);if(res.status===409)throw new RecorderError('liveCallActive');}catch(x){if(x.code==='liveCallActive')throw x;}
    const next=await createRecorder({signal});if(e!==epoch||signal.aborted){next.cancel();return;}record=next;await next.start();if(e!==epoch||signal.aborted){next.cancel();return;}started=Date.now();phase='recording';startClock();render();
@@ -80,5 +92,25 @@ export function localAnswerRecorder(context,{id,part,lock,answerSeconds}){
   finally{getting=false;}
  }
  async function stop(){if(phase!=='recording'||!record)return;const e=epoch,current=record;record=null;clear();phase='stopping';render();try{const result=await current.stop();if(e!==epoch||signal.aborted)return;if(result?.size){media=result;objectURL=URL.createObjectURL(result.blob);}else err.textContent=t.noAudio;}catch{if(e===epoch)err.textContent=t.micError;}finally{if(e===epoch&&!signal.aborted){phase='idle';setBusy(false);render();}}}
+ async function save(){
+  if(!fromPlan||phase!=='idle'||!media||submitted||signal.aborted)return;
+  const controller=new AbortController();
+  saveController=controller;
+  const key=epoch;
+  err.textContent='';phase='saving';setBusy(true);render();
+  try{
+   if(!submission){
+    const file=new File([media.blob],`speaking-${Date.now()}.${extensionForMime(media.mimeType)}`,{type:media.mimeType});
+    submission=practiceSubmission({promptId:id,part,file,durationMs:media.durationMs});
+   }
+   await submission.submit(controller.signal);
+   if(!signal.aborted&&key===epoch)submitted=true;
+  }catch(error){
+   if(!signal.aborted&&key===epoch)err.textContent=copy.errors[error.code]??copy.uploadFailed;
+  }finally{
+   if(saveController===controller)saveController=null;
+   if(!signal.aborted&&key===epoch){phase='idle';setBusy(false);render();}
+  }
+ }
  render();return {node:host,stop:destroy};
 }

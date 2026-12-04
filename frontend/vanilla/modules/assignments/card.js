@@ -1,5 +1,6 @@
 import {h} from '../../js/native.js';
 import {fmtDate} from '../shared/dates.js';
+import {assignedSpeakingPracticeHref} from '../speaking/practice-route.js';
 
 /** One assignment card. Every fact shown is server data; nothing here is inferred (no overdue, no grade, no status). */
 export function assignmentCard(view) {
@@ -82,7 +83,7 @@ function materials(view) {
 function block(b, dict) {
   const r = dict.resources;
   if (b.type === 'text') return h('p', {class: 'whitespace-pre-line text-sm text-ink-700'}, b.textContent ?? '');
-  if (b.type === 'link' && b.linkUrl) return h('a', {href: b.linkUrl, target: '_blank', rel: 'noopener noreferrer', class: 'btn-secondary'}, b.originalName ?? r.openLink);
+  if (b.type === 'link' && b.linkUrl) return h('a', {href: assignedSpeakingPracticeHref(b.linkUrl, window.location.origin), target: '_blank', rel: 'noopener noreferrer', class: 'btn-secondary'}, b.originalName ?? r.openLink);
   // Private objects are served by the existing authenticated resource route; the key is never a public URL.
   if (b.type === 'image' && b.objectKey) return h('img', {src: `/api/resources/${b.objectKey}`, alt: b.originalName ?? r.blockImage, class: 'max-h-80 w-auto rounded-sm border border-ink-100', loading: 'lazy'});
   if (b.type === 'audio' && b.objectKey) return h('div', {class: 'flex flex-col gap-1'},

@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from . import main as core
 from .study_plan_evidence import EVENTS
 from .study_plan_port import failure, response, plan_participant
+from .study_plan_rules import saved_speaking_practice_href
 from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
@@ -418,6 +419,7 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
 
 
 def _practice_href(href: str) -> str:
+    href = saved_speaking_practice_href(href)
     if href.startswith("/app/writing/prompts/") or href.split("?", 1)[0] == "/app/speaking/ai":
         separator = "&" if "?" in href else "?"
         return href + separator + "fromPlan=1"

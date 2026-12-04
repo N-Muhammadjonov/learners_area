@@ -672,3 +672,22 @@ def test_typing_minimum_queries_all_signed_runs_in_the_open_day():
 
     assert asyncio.run(_typing_minimum_completed(
         Connection(), uid, opened, now, "Asia/Tashkent")) == now
+
+
+def test_assigned_speaking_links_preserve_exact_prompt_and_plan_accounting():
+    from app.study_plan_rules import speaking_practice_href
+    from app.study_plan_store import task_payload
+    from app.study_plan_thirty_port import _practice_href
+
+    prompt = "00e26575-f133-4ffe-9d30-2aaceb6ee533"
+    legacy = f"/app/speaking/ai?part=part1&promptId={prompt}"
+    practice = f"/app/speaking/practice?part=part1&promptId={prompt}&fromPlan=1"
+    assert speaking_practice_href("part1", prompt) == practice
+    assert _practice_href(legacy) == practice
+    assert _practice_href(practice) == practice
+    assert _practice_href("/app/speaking/ai") == "/app/speaking/ai?fromPlan=1"
+    entry = {"task_key": "speaking:" + prompt, "title": "Speaking", "skill": "speaking",
+             "completed_at": None, "retired_at": None, "href": legacy, "reason": "diagnostic",
+             "minutes": 10, "planned_on": START, "original_on": START, "state": "planned"}
+    assert task_payload(entry, START)["href"] == practice
+    assert task_payload(dict(entry, completed_at=START), START)["href"] is None

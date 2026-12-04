@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from .browser_coach import coach
@@ -12,7 +11,7 @@ from .browser_listening import catalogue as listening_catalogue
 from .browser_curriculum import roadmap
 from .mock_scoring_engine import convert_raw_to_band, current_weekly_slot, round_half_or_whole
 from .step21_reading_port import TYPE_IDS
-from .study_plan_rules import Candidate, SKILLS, band_value
+from .study_plan_rules import Candidate, SKILLS, band_value, speaking_practice_href
 
 ASSIGNMENTS = """
     SELECT a.id,a.title,a.module,coalesce(t.status,a.status)::text status,
@@ -270,14 +269,14 @@ async def candidates(con, user: dict, now: datetime, zone: ZoneInfo, focus: list
 
     speaking = await con.fetchrow(f"""SELECT p.id,p.part,p.prompt_text FROM speaking_prompts p
         WHERE {live('p')} AND p.is_active AND p.part IN ('part1','part2','part3')
-          AND (p.available_in @> '["ai"]'::jsonb OR p.available_in @> '["practice_alone"]'::jsonb)
+          AND p.available_in @> '["practice_alone"]'::jsonb
           AND NOT EXISTS(SELECT 1 FROM activity_events e WHERE e.id=md5('deleted-content:'||p.id::text)::uuid AND e.type='CONTENT_DELETED')
           AND NOT EXISTS(SELECT 1 FROM speaking_attempts s WHERE s.user_id=$1 AND s.prompt_id=p.id AND s.submitted_at IS NOT NULL)
         ORDER BY p.part,p.created_at,p.id LIMIT 1""", uid)
     if speaking:
         rec = next((row for row in recommendations if row["area"] == "speaking"), None)
         result.append(Candidate("speaking:"+str(speaking["id"]), "speaking", speaking["prompt_text"],
-            "/app/speaking/ai?"+urlencode({"part": speaking["part"], "promptId": speaking["id"]}),
+            speaking_practice_href(speaking["part"], speaking["id"]),
             "coach:"+rec["reason"] if rec else "diagnostic", 10, 32 if rec else 55))
 
     grammar_rec = next((row for row in recommendations if row["area"] == "grammar"), None)

@@ -5,6 +5,7 @@ import {BackLink,RegionFailureNotice} from '../shared/presentation.js';
 import {createRecorder,isSupported,duration,extensionForMime} from './recorder.js';
 import {createRecordingPreview} from '../shared/recording-preview.js';
 import {uploadRecording} from './upload.js';
+import {assignedSpeakingPracticeHref} from './practice-route.js';
 /** Original SpeakingAiPage and AiExaminerSession. No client-side script sampling,
  * grading, fake transcription or inferred provider readiness. */
 const MODES=['full','part1','part2','part3'];
@@ -12,6 +13,14 @@ function action(label,fn,options={}){const b=el('button',{type:'button',class:op
 export function mount(context){
  const {dict,root,signal,url}=context,t=dict.speakingAi;
  const plan=url.searchParams.get('fromPlan')==='1',uz=context.locale==='uz';
+ if(plan){
+  const href=url.pathname+url.search;
+  const practiceHref=assignedSpeakingPracticeHref(href,url.origin);
+  if(practiceHref!==href){
+   void context.navigate(practiceHref,{replace:true});
+   return;
+  }
+ }
  const planTitle=uz?'Speaking mashqi':'Speaking practice';
  const planNote=uz?'Javobingizni yozib oling, tinglang va qayta takrorlang. Mashqqa AI bahosi qo‘yilmaydi.':
   'Record your answer, listen back and try again. This practice does not receive an AI grade.';
@@ -58,8 +67,6 @@ export function mount(context){
  async function entry(){try{
   if(plan){
    draw();
-   const part=url.searchParams.get('part');
-   if(url.searchParams.has('promptId')&&MODES.includes(part)&&part!=='full')void start(part);
    return;
   }
   const d=await viewData(url.pathname+url.search,signal);if(signal.aborted)return;if(d.kind!=='speaking_ai'||!Number.isFinite(d.matching)||!d.readiness)throw Error('invalid_ai_view');bankMatching=d.matching;readiness={transcription:d.readiness.transcription===true,aiEvaluation:d.readiness.aiEvaluation===true};draw();

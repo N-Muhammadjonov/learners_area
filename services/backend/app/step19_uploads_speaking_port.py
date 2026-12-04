@@ -86,13 +86,17 @@ async def attach_attempt(req:Request,id:str):
             if not intent or intent['user_id']!=user['id']:return core.j({'error':'upload_not_found'},404)
             if intent['purpose']!='speaking_recording' or str(intent['speaking_attempt_id'])!=id:
                 return core.j({'error':'upload_purpose_mismatch'},400)
-            if intent['status']!='finalized' or intent['used_at']:
-                return core.j({'error':'upload_not_finalized'},409)
-            attempt=await con.fetchrow('SELECT user_id,status FROM speaking_attempts WHERE id=$1 FOR UPDATE',id)
+            attempt=await con.fetchrow('''SELECT user_id,status,recording_object_key
+                FROM speaking_attempts WHERE id=$1 FOR UPDATE''',id)
             if not attempt or attempt['user_id']!=user['id']:return core.j({'error':'attempt_not_found'},404)
             if attempt['status']!='recording':return core.j({'error':'attempt_already_submitted'},409)
             state=await con.fetchval('SELECT account_status FROM users WHERE id=$1 FOR UPDATE',user['id'])
             if state!='active':return core.j({'error':'forbidden'},403)
+            if (intent['status']=='attached' and intent['used_at'] and
+                    attempt['recording_object_key']==intent['object_key']):
+                return core.j({'ok':True,'objectKey':intent['object_key']})
+            if intent['status']!='finalized' or intent['used_at']:
+                return core.j({'error':'upload_not_finalized'},409)
             await con.execute("UPDATE upload_intents SET status='attached',used_at=NOW() WHERE id=$1",upload)
             props=[id,intent['object_key'],intent['original_name'],intent['mime_type'],intent['size']]
             extra='';
