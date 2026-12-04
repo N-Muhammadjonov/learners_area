@@ -111,8 +111,7 @@ async def my_payments(req: Request,offset: int=Query(0,ge=0,le=100000),limit: in
             if denied:
                 return denied
             conn = await connection()
-            async with conn.transaction():
-                snapshot = await payments.read_summary(conn, user['id'], offset=offset, limit=limit, status=status)
+            snapshot = await payments.read_summary(conn, user['id'], offset=offset, limit=limit, status=status)
         return core.j(payments.summary_view(snapshot), headers=finance.PRIVATE)
     except LedgerError as exc:
         return finance.failure(exc)

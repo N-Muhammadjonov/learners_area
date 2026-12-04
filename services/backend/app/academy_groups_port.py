@@ -483,8 +483,7 @@ async def academy_student_journey(req: Request,
         if denied is not None:
             return denied
         conn = await connection()
-        async with conn.transaction(isolation='repeatable_read', readonly=True):
-            result = await journey.timeline(conn, user['id'], 'student', page)
+        result = await journey.timeline(conn, user['id'], 'student', page)
     return core.j(result, headers=PRIVATE)
 
 
