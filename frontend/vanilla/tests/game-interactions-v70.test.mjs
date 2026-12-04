@@ -54,6 +54,8 @@ test('Not yet waits until the remaining cards are shown, then keeps requeueing u
   assert.equal(current(),'five');
   await mark('notYet');
   assert.equal(current(),'one');
+  assert.deepEqual(h.qa('.flashcard-queue-meta span:last-child').map(label=>label.textContent),
+   [h.ctx.dict.vocabulary.games.current,h.ctx.dict.vocabulary.games.remaining]);
   await mark('notYet');
   assert.equal(current(),'five');
   await mark('known');
@@ -81,6 +83,8 @@ test('review this section repeats its cards without restarting the set or moving
   h.click(h.q('[data-flashcard-repeat-section]'));
   assert.equal(h.q('[data-flashcard-batch="1"]').getAttribute('aria-current'),'step');
   assert.deepEqual(h.qa('[data-card-queue-item]').map(item=>item.dataset.cardQueueItem).sort(),['one','two']);
+  assert.deepEqual(h.qa('.flashcard-queue-meta span:last-child').map(label=>label.textContent),
+   [h.ctx.dict.vocabulary.games.current,h.ctx.dict.vocabulary.games.remaining]);
   assert.equal(restarts,0);
   assert.equal(nextGroup,null);
   assert.equal(saves[0].index,0);
