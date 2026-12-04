@@ -9,6 +9,7 @@ export function watchAuthority(session,{navigate,refresh,signal,window:win=windo
  let status=session.user.accountStatus,role=session.user.role,closed=false,stream=null,connected=false,opened=false,eventsUnavailable=false,needsReconcile=false,checkedDisconnect=false,pending=false,queued=false,requestController,timer;
  const identity=scope.scope,live=()=>!closed&&scope.scope===identity;
  const logout=()=>{if(!live())return;scope.setScope(null);stop();void navigate('/login',{replace:true});};
+ const invalidateViews=()=>{if(!live())return;scope.invalidate('view:');scope.invalidate('catalogue:');win.dispatchEvent(new win.Event('learners-area:authority-hint'));};
  function schedule(seconds){clearTimer(timer);if(!Number.isSafeInteger(seconds))return;const remaining=seconds*1000-now();if(remaining<=0){logout();return;}timer=setTimer(()=>schedule(seconds),Math.min(remaining,2147000000));}
  async function update(force=false){if(!live())return;if(pending){if(force)queued=true;return;}pending=true;requestController=new AbortController();const deadline=setTimer(()=>requestController?.abort(),8000);
   try{const state=await request('/api/auth/state',{signal:requestController.signal});if(!live())return;if(!ACCOUNT_ROLES.includes(state.role)||!['active','pending','suspended','rejected'].includes(state.accountStatus))return;needsReconcile=false;
@@ -17,8 +18,9 @@ export function watchAuthority(session,{navigate,refresh,signal,window:win=windo
   finally{clearTimer(deadline);requestController=null;pending=false;if(queued&&live()){queued=false;void update();}}
  }
  function connect(){if(!live()||!session.accessEventsEnabled||eventsUnavailable||stream||!Events)return;
-  stream=new Events('/api/auth/changes',{withCredentials:true});
-  stream.addEventListener('access-changed',()=>{scope.invalidate('view:');scope.invalidate('catalogue:');needsReconcile=true;win.dispatchEvent(new win.Event('learners-area:authority-hint'));void update(true);});
+  stream=new Events('/api/auth/changes?contentEvents=1',{withCredentials:true});
+  stream.addEventListener('live-access-changed',invalidateViews);
+  stream.addEventListener('access-changed',()=>{invalidateViews();needsReconcile=true;void update(true);});
   stream.addEventListener('session-revoked',logout);
   stream.addEventListener('ready',()=>{connected=true;needsReconcile=false;checkedDisconnect=false;});
   stream.addEventListener('open',()=>{connected=true;if(opened&&needsReconcile&&!checkedDisconnect)void update();opened=true;});

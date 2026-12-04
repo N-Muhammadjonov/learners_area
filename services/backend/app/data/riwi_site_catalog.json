@@ -1687,7 +1687,7 @@
     "frontend/vanilla/js/api-client.js": "fe90b7a120b8974592c88e29408e373f222e9e0190b4d08ac30a73f5be2cbbd3",
     "frontend/vanilla/js/api-error-message.js": "767e5a10313acdc92e138f5aaa474ac96d1985e9ece7d6a95bdb28b5370bd26c",
     "frontend/vanilla/js/asset-recovery.js": "e103e6ec3f3c9e1521fd0a7fbd792a5a94c7a3cb67377f2de0a355748f36e8a1",
-    "frontend/vanilla/js/authority.js": "b826db8640a8f28513799cacb4b220832d1879cc0f5c1c3d3e7bc234faa2ab40",
+    "frontend/vanilla/js/authority.js": "0ea39fc494fa3fac1102e0b6634a93962b4ad4c9bffd4ac1a757851420e9a7cd",
     "frontend/vanilla/js/cache-policy.js": "525763bbd31db5380053b534c567dfb078a1af7f733b3a92c271168daf9fbab2",
     "frontend/vanilla/js/catalogue-cache.js": "745e3878e6d1ff764e9a72e641544872c9a383f51749b7562d4919e95c4f028e",
     "frontend/vanilla/js/components/auth-shell.js": "3028209fd0f0f7e4ebd73afa80b1f7c544e579cd37aa772f528063c5cce68de2",
