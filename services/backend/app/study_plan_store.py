@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from .browser_coach import coach
 from .coin_rewards import legacy_cutoff
 from .study_plan_evidence import ASSIGNMENTS, EVENTS, assessed_history, candidates, reading_weaknesses, vocabulary
-from .study_plan_rules import SKILLS, Candidate, allocate, band_value, estimate, study_streak
+from .study_plan_rules import SKILLS, Candidate, allocate, band_value, estimate, saved_speaking_practice_href, study_streak
 
 PREFERENCES = """
 SELECT p.*,s.target_band,s.daily_study_minutes,s.exam_date,s.weakest_skill
@@ -81,8 +81,11 @@ def goal_payload(row: dict, configured: bool) -> dict:
 
 def task_payload(row: dict, today) -> dict:
     completed = row["completed_at"]
+    href = row["href"] if not completed and not row["retired_at"] else None
+    if href and row["skill"] == "speaking":
+        href = saved_speaking_practice_href(href)
     return {"key": row["task_key"], "title": row["title"], "skill": row["skill"],
-            "href": row["href"] if not completed and not row["retired_at"] else None, "reason": row["reason"],
+            "href": href, "reason": row["reason"],
             "minutes": row["minutes"], "date": row["planned_on"], "originalDate": row["original_on"],
             "status": "completed" if completed else row["state"] if not row["retired_at"] else "unavailable",
             "rescheduled": row["original_on"] != row["planned_on"],

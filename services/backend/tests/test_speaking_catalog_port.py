@@ -99,6 +99,31 @@ def test_channel_is_refused_on_practice_not_silently_coerced(monkeypatch):
     assert db.calls == []
 
 
+def test_exact_question_lookup_keeps_solo_visibility_and_never_paginates(monkeypatch):
+    db = SpeakingDB()
+    db.support = {k: v for k, v in prompt_row().items() if k not in ('externalId', 'createdAtText')}
+    setup(monkeypatch, db)
+
+    url = f'/api/speaking/practice/questions?channel=practice_alone&promptId={PROMPT}'
+    result = client.get(url)
+    assert result.status_code == 200
+    data = result.json()
+    assert data == {'prompts': [dict(db.support, id=str(PROMPT))], 'hasMore': False,
+                    'nextCursor': None, 'matching': 1, 'pageSize': 1}
+    [(method, sql, args)] = db.calls
+    assert method == 'fetchrow' and args[-1] == PROMPT
+    assert 'p.id=$2' in sql and 'p.is_active' in sql
+    assert "publication_state='published'" in sql and 'CONTENT_DELETED' in sql
+    assert '"practice_alone"' in sql and '"ai"' not in sql
+
+    db.support = None
+    assert client.get(url).json()['prompts'] == []
+    db.calls.clear()
+    assert client.get(url.replace(str(PROMPT), 'bad-id')).status_code == 400
+    assert client.get(url.replace('practice_alone', 'ai')).status_code == 400
+    assert db.calls == []
+
+
 def test_paged_questions_has_total_order_and_no_heavy_study_support(monkeypatch):
     db = SpeakingDB(); setup(monkeypatch, db)
     db.page = [prompt_row(i) for i in range(101)]

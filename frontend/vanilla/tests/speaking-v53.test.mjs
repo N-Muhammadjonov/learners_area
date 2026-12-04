@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {uploadRecording} from '../modules/speaking/upload.js';
+import {api,createApi} from '../js/api-client.js';
+import {practiceSubmission,uploadRecording} from '../modules/speaking/upload.js';
 import {LivePartnerCall} from '../modules/speaking/call-engine.js';
 
 // Only stub the network boundaries; do not fabricate live evaluation or media results.
@@ -20,6 +21,50 @@ test('aborted upload cannot start a later XHR upload', async () => {
   await assert.rejects(uploadRecording({name:'recording.webm',type:'audio/webm',size:1},'attempt-1',{signal:c.signal}),e=>e.name==='AbortError');
   assert.equal(xhrCreated,0);
  }finally{globalThis.fetch=oldFetch;globalThis.XMLHttpRequest=oldXHR;}
+});
+
+test('study-plan answers retain the exact prompt and retry a failed practice submission', async () => {
+ const oldFetch=globalThis.fetch,oldXHR=globalThis.XMLHttpRequest,oldRequest=api.request;
+ const calls=[];
+ let submissions=0,transfers=0;
+ globalThis.XMLHttpRequest=class extends EventTarget{
+  upload=new EventTarget();
+  status=200;
+  open(method,url){assert.equal(method,'POST');assert.equal(url,'/api/uploads');}
+  send(){transfers++;queueMicrotask(()=>this.dispatchEvent(new Event('load')));}
+ };
+ globalThis.fetch=async(path,options)=>{
+  const body=options.body?JSON.parse(options.body):null;
+  calls.push({path,method:options.method,body});
+  const response=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
+  if(path==='/api/speaking/attempts')return response({attempt:{id:'practice-attempt'}});
+  if(path==='/api/uploads/intent')return response({uploadId:'private-clip',mode:'proxy'});
+  if(path==='/api/uploads/finalize')return response({objectKey:'speaking/private-clip.webm'});
+  if(path==='/api/speaking/attempts/practice-attempt'&&options.method==='PATCH')return response({ok:true});
+  if(path==='/api/speaking/attempts/practice-attempt/submit?mode=practice'){
+   submissions++;
+   if(submissions===1)return response({error:'database_unavailable'},503);
+   return response({recordingSaved:true,evaluated:false});
+  }
+  throw Error('Unexpected request '+path);
+ };
+ api.request=createApi(globalThis.fetch).request;
+ try{
+  const submission=practiceSubmission({promptId:'assigned-question',part:'part1',durationMs:2500,
+   file:new File(['recording'],'answer.webm',{type:'audio/webm'})});
+  const signal=new AbortController().signal;
+  assert.deepEqual(calls,[]);
+  await assert.rejects(submission.submit(signal),{code:'database_unavailable'});
+  await submission.submit(signal);
+  await submission.submit(signal);
+  submission.discard();
+  assert.equal(transfers,1);
+  assert.equal(submissions,2);
+  assert.deepEqual(calls[0],{path:'/api/speaking/attempts',method:'POST',body:{promptId:'assigned-question',part:'part1'}});
+  assert.equal(calls[1].body.speakingAttemptId,'practice-attempt');
+  assert.equal(calls.filter(call=>call.method==='PATCH').length,1);
+  assert(!calls.some(call=>call.method==='DELETE'));
+ }finally{globalThis.fetch=oldFetch;globalThis.XMLHttpRequest=oldXHR;api.request=oldRequest;}
 });
 
 test('Live Partner peer creation enforces relay-only ICE and stops tracks on hangup',async()=>{

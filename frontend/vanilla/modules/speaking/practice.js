@@ -19,9 +19,16 @@ export function mount(context){
  const {root,url,dict,signal,navigate}=context,t=dict.speakingPractice,study=dict.speakingStudy;
  const host=el('div',{class:'mx-auto flex max-w-7xl flex-col gap-6','data-route-usable':'speaking-practice'}),studio=el('div',{class:'flex flex-col gap-5'});
  root.append(host);
- host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('header',{},el('h1',{class:'font-display text-2xl text-ink-900'},dict.speakingHub.cards.practice.title),el('p',{class:'mt-1 text-base text-ink-500'},t.intro)),studio);
- const part=partFrom(url.searchParams.get('part')),topicKey=part?url.searchParams.get('topic'):null;
- if(!part){const intro=host.querySelector('header'),copy=el('div');copy.append(...intro.childNodes);intro.classList.add('la-speaking-intro');intro.append(copy);}
+ let part=partFrom(url.searchParams.get('part'));
+ const topicKey=part?url.searchParams.get('topic'):null;
+ const promptId=url.searchParams.get('promptId');
+ const direct=!!promptId&&!topicKey;
+ const fromPlan=direct&&url.searchParams.get('fromPlan')==='1';
+ const introText=fromPlan?(context.locale==='uz'?
+  'Javobingizni yozib oling, tinglang va topshiriqni yakunlash uchun yuboring.':
+  'Record your answer, listen back, and submit it to complete the task.'):t.intro;
+ host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('header',{},el('h1',{class:'font-display text-2xl text-ink-900'},dict.speakingHub.cards.practice.title),el('p',{class:'mt-1 text-base text-ink-500'},introText)),studio);
+ if(!part&&!direct){const intro=host.querySelector('header'),copy=el('div');copy.append(...intro.childNodes);intro.classList.add('la-speaking-intro');intro.append(copy);}
  const state={search:'',debounce:0,topics:[],topicCursor:null,topicCount:0,topicBusy:false,prompts:[],promptCursor:null,promptCount:0,promptBusy:false,selected:null,support:null,supportId:null,recorder:null,token:0,blocked:false};
  let topicCategory='all';
  let supportController=null;const savedVocabulary=new Map();
@@ -31,7 +38,10 @@ export function mount(context){
  const breadcrumb=el('nav',{'aria-label':t.stepsLabel,class:'flex flex-wrap items-center gap-2 text-sm text-ink-500'});
  const body=el('div',{});studio.append(msg,breadcrumb,body);
  breadcrumb.append(button(t.choosePart,()=>go(null,null),{class:'min-h-11 rounded-md px-2 hover:text-ink-900 disabled:opacity-50','data-practice-crumb':'part'}));
- if(part)breadcrumb.append(el('span',{'aria-hidden':'true'},'›'),button(t.part[part],()=>go(part,null),{class:'min-h-11 rounded-md px-2 hover:text-ink-900 disabled:opacity-50','data-practice-crumb':'topic'}));
+ function addPartBreadcrumb(){
+  breadcrumb.append(el('span',{'aria-hidden':'true'},'›'),button(t.part[part],()=>go(part,null),{class:'min-h-11 rounded-md px-2 hover:text-ink-900 disabled:opacity-50','data-practice-crumb':'topic'}));
+ }
+ if(part&&!direct)addPartBreadcrumb();
  function showPart(){
   studio.dataset.practiceStep='part';msg.textContent=t.choosePart;
   const list=el('div',{class:'motion-enter-stagger grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4','data-practice-parts':''});
@@ -87,6 +97,30 @@ export function mount(context){
   results.append(list);
   if(state.topicCursor)results.append(button(`${dict.common.continue} · ${t.topicCount.replace('{n}',String(Math.max(state.topicCount-state.topics.length,0)))}`,()=>void topicsLoad(true),{class:'btn-secondary min-h-11','data-practice-more-topics':''}));
  }
+ async function assignedPromptLoad(){
+  studio.dataset.practiceStep='questions';
+  body.replaceChildren(el('p',{'data-practice-loading':'questions',class:'text-sm text-ink-500'},dict.common.loading));
+  try{
+   const q=new URLSearchParams({channel:'practice_alone',promptId});
+   const d=await api.request('/api/speaking/practice/questions?'+q,{signal});
+   if(signal.aborted)return;
+   const prompt=d.prompts?.find(item=>item.id?.toLowerCase()===promptId.toLowerCase());
+   const promptPart=partFrom(prompt?.part);
+   if(!promptPart){
+    const message=context.locale==='uz'?'Bu savol hozir mavjud emas.':'This question is currently unavailable.';
+    body.replaceChildren(el('p',{role:'status',class:'text-sm text-ink-500'},message));
+    return;
+   }
+   part=promptPart;
+   addPartBreadcrumb();
+   state.prompts=[prompt];
+   state.promptCount=1;
+   state.selected=prompt.id;
+   drawQuestions();
+  }catch{
+   if(!signal.aborted)reportError(body,dict,()=>void assignedPromptLoad(),'questions');
+  }
+ }
  async function promptsLoad(more=false){
   if(state.promptBusy||signal.aborted||(more&&state.blocked))return;
   state.promptBusy=true;
@@ -104,7 +138,7 @@ export function mount(context){
     next.forEach((prompt,i)=>list?.append(questionEntry(prompt,first+i)));
     updatePromptPager();
    }else{
-    state.selected=state.prompts.find(p=>p.id===url.searchParams.get('promptId'))?.id??state.prompts[0]?.id??null;
+    state.selected=state.prompts.find(p=>p.id===promptId)?.id??state.prompts[0]?.id??null;
     drawQuestions();
    }
   }catch{
@@ -133,7 +167,7 @@ export function mount(context){
  function questionEntry(p,i){
    const selected=p.id===state.selected;
    const entry=el('li',{class:'space-y-3 py-3','data-practice-question-entry':'','data-selected':String(selected)},button(`${i+1}. ${p.promptText}`,()=>{if(state.blocked||p.id===state.selected)return;state.selected=p.id;drawQuestions();}, {class:'w-full text-left text-lg font-semibold','data-practice-question':p.id,...(state.blocked&&!selected?{disabled:''}:{})}));
-   if(selected){if(p.cueCard)entry.append(el('p',{class:'mt-3 whitespace-pre-wrap text-ink-500'},p.cueCard));if(part==='part2')entry.append(el('p',{class:'mt-3 text-sm'},`${study.prepare} 1:00 · ${study.talk} 2:00`));state.recorder=localAnswerRecorder(context,{id:p.id,part:p.part,lock:(id,action)=>{if(action==='isLocked')return state.blocked&&state.selected!==id;state.blocked=action;const more=body.querySelector('[data-practice-more-questions]');if(more)more.disabled=action||state.promptBusy;}});entry.append(state.recorder.node,...(part==='part2'?[el('div',{'data-practice-related-part3-host':''})]:[]));}
+   if(selected){if(p.cueCard)entry.append(el('p',{class:'mt-3 whitespace-pre-wrap text-ink-500'},p.cueCard));if(part==='part2')entry.append(el('p',{class:'mt-3 text-sm'},`${study.prepare} 1:00 · ${study.talk} 2:00`));state.recorder=localAnswerRecorder(context,{id:p.id,part:p.part,fromPlan,lock:(id,action)=>{if(action==='isLocked')return state.blocked&&state.selected!==id;state.blocked=action;const more=body.querySelector('[data-practice-more-questions]');if(more)more.disabled=action||state.promptBusy;}});entry.append(state.recorder.node,...(part==='part2'?[el('div',{'data-practice-related-part3-host':''})]:[]));}
   return entry;
  }
  function updatePromptPager(){
@@ -187,6 +221,7 @@ export function mount(context){
   }
   panel.append(tabs,content);target.replaceChildren(panel);show();
  }
+ if(direct){void assignedPromptLoad();return;}
  if(!part)return showPart();
  if(!topicKey){studio.dataset.practiceStep='topic';body.replaceChildren(el('p',{'data-practice-loading':'topics'},dict.common.loading));void topicsLoad();return;}
  studio.dataset.practiceStep='questions';void promptsLoad();

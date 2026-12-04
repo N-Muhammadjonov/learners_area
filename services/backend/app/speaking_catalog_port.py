@@ -169,19 +169,35 @@ async def speaking_prompts(req: Request):
     return core.j({'ok': True, 'prompts': [row_to_dict(r) for r in rows if not part or r['part'] == part]})
 
 
+async def _read_practice_prompt(conn, prompt_id):
+    where, args = _scope('practice_alone')
+    row = await conn.fetchrow(f'''SELECT p.id,p.part,p.topic,p.prompt_text AS "promptText",
+        p.cue_card AS "cueCard",p.prep_seconds AS "prepSeconds",p.answer_seconds AS "answerSeconds"
+        FROM speaking_prompts p WHERE {where} AND p.is_active AND p.id=$2''', *args, prompt_id)
+    return {'prompts': [row_to_dict(row)] if row else [], 'hasMore': False,
+            'nextCursor': None, 'matching': int(row is not None), 'pageSize': 1}
+
+
 @router.get('/api/speaking/practice/questions')
 async def speaking_questions(req: Request):
     user = await core.current_user(req, active=True)
     if not user: return core.auth_error()
     channel = _channel(req)
     if channel is None: return core.j({'error': 'invalid_channel'}, 400)
+    raw_id = req.query_params.get('promptId')
+    prompt_id = core.uuid_value(raw_id) if raw_id is not None else None
+    if raw_id is not None and (prompt_id is None or channel != 'practice_alone'):
+        return core.j({'error': 'invalid_prompt'}, 400)
     db = await core.pool()
     try:
         async with db.acquire() as conn:
-            data = await _read_page(conn, channel=channel, part=req.query_params.get('part'),
-                                    topic=req.query_params.get('topic'),
-                                    search=utf16_slice(req.query_params.get('q', ''), 120),
-                                    cursor=req.query_params.get('cursor'))
+            if prompt_id is not None:
+                data = await _read_practice_prompt(conn, prompt_id)
+            else:
+                data = await _read_page(conn, channel=channel, part=req.query_params.get('part'),
+                                        topic=req.query_params.get('topic'),
+                                        search=utf16_slice(req.query_params.get('q', ''), 120),
+                                        cursor=req.query_params.get('cursor'))
     except InvalidCursor:
         return core.j({'error': 'invalid_cursor'}, 400)
     return core.j(data, headers={'Cache-Control': 'no-store'})

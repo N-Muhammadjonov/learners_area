@@ -4,9 +4,28 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import median
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 SKILLS = ("listening", "reading", "writing", "speaking")
 FORECAST_VERSION = "assessment-trend-v1"
+
+
+def speaking_practice_href(part, prompt_id) -> str:
+    return "/app/speaking/practice?" + urlencode({
+        "part": part, "promptId": prompt_id, "fromPlan": "1",
+    })
+
+
+def saved_speaking_practice_href(href: str) -> str:
+    """Route a saved single-question task to its original prompt in solo practice."""
+    path = href.split("?", 1)[0]
+    if path == "/app/speaking/ai":
+        params = parse_qs(urlsplit(href).query)
+        part = params.get("part", [""])[0]
+        prompt_id = params.get("promptId", [""])[0]
+        if part in ("part1", "part2", "part3") and prompt_id:
+            return speaking_practice_href(part, prompt_id)
+    return href
 
 
 @dataclass(frozen=True)
