@@ -46,11 +46,14 @@ test('Not yet waits until the remaining cards are shown, then keeps requeueing u
   await mark('notYet');
   assert.deepEqual(h.submissions,[{entryId:'one',submission:{kind:'self',known:false}}]);
   assert.deepEqual(progress.repeats,[[0,5]]);
+  assert.deepEqual(progress.notYetThisPass,['one']);
   for(const id of ids.slice(1,4)){
    assert.equal(current(),id);
    await mark('known');
   }
-  flashcards(h.ctx,h.ctx.root,{...props,progress,marks:{one:'notYet',two:'known',three:'known',four:'known'}});
+  const {notYetThisPass: storedMisses,...legacyProgress}=progress;
+  assert.deepEqual(storedMisses,['one']);
+  flashcards(h.ctx,h.ctx.root,{...props,progress:legacyProgress,marks:{one:'known',two:'known',three:'known',four:'known'}});
   assert.equal(current(),'five');
   await mark('notYet');
   assert.equal(current(),'one');
@@ -64,10 +67,20 @@ test('Not yet waits until the remaining cards are shown, then keeps requeueing u
   await mark('known');
   assert(h.q('[data-flashcard-complete]'));
   assert.equal(h.submissions.length,5);
-  h.click(h.button(h.ctx.dict.vocabulary.games.reviewNotYet.replace('{count}','2')));
+  assert.deepEqual(progress.notYetThisPass,['one','five']);
+
+  // Refresh the saved pass with different vocabulary assessments.
+  flashcards(h.ctx,h.ctx.root,{...props,progress,marks:Object.fromEntries(ids.map(id=>[id,'known']))});
+  const reviewLabel=h.ctx.dict.vocabulary.games.reviewNotYet.replace('{count}','2');
+  const review=h.button(reviewLabel);
+  assert(review,'the two first-pass misses must still be available for review');
+  h.click(review);
   assert.deepEqual(h.qa('[data-card-queue-item]').map(node=>node.dataset.cardQueueItem),['one','five']);
   await mark('known');
   assert.deepEqual(h.submissions.at(-1),{entryId:'one',submission:{kind:'self',known:true}});
+  await mark('known');
+  assert(h.q('[data-flashcard-complete]'));
+  assert.equal(h.button(reviewLabel),undefined);
  }finally{h.dispose();}
 });
 test('review this section repeats its cards without restarting the set or moving to another section',()=>{
