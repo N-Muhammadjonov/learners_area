@@ -1687,7 +1687,7 @@
     "frontend/vanilla/js/api-client.js": "fe90b7a120b8974592c88e29408e373f222e9e0190b4d08ac30a73f5be2cbbd3",
     "frontend/vanilla/js/api-error-message.js": "767e5a10313acdc92e138f5aaa474ac96d1985e9ece7d6a95bdb28b5370bd26c",
     "frontend/vanilla/js/asset-recovery.js": "e103e6ec3f3c9e1521fd0a7fbd792a5a94c7a3cb67377f2de0a355748f36e8a1",
-    "frontend/vanilla/js/authority.js": "b826db8640a8f28513799cacb4b220832d1879cc0f5c1c3d3e7bc234faa2ab40",
+    "frontend/vanilla/js/authority.js": "0ea39fc494fa3fac1102e0b6634a93962b4ad4c9bffd4ac1a757851420e9a7cd",
     "frontend/vanilla/js/cache-policy.js": "525763bbd31db5380053b534c567dfb078a1af7f733b3a92c271168daf9fbab2",
     "frontend/vanilla/js/catalogue-cache.js": "745e3878e6d1ff764e9a72e641544872c9a383f51749b7562d4919e95c4f028e",
     "frontend/vanilla/js/components/auth-shell.js": "3028209fd0f0f7e4ebd73afa80b1f7c544e579cd37aa772f528063c5cce68de2",
@@ -2243,9 +2243,9 @@
     "services/backend/app/academy_ai_tools.py": "3dd23b822612cd871b82cb14002693bf297bdc4fec794f4404022f40e81a6948",
     "services/backend/app/academy_assistant.py": "9bf963ba63dd5257c8f080b6a611bbeea9eb2bdbc650fe44706ecba5011d439b",
     "services/backend/app/academy_assistant_port.py": "d6eb99d90baac0dc9af9ed57f459c964edbbd2ac0dc663a9ce5ba518152070bf",
-    "services/backend/app/tuition_ledger.py": "87db74e74a274119ddfbb09bf310d938566e1cbcec599f558e0a8043e33f56c3",
-    "services/backend/app/prepaid_services.py": "33f7211031b2677acf67fa753344733d6a5a31004bc21edde357f34ddf95a048",
-    "services/backend/app/self_service_payments.py": "59cd0b3ef8c0cde60478500cab74ccc73d94b3afd11bf47194f1dd9e38e2a648",
+    "services/backend/app/tuition_ledger.py": "3f05f43e23a507af99b894bf0f8ab9e6cac78e354c36066e511caedd899df9c4",
+    "services/backend/app/prepaid_services.py": "c6b81e25fa07dc20c88e6713b2eeaab56ccc87553411526955d358f1690f6df0",
+    "services/backend/app/self_service_payments.py": "b6db3b9a384bd17d040eb620cfe112f111e13cb8b01d2add322c0846b9a2a408",
     "services/backend/app/finance_balance_packets.py": "5bc8b260d955d92d30fc95205af2be7aabe7db3f1d422ed1322af6126252d214"
   }
 }

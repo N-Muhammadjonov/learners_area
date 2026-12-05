@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import os
 import hashlib
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from asyncpg import Record
 from pydantic import BaseModel, ConfigDict, Field, Strict
 
 from . import tuition_ledger as ledger
@@ -22,6 +24,7 @@ from .runtime_config import academy_enabled, development, environment as runtime
 PROVIDERS = ('click', 'payme', 'uzum')
 MAX_AMOUNT = 90071992547409
 TERMINAL = ('paid', 'failed', 'cancelled', 'expired')
+UZUM_RECONCILIATION_ATTEMPTS = 12
 
 INTENT_VIEW_SQL = '''SELECT i.*,s.name AS beneficiary_name,u.name AS payer_name,
     p.status AS payment_status,p.receipt_no,
@@ -37,6 +40,47 @@ LEGACY_VIEW_SQL = '''SELECT p.*,u.name AS student_name,
     coalesce((SELECT sum(a.amount_minor) FROM tuition_payment_allocations a WHERE a.payment_id=p.id),0)::bigint AS allocated,
     coalesce((SELECT sum(r.amount_minor) FROM tuition_refunds r WHERE r.payment_id=p.id AND r.status='settled'),0)::bigint AS refunded
     FROM tuition_payments p JOIN users u ON u.id=p.student_user_id'''
+
+PAYMENT_HISTORY_SQL = f"""
+    WITH page AS MATERIALIZED (
+        SELECT * FROM (
+            SELECT 'intent'::text AS kind,i.id,i.created_at AS at,
+              CASE WHEN p.status IN ('partially_refunded','refunded') THEN p.status
+                   WHEN i.status='created' AND i.payment_id IS NULL AND i.expires_at<=now() THEN 'expired'
+                   ELSE i.status END AS status
+              FROM tuition_payment_intents i LEFT JOIN tuition_payments p ON p.id=i.payment_id
+             WHERE i.student_user_id=$1
+            UNION ALL
+            SELECT 'legacy',p.id,p.occurred_at,
+              CASE p.status WHEN 'confirmed' THEN 'paid' WHEN 'pending_provider' THEN 'pending'
+                   WHEN 'initiated' THEN 'created' WHEN 'rejected' THEN 'failed' ELSE p.status END
+              FROM tuition_payments p WHERE p.student_user_id=$1
+              AND NOT EXISTS(SELECT 1 FROM tuition_payment_intents i WHERE i.payment_id=p.id)
+        ) h WHERE ($2::varchar IS NULL OR h.status=$2)
+        ORDER BY at DESC,id DESC LIMIT ($3::int + 1) OFFSET $4
+    ), visible AS (
+        SELECT * FROM page ORDER BY at DESC,id DESC LIMIT $3
+    )
+    SELECT h.kind,h.at,
+           CASE WHEN h.kind='intent' THEN to_jsonb(intent) ELSE to_jsonb(legacy) END AS details,
+           intent.expires_at,(SELECT count(*) > $3 FROM page) AS has_more
+    FROM visible h
+    LEFT JOIN LATERAL ({INTENT_VIEW_SQL} WHERE h.kind='intent' AND i.id=h.id) intent ON true
+    LEFT JOIN LATERAL ({LEGACY_VIEW_SQL} WHERE h.kind='legacy' AND p.id=h.id) legacy ON true
+    ORDER BY h.at DESC,h.id DESC
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentSummary:
+    student_id: UUID
+    position: dict
+    name: str | None
+    due: date | None
+    rows: list[Record]
+    service_accounts: list[dict]
+    offset: int
+    limit: int
 
 
 class IntentCreate(BaseModel):
@@ -93,9 +137,11 @@ def provider_config(provider: str) -> dict:
             'maximumMinor': min(MAX_AMOUNT, 9999999999) if provider == 'uzum' else MAX_AMOUNT}
 
 
-def capabilities() -> list[dict]:
+def capabilities(configs: dict[str, dict] | None = None) -> list[dict]:
+    if configs is None:
+        configs = {name: provider_config(name) for name in PROVIDERS}
     return [{'id': key, 'label': {'click':'Click','payme':'Payme','uzum':'Uzum'}[key],
-             'available': (config := provider_config(key))['available'],
+             'available': (config := configs[key])['available'],
              'status': 'ready' if config['available'] else 'unavailable',
              'environment':config['environment'] if config['available'] else None,
              'minimumMinor': config['minimumMinor'], 'maximumMinor': config['maximumMinor'],
@@ -168,7 +214,7 @@ async def public_intent(conn, row) -> dict:
     return intent_view(await conn.fetchrow(INTENT_VIEW_SQL+' WHERE i.id=$1',row['id']))
 
 
-def intent_view(row) -> dict:
+def intent_view(row, *, config: dict | None = None) -> dict:
     """Pure presentation shared by individual status and a batched history page."""
     allocated,refunded=row['allocated'],row['refunded']
     status = row['status']
@@ -177,7 +223,7 @@ def intent_view(row) -> dict:
     if status == 'paid' and row['payment_id']:
         status = {'partially_refunded':'partially_refunded','refunded':'refunded'}.get(row['payment_status'],'paid')
     resumable = status in ('created','pending') and row['expires_at'] > datetime.now(timezone.utc)
-    provider=provider_config(row['provider'])
+    provider = provider_config(row['provider']) if config is None else config
     return {'intentId':str(row['id']),'status':status,'beneficiaryStudentId':str(row['student_user_id']),
             'servicePolicyId':str(row['service_policy_id']) if row.get('service_policy_id') else None,
             'beneficiaryName':row['beneficiary_name'],'payerName':row['payer_name'],'amountMinor':row['amount_minor'],'currency':row['currency_code'],
@@ -190,39 +236,55 @@ def intent_view(row) -> dict:
             'fiscalStatus':row['fiscal_status'],'fiscalReceiptUrl':row['fiscal_url'] if row['fiscal_status']=='issued' else None}
 
 
+async def read_summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
+                       status: str | None = None) -> PaymentSummary:
+    account = await ledger.student_account_snapshot(conn, student_id)
+    # Select and enrich the bounded page in one PostgreSQL snapshot.
+    rows = await conn.fetch(PAYMENT_HISTORY_SQL, student_id, status, limit, offset)
+    from .prepaid_services import accounts
+    service_accounts = await accounts(conn, student_id, schema_ready=account.prepaid_schema_ready)
+    return PaymentSummary(student_id, account.position, account.name, account.next_due, rows,
+                          service_accounts, offset, limit)
+
+
+def summary_view(snapshot: PaymentSummary) -> dict:
+    configs = {name: provider_config(name) for name in PROVIDERS}
+    history = []
+    for row in snapshot.rows:
+        if row['kind'] == 'intent':
+            details = {**row['details'], 'created_at': row['at'], 'expires_at': row['expires_at']}
+            history.append(intent_view(details, config=configs[details['provider']]))
+        else:
+            history.append(legacy_view({**row['details'], 'occurred_at': row['at']}))
+    return {
+        'beneficiaryStudentId': str(snapshot.student_id),
+        'beneficiaryName': snapshot.name,
+        'position': snapshot.position,
+        'serviceAccounts': snapshot.service_accounts,
+        'billingPolicy': {'mode': 'MONTHLY_INVOICE', 'version': 'monthly-invoice-v1', 'advanceUse': 'money_on_account'},
+        'nextDueDate': snapshot.due.isoformat() if snapshot.due else None,
+        'providers': capabilities(configs),
+        'history': history,
+        'pagination': {
+            'offset': snapshot.offset,
+            'limit': snapshot.limit,
+            'hasMore': bool(snapshot.rows and snapshot.rows[0]['has_more']),
+        },
+        'asOf': snapshot.position['asOf'],
+    }
+
+
 async def summary(conn, student_id: UUID, *, offset: int = 0, limit: int = 20,
                   status: str | None = None) -> dict:
-    position, name, due = await ledger.student_account_snapshot(conn, student_id)
-    # Existing monetary obligations retain their monthly presentation. Explicitly
-    # approved service contracts appear separately, with their own exact conversion.
-    rows = await conn.fetch("""SELECT * FROM (
-        SELECT 'intent'::text AS kind,i.id,i.created_at AS at,
-          CASE WHEN p.status IN ('partially_refunded','refunded') THEN p.status
-               WHEN i.status='created' AND i.payment_id IS NULL AND i.expires_at<=now() THEN 'expired'
-               ELSE i.status END AS status
-          FROM tuition_payment_intents i LEFT JOIN tuition_payments p ON p.id=i.payment_id
-         WHERE i.student_user_id=$1
-        UNION ALL
-        SELECT 'legacy',p.id,p.occurred_at,
-          CASE p.status WHEN 'confirmed' THEN 'paid' WHEN 'pending_provider' THEN 'pending'
-               WHEN 'initiated' THEN 'created' WHEN 'rejected' THEN 'failed' ELSE p.status END
-          FROM tuition_payments p WHERE p.student_user_id=$1
-          AND NOT EXISTS(SELECT 1 FROM tuition_payment_intents i WHERE i.payment_id=p.id)
-        ) h WHERE ($2::varchar IS NULL OR h.status=$2)
-        ORDER BY at DESC,id DESC LIMIT $3 OFFSET $4""",student_id,status,limit+1,offset)
-    intent_ids=[r['id'] for r in rows[:limit] if r['kind']=='intent']
-    legacy_ids=[r['id'] for r in rows[:limit] if r['kind']=='legacy']
-    # At most two enrichment queries for any page size, rather than 2–6 per item.
-    intents={r['id']:intent_view(r) for r in await conn.fetch(INTENT_VIEW_SQL+' WHERE i.id=ANY($1::uuid[])',intent_ids)} if intent_ids else {}
-    legacy={r['id']:legacy_view(r) for r in await conn.fetch(LEGACY_VIEW_SQL+' WHERE p.id=ANY($1::uuid[])',legacy_ids)} if legacy_ids else {}
-    history=[(intents if r['kind']=='intent' else legacy)[r['id']] for r in rows[:limit]]
-    from .prepaid_services import accounts
-    service_accounts=await accounts(conn,student_id)
-    return {'beneficiaryStudentId':str(student_id),'beneficiaryName':name,'position':position,'serviceAccounts':service_accounts,
-            'billingPolicy':{'mode':'MONTHLY_INVOICE','version':'monthly-invoice-v1','advanceUse':'money_on_account'},
-            'nextDueDate':due.isoformat() if due else None,'providers':capabilities(),
-            'history':history,'pagination':{'offset':offset,'limit':limit,'hasMore':len(rows)>limit},
-            'asOf':position['asOf']}
+    return summary_view(await read_summary(conn, student_id, offset=offset, limit=limit, status=status))
+
+
+async def require_prepareable(conn, row, *, accepted_by_provider: bool = False) -> None:
+    require(row['status'] in ('created','pending'),'intent_not_prepareable')
+    require(accepted_by_provider or row['expires_at'] > datetime.now(timezone.utc),'intent_expired')
+    if row['guardian_link_id'] and not accepted_by_provider:
+        link = await conn.fetchrow("SELECT status FROM guardian_links WHERE id=$1 FOR SHARE",row['guardian_link_id'])
+        require(bool(link and link['status']=='linked'),'guardian_link_revoked')
 
 
 async def prepare(conn, row, transaction_id: str, *, created_ms: int | None = None,
@@ -234,11 +296,7 @@ async def prepare(conn, row, transaction_id: str, *, created_ms: int | None = No
     if row['payment_id']:
         require(created_ms is None or row['provider_created_ms']==created_ms,'provider_creation_time_mismatch')
         return row
-    require(row['status'] in ('created','pending'),'intent_not_prepareable')
-    require(accepted_by_provider or row['expires_at'] > datetime.now(timezone.utc),'intent_expired')
-    if row['guardian_link_id'] and not accepted_by_provider:
-        link = await conn.fetchrow("SELECT status FROM guardian_links WHERE id=$1 FOR SHARE",row['guardian_link_id'])
-        require(bool(link and link['status']=='linked'),'guardian_link_revoked')
+    await require_prepareable(conn, row, accepted_by_provider=accepted_by_provider)
     payment, _, _ = await ledger.record_payment(conn,actor_user_id=row['payer_user_id'],
         student_user_id=row['student_user_id'],amount_minor=row['amount_minor'],method='provider',
         provider=row['provider'],provider_transaction_id=transaction_id,idempotency_key=str(row['id']),confirm=False,

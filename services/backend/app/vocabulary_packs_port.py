@@ -1,5 +1,6 @@
 """Published Vocabulary packs with built-in content for unseeded topics."""
 from __future__ import annotations
+from functools import lru_cache
 import json
 import re
 from pathlib import Path
@@ -22,10 +23,16 @@ def built_in_packs():
             for pack in json.loads(Path(__file__).with_name(filename).read_text(encoding='utf-8'))]
 
 
-def built_in_summaries():
-    packs = built_in_packs()
-    return [{'id': p['id'], 'slug': p['id'], 'label': p['label']['en'],
-             'labelUz': p['label']['uz'], 'wordCount': len(p['words'])} for p in packs]
+@lru_cache(maxsize=1)
+def _builtin_pack_metadata() -> tuple[tuple[str, str, str, int], ...]:
+    """Built-in packs ship with the application and change on deployment."""
+    return tuple((p['id'], p['label']['en'], p['label']['uz'], len(p['words']))
+                 for p in built_in_packs())
+
+
+def built_in_summaries() -> list[dict[str, str | int]]:
+    return [{'id': slug, 'slug': slug, 'label': label_en, 'labelUz': label_uz, 'wordCount': count}
+            for slug, label_en, label_uz, count in _builtin_pack_metadata()]
 
 
 def available_topic_packs(published: list[dict]) -> list[dict]:
@@ -36,10 +43,11 @@ def available_topic_packs(published: list[dict]) -> list[dict]:
 
 @router.get('/api/vocabulary/packs')
 async def list_vocabulary_packs(req: Request):
-    user = await core.current_user(req, active=True)
-    if not user: return core.auth_error()
-    db = await core.pool()
-    async with db.acquire() as conn:
+    async with core.authenticated_read(req) as connection:
+        user = await core.current_user(req, active=True)
+        if not user:
+            return core.auth_error()
+        conn = await connection()
         rows = await conn.fetch('''SELECT slug, label_en AS "labelEn", label_uz AS "labelUz",
             (SELECT count(*)::int FROM vocabulary_topic_pack_words w
               INNER JOIN lexemes l ON l.id=w.lexeme_id

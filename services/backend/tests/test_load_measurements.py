@@ -21,4 +21,6 @@ def test_sustained_histogram_counts_all_rejections_with_bounded_storage() -> Non
     assert result['requests'] == 100001 and result['status'] == {200: 100000, 503: 1}
     assert result['errors'] == {'busy': 1} and result['readObjectiveMet'] is False
     assert result['p95Ms'] == 2 and len(values.times.buckets) == 2
-    assert result['endpoints']['account']['successfulP95Ms'] == 2
+    endpoint = result['endpoints']['account']
+    assert endpoint['p50Ms'] == endpoint['p95Ms'] == endpoint['p99Ms'] == 2
+    assert endpoint['successfulP95Ms'] == 2

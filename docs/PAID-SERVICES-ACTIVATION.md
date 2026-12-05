@@ -25,6 +25,20 @@ Use a coturn-compatible REST-credential relay (see services/live-signal/README.m
 
 Allow relay UDP/TCP/TLS ports on the host; provision TLS certificates. Test two separate QA users on different networks: microphone consent, invite/accept, both-way audio, reconnect, end, disappearance, blocked user, Practice conflict. Audio is relay-only and not stored by the signalling service. Health success is not proof that TURN or two-way audio works.
 
+## Click, Payme and Uzum checkout
+
+Keep each provider's `*_ENVIRONMENT` at `disabled` and `*_LIVE_VERIFIED` at `0` while merchant onboarding is pending. The app keeps payment methods unavailable and rejects their callbacks in that state. Set payment credentials on the Railway backend and use a verified HTTPS `PAYMENTS_RETURN_ORIGIN`.
+
+| Provider | Merchant settings | Callback path | Verification |
+|---|---|---|---|
+| Click | `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY` | `/api/payments/callbacks/click` for both Prepare and Complete | Check the signed order ID and whole UZS amount. Replay Prepare, Complete and a declined transaction. |
+| Payme | `PAYME_MERCHANT_ID`, `PAYME_LOGIN`, `PAYME_KEY` | `/api/payments/callbacks/payme` | Configure the merchant account field as `order_id`. Verify the amount in tiyins, authentication, timeout, cancellation and statement reconciliation. |
+| Uzum Checkout | `UZUM_TERMINAL_ID`, `UZUM_API_KEY`, `UZUM_BASE_URL`, `UZUM_CHECKOUT_ORIGIN` | `/api/payments/callbacks/uzum` | Check registration, an interrupted registration and an identical retry. Verify settlement against authenticated Get Order Status with the exact merchant reference and amount. |
+
+Use an isolated preview database, a provider-issued test terminal and one QA account for activation rehearsal. Set the chosen provider's environment to `sandbox` and allow its test callbacks with `*_CALLBACKS_ENABLED=1`. Verify duplicate settlement, incorrect amount and beneficiary rejection, and balanced journals before setting `*_SANDBOX_VERIFIED=1` on preview. Record actual merchant proof before any later live activation. Switch the provider back to `disabled` to suspend checkout and reconcile pending merchant transactions before reopening it.
+
+Provider specifications: [Click Shop API](https://docs.click.uz/shop-api/requests), [Payme Merchant API](https://developer.help.paycom.uz/metody-merchant-api/), [Uzum Checkout](https://developer.uzumbank.uz/en/).
+
 ## Database and release gates
 
 Use scripts/preview-qa-migrate.mjs --fingerprint, --plan, then --apply with an actual backup reference against the owner-confirmed QA database. Never substitute Production. Keep backup evidence and migration receipt. Real PostgreSQL race tests require an isolated QA2 database; PGlite UI fixtures do not certify concurrent network clients.

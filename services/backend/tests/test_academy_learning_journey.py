@@ -120,6 +120,53 @@ async def bot_post(client, path, payload, expected=200):
 
 
 @pytest.mark.asyncio
+async def test_owner_role_status_and_removal_invalidate_only_the_selected_account(journey):
+    conn, client = journey
+    owner = await create_actor(conn, 'Access owner', 'owner')
+    target = await create_actor(conn, 'Selected learner', 'student')
+    other = await create_actor(conn, 'Other learner', 'student')
+    events = asyncio.Queue()
+
+    def received(_conn, _pid, _channel, payload):
+        events.put_nowait(json.loads(payload))
+
+    await conn.add_listener('la_access_changed', received)
+    path = '/api/admin/users/' + str(target['id'])
+    target_id = target['id']
+    try:
+        transaction = conn.transaction()
+        await transaction.start()
+        try:
+            await conn.execute("UPDATE users SET role='teacher' WHERE id=$1", target_id)
+        finally:
+            await transaction.rollback()
+        with pytest.raises(asyncio.TimeoutError):
+            await asyncio.wait_for(events.get(), timeout=0.05)
+
+        for method, suffix, body, expected_state in (
+            ('PATCH', '/role', {'role': 'teacher'}, {'role': 'teacher'}),
+            ('PATCH', '/role', {'role': 'student'}, {'role': 'student'}),
+            ('POST', '/status', {'status': 'suspended'}, {'accountStatus': 'suspended'}),
+            ('DELETE', '', None, None),
+        ):
+            options = {'json': body} if body else {}
+            await request(client, owner, method, path + suffix, **options)
+            assert await asyncio.wait_for(events.get(), timeout=5) == {'userId': str(target_id)}
+            await request(client, target, 'GET', '/api/auth/state', 401)
+            assert (await request(client, other, 'GET', '/api/auth/state'))['role'] == 'student'
+            fresh = await conn.fetchrow('SELECT * FROM users WHERE id=$1', target_id)
+            if expected_state is None:
+                assert fresh is None
+            else:
+                target = dict(fresh)
+                state = await request(client, target, 'GET', '/api/auth/state')
+                assert expected_state.items() <= state.items()
+        assert events.empty()
+    finally:
+        await conn.remove_listener('la_access_changed', received)
+
+
+@pytest.mark.asyncio
 async def test_mock_catalogue_staff_attempt_access_and_delete_preserve_existing_attempts(journey):
     conn, client = journey
     teacher = await create_actor(conn, 'Mock author', 'teacher')

@@ -79,14 +79,16 @@ async def test_guardian_linked_child_can_get_finance_summary(family):
 
 
 @pytest.mark.asyncio
-async def test_stale_guardian_channel_is_rechecked_outside_the_database_lease(family, monkeypatch):
-    from app import guardian_port, main
+@pytest.mark.parametrize('mode', ('student', 'guardian', 'stale_guardian'))
+async def test_payment_summary_connection_scope(family, monkeypatch, mode):
+    from app import guardian_port, main, self_service_payments as payments
 
     conn, client, actors, _ = family
-    await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
-                       actors['guardian']['id'])
+    if mode == 'stale_guardian':
+        await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
+                           actors['guardian']['id'])
     pool = await main.pool()
-    active = checks = 0
+    active = checks = rendered = 0
 
     class ObservedPool:
         @asynccontextmanager
@@ -108,11 +110,68 @@ async def test_stale_guardian_channel_is_rechecked_outside_the_database_lease(fa
         assert active == 0
         return 'ok'
 
+    summary_view = payments.summary_view
+
+    def render(snapshot):
+        nonlocal rendered
+        rendered += 1
+        if mode != 'stale_guardian':
+            assert active == 0
+        return summary_view(snapshot)
+
     monkeypatch.setattr(main, 'pool', observed_pool)
     monkeypatch.setattr(guardian_port, 'channel_status', verify_channel)
-    result = await request(client, actors['guardian'], 'GET', child_path(actors))
+    monkeypatch.setattr(payments, 'summary_view', render)
+    if mode == 'student':
+        result = await request(client, actors['student'], 'GET', '/api/finance/me/payments')
+    else:
+        result = await request(client, actors['guardian'], 'GET', child_path(actors))
     assert result['position']['balanceDueMinor'] == 900000
-    assert checks == 1 and active == 0
+    assert checks == int(mode == 'stale_guardian') and rendered == 1 and active == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stale', (False, True))
+async def test_guardian_progress_reuses_fresh_lease_and_releases_it_before_telegram(family, monkeypatch, stale):
+    from app import guardian_port, main
+
+    conn, client, actors, _ = family
+    if stale:
+        await conn.execute('UPDATE guardian_profiles SET channel_verified_at=NULL WHERE user_id=$1',
+                           actors['guardian']['id'])
+    pool = await main.pool()
+    active = leases = checks = 0
+
+    class MeasuredPool:
+        @asynccontextmanager
+        async def acquire(self):
+            nonlocal active, leases
+            leases += 1
+            async with pool.acquire() as connection:
+                active += 1
+                try:
+                    yield connection
+                finally:
+                    active -= 1
+
+    async def measured_pool():
+        return MeasuredPool()
+
+    async def verify_channel(_telegram_user_id):
+        nonlocal checks
+        assert active == 0
+        checks += 1
+        return 'ok'
+
+    monkeypatch.setattr(main, 'pool', measured_pool)
+    monkeypatch.setattr(guardian_port, 'channel_status', verify_channel)
+    path = f"/api/guardian/children/{actors['student']['id']}/progress?region=progressSummary"
+    result = await request(client, actors['guardian'], 'GET', path)
+    assert result['child']['studentId'] == str(actors['student']['id'])
+    assert 'progressSummary' in result['data']
+    assert active == 0 and checks == int(stale)
+    if not stale:
+        assert leases == 1
 
 
 @pytest.mark.asyncio
@@ -153,11 +212,15 @@ async def test_live_providers_disabled_without_credentials(family,monkeypatch):
     _,client,actors,_=family
     for provider in ('CLICK','PAYME','UZUM'):
         monkeypatch.delenv(provider+'_LIVE_VERIFIED',raising=False)
+        monkeypatch.setenv(provider+'_ENVIRONMENT', 'disabled')
     result=await request(client,actors['student'],'GET','/api/finance/me/payments')
     assert {row['id'] for row in result['providers']}=={'click','payme','uzum'}
     assert all(not row['available'] and row['checkoutUrl'] is None for row in result['providers'])
-    await request(client,actors['student'],'POST','/api/finance/me/intents',409,
-                  json={'amountMinor':150000,'provider':'payme','idempotencyKey':str(uuid4())})
+    for provider in ('click', 'payme', 'uzum'):
+        await request(client,actors['student'],'POST','/api/finance/me/intents',409,
+                      json={'amountMinor':150000,'provider':provider,'idempotencyKey':str(uuid4())})
+        response = await client.post('/api/payments/callbacks/' + provider, json={})
+        assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -197,6 +260,44 @@ async def pay(client,auth,intent,tx='isolated-provider-tx',*,perform=True):
         assert settled['result']['state']==2,settled
         return settled
     return result
+
+
+@pytest.mark.asyncio
+async def test_payme_check_matches_prepare_eligibility(family, payme_config, monkeypatch):
+    from datetime import datetime, timedelta
+    from app import self_service_payments as domain
+
+    conn, client, actors, links = family
+    path = child_path(actors) + '/intents'
+    reserved = await new_intent(client, actors['guardian'], path)
+    unreserved = await new_intent(client, actors['guardian'], path)
+    student = await new_intent(client, actors['student'])
+
+    async def check(intent, **params):
+        return await rpc(client, payme_config, 'CheckPerformTransaction', {
+            'amount': intent['amountMinor'] * 100,
+            'account': {'order_id': intent['intentId']},
+            **params,
+        })
+
+    assert (await check(reserved))['result']['allow']
+    assert (await check(student, amount=str(student['amountMinor'] * 100)))['error']['code'] == -31001
+    unknown = (await check(student, account={'order_id': 123}))['error']
+    assert unknown['code'] == -31050 and unknown['data'] == 'order_id'
+    assert set(unknown['message']) == {'uz', 'ru', 'en'}
+    await pay(client, payme_config, reserved, perform=False)
+    await conn.execute("UPDATE guardian_links SET status='revoked',revoked_at=now() WHERE id=$1", links['student'])
+    assert (await check(unreserved))['error']['message'] == 'guardian_link_revoked'
+    assert (await check(reserved))['result']['allow']
+
+    class AfterExpiry(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) + timedelta(minutes=31)
+
+    monkeypatch.setattr(domain, 'datetime', AfterExpiry)
+    assert (await check(student))['error']['message'] == 'intent_expired'
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments') == 1
 
 
 @pytest.mark.asyncio
@@ -491,6 +592,8 @@ async def test_click_official_prepare_complete_signature_and_duplicate(family,mo
         return {**payload,'sign_string':hashlib.md5(value.encode(),usedforsecurity=False).hexdigest()}
     invalid=await client.post('/api/payments/callbacks/click',data={**data,'sign_string':'0'*32})
     assert invalid.json()['error']==-1
+    malformed=await client.post('/api/payments/callbacks/click',data={**data,'sign_string':'₿'*32})
+    assert malformed.status_code==200 and malformed.json()['error']==-1
     prepared=(await client.post('/api/payments/callbacks/click',data=signed(data))).json()
     assert prepared['error']==0,prepared
     data.update(action='1',merchant_prepare_id=str(prepared['merchant_prepare_id']))
@@ -517,6 +620,9 @@ async def test_uzum_unauthenticated_wakeup_requires_authenticated_exact_status(f
     monkeypatch.setattr(vendors,'uzum_request',transport)
     intent=await new_intent(client,a['student'],provider='uzum')
     body={'orderId':vendor,'orderNumber':intent['intentId'],'operationState':'SUCCESS','operationType':'PAYMENT'}
+    for invalid in ({**body,'orderId':123}, {**body,'orderNumber':[]}, []):
+        response=await client.post('/api/payments/callbacks/uzum',json=invalid)
+        assert response.status_code==400
     response=await client.post('/api/payments/callbacks/uzum',json=body)
     assert response.status_code==409
     assert (await ledger.student_position(conn,a['student']['id']))['collectedMinor']==0
@@ -605,8 +711,8 @@ async def test_payment_history_enrichment_is_bounded_and_matches_individual_inte
 
     observed=ObservedConnection()
     page=await payments.summary(observed,a['student']['id'])
-    # Schema detection and the bounded service-policy list add two constant queries.
-    assert len(page['history'])==20 and observed.calls<=14
+    # The account position also checks the optional schema in the same statement.
+    assert len(page['history'])==20 and observed.calls==3
     assert {r['intentId'] for r in page['history'] if r['intentId']}==set(ids)
     for row in page['history']:
         if row['intentId']:
@@ -614,6 +720,12 @@ async def test_payment_history_enrichment_is_bounded_and_matches_individual_inte
             assert row==individual
         else:
             assert row['acknowledgement']['kind']=='internal' and row['allocatedMinor']>0
+
+    paid = [row for row in page['history'] if row['status'] == 'paid']
+    first = await payments.summary(conn, a['student']['id'], limit=1, status='paid')
+    rest = await payments.summary(conn, a['student']['id'], offset=1, status='paid')
+    assert first['history'] == paid[:1] and first['pagination']['hasMore']
+    assert rest['history'] == paid[1:] and not rest['pagination']['hasMore']
 
 
 @pytest.mark.asyncio
@@ -639,6 +751,51 @@ async def test_uzum_status_recovery_is_bounded_and_never_invents_money(family,mo
     assert await conn.fetchval('SELECT count(*) FROM tuition_payments')==0
 
 
+@pytest.mark.asyncio
+async def test_uzum_exhausted_registered_order_can_only_recover_from_canonical_proof(family, monkeypatch):
+    from app import payment_providers as vendors, self_service_payments as payments
+
+    conn, client, actors, _ = family
+    for key, value in {
+        'UZUM_LIVE_VERIFIED': '1', 'UZUM_TERMINAL_ID': str(uuid4()), 'UZUM_API_KEY': 'isolated-key',
+        'UZUM_BASE_URL': 'https://isolated.uzumbank.uz',
+        'UZUM_CHECKOUT_ORIGIN': 'https://checkout.uzumbank.uz',
+        'PAYMENTS_RETURN_ORIGIN': 'https://journey.test',
+    }.items():
+        monkeypatch.setenv(key, value)
+    order, vendor = None, str(uuid4())
+    valid_amount = False
+
+    async def transport(config, path, body):
+        nonlocal order
+        if path.endswith('/register'):
+            order = body['orderNumber']
+            return {'orderId': vendor, 'paymentRedirectUrl': 'https://checkout.uzumbank.uz/isolated'}
+        assert body == {'orderId': vendor}
+        return {'orderId': vendor, 'merchantOrderId': order, 'status': 'COMPLETED',
+                'amount': 15000000 if valid_amount else 15000001, 'completedAmount': 15000000,
+                'refundedAmount': 0, 'reversedAmount': 0}
+
+    monkeypatch.setattr(vendors, 'uzum_request', transport)
+    intent = await new_intent(client, actors['student'], provider='uzum')
+    await conn.execute("""UPDATE tuition_payment_intents SET verification_attempts=$2
+        WHERE id=$1""", UUID(intent['intentId']), payments.UZUM_RECONCILIATION_ATTEMPTS)
+    base = '/api/staff/finance/provider-review'
+    review = await request(client, actors['owner'], 'GET', base)
+    assert any(item['id'] == order and item['verification_exhausted'] for item in review['items'])
+    path = f'{base}/{order}/recover'
+    body = {'orderId': vendor}
+    await request(client, actors['admin'], 'POST', path, 403, json=body)
+    rejected = await request(client, actors['owner'], 'POST', path, 409, json=body)
+    assert rejected['error'] == 'provider_proof_mismatch'
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments') == 0
+    valid_amount = True
+    await request(client, actors['owner'], 'POST', path, json=body)
+    await request(client, actors['owner'], 'POST', path, 409, json=body)
+    assert await conn.fetchval('SELECT count(*) FROM tuition_payments') == 1
+    assert (await ledger.journal_is_balanced(conn))['balanced']
+
+
 def test_sandbox_flags_never_enable_production_checkout_or_callbacks(monkeypatch,payme_config):
     from app.self_service_payments import provider_config
     monkeypatch.setenv('APP_ENV','production')
@@ -647,6 +804,12 @@ def test_sandbox_flags_never_enable_production_checkout_or_callbacks(monkeypatch
     monkeypatch.setenv('PAYME_CALLBACKS_ENABLED','1')
     config=provider_config('payme')
     assert not config['available'] and not config['callbacksAvailable']
+
+
+def test_payme_rejects_non_ascii_authorization():
+    from app.payment_providers import payme_authorized
+
+    assert not payme_authorized('Basic æ', {'LOGIN': 'Paycom', 'KEY': 'isolated-key'})
 
 
 @pytest.mark.asyncio

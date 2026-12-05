@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
 import os
+from typing import NoReturn
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
@@ -20,6 +21,9 @@ import httpx
 
 from . import self_service_payments as domain
 from .tuition_ledger import LedgerError
+
+PAYME_PENDING_TIMEOUT_MS = 12 * 60 * 60 * 1000
+PAYME_ORDER_NOT_FOUND = {'uz': 'Buyurtma topilmadi', 'ru': 'Заказ не найден', 'en': 'Order not found'}
 
 
 def integer(value, *, minimum: int = 0, maximum: int = 2**63-1) -> int:
@@ -98,7 +102,9 @@ async def click(conn, data: dict, config: dict) -> dict:
     signed+=data['amount']+action+data['sign_time']
     # MD5 is mandated by Click Shop API; it is not used for passwords or new signatures.
     expected=hashlib.md5(signed.encode(),usedforsecurity=False).hexdigest()
-    domain.require(hmac.compare_digest(expected,data['sign_string'].lower()),'provider_signature_invalid',401)
+    signature = data['sign_string']
+    domain.require(signature.isascii() and hmac.compare_digest(expected, signature.lower()),
+                   'provider_signature_invalid',401)
     try:
         order=UUID(data['merchant_trans_id'])
         amount=Decimal(data['amount'])
@@ -128,17 +134,17 @@ async def click(conn, data: dict, config: dict) -> dict:
 
 
 class PaymeError(Exception):
-    def __init__(self,code: int,message: str,data: str | None=None):
+    def __init__(self, code: int, message: str | dict[str, str], data: str | None = None):
         self.code,self.message,self.data=code,message,data
 
 
-def payme_error(code: int,message: str,data: str | None=None):
+def payme_error(code: int, message: str | dict[str, str], data: str | None = None) -> NoReturn:
     raise PaymeError(code,message,data)
 
 
 def payme_authorized(header: str,config: dict) -> bool:
     expected='Basic '+base64.b64encode((config['LOGIN']+':'+config['KEY']).encode()).decode()
-    return hmac.compare_digest(header,expected)
+    return header.isascii() and hmac.compare_digest(header,expected)
 
 
 def payme_state(row) -> int:
@@ -153,6 +159,11 @@ def payme_transaction(row) -> dict:
             'state':payme_state(row),'reason':row['cancellation_reason']}
 
 
+def payme_pending_expired(row) -> bool:
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    return row['status'] == 'pending' and now_ms - (row['provider_created_ms'] or 0) > PAYME_PENDING_TIMEOUT_MS
+
+
 async def payme(conn, method: str, params: dict, *, environment: str) -> dict:
     if method=='GetStatement':
         start=integer(params.get('from'));end=integer(params.get('to'))
@@ -165,16 +176,25 @@ async def payme(conn, method: str, params: dict, *, environment: str) -> dict:
             'amount':r['amount_minor']*100,'account':{'order_id':str(r['id'])},**payme_transaction(r)} for r in rows]}
     if method in ('CheckPerformTransaction','CreateTransaction'):
         account=params.get('account')
-        try:order=UUID(account['order_id']) if isinstance(account,dict) else None
-        except (ValueError,KeyError,TypeError):order=None
-        if not order:payme_error(-31050,'Order not found','order_id')
+        order_ref = account.get('order_id') if isinstance(account, dict) else None
+        if not isinstance(order_ref, str):
+            payme_error(-31050, PAYME_ORDER_NOT_FOUND, 'order_id')
+        try:
+            order = UUID(order_ref)
+        except ValueError:
+            payme_error(-31050, PAYME_ORDER_NOT_FOUND, 'order_id')
         row=await domain.intent_row(conn,order,lock=True)
-        if not row or row['provider']!='payme':payme_error(-31050,'Order not found','order_id')
-        if row['provider_environment']!=environment:payme_error(-31050,'Order not found','order_id')
-        if integer(params.get('amount'),minimum=1)!=row['amount_minor']*100:payme_error(-31001,'Incorrect amount')
+        if not row or row['provider'] != 'payme' or row['provider_environment'] != environment:
+            payme_error(-31050, PAYME_ORDER_NOT_FOUND, 'order_id')
+        amount = params.get('amount')
+        if type(amount) is not int or amount != row['amount_minor'] * 100:
+            payme_error(-31001,'Incorrect amount')
         if row['status'] not in ('created','pending','paid'):payme_error(-31008,'Order unavailable')
         if method=='CheckPerformTransaction':
             if row['status']=='paid':payme_error(-31008,'Order already paid')
+            if payme_pending_expired(row):payme_error(-31008,'Transaction expired')
+            if not row['payment_id']:
+                await domain.require_prepareable(conn, row)
             return {'allow':True}
         transaction=reference(params.get('id'));created=integer(params.get('time'),minimum=1)
         if row['provider_transaction_id'] and row['provider_transaction_id']!=transaction:
@@ -188,7 +208,7 @@ async def payme(conn, method: str, params: dict, *, environment: str) -> dict:
     if not row:payme_error(-31003,'Transaction not found')
     if method=='CheckTransaction':return payme_transaction(row)
     if method=='PerformTransaction':
-        if row['status']=='pending' and int(datetime.now(timezone.utc).timestamp()*1000)-(row['provider_created_ms'] or 0)>43200000:
+        if payme_pending_expired(row):
             # Persist the timeout in the successful protocol response transaction. Returning
             # a protocol error must not roll this cancellation back.
             await close(conn,row,reason=4)

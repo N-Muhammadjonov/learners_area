@@ -9,6 +9,8 @@ from .db import connection_settings,connection_mode
 from urllib.parse import urlsplit,urlunsplit
 
 UUID=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',re.I)
+AUTHORITY_CHANGED = 'authority-changed'
+LIVE_ACCESS_CHANGED = 'live-access-changed'
 
 
 def listener_settings(dsn):
@@ -31,12 +33,17 @@ class AccessChangeBus:
     def __init__(self):
         self.listeners={};self.versions={};self.connection=None;self.connecting=None;self.reconnecting=None
 
-    def notify(self,user_id=None):
-        targets=self.listeners.values() if user_id is None else [self.listeners.get(user_id,set())]
-        for queues in targets:
+    def notify(self, user_id: str) -> None:
+        for queue in self.listeners.get(user_id, ()):
+            if queue.full():
+                queue.get_nowait()
+            queue.put_nowait(AUTHORITY_CHANGED)
+
+    def notify_live_access(self) -> None:
+        for queues in self.listeners.values():
             for queue in queues:
-                try:queue.put_nowait(True)
-                except asyncio.QueueFull:pass
+                if not queue.full():
+                    queue.put_nowait(LIVE_ACCESS_CHANGED)
 
     def notification(self,connection,pid,channel,payload):
         identifier=access_event_user_id(payload)

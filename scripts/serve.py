@@ -1,11 +1,20 @@
 """Single-process Python application launcher. Assets are packaged with Python."""
 import argparse
+from collections.abc import Mapping
 import os
 from pathlib import Path
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+MAINTENANCE_DATABASE_URLS = (
+    'ACADEMY_MIGRATION_DATABASE_URL',
+    'PREPAID_MIGRATION_DATABASE_URL',
+    'PAYMENTS_MIGRATION_DATABASE_URL',
+    'BACKUP_DATABASE_URL',
+    'RESTORE_DATABASE_URL',
+)
+MAINTENANCE_SECRETS = ('ACADEMY_BACKUP_KEY', 'BACKUP_R2_ACCESS_KEY_ID', 'BACKUP_R2_SECRET_ACCESS_KEY')
 
 
 def load_environment():
@@ -34,21 +43,25 @@ def load_environment():
 
 
 
-def application_environment(environment):
+def application_environment(environment: Mapping[str, str]) -> dict[str, str]:
     """Build the environment for the web process without its migration credentials."""
     result = dict(environment)
     runtime_dsn = result.pop('DATABASE_RUNTIME_URL', None)
-    migration_dsn = result.pop('ACADEMY_MIGRATION_DATABASE_URL', None)
+    maintenance_dsns = {result.pop(key, None) for key in MAINTENANCE_DATABASE_URLS}
+    maintenance_dsns.discard(None)
+    for key in MAINTENANCE_SECRETS:
+        result.pop(key, None)
     expected_role = result.get('DATABASE_EXPECTED_ROLE', '').strip()
     if runtime_dsn is not None:
         if not runtime_dsn.strip() or not expected_role:
             raise ValueError('DATABASE_RUNTIME_URL requires DATABASE_EXPECTED_ROLE')
-        if runtime_dsn in (result.get('DATABASE_URL'), migration_dsn):
+        if runtime_dsn == result.get('DATABASE_URL'):
             raise ValueError('The runtime and migration database connections must be separate')
         result['DATABASE_URL'] = runtime_dsn
-    elif expected_role and migration_dsn and result.get('DATABASE_URL') == migration_dsn:
-        raise ValueError('The runtime and migration database connections must be separate')
     if expected_role:
+        if result.get('DATABASE_URL') in maintenance_dsns:
+            raise ValueError('The runtime and migration database connections must be separate')
+        result['DATABASE_EXPECTED_ROLE'] = expected_role
         # Both notification listeners use the checked runtime role.
         result.pop('AUTH_EVENTS_DATABASE_URL', None)
     return result
