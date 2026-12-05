@@ -325,6 +325,57 @@ async def speaking_prompt_support(req: Request, id: str):
 def install(app):
     app.include_router(router)
 , '', v, flags=re.IGNORECASE)
+            v = re.sub(r'<p>\s*#{5,}\s*<br\s*/?>\s*END OF FILE: ALL \d+ TOPICS COMPLETED\s*<br\s*/?>\s*#{5,}\s*</p>\s*
+    vocab = raw.get('vocabulary', [])
+    if not isinstance(vocab, list) or len(vocab) > 100: return None
+    cleaned = []
+    for w in vocab:
+        if not isinstance(w, dict): return None
+        item = {}
+        for k, max_len, required in (('term', 120, True), ('definitionEn', 500, True),
+                                      ('translationUz', 500, False), ('partOfSpeech', 30, False),
+                                      ('exampleSentence', 500, False)):
+            v = w.get(k, None if required else '')
+            if not isinstance(v, str): return None
+            v = v.strip()
+            if (required and not v) or len(v.encode('utf-16-le', 'surrogatepass')) // 2 > max_len:
+                return None
+            item[k] = v
+        cleaned.append(item)
+    output['vocabulary'] = cleaned
+    return output
+
+
+@router.get('/api/speaking/prompts/{id}/support')
+async def speaking_prompt_support(req: Request, id: str):
+    user = await core.current_user(req, active=True)
+    if not user: return core.auth_error()
+    channel = 'ai' if req.query_params.get('channel') == 'ai' else 'practice_alone'
+    where, args = _scope(channel)
+    args.append(id)
+    db = await core.pool()
+    async with db.acquire() as conn:
+        row = await conn.fetchrow(f'''SELECT p.id, p.part, p.study_support AS "studySupport"
+            FROM speaking_prompts p WHERE {where} AND p.id=${len(args)}::uuid LIMIT 1''', *args)
+        if not row: return core.j({'error': 'not_found'}, 404)
+        support = _study_support(row['studySupport'])
+        if support is None: return core.j({'error': 'invalid_study_support'}, 502)
+        related = None
+        target_id = core.uuid_value(row['studySupport'].get('relatedPart3Id')) if row.get('part') == 'part2' else None
+        if target_id:
+            target_where, target_args = _scope(channel, part='part3')
+            target_args.append(target_id)
+            target = await conn.fetchrow(f'''SELECT p.id, {_TOPIC_KEY} AS "topicKey"
+                FROM speaking_prompts p WHERE {target_where} AND p.id=${len(target_args)}::uuid LIMIT 1''', *target_args)
+            if target:
+                related = {'promptId': str(target['id']), 'topicKey': target['topicKey']}
+    return core.j({'promptId': str(row['id']), 'support': support,
+                   **({'relatedPart3': related} if related else {})}, headers={'Cache-Control': 'no-store'})
+
+
+def install(app):
+    app.include_router(router)
+, '', v, flags=re.IGNORECASE)
         output[name] = v
     vocab = raw.get('vocabulary', [])
     if not isinstance(vocab, list) or len(vocab) > 100: return None

@@ -269,3 +269,8 @@ def test_model_answer_removes_only_trailing_import_separator():
     assert _study_support({"modelAnswerHtml": answer})["modelAnswerHtml"] == "<p>My answer #1.</p>"
     answer = "<p>###</p><p>Keep this answer.</p>"
     assert _study_support({"modelAnswerHtml": answer})["modelAnswerHtml"] == answer
+
+
+def test_model_answer_omits_import_end_of_file_note():
+    note = "<p>" + "#" * 64 + "<br>END OF FILE: ALL 200 TOPICS COMPLETED<br>" + "#" * 64 + "</p>"
+    assert _study_support({"modelAnswerHtml": "<p>Real answer.</p>" + note})["modelAnswerHtml"] == "<p>Real answer.</p>"
