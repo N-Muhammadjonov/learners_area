@@ -25,7 +25,7 @@ export function mount(context){
  const direct=!!promptId&&!topicKey;
  const fromPlan=(direct||!!topicKey)&&url.searchParams.get('fromPlan')==='1';
  const introText=fromPlan?(context.locale==='uz'?
-  'Javobingizni yozib oling, tinglang va topshiriqni yakunlash uchun yuboring.':
+  'Mavzudagi javoblaringizni yozib oling va reja uchun topshiring.':
   'Record and submit your answers for the assigned practice.'):t.intro;
  host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('header',{},el('h1',{class:'font-display text-2xl text-ink-900'},dict.speakingHub.cards.practice.title),el('p',{class:'mt-1 text-base text-ink-500'},introText)),studio);
  if(!part&&!direct){const intro=host.querySelector('header'),copy=el('div');copy.append(...intro.childNodes);intro.classList.add('la-speaking-intro');intro.append(copy);}
@@ -126,7 +126,7 @@ export function mount(context){
   state.promptBusy=true;
   const trigger=body.querySelector('[data-practice-more-questions]');
   if(trigger)trigger.disabled=true;
-  const q=new URLSearchParams({channel:'practice_alone',part,topic:topicKey,...(more&&state.promptCursor?{cursor:state.promptCursor}:{})});
+  const q=new URLSearchParams({channel:'practice_alone',part,topic:topicKey,...(fromPlan?{planTopic:'1'}:{}),...(more&&state.promptCursor?{cursor:state.promptCursor}:{})});
   if(!more){state.prompts=[];body.replaceChildren(el('p',{'data-practice-loading':'questions',class:'text-sm text-ink-500'},dict.common.loading));}
   try{
    const d=await api.request('/api/speaking/practice/questions?'+q,{signal});if(signal.aborted)return;
@@ -234,7 +234,7 @@ export function mount(context){
    const events=renderController.signal;
    tabs.replaceChildren();
    for(const [name,label] of [['vocabulary',t.vocabulary],['modelAnswer',t.modelAnswer],['ideas',t.ideas]]){
-    const control=button(label,()=>{if(tab!==name)select(name);},{class:(tab===name?'btn-primary':'btn-secondary')+' select-none',style:'touch-action:none',role:'tab','aria-selected':String(tab===name),'data-practice-support-tab':name});
+    const control=button(label,()=>{if(tab!==name)select(name);},{class:(tab===name?'btn-primary':'btn-secondary')+' select-none',style:{touchAction:'none'},role:'tab','aria-selected':String(tab===name),'data-practice-support-tab':name});
     bindHold(control,name,events,true);tabs.append(control);
    }
    content.replaceChildren();

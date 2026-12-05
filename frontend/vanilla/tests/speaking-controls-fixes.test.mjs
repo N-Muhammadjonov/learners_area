@@ -63,3 +63,22 @@ test('vocabulary ranking hides the B2 level badge',async()=>{
 for(const locale of ['uz','en'])test(`${locale} membership error uses a translated instruction instead of generic unavailable`,()=>{
  const h=setup({locale});try{assert.equal(failure({status:403,code:'not_subscribed'},h.ctx.dict,{not_subscribed:h.ctx.dict.auth.telegramNotSubscribed}),h.ctx.dict.auth.telegramNotSubscribed);assert(h.ctx.dict.auth.telegramNotSubscribed.includes('Telegram'));}finally{h.dispose();}
 });
+
+
+test('a plan topic shows all questions and uses the eligible-practice catalogue',async()=>{
+ const h=setup({path:'/app/speaking/practice?part=part1&topic=work+%26+study&fromPlan=1',role:'student'});
+ const parser=globalThis.DOMParser;globalThis.DOMParser=window.DOMParser;
+ try{
+  const prompts=[{id,part:'part1',topic:'Work & study',promptText:'What do you study?'},
+   {id:ID(402),part:'part1',topic:'Work & study',promptText:'Why did you choose that subject?'}];
+  h.stub({'/api/speaking/practice/questions':{prompts,matching:2},
+   ['/api/speaking/prompts/'+id+'/support']:{promptId:id,support:{}}});
+  mount(h.ctx);await tick(6);
+  assert.equal(h.ctx.root.querySelectorAll('[data-practice-question-entry]').length,2);
+  const call=h.calls.find(c=>c.path.startsWith('/api/speaking/practice/questions'));
+  const params=new URL(call.path,'https://fixture.invalid').searchParams;
+  assert.equal(params.get('topic'),'work & study');
+  assert.equal(params.get('planTopic'),'1');
+  assert.equal(params.has('promptId'),false);
+ }finally{h.dispose();globalThis.DOMParser=parser;}
+});

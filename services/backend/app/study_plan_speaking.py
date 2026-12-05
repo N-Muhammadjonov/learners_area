@@ -6,7 +6,7 @@ from .study_plan_rules import (
     SPEAKING_TOPIC_KEY_SQL, speaking_topic_href, speaking_topic_source_key,
 )
 
-_TOPIC_SCOPE = f"""{live('p')} AND p.is_active
+TOPIC_SCOPE = f"""{live('p')} AND p.is_active
     AND p.part IN ('part1','part2','part3')
     AND p.available_in @> '["practice_alone"]'::jsonb
     AND NOT EXISTS (SELECT 1 FROM activity_events e
@@ -26,7 +26,7 @@ async def load_speaking_topics(con) -> dict[str, list[dict]]:
     rows = await con.fetch(f"""SELECT p.part::text AS part,
         {SPEAKING_TOPIC_KEY_SQL} AS topic_key,
         coalesce(min(nullif(btrim(p.topic), '')), 'IELTS practice') AS topic_title
-        FROM speaking_prompts p WHERE {_TOPIC_SCOPE}
+        FROM speaking_prompts p WHERE {TOPIC_SCOPE}
         GROUP BY p.part, {SPEAKING_TOPIC_KEY_SQL}
         ORDER BY p.part, min(p.created_at), min(p.id::text)""")
     result = {part: [] for part in ("part1", "part2", "part3")}
@@ -45,12 +45,13 @@ async def repair_saved_speaking_topics(con, cycle) -> None:
           ON p.id::text=split_part(t.source_key, ':', 2)
         WHERE t.cycle_id=$1 AND t.day_number >= $2 AND t.kind='speaking'
           AND t.completed_at IS NULL AND t.source_key LIKE 'speaking:%'
-          AND {_TOPIC_SCOPE} ORDER BY t.day_number,t.slot""",
+          AND {TOPIC_SCOPE} ORDER BY t.day_number,t.slot""",
         cycle["id"], cycle["current_day"])
     updates = []
     for row in rows:
         material = _material(row["part"], row["topic_key"], row["topic_title"])
         _, sep, coaching = row["title"].partition(" · ")
+        coaching = coaching.replace("One recording", "Record every question in the topic")
         title = (material["title"] + sep + coaching)[:350]
         updates.append((cycle["id"], row["day_number"], row["slot"], title,
                         material["href"], material["source_key"]))
@@ -73,7 +74,7 @@ async def completed_speaking_topic(con, uid, source_key, opened_at, now, zone):
           AND a.status IN ('submitted','reviewed') AND a.recording_size>0
           AND a.submitted_at >= $4 AND a.submitted_at <= $5
           AND ($6::text IS NULL OR EXTRACT(ISODOW FROM a.submitted_at AT TIME ZONE $6) <> 7)
-        WHERE {_TOPIC_SCOPE} AND p.part::text=$2
+        WHERE {TOPIC_SCOPE} AND p.part::text=$2
           AND md5({SPEAKING_TOPIC_KEY_SQL})=$3
         GROUP BY p.id
     )

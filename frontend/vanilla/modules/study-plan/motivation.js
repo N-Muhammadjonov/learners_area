@@ -59,12 +59,17 @@ function leaderboard(ctx, content) {
           'Unable to load your coin balance.')));
     }
   }
-  ctx.onResume?.(() => void refreshWallet());
+  function refreshVisible() {
+    privateScope.invalidate('view:leaderboard:');
+    void refreshWallet();
+    if (panel === 'ranking' || panel === 'help') void load({background: true});
+  }
+  ctx.onResume?.(refreshVisible);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && content.isConnected) void refreshWallet();
+    if (document.visibilityState === 'visible' && content.isConnected) refreshVisible();
   }, {signal: ctx.signal});
   window.addEventListener('focus', () => {
-    if (content.isConnected) void refreshWallet();
+    if (content.isConnected) refreshVisible();
   }, {signal: ctx.signal});
   const queryKey = () => 'view:leaderboard:' + [period, scope, page].join(':');
   async function retrieve() {

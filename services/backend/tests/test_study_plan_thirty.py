@@ -729,3 +729,21 @@ def test_topic_plan_key_is_stable_and_route_targets_topic():
     assert query == {"part": ["part1"], "topic": ["work & study"], "fromPlan": ["1"]}
     assert speaking_topic_source_key("part1", "study") != speaking_topic_source_key("part2", "study")
     assert len(speaking_topic_source_key("part1", "a" * 500)) < 100
+
+
+def test_speaking_topic_materials_include_all_parts():
+    from app.study_plan_speaking import load_speaking_topics
+    from app.study_plan_rules import speaking_topic_source_key
+    class Connection:
+        async def fetch(self, query):
+            assert "GROUP BY p.part" in query and "p.is_active" in query
+            return [
+                {"part": "part1", "topic_key": "work & study", "topic_title": "Work & study"},
+                {"part": "part2", "topic_key": "study", "topic_title": "Study"},
+                {"part": "part3", "topic_key": "study", "topic_title": "Study"},
+            ]
+    pools = asyncio.run(load_speaking_topics(Connection()))
+    assert len(pools["part1"]) == len(pools["part2"]) == len(pools["part3"]) == 1
+    assert pools["part1"][0]["source_key"] == speaking_topic_source_key("part1", "work & study")
+    assert "topic=work+%26+study" in pools["part1"][0]["href"]
+    assert "promptId" not in pools["part1"][0]["href"]
