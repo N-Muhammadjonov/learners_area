@@ -1981,7 +1981,7 @@ async def assign_live_class_students(req: Request, id: str):
                     user['id'],
                 )
         await chat_bus.broadcast(con, str(class_dict['id']), {'type': '_access_recheck', 'classId': str(class_dict['id'])})
-    access_bus.notify()
+    access_bus.notify_live_access()
     return core.j({'ok': True, 'accessScope': access_scope, 'assignedCount': len(student_ids)}, headers=core.PRIVATE)
 
 

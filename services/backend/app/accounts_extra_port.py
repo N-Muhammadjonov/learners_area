@@ -4,6 +4,7 @@ import re
 import math
 from asyncpg import ForeignKeyViolationError, ObjectNotInPrerequisiteStateError
 from datetime import datetime,timezone
+from uuid import UUID
 from fastapi import APIRouter, Request
 from . import main as core
 from .lesson_writing_port import js_length, is_js_uuid
@@ -17,6 +18,9 @@ router=APIRouter()
 RANK={'student':0,'teacher':1,'admin':2,'branch_admin':2,'owner':3}
 
 def role_check(actor,target):return RANK.get(actor,-1)>RANK.get(target,-1)
+
+async def _notify_account_deleted(conn, user_id: UUID) -> None:
+    await conn.execute("SELECT pg_notify('la_access_changed', json_build_object('userId', $1::uuid)::text)", user_id)
 
 @router.patch('/api/admin/users/{id}/role')
 async def change_role(req:Request,id:str):
@@ -100,6 +104,7 @@ async def delete_suspended_student(req:Request,id:str):
             await conn.execute("""INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
               VALUES($1,'account.deleted','user',$2,$3::jsonb)""",
               actor['id'],id,json.dumps({'previousStatus':'suspended','role':'student'}))
+            await _notify_account_deleted(conn, target['id'])
     return core.j({'ok':True,'deleted':True},headers={'Cache-Control':'private, no-store'})
 
 
@@ -126,6 +131,7 @@ async def purge_rejected_accounts():
                     except (ForeignKeyViolationError,ObjectNotInPrerequisiteStateError):
                         retained.append(ident)
                     else:
+                        await _notify_account_deleted(conn, ident)
                         removed+=1
         if len(expired)<100:break
     return removed
