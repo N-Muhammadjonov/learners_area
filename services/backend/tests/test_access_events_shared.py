@@ -1,7 +1,7 @@
 """Shared LISTEN capacity and user isolation, with actual async bus lifecycles."""
 import asyncio
 from app import main
-from app.access_events import AccessChangeBus
+from app.access_events import AUTHORITY_CHANGED, LIVE_ACCESS_CHANGED, AccessChangeBus
 from app import access_events
 
 
@@ -41,6 +41,23 @@ def test_failed_connection_is_shared_and_does_not_leak_subscription_state(monkey
         assert result==[False]*8 and len(calls)==1
         await bus.unsubscribe('learner',queue)
         assert not bus.listeners and bus.connecting is None
+    asyncio.run(scenario())
+
+
+def test_targeted_invalidation_survives_a_full_live_access_queue():
+    async def scenario():
+        bus = AccessChangeBus()
+        target = '11111111-1111-4111-8111-111111111111'
+        other = '22222222-2222-4222-8222-222222222222'
+        target_queue = await bus.subscribe(target, 'postgresql://fake')
+        other_queue = await bus.subscribe(other, 'postgresql://fake')
+        for _ in range(target_queue.maxsize + 1):
+            bus.notify_live_access()
+        bus.notify(target)
+        assert target_queue.qsize() == other_queue.qsize() == 16
+        assert [target_queue.get_nowait() for _ in range(16)] == [LIVE_ACCESS_CHANGED] * 15 + [AUTHORITY_CHANGED]
+        assert [other_queue.get_nowait() for _ in range(16)] == [LIVE_ACCESS_CHANGED] * 16
+
     asyncio.run(scenario())
 
 

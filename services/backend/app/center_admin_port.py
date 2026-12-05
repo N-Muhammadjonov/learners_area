@@ -318,7 +318,7 @@ async def update_live_class(req:Request,id:str):
                         _uuid.UUID(id),_uuid.UUID(sid),u['id'])
         if clean_student_ids is not None or 'access_scope' in updates:
             await chat_bus.broadcast(conn, id, {'type': '_access_recheck', 'classId': id})
-            access_bus.notify()
+            access_bus.notify_live_access()
 
         if updated_row and ('status' in updates or 'recording_status' in updates):
             st=updated_row['status']
