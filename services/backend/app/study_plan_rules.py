@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from hashlib import md5
 from statistics import median
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -14,6 +15,19 @@ def speaking_practice_href(part, prompt_id) -> str:
     return "/app/speaking/practice?" + urlencode({
         "part": part, "promptId": prompt_id, "fromPlan": "1",
     })
+
+
+SPEAKING_TOPIC_KEY_SQL = "CASE WHEN p.topic IS NULL OR btrim(p.topic) = '' THEN '__untitled__' ELSE lower(btrim(p.topic)) END"
+
+
+def speaking_topic_href(part: str, topic: str) -> str:
+    return "/app/speaking/practice?" + urlencode({
+        "part": part, "topic": topic, "fromPlan": "1",
+    })
+
+
+def speaking_topic_source_key(part: str, topic: str) -> str:
+    return f"speaking-topic:{part}:{md5(topic.encode('utf-8'), usedforsecurity=False).hexdigest()}"
 
 
 def saved_speaking_practice_href(href: str) -> str:

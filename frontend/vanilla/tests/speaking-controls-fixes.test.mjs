@@ -18,13 +18,13 @@ for(const part of ['part1','part2','part3'])test(`${part}: each support tab requ
    '/api/speaking/prompts/vocabulary':{ok:true,added:1,duplicates:0,ids:[ID(402)],folder:{id:ID(403),name:'Describe a place.'}}});
   mount(h.ctx);await tick(6);t.mock.timers.enable({apis:['setTimeout']});
   const hold=ms=>{h.q('[data-practice-reveal]').dispatchEvent(new window.MouseEvent('pointerdown',{button:0}));t.mock.timers.tick(ms);};
-  hold(3000);assert(h.q('[data-practice-save=all]'));
+  hold(2999);assert(h.q('[data-practice-reveal=vocabulary]'));t.mock.timers.tick(1);assert(h.q('[data-practice-save=all]'));
   h.click(h.q('[data-practice-support-tab=modelAnswer]'));assert(h.q('[data-practice-reveal=modelAnswer]'));
   hold(1500);h.click(h.q('[data-practice-support-tab=ideas]'));t.mock.timers.tick(1500);assert(h.q('[data-practice-reveal=ideas]'));
   hold(3000);assert(h.q('[role=tabpanel]').textContent.includes('Source ideas'));
   h.click(h.q('[data-practice-support-tab=modelAnswer]'));assert(h.q('[data-practice-reveal=modelAnswer]'));hold(3000);
   assert(h.q('[role=tabpanel]').textContent.includes('Source answer'));
-  h.click(h.q('[data-practice-support-tab=vocabulary]'));assert.equal(h.q('[data-practice-reveal]'),null);
+  h.click(h.q('[data-practice-support-tab=vocabulary]'));assert(h.q('[data-practice-reveal=vocabulary]'));hold(3000);assert(h.q('[data-practice-save=all]'));
   h.click(h.q('[data-practice-save=all]'));await flush();
   h.click(h.q('[data-practice-save-confirm]'));await flush();
   const save=h.calls.find(c=>c.method==='POST');assert.deepEqual(save.body,{promptId:id,indices:[0]});
@@ -62,4 +62,23 @@ test('vocabulary ranking hides the B2 level badge',async()=>{
 
 for(const locale of ['uz','en'])test(`${locale} membership error uses a translated instruction instead of generic unavailable`,()=>{
  const h=setup({locale});try{assert.equal(failure({status:403,code:'not_subscribed'},h.ctx.dict,{not_subscribed:h.ctx.dict.auth.telegramNotSubscribed}),h.ctx.dict.auth.telegramNotSubscribed);assert(h.ctx.dict.auth.telegramNotSubscribed.includes('Telegram'));}finally{h.dispose();}
+});
+
+
+test('a plan topic shows all questions and uses the eligible-practice catalogue',async()=>{
+ const h=setup({path:'/app/speaking/practice?part=part1&topic=work+%26+study&fromPlan=1',role:'student'});
+ const parser=globalThis.DOMParser;globalThis.DOMParser=window.DOMParser;
+ try{
+  const prompts=[{id,part:'part1',topic:'Work & study',promptText:'What do you study?'},
+   {id:ID(402),part:'part1',topic:'Work & study',promptText:'Why did you choose that subject?'}];
+  h.stub({'/api/speaking/practice/questions':{prompts,matching:2},
+   ['/api/speaking/prompts/'+id+'/support']:{promptId:id,support:{}}});
+  mount(h.ctx);await tick(6);
+  assert.equal(h.ctx.root.querySelectorAll('[data-practice-question-entry]').length,2);
+  const call=h.calls.find(c=>c.path.startsWith('/api/speaking/practice/questions'));
+  const params=new URL(call.path,'https://fixture.invalid').searchParams;
+  assert.equal(params.get('topic'),'work & study');
+  assert.equal(params.get('planTopic'),'1');
+  assert.equal(params.has('promptId'),false);
+ }finally{h.dispose();globalThis.DOMParser=parser;}
 });

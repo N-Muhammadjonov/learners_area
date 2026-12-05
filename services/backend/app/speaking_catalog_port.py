@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -15,6 +16,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
+from .study_plan_rules import SPEAKING_TOPIC_KEY_SQL
 
 router = APIRouter()
 PARTS = ('part1', 'part2', 'part3', 'general')
@@ -101,7 +103,7 @@ def _scope(channel: str | None = None, *, part: str | None = None,
     return ' AND '.join(clauses), args
 
 
-_TOPIC_KEY = "CASE WHEN p.topic IS NULL OR btrim(p.topic) = '' THEN '__untitled__' ELSE lower(btrim(p.topic)) END"
+_TOPIC_KEY = SPEAKING_TOPIC_KEY_SQL
 _SORT = "p.part, (p.external_id IS NULL) ASC, COALESCE(p.external_id, '') ASC, p.created_at ASC, p.id ASC"
 _CURSOR_COLUMNS = '(p.part, (p.external_id IS NULL), COALESCE(p.external_id, \'\'), p.created_at, p.id)'
 
@@ -118,8 +120,10 @@ def _channel(req: Request):
 
 
 async def _read_page(conn, *, channel: str, part: str | None = None, topic: str | None = None,
-                     search: str = '', cursor: str | None = None, live_partner=False):
+                     search: str = '', cursor: str | None = None, live_partner=False, plan_topic=False):
     where, args = _scope(channel, part=part, topic=topic, search=search)
+    if plan_topic:
+        where += """ AND p.is_active AND p.available_in @> '["practice_alone"]'::jsonb"""
     scope = where
     if cursor is not None:
         fields = parse_prompt_cursor(cursor)
@@ -185,6 +189,11 @@ async def speaking_questions(req: Request):
     channel = _channel(req)
     if channel is None: return core.j({'error': 'invalid_channel'}, 400)
     raw_id = req.query_params.get('promptId')
+    plan_topic = req.query_params.get('planTopic') == '1'
+    if plan_topic and (channel != 'practice_alone' or raw_id is not None
+                       or req.query_params.get('part') not in PARTS[:3]
+                       or not req.query_params.get('topic')):
+        return core.j({'error': 'invalid_topic'}, 400)
     prompt_id = core.uuid_value(raw_id) if raw_id is not None else None
     if raw_id is not None and (prompt_id is None or channel != 'practice_alone'):
         return core.j({'error': 'invalid_prompt'}, 400)
@@ -197,7 +206,7 @@ async def speaking_questions(req: Request):
                 data = await _read_page(conn, channel=channel, part=req.query_params.get('part'),
                                         topic=req.query_params.get('topic'),
                                         search=utf16_slice(req.query_params.get('q', ''), 120),
-                                        cursor=req.query_params.get('cursor'))
+                                        cursor=req.query_params.get('cursor'), plan_topic=plan_topic)
     except InvalidCursor:
         return core.j({'error': 'invalid_cursor'}, 400)
     return core.j(data, headers={'Cache-Control': 'no-store'})
@@ -271,6 +280,9 @@ def _study_support(raw: Any):
         v = raw.get(name, '')
         if not isinstance(v, str) or len(v.encode('utf-16-le', 'surrogatepass')) // 2 > 100000:
             return None
+        if name == 'modelAnswerHtml':
+            v = re.sub(r'<p>\s*(?:<br\s*/?>\s*)?#{5,}\s*</p>\s*$', '', v, flags=re.IGNORECASE)
+            v = re.sub(r'<p>\s*#{5,}\s*<br\s*/?>\s*END OF FILE: ALL \d+ TOPICS COMPLETED\s*<br\s*/?>\s*#{5,}\s*</p>\s*$', '', v, flags=re.IGNORECASE)
         output[name] = v
     vocab = raw.get('vocabulary', [])
     if not isinstance(vocab, list) or len(vocab) > 100: return None

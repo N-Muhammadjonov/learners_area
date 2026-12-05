@@ -8,18 +8,35 @@ from zoneinfo import ZoneInfo
 from .browser_coach import coach
 from .coin_rewards import legacy_cutoff
 from .study_plan_evidence import ASSIGNMENTS, EVENTS, assessed_history, candidates, reading_weaknesses, vocabulary
-from .study_plan_rules import SKILLS, Candidate, allocate, band_value, estimate, saved_speaking_practice_href, study_streak
+from .study_plan_rules import SKILLS, Candidate, allocate, band_value, estimate, saved_speaking_practice_href, study_streak, SPEAKING_TOPIC_KEY_SQL
+from .study_plan_speaking import TOPIC_SCOPE
 
 PREFERENCES = """
 SELECT p.*,s.target_band,s.daily_study_minutes,s.exam_date,s.weakest_skill
 FROM study_plan_preferences p JOIN onboarding_profiles s ON s.user_id=p.user_id
 WHERE p.user_id=$1
 """
-COMPLETION_SQL = """
-WITH evidence AS MATERIALIZED ({events}), completed AS (
+COMPLETION_SQL = f"""
+WITH evidence AS MATERIALIZED ({{events}}), topic_answers AS (
+  SELECT t.task_key, t.created_at, max(a.answered_at) AS happened_at
+  FROM study_plan_tasks t
+  JOIN speaking_prompts p
+    ON t.source_key='speaking-topic:'||p.part::text||':'||md5({SPEAKING_TOPIC_KEY_SQL})
+  LEFT JOIN LATERAL (
+    SELECT max(s.submitted_at) AS answered_at FROM speaking_attempts s
+    WHERE s.user_id=t.user_id AND s.prompt_id=p.id
+      AND s.status IN ('submitted','reviewed') AND s.recording_size>0
+  ) a ON TRUE
+  WHERE t.user_id=$1 AND t.completed_at IS NULL AND t.retired_at IS NULL
+    AND t.source_key LIKE 'speaking-topic:%' AND {TOPIC_SCOPE}
+  GROUP BY t.task_key,t.created_at
+  HAVING count(*)=count(a.answered_at) AND max(a.answered_at)>=t.created_at
+), completed AS (
   SELECT t.task_key,min(e.happened_at) happened_at FROM study_plan_tasks t
   JOIN evidence e ON e.source_key=t.source_key AND e.happened_at>=t.created_at
   WHERE t.user_id=$1 AND t.completed_at IS NULL GROUP BY t.task_key
+  UNION ALL
+  SELECT task_key,happened_at FROM topic_answers
 )
 UPDATE study_plan_tasks t SET completed_at=c.happened_at
 FROM completed c WHERE t.user_id=$1 AND t.task_key=c.task_key

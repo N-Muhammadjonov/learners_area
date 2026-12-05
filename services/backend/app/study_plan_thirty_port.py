@@ -15,6 +15,7 @@ from . import main as core
 from .study_plan_evidence import EVENTS
 from .study_plan_port import failure, response, plan_participant
 from .study_plan_rules import saved_speaking_practice_href
+from .study_plan_speaking import completed_speaking_topic, repair_saved_speaking_topics
 from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
@@ -59,8 +60,8 @@ async def _profile(con, user_id) -> tuple[str | None, ZoneInfo]:
 def _records(cycle_id, days: list[dict], after_day: int = 0) -> list[tuple]:
     return [
         (cycle_id, day["day"], task.slot, task.kind, task.title, task.href,
-         task.source_key, task.minutes, task.stage,
-         list(task.blocks) if task.stage is not None else None)
+         task.source_key, task.minutes, task.stage if task.kind == "grammar" else None,
+         list(task.blocks) if task.kind == "grammar" and task.stage is not None else None)
         for day in days if day["day"] > after_day for task in day["tasks"]
     ]
 
@@ -207,6 +208,13 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                 uid, cycle["opened_at"], now, evidence_zone)
             if game_recall and game_recall["completed"] >= 10:
                 verified["vocabulary"] = (game_recall["at"], "vocab_game_recall")
+
+        speaking = pending.get("speaking")
+        if speaking and speaking["source_key"].startswith("speaking-topic:"):
+            completed = await completed_speaking_topic(
+                con, uid, speaking["source_key"], cycle["opened_at"], now, evidence_zone)
+            if completed is not None:
+                verified["speaking"] = (completed, speaking["source_key"])
 
         # Submission is proof of work. An AI grade is never required here.
         if "writing" in verified:
@@ -434,10 +442,12 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
     if duration not in SUPPORTED_DURATIONS:
         raise ValueError("invalid_cycle_duration")
     groups = {day: [] for day in range(1, duration + 1)}
+    pending_days = {task["day_number"] for task in rows if task["completed_at"] is None}
     for task in rows:
         number = task["day_number"]
         completed = task["completed_at"] is not None
         can_open = (cycle["status"] == "active" and cycle["current_day"] == number
+                    and number in pending_days
                     and not (owner and now.astimezone(_timezone(cycle["timezone"])).weekday() == 6))
         exercises = _owner_writing_exercises(task, can_open) if owner and task["kind"] == "writing" else []
         groups[number].append({
@@ -618,7 +628,9 @@ def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
             task = grammar_plan_task(writing[fallback_id], day, slot, kind, row["minutes"])
         else:
             task = replace(schedule[day - 1]["tasks"][0], minutes=row["minutes"])
-        yield (day, slot, task.title, task.href, task.source_key, task.stage, list(task.blocks))
+        stage = task.stage if kind == "grammar" else None
+        yield (day, slot, task.title, task.href, task.source_key,
+               stage, list(task.blocks) if stage is not None else None)
 
 
 async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
@@ -647,6 +659,7 @@ async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
     if cycle:
         if cycle["status"] == "active":
             await _repair_writing_grammar(con, cycle, owner=owner)
+            await repair_saved_speaking_topics(con, cycle)
         if owner and cycle["status"] == "active":
             await con.execute("""UPDATE study_plan_30_tasks
                 SET title=COALESCE(($4::text[])[day_number],
