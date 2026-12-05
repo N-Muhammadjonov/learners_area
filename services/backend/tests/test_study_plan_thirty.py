@@ -632,8 +632,11 @@ def test_writing_grammar_replacements_keep_the_day_and_grading_route():
     for replacement, (day, slot, group, unit) in zip(planned, ((15, 0, "task2", "wr-071"), (18, 3, "task2", "wr-069"))):
         assert replacement[:2] == (day, slot)
         assert replacement[3] == "/app/grammar?tab=writing&book=" + unit
-        assert replacement[4:6] == (f"skill-grammar:writing:{group}:{unit}:0", 0)
-        assert len(replacement[-1]) == 3
+        assert replacement[4] == f"skill-grammar:writing:{group}:{unit}:0"
+        if slot == 0:
+            assert replacement[5] == 0 and len(replacement[-1]) == 3
+        else:
+            assert replacement[5:] == (None, None)
         assert ("writing", group, unit) in _skill_answer_bank()
 
 
@@ -691,3 +694,38 @@ def test_assigned_speaking_links_preserve_exact_prompt_and_plan_accounting():
              "minutes": 10, "planned_on": START, "original_on": START, "state": "planned"}
     assert task_payload(entry, START)["href"] == practice
     assert task_payload(dict(entry, completed_at=START), START)["href"] is None
+
+
+def test_completed_owner_day_cannot_expose_ready_optional_writing_exercises():
+    done_at = datetime(2026, 11, 12, 8, tzinfo=timezone.utc)
+    class Connection:
+        async def fetch(self, query, cid):
+            return [
+                {"day_number": day, "slot": slot, "kind": kind, "title": kind,
+                 "href": "/app/writing?tab=typing" if kind == "writing" else "/app/" + kind,
+                 "source_key": "typing:300" if kind == "writing" else kind,
+                 "minutes": minutes, "stage_index": 0 if slot == 0 else None,
+                 "completed_at": done_at if day == 1 else None, "proof": {}}
+                for day in range(1, 8)
+                for slot, (kind, minutes) in enumerate((("grammar",20),("reading",30),
+                    ("listening",15),("writing",40),("speaking",20),("vocabulary",55)))
+            ]
+    cycle = {"id": "cycle", "status": "active", "current_day": 1,
+             "duration_days": 7, "timezone": "Asia/Tashkent", "cefr_level": "B2",
+             "started_on": done_at.date(), "opened_at": done_at,
+             "revision": 1, "completed_at": None}
+    plan = asyncio.run(_present(Connection(), cycle, done_at, owner=True))
+    day = plan["days"][0]
+    assert day["status"] == "completed"
+    writing = next(task for task in day["tasks"] if task["kind"] == "writing")
+    assert all(item["status"] != "ready" and item["href"] is None
+               for item in writing["exercises"])
+
+
+def test_topic_plan_key_is_stable_and_route_targets_topic():
+    from app.study_plan_rules import speaking_topic_href, speaking_topic_source_key
+    from urllib.parse import parse_qs, urlsplit
+    query = parse_qs(urlsplit(speaking_topic_href("part1", "work & study")).query)
+    assert query == {"part": ["part1"], "topic": ["work & study"], "fromPlan": ["1"]}
+    assert speaking_topic_source_key("part1", "study") != speaking_topic_source_key("part2", "study")
+    assert len(speaking_topic_source_key("part1", "a" * 500)) < 100

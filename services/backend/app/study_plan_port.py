@@ -229,7 +229,7 @@ WITH participants AS (
          coalesce(nullif(btrim(u.name),''),'O‘quvchi') AS alias,
          coalesce(sum(l.points),0)::int points
   FROM users u
-  JOIN study_leaderboard_participants p ON p.user_id=u.id
+  LEFT JOIN study_leaderboard_participants p ON p.user_id=u.id
   LEFT JOIN study_reward_ledger l ON l.user_id=u.id AND l.earned_at >= $2
   WHERE u.role IN ('student','teacher','admin','owner') AND u.account_status='active' AND (
       NOT $3 OR EXISTS(SELECT 1 FROM teacher_student_links mine JOIN teacher_student_links other
@@ -251,7 +251,7 @@ WITH participants AS (
          EXISTS(SELECT 1 FROM subscriptions s WHERE s.user_id=u.id AND s.status='active'
                 AND (s.current_period_end IS NULL OR s.current_period_end > now())) premium
   FROM users u
-  JOIN study_leaderboard_participants p ON p.user_id=u.id
+  LEFT JOIN study_leaderboard_participants p ON p.user_id=u.id
   LEFT JOIN study_reward_ledger l ON l.user_id=u.id AND l.earned_at >= $2
   WHERE u.role IN ('student','teacher','admin','owner') AND u.account_status='active' AND (
       NOT $3 OR EXISTS(SELECT 1 FROM teacher_student_links mine JOIN teacher_student_links other
@@ -282,7 +282,7 @@ async def leaderboard(req: Request, period: str = "week", scope: str = "all", pa
     uid = user["id"]
     db = await core.pool()
     async with db.acquire() as con:
-        mine = await con.fetchval("SELECT alias FROM study_leaderboard_participants WHERE user_id=$1",uid)
+        mine = await con.fetchval("SELECT coalesce(nullif(btrim(name),''),'O‘quvchi') FROM users WHERE id=$1",uid)
         cohort = user["role"] == "student" and await con.fetchval("SELECT EXISTS(SELECT 1 FROM teacher_student_links WHERE student_user_id=$1)",uid)
         rich = True
         try:
@@ -302,8 +302,7 @@ async def leaderboard(req: Request, period: str = "week", scope: str = "all", pa
         if rich:
             try:
                 async with con.transaction():
-                    live = await con.fetch("""SELECT p.alias FROM study_leaderboard_participants p
-                        JOIN users u ON u.id=p.user_id
+                    live = await con.fetch("""SELECT coalesce(nullif(btrim(u.name),''),'O‘quvchi') AS alias FROM users u
                         WHERE u.role='student' AND u.account_status='active'
                           AND u.last_meaningful_activity_at > now() - interval '3 minutes'
                           AND (NOT $2 OR EXISTS (

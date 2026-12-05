@@ -23,10 +23,10 @@ export function mount(context){
  const topicKey=part?url.searchParams.get('topic'):null;
  const promptId=url.searchParams.get('promptId');
  const direct=!!promptId&&!topicKey;
- const fromPlan=direct&&url.searchParams.get('fromPlan')==='1';
+ const fromPlan=(direct||!!topicKey)&&url.searchParams.get('fromPlan')==='1';
  const introText=fromPlan?(context.locale==='uz'?
   'Javobingizni yozib oling, tinglang va topshiriqni yakunlash uchun yuboring.':
-  'Record your answer, listen back, and submit it to complete the task.'):t.intro;
+  'Record and submit your answers for the assigned practice.'):t.intro;
  host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('header',{},el('h1',{class:'font-display text-2xl text-ink-900'},dict.speakingHub.cards.practice.title),el('p',{class:'mt-1 text-base text-ink-500'},introText)),studio);
  if(!part&&!direct){const intro=host.querySelector('header'),copy=el('div');copy.append(...intro.childNodes);intro.classList.add('la-speaking-intro');intro.append(copy);}
  const state={search:'',debounce:0,topics:[],topicCursor:null,topicCount:0,topicBusy:false,prompts:[],promptCursor:null,promptCount:0,promptBusy:false,selected:null,support:null,supportId:null,recorder:null,token:0,blocked:false};
@@ -184,35 +184,67 @@ export function mount(context){
   const panel=el('section',{class:'card relative min-h-96 space-y-5 p-5','data-study-support':''});
   const tabs=el('div',{role:'tablist','aria-label':t.supportLabel,class:'flex flex-wrap gap-2'}),content=el('div',{role:'tabpanel',class:'space-y-4'});
   const savedKey=state.selected;let saved=savedVocabulary.get(savedKey);if(!saved){saved={confirmed:new Set(),savedIds:new Map()};savedVocabulary.set(savedKey,saved);}const {confirmed,savedIds}=saved;
-  let tab='vocabulary';const revealed=new Set(),activated=new Set();supportController?.abort();supportController=new window.AbortController();const supportSignal=supportController.signal;let renderController=null;
+  let tab='vocabulary', revealed=false;
+  supportController?.abort();
+  supportController=new window.AbortController();
+  const supportSignal=supportController.signal;
+  let renderController=null;
   supportSignal.addEventListener('abort',()=>renderController?.abort(),{once:true});
-  function startTabHold(control,name,events){
-   let holdTimer=null;
-   const clear=()=>{clearTimeout(holdTimer);holdTimer=null;};
-   control.addEventListener('pointerdown',e=>{if(e.button!==0||revealed.has(name))return;clear();holdTimer=setTimeout(()=>{holdTimer=null;if(signal.aborted||events.aborted)return;tab=name;revealed.add(name);activated.add(name);show();},3000);},{signal:events});
-   for(const event of ['pointerup','pointercancel','pointerleave'])control.addEventListener(event,clear,{signal:events});
-   control.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat&&!revealed.has(name)){clear();holdTimer=setTimeout(()=>{holdTimer=null;if(signal.aborted||events.aborted)return;tab=name;revealed.add(name);activated.add(name);show();},3000);}},{signal:events});
-   control.addEventListener('keyup',clear,{signal:events});events.addEventListener('abort',clear,{once:true});
+  function select(name, open=false){
+   if(tab===name&&revealed===open)return;
+   tab=name;revealed=open;show();
   }
-  function show(){renderController?.abort();if(signal.aborted||supportSignal.aborted)return;renderController=new window.AbortController();const events=renderController.signal;tabs.replaceChildren();for(const [name,label] of [['vocabulary',t.vocabulary],['modelAnswer',t.modelAnswer],['ideas',t.ideas]]){const control=button(label,()=>{tab=name;activated.add(name);show();},{class:tab===name&&(activated.has(name)||revealed.has(name))?'btn-primary':'btn-secondary',role:'tab','aria-selected':String(tab===name),'data-practice-support-tab':name});startTabHold(control,name,events);tabs.append(control);}
+  function bindHold(control,name,events,isTab=false){
+   let timer=null;
+   const clear=()=>{clearTimeout(timer);timer=null;};
+   const start=()=>{
+    if(timer!==null||(tab===name&&revealed))return;
+    timer=setTimeout(()=>{
+     timer=null;
+     if(!signal.aborted&&!events.aborted)select(name,true);
+    },3000);
+   };
+   control.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    e.preventDefault();
+    try{control.setPointerCapture(e.pointerId);}catch{}
+    start();
+   },{signal:events});
+   for(const event of ['pointerup','pointercancel','lostpointercapture','blur'])
+    control.addEventListener(event,clear,{signal:events});
+   control.addEventListener('contextmenu',e=>e.preventDefault(),{signal:events});
+   control.addEventListener('keydown',e=>{
+    if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();start();}
+   },{signal:events});
+   control.addEventListener('keyup',e=>{
+    if(e.key===' '||e.key==='Enter'){
+     e.preventDefault();
+     const shortPress=timer!==null;
+     clear();
+     if(isTab&&shortPress&&tab!==name)select(name);
+    }
+   },{signal:events});
+   listen(document,'visibilitychange',()=>{if(document.hidden)clear();},events);
+   events.addEventListener('abort',clear,{once:true});
+  }
+  function show(){
+   renderController?.abort();
+   if(signal.aborted||supportSignal.aborted)return;
+   renderController=new window.AbortController();
+   const events=renderController.signal;
+   tabs.replaceChildren();
+   for(const [name,label] of [['vocabulary',t.vocabulary],['modelAnswer',t.modelAnswer],['ideas',t.ideas]]){
+    const control=button(label,()=>{if(tab!==name)select(name);},{class:(tab===name?'btn-primary':'btn-secondary')+' select-none',style:'touch-action:none',role:'tab','aria-selected':String(tab===name),'data-practice-support-tab':name});
+    bindHold(control,name,events,true);tabs.append(control);
+   }
    content.replaceChildren();
-   if(!revealed.has(tab)){const trigger=button('',()=>{}, {class:'situation-reveal rounded-3xl border-2 border-accent-500 bg-paper p-8 text-center text-xl font-semibold select-none','data-practice-reveal':tab});
+   if(!revealed){
+    const trigger=button('',()=>{}, {class:'situation-reveal rounded-3xl border-2 border-accent-500 bg-paper p-8 text-center text-xl font-semibold select-none','data-practice-reveal':tab});
     trigger.append(el('span',{class:'block text-sm uppercase tracking-widest'},t.answerFirst),el('span',{class:'mt-3 block'},t.hold));
-    let timer=null;const clear=()=>{clearTimeout(timer);timer=null;};
-    const hold=()=>{if(timer||revealed.has(tab))return;const heldTab=tab;timer=setTimeout(()=>{timer=null;if(signal.aborted||events.aborted||heldTab!==tab)return;revealed.add(heldTab);show();},3000);};
-    trigger.addEventListener('pointerdown',e=>{if(e.button!==0)return;try{trigger.setPointerCapture(e.pointerId);}catch{}hold();},{signal:events});
-    trigger.addEventListener('pointerup',clear,{signal:events});
-    trigger.addEventListener('pointercancel',clear,{signal:events});
-    trigger.addEventListener('lostpointercapture',clear,{signal:events});
-    trigger.addEventListener('blur',clear,{signal:events});
-    trigger.addEventListener('contextmenu',e=>e.preventDefault(),{signal:events});
-    trigger.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hold();}},{signal:events});
-    trigger.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();clear();}},{signal:events});
-    listen(document,'visibilitychange',()=>{if(document.hidden)clear();},events);
-    events.addEventListener('abort',clear,{once:true});
+    bindHold(trigger,tab,events);
     content.append(el('div',{class:'flex min-h-72 items-center justify-center'},trigger));return;
    }
-   content.append(button(context.locale==='uz'?'Yopish':'Close',()=>{revealed.delete(tab);show();},{class:'btn-secondary','data-practice-support-close':tab,'aria-label':context.locale==='uz'?'Bo‘limni yopish':'Close section'}));
+   content.append(button(context.locale==='uz'?'Yopish':'Close',()=>select(tab),{class:'btn-secondary','data-practice-support-close':tab,'aria-label':context.locale==='uz'?'Bo‘limni yopish':'Close section'}));
    const html=tab==='vocabulary'?support.vocabularyHtml:tab==='modelAnswer'?support.modelAnswerHtml:support.ideasHtml;
    if(html)content.append(studyRich(html));
    if(tab==='vocabulary'&&Array.isArray(support.vocabulary)&&support.vocabulary.length){

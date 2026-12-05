@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -15,6 +16,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from . import main as core
 from .db import row_to_dict
+from .study_plan_rules import SPEAKING_TOPIC_KEY_SQL
 
 router = APIRouter()
 PARTS = ('part1', 'part2', 'part3', 'general')
@@ -101,7 +103,7 @@ def _scope(channel: str | None = None, *, part: str | None = None,
     return ' AND '.join(clauses), args
 
 
-_TOPIC_KEY = "CASE WHEN p.topic IS NULL OR btrim(p.topic) = '' THEN '__untitled__' ELSE lower(btrim(p.topic)) END"
+_TOPIC_KEY = SPEAKING_TOPIC_KEY_SQL
 _SORT = "p.part, (p.external_id IS NULL) ASC, COALESCE(p.external_id, '') ASC, p.created_at ASC, p.id ASC"
 _CURSOR_COLUMNS = '(p.part, (p.external_id IS NULL), COALESCE(p.external_id, \'\'), p.created_at, p.id)'
 
@@ -271,6 +273,58 @@ def _study_support(raw: Any):
         v = raw.get(name, '')
         if not isinstance(v, str) or len(v.encode('utf-16-le', 'surrogatepass')) // 2 > 100000:
             return None
+        if name == 'modelAnswerHtml':
+            v = re.sub(r'<p>\s*(?:<br\s*/?>\s*)?#{5,}\s*</p>\s*
+    vocab = raw.get('vocabulary', [])
+    if not isinstance(vocab, list) or len(vocab) > 100: return None
+    cleaned = []
+    for w in vocab:
+        if not isinstance(w, dict): return None
+        item = {}
+        for k, max_len, required in (('term', 120, True), ('definitionEn', 500, True),
+                                      ('translationUz', 500, False), ('partOfSpeech', 30, False),
+                                      ('exampleSentence', 500, False)):
+            v = w.get(k, None if required else '')
+            if not isinstance(v, str): return None
+            v = v.strip()
+            if (required and not v) or len(v.encode('utf-16-le', 'surrogatepass')) // 2 > max_len:
+                return None
+            item[k] = v
+        cleaned.append(item)
+    output['vocabulary'] = cleaned
+    return output
+
+
+@router.get('/api/speaking/prompts/{id}/support')
+async def speaking_prompt_support(req: Request, id: str):
+    user = await core.current_user(req, active=True)
+    if not user: return core.auth_error()
+    channel = 'ai' if req.query_params.get('channel') == 'ai' else 'practice_alone'
+    where, args = _scope(channel)
+    args.append(id)
+    db = await core.pool()
+    async with db.acquire() as conn:
+        row = await conn.fetchrow(f'''SELECT p.id, p.part, p.study_support AS "studySupport"
+            FROM speaking_prompts p WHERE {where} AND p.id=${len(args)}::uuid LIMIT 1''', *args)
+        if not row: return core.j({'error': 'not_found'}, 404)
+        support = _study_support(row['studySupport'])
+        if support is None: return core.j({'error': 'invalid_study_support'}, 502)
+        related = None
+        target_id = core.uuid_value(row['studySupport'].get('relatedPart3Id')) if row.get('part') == 'part2' else None
+        if target_id:
+            target_where, target_args = _scope(channel, part='part3')
+            target_args.append(target_id)
+            target = await conn.fetchrow(f'''SELECT p.id, {_TOPIC_KEY} AS "topicKey"
+                FROM speaking_prompts p WHERE {target_where} AND p.id=${len(target_args)}::uuid LIMIT 1''', *target_args)
+            if target:
+                related = {'promptId': str(target['id']), 'topicKey': target['topicKey']}
+    return core.j({'promptId': str(row['id']), 'support': support,
+                   **({'relatedPart3': related} if related else {})}, headers={'Cache-Control': 'no-store'})
+
+
+def install(app):
+    app.include_router(router)
+, '', v, flags=re.IGNORECASE)
         output[name] = v
     vocab = raw.get('vocabulary', [])
     if not isinstance(vocab, list) or len(vocab) > 100: return None

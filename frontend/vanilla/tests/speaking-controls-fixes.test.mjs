@@ -18,13 +18,13 @@ for(const part of ['part1','part2','part3'])test(`${part}: each support tab requ
    '/api/speaking/prompts/vocabulary':{ok:true,added:1,duplicates:0,ids:[ID(402)],folder:{id:ID(403),name:'Describe a place.'}}});
   mount(h.ctx);await tick(6);t.mock.timers.enable({apis:['setTimeout']});
   const hold=ms=>{h.q('[data-practice-reveal]').dispatchEvent(new window.MouseEvent('pointerdown',{button:0}));t.mock.timers.tick(ms);};
-  hold(3000);assert(h.q('[data-practice-save=all]'));
+  hold(2999);assert(h.q('[data-practice-reveal=vocabulary]'));t.mock.timers.tick(1);assert(h.q('[data-practice-save=all]'));
   h.click(h.q('[data-practice-support-tab=modelAnswer]'));assert(h.q('[data-practice-reveal=modelAnswer]'));
   hold(1500);h.click(h.q('[data-practice-support-tab=ideas]'));t.mock.timers.tick(1500);assert(h.q('[data-practice-reveal=ideas]'));
   hold(3000);assert(h.q('[role=tabpanel]').textContent.includes('Source ideas'));
   h.click(h.q('[data-practice-support-tab=modelAnswer]'));assert(h.q('[data-practice-reveal=modelAnswer]'));hold(3000);
   assert(h.q('[role=tabpanel]').textContent.includes('Source answer'));
-  h.click(h.q('[data-practice-support-tab=vocabulary]'));assert.equal(h.q('[data-practice-reveal]'),null);
+  h.click(h.q('[data-practice-support-tab=vocabulary]'));assert(h.q('[data-practice-reveal=vocabulary]'));hold(3000);assert(h.q('[data-practice-save=all]'));
   h.click(h.q('[data-practice-save=all]'));await flush();
   h.click(h.q('[data-practice-save-confirm]'));await flush();
   const save=h.calls.find(c=>c.method==='POST');assert.deepEqual(save.body,{promptId:id,indices:[0]});

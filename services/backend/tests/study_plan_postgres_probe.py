@@ -133,13 +133,16 @@ check(learner.put(path+"/rewards/blue-frame").json()["balance"] == observed + 10
 check(learner.put(path+"/rewards/violet-theme").status_code == 409)
 check(other.put(path+"/rewards/blue-frame").status_code == 409)
 
-check(learner.get(path+"/leaderboard").json()["entries"] == [])
+initial_rank = learner.get(path+"/leaderboard")
+check(initial_rank.status_code == 200 and any(t["mine"] for t in initial_rank.json()["entries"]),initial_rank)
+check(len(initial_rank.json()["entries"]) >= 2,initial_rank)
 opt = learner.put(path+"/leaderboard/participation",json={"enabled":True})
 check(opt.status_code == 200 and opt.json()["alias"].startswith("Learner-"),opt)
 rank = other.get(path+"/leaderboard")
 check(rank.status_code == 200 and set(rank.json()["entries"][0]) == {"alias","points","rank","mine"},rank)
 check(learner.put(path+"/leaderboard/participation",json={"enabled":False}).status_code == 200)
-check(other.get(path+"/leaderboard").json()["entries"] == [])
+after_leave = other.get(path+"/leaderboard")
+check(after_leave.status_code == 200 and len(after_leave.json()["entries"]) == len(initial_rank.json()["entries"]),after_leave)
 
 check(learner.post(path+"/share",json={"consent":False}).status_code == 400)
 share = learner.post(path+"/share",json={"consent":True})

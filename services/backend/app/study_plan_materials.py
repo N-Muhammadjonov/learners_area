@@ -18,7 +18,7 @@ from .browser_reading import academic_catalogue
 from .study_plan_owner_curriculum import (owner_listening_mcq_ordinal,
     owner_speaking_part, owner_writing_assignments)
 from .study_plan_personalization import Personalization, essay_day
-from .study_plan_rules import speaking_practice_href
+from .study_plan_speaking import load_speaking_topics
 from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog
 from .vocabulary_packs_port import available_topic_packs
 
@@ -244,7 +244,7 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                 coaching = ({
                     "reading": "Check the evidence for every wrong or guessed answer",
                     "listening": "One verified test, review misheard answers",
-                    "speaking": "One recording, transcribe and fix key errors",
+                    "speaking": "Record every question in the topic, transcribe and fix key errors",
                 } if course_day else {
                     "reading": ("Timed test, detailed answer and evidence analysis" if full_reading
                                 else "Work through one passage and justify each difficult answer"),
@@ -460,21 +460,8 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
     except Exception:
         LOG.exception("Writing plan catalogue unavailable")
     try:
-        speaking = await con.fetch(f"""SELECT p.id,p.part,p.prompt_text
-            FROM speaking_prompts p WHERE {live('p')} AND p.is_active
-              AND p.part IN ('part1','part2','part3')
-              AND p.available_in @> '["practice_alone"]'::jsonb
-              AND NOT EXISTS(SELECT 1 FROM activity_events e
-                WHERE e.id=md5('deleted-content:'||p.id::text)::uuid
-                  AND e.type='CONTENT_DELETED')
-            ORDER BY p.part,p.created_at,p.id""")
-        for row in speaking:
-            prompt_id = str(row["id"])
-            pools["speaking_" + str(row["part"])].append({
-                "source_key": "speaking:" + prompt_id,
-                "title": "Speaking — " + str(row["prompt_text"] or "IELTS response"),
-                "href": speaking_practice_href(row["part"], prompt_id),
-            })
+        for part, topics in (await load_speaking_topics(con)).items():
+            pools["speaking_" + part].extend(topics)
     except Exception:
         LOG.exception("Speaking plan catalogue unavailable")
     try:

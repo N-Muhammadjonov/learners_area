@@ -262,3 +262,10 @@ def test_utf16_query_slice_and_study_support_zod_limit():
     assert _study_support({'vocabulary':[],'unknown':'ignore'}) == {
         'vocabularyHtml':'','modelAnswerHtml':'','ideasHtml':'','vocabulary':[]}
     assert _study_support({'ideasHtml':'x'*100001}) is None
+
+
+def test_model_answer_removes_only_trailing_import_separator():
+    answer = "<p>My answer #1.</p><p><br>" + "#" * 64 + "</p>"
+    assert _study_support({"modelAnswerHtml": answer})["modelAnswerHtml"] == "<p>My answer #1.</p>"
+    answer = "<p>###</p><p>Keep this answer.</p>"
+    assert _study_support({"modelAnswerHtml": answer})["modelAnswerHtml"] == answer
