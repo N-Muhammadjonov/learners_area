@@ -212,16 +212,96 @@ async def test_coin_and_vocabulary_rankings_include_owner_without_a_study_plan(j
     """, uid)
 
     coins = '/api/study-plan/leaderboard'
-    assert (await request(client, owner, 'GET', coins))['standings'] == []
-    await request(client, owner, 'PUT', coins+'/participation', json={'enabled': True})
+    inactive = await create_actor(conn, 'Suspended learner', 'student')
+    await conn.execute("UPDATE users SET account_status='suspended' WHERE id=$1", inactive['id'])
+    await conn.execute("""
+        INSERT INTO coin_ledger(user_id,event_key,coins,module,activity_type)
+        VALUES($1,'old-ranking-test',3,'reading','exam')
+    """, uid)
+    await conn.execute("""
+        UPDATE coin_ledger SET earned_at=now()-interval '40 days'
+        WHERE user_id=$1 AND event_key='old-ranking-test'
+    """, uid)
+
+    # Ranking is automatic for active accounts; a study plan or opt-in is not required.
     ranked = (await request(client, owner, 'GET', coins))['standings']
-    assert len(ranked) == 1 and ranked[0]['mine'] and ranked[0]['coins'] == 4
+    assert len(ranked) == 2
+    assert [(row['alias'], row['rank'], row['coins'], row['mine']) for row in ranked] == [
+        ('Ranking owner', 1, 4, True), ('Ranking learner', 2, 0, False)]
+    for period, amount in [('month', 4), ('all', 7)]:
+        rows = (await request(client, owner, 'GET', coins, params={'period': period}))['standings']
+        assert len(rows) == 2 and rows[0]['coins'] == amount and rows[1]['coins'] == 0
+
+    await request(client, owner, 'PUT', coins+'/participation', json={'enabled': True})
+    assert (await request(client, owner, 'GET', coins))['standings'] == ranked
     assert not await conn.fetchval('SELECT EXISTS(SELECT 1 FROM study_plan_preferences WHERE user_id=$1)', uid)
     vocab = await request(client, owner, 'GET', '/api/vocabulary/leaderboard?view=standing')
     assert vocab['rank'] == 1 and vocab['points'] == 1 and vocab['top'][0]['isMe']
 
     await request(client, owner, 'PUT', coins+'/participation', json={'enabled': False})
-    assert (await request(client, learner, 'GET', coins))['standings'] == []
+    rows = (await request(client, learner, 'GET', coins))['standings']
+    assert [(row['alias'], row['rank'], row['coins'], row['mine']) for row in rows] == [
+        ('Ranking owner', 1, 4, False), ('Ranking learner', 2, 0, True)]
+
+
+
+@pytest.mark.asyncio
+async def test_sequence_speaking_topic_requires_all_questions_and_preserves_saved_progress(journey):
+    from app.study_plan_speaking import (
+        completed_speaking_topic, load_speaking_topics, repair_saved_speaking_topics,
+    )
+    from app.study_plan_rules import speaking_topic_source_key
+
+    conn, client = journey
+    owner = await create_actor(conn, 'Topic owner', 'owner')
+    learner = await create_actor(conn, 'Topic learner', 'student')
+    prompts = []
+    for question, active in [('What do you study?', True), ('Why did you choose it?', True),
+                             ('An inactive question', False)]:
+        prompts.append(await conn.fetchval("""
+            INSERT INTO speaking_prompts(part,category,topic,prompt_text,is_active,publication_state,available_in)
+            VALUES('part1','part1','Regression topic',$1,$2,'published','["practice_alone"]')
+            RETURNING id
+        """, question, active))
+    key = speaking_topic_source_key('part1', 'regression topic')
+    pools = await load_speaking_topics(conn)
+    material = next(item for item in pools['part1'] if item['source_key'] == key)
+    assert material['title'] == 'Speaking — Regression topic'
+    assert 'topic=regression+topic' in material['href'] and 'promptId' not in material['href']
+    page = await request(client, learner, 'GET', '/api/speaking/practice/questions',
+                         params={'part':'part1','topic':'regression topic','planTopic':'1'})
+    assert {row['id'] for row in page['prompts']} == {str(p) for p in prompts[:2]}
+    opened = await conn.fetchval("SELECT now()-interval '1 hour'")
+    now = await conn.fetchval("SELECT now()")
+    for actor in (owner, learner):
+        uid = actor['id']
+        cycle_id = await conn.fetchval("""
+            INSERT INTO study_plan_30_cycles(user_id,started_on,timezone,cefr_level,current_day,opened_at)
+            VALUES($1,current_date,'Asia/Tashkent','B2',2,$2) RETURNING id
+        """, uid, opened)
+        for day in (1, 2):
+            await conn.execute("""
+                INSERT INTO study_plan_30_tasks(cycle_id,day_number,slot,kind,title,href,source_key,minutes,completed_at)
+                VALUES($1,$2,4,'speaking','Original question',$3,$4,20,$5)
+            """, cycle_id, day, '/app/speaking/practice?promptId='+str(prompts[0]),
+                'speaking:'+str(prompts[0]), opened if day == 1 else None)
+        await repair_saved_speaking_topics(conn, {'id':cycle_id,'current_day':2})
+        rows = await conn.fetch("""
+            SELECT source_key,href,minutes,completed_at FROM study_plan_30_tasks
+            WHERE cycle_id=$1 ORDER BY day_number
+        """, cycle_id)
+        assert rows[0]['source_key'] == 'speaking:'+str(prompts[0]) and rows[0]['completed_at'] == opened
+        assert rows[1]['source_key'] == key and rows[1]['href'] == material['href']
+        assert rows[1]['minutes'] == 20 and rows[1]['completed_at'] is None
+
+        assert await completed_speaking_topic(conn, uid, key, opened, now, None) is None
+        for prompt in [prompts[0], prompts[0], prompts[1]]:
+            await conn.execute("""
+                INSERT INTO speaking_attempts(user_id,prompt_id,part,status,recording_size,submitted_at)
+                VALUES($1,$2,'part1','submitted',500,$3)
+            """, uid, prompt, now)
+            result = await completed_speaking_topic(conn, uid, key, opened, now, None)
+            assert result == (now if prompt == prompts[1] else None)
 
 
 @pytest.mark.asyncio
