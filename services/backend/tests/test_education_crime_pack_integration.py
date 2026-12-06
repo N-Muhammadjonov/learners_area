@@ -60,7 +60,7 @@ async def test_education_upgrade_import_is_idempotent_and_every_section_works(jo
     other = await create_actor(conn, "Education isolation QA", "student")
     education = pack("education")
     total = len(education["words"])
-    assert total == 243
+    assert total == 229
     legacy = {**education, "words": education["words"][:12]}
     with monkeypatch.context() as m:
         m.setattr(step21_packs_port, "built_in_packs", lambda: [legacy])
@@ -200,21 +200,21 @@ async def test_crime_upgrade_updates_all_28_examples_without_changing_learner_re
 
 
 @pytest.mark.asyncio
-async def test_education_docx_upgrade_preserves_existing_187_cards(journey, monkeypatch):
+async def test_education_docx_upgrade_preserves_existing_173_cards(journey, monkeypatch):
     conn, client = journey
     learner = await create_actor(conn, "Education supplement QA", "student")
     education = pack("education")
     with monkeypatch.context() as m:
-        m.setattr(step21_packs_port, "built_in_packs", lambda: [{**education, "words": education["words"][:187]}])
+        m.setattr(step21_packs_port, "built_in_packs", lambda: [{**education, "words": education["words"][:173]}])
         imported = await request(client, learner, "POST", PACKS, json={"packId": "education"})
-        assert imported["added"] == 187
+        assert imported["added"] == 173
     await conn.execute("UPDATE user_vocabulary SET srs_stage=2,correct_count=3,mastery='known' WHERE user_id=$1", learner["id"])
     before = await saved(conn, learner)
     assert (await summary(client, learner, "education"))["updateAvailable"] is True
     upgraded = await request(client, learner, "POST", PACKS, json={"packId": "education"})
-    assert (upgraded["added"], upgraded["duplicates"]) == (56, 187)
+    assert (upgraded["added"], upgraded["duplicates"]) == (56, 173)
     after = await saved(conn, learner)
-    assert len(after) == 243
+    assert len(after) == 229
     assert {key: after[key] for key in before} == before
     assert "updateAvailable" not in await summary(client, learner, "education")
     for index in range(13, 17):

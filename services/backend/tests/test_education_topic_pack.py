@@ -22,8 +22,8 @@ def test_education_source_coverage_and_legacy_cards():
     assert [i["id"] for i in fixture["items"]] == list(range(1, 137))
     previous = fixture["existingCardCount"] + fixture["sourceCardCount"]
     supplement = json.loads((Path(__file__).parent / "fixtures" / "education_docx_supplement.json").read_text())
-    assert previous == supplement["previousCardCount"] == 187
-    assert len(words) == previous + supplement["addedCardCount"] == 243
+    assert previous == supplement["previousCardCount"] == 173
+    assert len(words) == previous + supplement["addedCardCount"] == 229
     assert len(supplement["sourceReview"]) == supplement["sourceParagraphCount"] == 63
     assert [r["sourceParagraph"] for r in supplement["sourceReview"]] == list(range(2, 65))
     assert all(r["terms"] or r.get("note") for r in supplement["sourceReview"])
@@ -32,8 +32,25 @@ def test_education_source_coverage_and_legacy_cards():
     assert not ({normalize_term(w["term"]) for w in words[:previous]} &
                 {normalize_term(w["term"]) for w in words[previous:]})
     assert len({sense_key(w) for w in words}) == len(words)
-    assert {(w["term"], w["partOfSpeech"]) for w in words[fixture["existingCardCount"]:previous]} == {
-        (t["term"], t["partOfSpeech"]) for i in fixture["items"] for t in i["terms"]}
+    original = words[:fixture["existingCardCount"]]
+    legacy = {(w["term"], w["partOfSpeech"]) for w in original}
+    by_identity = {(w["term"], w["partOfSpeech"]): w for w in words}
+    source_senses = set()
+    assert sum(len(i["terms"]) for i in fixture["items"]) == fixture["sourceVariantCount"]
+    for item in fixture["items"]:
+        for variant in item["terms"]:
+            canonical = (variant.get("canonicalTerm", variant["term"]),
+                         variant.get("canonicalPartOfSpeech", variant["partOfSpeech"]))
+            source_senses.add(canonical)
+            assert canonical in by_identity
+            if "canonicalTerm" in variant:
+                assert variant["term"] in by_identity[canonical]["acceptedTranslations"]
+                assert (variant["term"], variant["partOfSpeech"]) not in by_identity
+    assert {(w["term"], w["partOfSpeech"]) for w in words[fixture["existingCardCount"]:previous]} == source_senses - legacy
+    for word in words:
+        aliases = word.get("acceptedTranslations", [])
+        assert len(aliases) <= 4
+        assert not ({normalize_term(a) for a in aliases} & {normalize_term(w["term"]) for w in words})
     assert len([p for p in built_in_summaries() if p["id"] == "education"]) == 1
     assert all(w["translationUz"] and w["example"] and w["definitionEn"] for w in words)
 

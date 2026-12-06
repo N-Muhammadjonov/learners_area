@@ -81,7 +81,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Continuing to acquire knowledge and skills throughout life.",
         "translationUz": "umr bo‘yi o‘rganish",
-        "example": "Public libraries make lifelong learning easier for adults."
+        "example": "Public libraries make lifelong learning easier for adults.",
+        "acceptedTranslations": [
+          "lifelong education"
+        ],
+        "collocations": "lifelong education"
       },
       {
         "term": "retain knowledge",
@@ -193,14 +197,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Education beyond secondary school, usually at a university or college.",
         "translationUz": "oliy ta'lim",
-        "example": "My parents never had the chance to go into higher education."
-      },
-      {
-        "term": "tertiary education",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "Post-secondary education at universities, colleges or equivalent institutions.",
-        "translationUz": "o'rta ta'limdan keyingi ta'lim",
-        "example": "The cost of tertiary education varies widely between countries."
+        "example": "My parents never had the chance to go into higher education.",
+        "acceptedTranslations": [
+          "tertiary education"
+        ],
+        "collocations": "tertiary education"
       },
       {
         "term": "compulsory education",
@@ -270,14 +271,11 @@
         "partOfSpeech": "verb phrase",
         "definitionEn": "To review previously studied material.",
         "translationUz": "o'tilgan mavzularni takrorlamoq",
-        "example": "I usually do revision on the bus to college."
-      },
-      {
-        "term": "revise for an exam",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To review material in preparation for a test.",
-        "translationUz": "imtihonga tayyorlanish uchun mavzularni takrorlamoq",
-        "example": "It's easier to revise for an exam when you have organised notes."
+        "example": "I usually do revision on the bus to college.",
+        "acceptedTranslations": [
+          "revise for an exam"
+        ],
+        "collocations": "revise for an exam"
       },
       {
         "term": "past papers",
@@ -291,14 +289,12 @@
         "partOfSpeech": "verb",
         "definitionEn": "To learn something so that it can be recalled accurately.",
         "translationUz": "yodlamoq",
-        "example": "Don't try to memorise every word of your presentation."
-      },
-      {
-        "term": "learn by heart",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To remember something exactly without referring to a source.",
-        "translationUz": "yod olmoq",
-        "example": "There are only a few formulas we need to learn by heart."
+        "example": "Don't try to memorise every word of your presentation.",
+        "acceptedTranslations": [
+          "learn by heart",
+          "memorize"
+        ],
+        "collocations": "learn by heart; memorize"
       },
       {
         "term": "rote learning",
@@ -340,21 +336,12 @@
         "partOfSpeech": "verb phrase",
         "definitionEn": "To participate in a formal test.",
         "translationUz": "imtihon topshirmoq",
-        "example": "I have to take an exam before I can get my driving licence."
-      },
-      {
-        "term": "sit an exam",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To take a formal examination, especially in British English.",
-        "translationUz": "imtihon topshirmoq (Britaniya)",
-        "example": "She's nervous because she has to sit an exam tomorrow morning."
-      },
-      {
-        "term": "do an exam",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To complete an examination, often in everyday speech.",
-        "translationUz": "imtihon ishlamoq, topshirmoq",
-        "example": "I'd rather do an exam in the morning than in the afternoon."
+        "example": "I have to take an exam before I can get my driving licence.",
+        "acceptedTranslations": [
+          "sit an exam",
+          "do an exam"
+        ],
+        "collocations": "sit an exam; do an exam"
       },
       {
         "term": "resit an exam",
@@ -564,28 +551,22 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A statement confirming that submitted work complies with academic integrity rules.",
         "translationUz": "akademik halollik haqidagi deklaratsiya",
-        "example": "I had to sign a plagiarism declaration before uploading my dissertation."
-      },
-      {
-        "term": "plagiarism form",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "A form used to confirm compliance with academic integrity requirements.",
-        "translationUz": "plagiatga oid tasdiqlash blankasi",
-        "example": "The department asked us to complete a plagiarism form with our coursework."
+        "example": "I had to sign a plagiarism declaration before uploading my dissertation.",
+        "acceptedTranslations": [
+          "plagiarism form"
+        ],
+        "collocations": "plagiarism form"
       },
       {
         "term": "acknowledge your sources",
         "partOfSpeech": "verb phrase",
         "definitionEn": "To give appropriate credit to the materials or ideas you use.",
         "translationUz": "foydalanilgan manbalarni ko'rsatmoq",
-        "example": "If you include someone else's ideas, remember to acknowledge your sources."
-      },
-      {
-        "term": "cite your sources",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To identify the sources you refer to in a piece of work.",
-        "translationUz": "manbalarga havola keltirmoq",
-        "example": "Make sure you cite your sources even when you paraphrase."
+        "example": "If you include someone else's ideas, remember to acknowledge your sources.",
+        "acceptedTranslations": [
+          "cite your sources"
+        ],
+        "collocations": "cite your sources"
       },
       {
         "term": "deadline",
@@ -599,28 +580,22 @@
         "partOfSpeech": "verb phrase",
         "definitionEn": "To give completed work to the person responsible for receiving it.",
         "translationUz": "bajarilgan ishni topshirmoq",
-        "example": "We can hand in work early if we've already finished it."
-      },
-      {
-        "term": "submit work",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To deliver completed work for review or assessment.",
-        "translationUz": "bajarilgan ishni rasmiy topshirmoq",
-        "example": "Students now submit work online instead of printing it."
+        "example": "We can hand in work early if we've already finished it.",
+        "acceptedTranslations": [
+          "submit work"
+        ],
+        "collocations": "submit work"
       },
       {
         "term": "carry out research",
         "partOfSpeech": "verb phrase",
         "definitionEn": "To investigate a subject systematically to develop understanding.",
         "translationUz": "tadqiqot olib bormoq",
-        "example": "The team received funding to carry out research into childhood obesity."
-      },
-      {
-        "term": "do research",
-        "partOfSpeech": "verb phrase",
-        "definitionEn": "To gather and examine information systematically.",
-        "translationUz": "izlanish, tadqiqot qilmoq",
-        "example": "I always do research before buying a new laptop."
+        "example": "The team received funding to carry out research into childhood obesity.",
+        "acceptedTranslations": [
+          "do research"
+        ],
+        "collocations": "do research"
       },
       {
         "term": "academic",
@@ -648,14 +623,11 @@
         "partOfSpeech": "noun",
         "definitionEn": "A scholarly written account of research, analysis or argument.",
         "translationUz": "ilmiy maqola",
-        "example": "Our lecturer shared a paper on bilingual education."
-      },
-      {
-        "term": "academic article",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "A scholarly article presenting research or analysis.",
-        "translationUz": "ilmiy maqola",
-        "example": "Reading one academic article can take me an entire evening."
+        "example": "Our lecturer shared a paper on bilingual education.",
+        "acceptedTranslations": [
+          "academic article"
+        ],
+        "collocations": "academic article"
       },
       {
         "term": "access materials online",
@@ -816,14 +788,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A room designed to accommodate a large audience for lectures.",
         "translationUz": "katta ma'ruza auditoriyasi (Britaniya)",
-        "example": "I arrived late and couldn't find a seat in the lecture theatre."
-      },
-      {
-        "term": "lecture hall",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "A large room used for teaching an audience.",
-        "translationUz": "ma'ruza zali",
-        "example": "It was so quiet in the lecture hall that everyone could hear my phone ring."
+        "example": "I arrived late and couldn't find a seat in the lecture theatre.",
+        "acceptedTranslations": [
+          "lecture hall"
+        ],
+        "collocations": "lecture hall"
       },
       {
         "term": "lecture",
@@ -970,14 +939,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Student-run groups organised around shared interests or activities.",
         "translationUz": "talabalar qiziqish uyushmalari",
-        "example": "Joining student societies is a great way to make friends in your first year."
-      },
-      {
-        "term": "student clubs",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "Groups of students who meet for shared hobbies or activities.",
-        "translationUz": "talabalar to'garaklari",
-        "example": "There are student clubs for everything from chess to photography."
+        "example": "Joining student societies is a great way to make friends in your first year.",
+        "acceptedTranslations": [
+          "student clubs"
+        ],
+        "collocations": "student clubs"
       },
       {
         "term": "academic year",
@@ -998,14 +964,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Education in which admission depends on selection criteria, such as academic performance.",
         "translationUz": "saralash asosidagi ta'lim",
-        "example": "Selective education remains a controversial issue among parents."
-      },
-      {
-        "term": "selective schooling",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "A school system in which pupils are admitted according to selection criteria.",
-        "translationUz": "saralab qabul qiluvchi maktab ta'limi",
-        "example": "Some families move house to gain access to selective schooling."
+        "example": "Selective education remains a controversial issue among parents.",
+        "acceptedTranslations": [
+          "selective schooling"
+        ],
+        "collocations": "selective schooling"
       },
       {
         "term": "educational achievement",
@@ -1146,13 +1109,6 @@
         "definitionEn": "An officially specified plan of topics or learning outcomes to be covered.",
         "translationUz": "milliy o'quv dasturi, belgilangan fan mazmuni",
         "example": "The new textbook follows the national syllabus."
-      },
-      {
-        "term": "lifelong education",
-        "partOfSpeech": "noun phrase",
-        "definitionEn": "Education pursued throughout life beyond initial schooling.",
-        "translationUz": "umr bo'yi ta'lim olish",
-        "example": "Public libraries play an important role in lifelong education."
       },
       {
         "term": "continuing education",
@@ -1327,7 +1283,11 @@
         "partOfSpeech": "noun",
         "definitionEn": "A pupil in the sixth grade, especially in the US.",
         "translationUz": "oltinchi sinf o'quvchisi",
-        "example": "My brother is a sixth grader who loves science."
+        "example": "My brother is a sixth grader who loves science.",
+        "acceptedTranslations": [
+          "sixth-grade student"
+        ],
+        "collocations": "sixth-grade student"
       },
       {
         "term": "hold a student back a year",
@@ -1341,7 +1301,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A lesson arranged for one learner rather than a regular class.",
         "translationUz": "yakka tartibdagi dars",
-        "example": "I booked a private lesson before my piano exam."
+        "example": "I booked a private lesson before my piano exam.",
+        "acceptedTranslations": [
+          "one-to-one lesson"
+        ],
+        "collocations": "one-to-one lesson"
       },
       {
         "term": "charter school",
@@ -1355,7 +1319,11 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A required examination administered and scored consistently.",
         "translationUz": "majburiy standartlashtirilgan test",
-        "example": "Every pupil must take a compulsory standardized test at the end of the year."
+        "example": "Every pupil must take a compulsory standardized test at the end of the year.",
+        "acceptedTranslations": [
+          "compulsory standardised test"
+        ],
+        "collocations": "compulsory standardised test"
       },
       {
         "term": "senior year",
@@ -1439,14 +1407,22 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Instruction prioritizing pupils' needs, participation and understanding.",
         "translationUz": "o'quvchiga yo'naltirilgan o'qitish",
-        "example": "Our school uses pupil-centred teaching to encourage children to ask questions."
+        "example": "Our school uses pupil-centred teaching to encourage children to ask questions.",
+        "acceptedTranslations": [
+          "pupil-centered teaching"
+        ],
+        "collocations": "pupil-centered teaching"
       },
       {
         "term": "teacher-centred teaching",
         "partOfSpeech": "noun phrase",
         "definitionEn": "Instruction in which the teacher directs classroom activities.",
         "translationUz": "o'qituvchiga yo'naltirilgan o'qitish",
-        "example": "For some topics, teacher-centred teaching helps the class cover difficult material efficiently."
+        "example": "For some topics, teacher-centred teaching helps the class cover difficult material efficiently.",
+        "acceptedTranslations": [
+          "teacher-centered teaching"
+        ],
+        "collocations": "teacher-centered teaching"
       },
       {
         "term": "medium of instruction",
@@ -1467,7 +1443,11 @@
         "partOfSpeech": "phrasal verb",
         "definitionEn": "Make less progress than expected or than other people.",
         "translationUz": "o'qishda yoki rivojlanishda orqada qolmoq",
-        "example": "It's easy to fall behind if you miss several lessons."
+        "example": "It's easy to fall behind if you miss several lessons.",
+        "acceptedTranslations": [
+          "lag behind"
+        ],
+        "collocations": "lag behind"
       },
       {
         "term": "teaching methods",
