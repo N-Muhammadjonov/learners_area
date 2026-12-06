@@ -102,3 +102,24 @@ test('review renders rationale as text and staff preview does not invent a grade
   [...preview.querySelectorAll('button')].find(b=>b.textContent==='Ko‘rishni yopish').click();
   assert.equal(closed,true);
 });
+
+test('next part changes the mounted exam part without replacing audio or losing answers',()=>{
+  setup();
+  const audio=document.createElement('audio');
+  const changes=[],parts=[];
+  const root=renderObjectiveMaterial({material,skill:'listening',answers:{},audioWidget:audio,
+    onAnswer:(...args)=>changes.push(args),onPartChange:state=>parts.push(state)});
+  document.body.append(root);
+  const input=root.querySelector('input[data-native-question="6"]');
+  input.value='42';input.dispatchEvent(new document.defaultView.Event('input'));
+  assert.equal(root.advancePart(),true);
+  assert.equal(root.dataset.activePart,'2');
+  assert.equal(root.querySelector('audio'),audio);
+  assert.equal(input.value,'42');
+  assert.equal(root.advancePart(),false);
+  assert.deepEqual(parts.at(-1),{part:2,hasNext:false});
+  assert.equal(changes.length,1);
+  root.querySelector('[aria-label="Go to question 1"]').click();
+  assert.equal(root.dataset.activePart,'1');
+  assert.equal(parts.at(-1).hasNext,true);
+});
