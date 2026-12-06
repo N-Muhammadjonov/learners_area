@@ -77,6 +77,18 @@ export function mountWords(ctx,host){
   const orderedPacks=assignedPack?S.packs.toSorted((a,b)=>Number(b.id===assignedPack)-Number(a.id===assignedPack)):S.packs;
   const packs=h('div',{class:'mt-2 flex flex-wrap gap-2'},orderedPacks.map(pack=>{const label=typeof pack.label==='object'?pack.label[ctx.locale]??pack.label.en:pack.label;return button('',()=>openVocabularyDialog(ctx,{title:pack.added?copy.removePack:copy.packTitle,description:fillCopy(pack.added?copy.removePackBody:copy.packBody,{name:label,count:pack.wordCount}),confirmLabel:pack.added?copy.removePack:copy.add,onConfirm:async()=>{if(S.packBusy)return;S.packBusy=pack.id;renderAdd(packsFailed);try{const result=await request(pack.added?'/api/vocabulary/packs/'+encodeURIComponent(pack.id):'/api/vocabulary/packs',{method:pack.added?'DELETE':'POST',...pack.added?{}:{body:{packId:pack.id}},signal});if(alive()){privateScope.invalidate('vocabulary:');if(!pack.added)showNotice(result);else{S.folder='all';S.notice=copy.packRemoved;message.textContent=S.notice;message.hidden=false;}pack.added=!pack.added;await refresh();}}finally{S.packBusy=null;if(alive())renderAdd(packsFailed);}}}),{class:pack.id===assignedPack?'btn-primary text-xs':'btn-gold text-xs',disabled:!!S.packBusy,'data-pack':pack.id,'data-pack-added':!!pack.added,'aria-label':label+' · '+(pack.added?copy.added:copy.add)});}));
   for(const [i,b]of [...packs.querySelectorAll('button')].entries()){const pack=orderedPacks[i];b.append(typeof pack.label==='object'?pack.label[ctx.locale]??pack.label.en:pack.label,h('span',{class:'text-ink-500'},' · '+pack.wordCount+' '+t.packs.words),h('span',{},pack.added?' · ✓ '+copy.added:' · +'));}
+  // Pack expansions must never require removing an existing learner's words.
+  for(const pack of orderedPacks.filter(p=>p.updateAvailable===true)){
+   const label=typeof pack.label==='object'?pack.label[ctx.locale]??pack.label.en:pack.label;
+   packs.append(button(label+' · '+copy.updatePack,()=>openVocabularyDialog(ctx,{
+    title:copy.updatePack,description:fillCopy(copy.updatePackBody,{name:label}),confirmLabel:copy.updatePack,
+    onConfirm:async()=>{if(S.packBusy)return;S.packBusy=pack.id;renderAdd(packsFailed);
+     try{const result=await request('/api/vocabulary/packs',{method:'POST',body:{packId:pack.id},signal});
+      if(alive()){privateScope.invalidate('vocabulary:');showNotice(result);await refresh();}
+     }finally{S.packBusy=null;if(alive())renderAdd(packsFailed);}
+    }
+   }),{class:'btn-primary text-xs',disabled:!!S.packBusy,'data-pack-update':pack.id}));
+  }
   addHost.replaceChildren(h('div',{class:'card p-4'},h('div',{class:'mb-3 flex flex-wrap items-center justify-between gap-2'},h('h2',{class:'text-sm font-medium text-ink-900'},t.add.title),mode),form,packsFailed?fail(ctx,'packs',loadPacks):S.packs.length?h('div',{class:'mt-4 border-t border-ink-100 pt-3'},h('h3',{class:'text-xs font-medium uppercase tracking-wide text-ink-300'},t.packs.title),h('p',{class:'mt-1 text-xs text-ink-500'},t.packs.hint),packs):null));
  }
  function renderList(){const rows=visible(),detail=(label,value)=>h('p',{},h('span',{class:'text-ink-300'},label+': '),h('span',{class:'text-ink-900'},String(value??0)));

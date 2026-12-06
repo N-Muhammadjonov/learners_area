@@ -2786,5 +2786,92 @@
       "start": 254,
       "end": 271
     }
+  ],
+  "education": [
+    {
+      "label": "Education essentials",
+      "start": 0,
+      "end": 12
+    },
+    {
+      "label": "School stages and educational pathways",
+      "start": 12,
+      "end": 34
+    },
+    {
+      "label": "Study habits, exams and assessment (1)",
+      "start": 34,
+      "end": 46
+    },
+    {
+      "label": "Study habits, exams and assessment (2)",
+      "start": 46,
+      "end": 61
+    },
+    {
+      "label": "Academic writing and responsible use of sources",
+      "start": 61,
+      "end": 78
+    },
+    {
+      "label": "University study, research and qualifications (1)",
+      "start": 78,
+      "end": 90
+    },
+    {
+      "label": "University study, research and qualifications (2)",
+      "start": 90,
+      "end": 97
+    },
+    {
+      "label": "University study, research and qualifications (3)",
+      "start": 97,
+      "end": 104
+    },
+    {
+      "label": "University life and student support (1)",
+      "start": 104,
+      "end": 116
+    },
+    {
+      "label": "University life and student support (2)",
+      "start": 116,
+      "end": 128
+    },
+    {
+      "label": "Educational opportunity, inclusion and policy (1)",
+      "start": 128,
+      "end": 145
+    },
+    {
+      "label": "Educational opportunity, inclusion and policy (2)",
+      "start": 145,
+      "end": 162
+    },
+    {
+      "label": "Learning technology",
+      "start": 162,
+      "end": 173
+    },
+    {
+      "label": "School types, grades and educational pathways",
+      "start": 173,
+      "end": 187
+    },
+    {
+      "label": "Teaching approaches and learning habits",
+      "start": 187,
+      "end": 200
+    },
+    {
+      "label": "Education funding, equality and policy",
+      "start": 200,
+      "end": 214
+    },
+    {
+      "label": "Academic reasoning and motivation",
+      "start": 214,
+      "end": 229
+    }
   ]
 }

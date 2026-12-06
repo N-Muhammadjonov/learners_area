@@ -83,3 +83,34 @@ test('an unknown mode is refused rather than treated as fresh', async () => {
   await assert.rejects(() => applyTestMigrations(db, root, { mode: 'whatever' }),
                        /Unknown migration mode/);
 });
+
+
+test('release migration inventory, original bytes and derived content contract agree before full backend tests',async()=>{
+  const {readFileSync,readdirSync}=await import('node:fs');
+  const {createHash}=await import('node:crypto');
+  const backend=join(root,'services/backend');
+  const readJson=name=>JSON.parse(readFileSync(join(backend,name),'utf8'));
+  const additions=readJson('tests/migration-additions.json');
+  const filenames=readdirSync(join(backend,'migrations')).filter(name=>name.endsWith('.sql')).sort();
+  const bytes=new Map(filenames.map(name=>[name,readFileSync(join(backend,'migrations',name))]));
+  for(const audit of ['MIGRATION_AUDIT_260.json','MIGRATION_AUDIT_265.json']){
+    const original=readJson(audit).sql_sha256_by_filename;
+    const expected={...original,...additions};
+    for(const name of Object.keys(original)){
+      assert(!Object.hasOwn(additions,name)||additions[name]===original[name],audit+': immutable original hash changed: '+name);
+    }
+    assert.deepEqual(Object.keys(expected).sort(),filenames,audit+': migration inventory differs');
+    for(const [name,expectedHash] of Object.entries(expected)){
+      assert.equal(createHash('sha256').update(bytes.get(name)).digest('hex'),expectedHash,audit+': '+name);
+    }
+  }
+  const contract=readJson('tests/migration-contract.json');
+  const tables=['listening_packages','lexical_occurrences','lexemes'];
+  assert.deepEqual(contract.detectedBy.contentTables,tables);
+  const ddl=/\b(CREATE|ALTER|DROP)\s+(TABLE|INDEX|TRIGGER|FUNCTION|VIEW|TYPE|SCHEMA)\b/i;
+  const derived=filenames.filter(name=>{
+    const sql=bytes.get(name).toString('utf8');
+    return tables.some(table=>sql.includes(table))&&!ddl.test(sql);
+  });
+  assert.deepEqual(contract.contentMigrations,derived,'content migration classification drift');
+});

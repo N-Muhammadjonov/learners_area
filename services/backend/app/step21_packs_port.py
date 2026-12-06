@@ -34,8 +34,18 @@ async def add_pack(req:Request):
         async with con.transaction():
             # Match the batch engine's user lock before creating a child folder.
             await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',u['id'])
-            folder_id=await con.fetchval('''INSERT INTO vocab_folders(user_id,name) VALUES($1,$2)
-                ON CONFLICT(user_id,name) DO UPDATE SET name=vocab_folders.name RETURNING id''',u['id'],folder_name)
+            # An expanded Education pack may already live in a renamed owned folder.
+            folder_id=None
+            if pack_id=='education':
+                folder_id=await con.fetchval('''SELECT m.folder_id
+                    FROM user_vocabulary_pack_memberships m
+                    JOIN user_vocabulary v ON v.id=m.vocabulary_id
+                    JOIN vocab_folders f ON f.id=m.folder_id AND f.user_id=v.user_id
+                    WHERE v.user_id=$1 AND m.pack_slug=$2
+                    GROUP BY m.folder_id ORDER BY count(*) DESC,m.folder_id LIMIT 1''',u['id'],pack_id)
+            if folder_id is None:
+                folder_id=await con.fetchval('''INSERT INTO vocab_folders(user_id,name) VALUES($1,$2)
+                    ON CONFLICT(user_id,name) DO UPDATE SET name=vocab_folders.name RETURNING id''',u['id'],folder_name)
             r=await add_batch(con,u['id'],pack_words,topic_pack=pack_id,source_type='topic_pack',folder_id=folder_id)
             if r['ok']:
                 # The batch returns saved and deduplicated IDs, each backed by one SRS record.

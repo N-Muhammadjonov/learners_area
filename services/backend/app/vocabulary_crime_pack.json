@@ -116,7 +116,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Criminal activity involving firearms.",
         "translationUz": "o‘qotar qurol bilan bog‘liq jinoyatchilik",
-        "example": "The report compares gun crime across several cities.",
+        "example": "Parents are worried about gun crime in their neighbourhood.",
         "collocations": "reduce gun crime; gun violence"
       },
       {
@@ -151,7 +151,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "The level of recorded crime in relation to a population over a stated period.",
         "translationUz": "jinoyatchilik darajasi",
-        "example": "The report compares the crime rate in two districts.",
+        "example": "Before renting the flat, I checked the local crime rate.",
         "collocations": "a rising crime rate; a fall in the crime rate"
       },
       {
@@ -245,7 +245,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "The act of taking another person's property without permission and intending to keep it.",
         "translationUz": "o‘g‘rilik",
-        "example": "The shop reported the theft of several laptops.",
+        "example": "The theft of my bicycle left me without a way to get to work.",
         "collocations": "report a theft; theft of property"
       },
       {
@@ -285,7 +285,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "Entering a building unlawfully to steal or commit another crime; precise legal definitions vary.",
         "translationUz": "bino yoki uyga noqonuniy kirib o‘g‘rilik qilish",
-        "example": "The family reported a burglary while they were away.",
+        "example": "After a burglary next door, we decided to install a better lock.",
         "collocations": "commit burglary; a burglary investigation"
       },
       {
@@ -408,7 +408,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "An offence directed mainly at property, such as theft or criminal damage.",
         "translationUz": "mulkka qarshi jinoyat",
-        "example": "The report separates property crime from offences against people.",
+        "example": "Most property crime in the area involves damage to cars or theft from vehicles.",
         "collocations": "property crime rates; property offences"
       },
       {
@@ -480,7 +480,7 @@
         "partOfSpeech": "noun / verb",
         "definitionEn": "A physical attack or an unlawful threat of violence; also a verb meaning to attack someone.",
         "translationUz": "jismoniy hujum, tajovuz / hujum qilmoq",
-        "example": "The witness reported an assault outside the station.",
+        "example": "He was treated in hospital following an assault outside a nightclub.",
         "collocations": "physical assault; assault charges; assault someone"
       },
       {
@@ -512,7 +512,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "The unlawful taking of a person away, usually by force or deception.",
         "translationUz": "odamni kuch yoki aldov bilan noqonuniy olib ketish",
-        "example": "The family reported the child's abduction immediately.",
+        "example": "The child's abduction left the whole community deeply worried.",
         "collocations": "an abduction case; report an abduction"
       },
       {
@@ -528,7 +528,7 @@
         "partOfSpeech": "verb",
         "definitionEn": "To take someone away unlawfully, often using force or deception.",
         "translationUz": "odamni kuch yoki aldov bilan olib ketmoq",
-        "example": "The report described an attempt to abduct a witness.",
+        "example": "The plot follows a gang that tries to abduct a businessman.",
         "collocations": "abduct someone; be abducted"
       },
       {
@@ -576,7 +576,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "A person involved in violent or threatening acts intended to spread terror for political or similar aims.",
         "translationUz": "terrorchi",
-        "example": "The report described the arrest of a suspected terrorist.",
+        "example": "The film tells the story of a man wrongly suspected of being a terrorist.",
         "collocations": "a suspected terrorist; a terrorist organisation"
       },
       {
@@ -611,7 +611,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Selling illegal drugs, particularly to individual buyers.",
         "translationUz": "giyohvand moddalarni noqonuniy sotish",
-        "example": "Residents reported suspected drug dealing near the station.",
+        "example": "Drug dealing near the school made parents concerned about their children's safety.",
         "collocations": "street-level drug dealing; a drug dealer"
       },
       {
@@ -691,7 +691,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A young person who has committed an offence and is treated as a juvenile by the relevant legal system.",
         "translationUz": "voyaga yetmagan huquqbuzar",
-        "example": "The court considered support available to a juvenile offender.",
+        "example": "A juvenile offender may need support as well as punishment.",
         "collocations": "juvenile justice; juvenile criminal; legal age limits vary",
         "acceptedTranslations": [
           "juvenile criminal"
@@ -710,7 +710,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A young person who repeatedly behaves illegally or antisocially; the term can sound judgemental.",
         "translationUz": "qonunbuzarlik qiluvchi o‘smir",
-        "example": "The report questioned the label juvenile delinquent and focused on support.",
+        "example": "Calling a teenager a juvenile delinquent can make it harder for them to rebuild their life.",
         "collocations": "juvenile delinquency; support for young offenders"
       },
       {
@@ -726,7 +726,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "An offender carrying or using a weapon.",
         "translationUz": "qurollangan jinoyatchi",
-        "example": "The witness reported seeing an armed criminal near the bank.",
+        "example": "The shop closed early after an armed criminal threatened a member of staff.",
         "collocations": "an armed criminal; carry a weapon"
       },
       {
@@ -970,7 +970,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "Information, objects or testimony used to support or challenge a claim. Usually uncountable in this sense.",
         "translationUz": "dalil; daliliy material",
-        "example": "The court considered the evidence carefully.",
+        "example": "There wasn't enough evidence to prove who had broken the window.",
         "collocations": "a piece of evidence; strong evidence; not an evidence"
       },
       {
@@ -994,7 +994,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "Information from the analysis of genetic material used to help establish facts.",
         "translationUz": "DNK tahliliga asoslangan dalillar",
-        "example": "The court considered DNA evidence alongside witness accounts.",
+        "example": "New DNA evidence helped clear a man who had been wrongly convicted.",
         "collocations": "analyse DNA evidence; DNA testing"
       },
       {
@@ -1034,7 +1034,7 @@
         "partOfSpeech": "verb phrase",
         "definitionEn": "To see a criminal act happening.",
         "translationUz": "jinoyat sodir bo‘lganiga guvoh bo‘lmoq",
-        "example": "Anyone who happens to witness a crime should report what they saw.",
+        "example": "Would you know what to do if you happened to witness a crime?",
         "collocations": "witness an attack; eyewitness evidence"
       },
       {
@@ -1186,7 +1186,7 @@
         "partOfSpeech": "adjective phrase",
         "definitionEn": "Having been formally found guilty of an offence on an earlier occasion.",
         "translationUz": "ilgari sudlangan; avval aybdor deb topilgan",
-        "example": "The report referred to a previously convicted offender.",
+        "example": "The company refused to hire someone who had been previously convicted of fraud.",
         "collocations": "previously convicted of theft; a previous conviction"
       },
       {
@@ -1522,7 +1522,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A sentence of imprisonment for life, with any possibility of release depending on the legal system.",
         "translationUz": "umrbod ozodlikdan mahrum qilish jazosi",
-        "example": "The report stated that the offender had received a life sentence.",
+        "example": "He received a life sentence after being found guilty of murder.",
         "collocations": "serve a life sentence; life imprisonment"
       },
       {
@@ -1554,7 +1554,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A punishment that involves detention or imprisonment.",
         "translationUz": "qamoq yoki ozodlikdan mahrum qilish bilan bog‘liq jazo",
-        "example": "The court considered whether a custodial penalty was necessary.",
+        "example": "A custodial penalty can have a major impact on an offender's family.",
         "collocations": "a custodial sentence; a custodial punishment",
         "acceptedTranslations": [
           "custodial sentence"
@@ -1780,7 +1780,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A situation in which a prison holds more people than its intended capacity.",
         "translationUz": "qamoqxonalarning me’yoridan ortiq to‘lib ketishi",
-        "example": "The report highlighted the effects of prison overcrowding.",
+        "example": "Prison overcrowding makes it harder to provide adequate healthcare and education.",
         "collocations": "reduce prison overcrowding; overcrowded prisons"
       },
       {
@@ -1888,7 +1888,7 @@
         "partOfSpeech": "verb phrase",
         "definitionEn": "To establish and begin using an official plan or procedure. Institute a policy is more natural than institute a law.",
         "translationUz": "rasmiy siyosat yoki tartibni joriy etmoq",
-        "example": "The organisation decided to institute a policy for reporting misconduct.",
+        "example": "The company plans to institute a policy that protects employees who speak up.",
         "collocations": "institute reforms; institute a system; use pass or enact with a law"
       },
       {
@@ -2018,7 +2018,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "Temporary release from custody while a case proceeds, often under conditions or with money pledged.",
         "translationUz": "ish ko‘rilayotgan paytda shartlar yoki garov evaziga vaqtincha ozod etish",
-        "example": "The court considered the application for bail.",
+        "example": "She was released on bail while awaiting her trial.",
         "collocations": "grant bail; release someone on bail; bail conditions"
       },
       {
@@ -2034,7 +2034,7 @@
         "partOfSpeech": "adjective",
         "definitionEn": "Causing surprise, distress or offence because something is unexpected or unacceptable.",
         "translationUz": "hayratga soladigan; larzaga keltiradigan",
-        "example": "The report contained shocking accounts of abuse.",
+        "example": "It was shocking to discover how easily someone had accessed my bank account.",
         "collocations": "shocking news; a shocking crime"
       },
       {
@@ -2098,7 +2098,7 @@
         "partOfSpeech": "adjective",
         "definitionEn": "Giving a reason for concern or careful attention.",
         "translationUz": "tashvishlanishga asos bo‘ladigan",
-        "example": "The officer identified several concerning gaps in the report.",
+        "example": "The rise in bicycle theft is particularly concerning for local students.",
         "collocations": "a concerning development; concerning evidence"
       },
       {
@@ -2178,7 +2178,7 @@
         "partOfSpeech": "noun phrase",
         "definitionEn": "A dishonest scheme carried out over the internet to obtain money or information.",
         "translationUz": "internet orqali firibgarlik sxemasi",
-        "example": "The buyer reported an online scam to the platform.",
+        "example": "My aunt lost money in an online scam after receiving a fake delivery message.",
         "collocations": "fall victim to an online scam; report a scam"
       },
       {
@@ -2210,7 +2210,7 @@
         "partOfSpeech": "noun / verb",
         "definitionEn": "Demanding money or another benefit by threatening to reveal damaging information; also the verb for doing this.",
         "translationUz": "sirni oshkor qilish bilan qo‘rqitib manfaat talab qilish; shantaj",
-        "example": "The victim reported the blackmail to the police.",
+        "example": "She refused to give in to blackmail and asked someone she trusted for help.",
         "collocations": "blackmail someone; a blackmail attempt"
       },
       {
@@ -2218,7 +2218,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "Obtaining money or another advantage through force, threats or coercion.",
         "translationUz": "kuch yoki tahdid bilan pul yoki manfaat undirish; tovlamachilik",
-        "example": "The business owner reported an attempt at extortion.",
+        "example": "The restaurant owner received threatening messages as part of an extortion attempt.",
         "collocations": "extortion demands; investigate extortion"
       },
       {
@@ -2258,7 +2258,7 @@
         "partOfSpeech": "noun",
         "definitionEn": "Repeated unwanted behaviour that intimidates, humiliates or seriously bothers someone.",
         "translationUz": "muntazam bezovta qilish; tazyiq yoki shilqimlik",
-        "example": "The workplace introduced a clear process for reporting harassment.",
+        "example": "Everyone deserves to work in an environment free from harassment.",
         "collocations": "online harassment; workplace harassment"
       }
     ]
