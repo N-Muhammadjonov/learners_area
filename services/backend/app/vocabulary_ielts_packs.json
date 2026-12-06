@@ -1314,6 +1314,398 @@
         "definitionEn": "To record an audio message for someone to hear later.",
         "translationUz": "ovozli xabar qoldirmoq",
         "example": "If I'm in a meeting, just leave a voice message."
+      },
+      {
+        "term": "selective school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school admitting pupils based on ability or entrance assessment.",
+        "translationUz": "saralash asosida o'quvchilarni qabul qiladigan maktab",
+        "example": "My cousin applied to a selective school but chose his local school instead."
+      },
+      {
+        "term": "sixth grader",
+        "partOfSpeech": "noun",
+        "definitionEn": "A pupil in the sixth grade, especially in the US.",
+        "translationUz": "oltinchi sinf o'quvchisi",
+        "example": "My brother is a sixth grader who loves science."
+      },
+      {
+        "term": "hold a student back a year",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Require a student to repeat a school year.",
+        "translationUz": "o'quvchini sinfda yana bir yil qoldirmoq",
+        "example": "The school may hold a student back a year if extra support is not enough."
+      },
+      {
+        "term": "private lesson",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A lesson arranged for one learner rather than a regular class.",
+        "translationUz": "yakka tartibdagi dars",
+        "example": "I booked a private lesson before my piano exam."
+      },
+      {
+        "term": "charter school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A publicly funded US school operating independently under a charter.",
+        "translationUz": "AQShda davlat moliyalashtiradigan mustaqil boshqaruvdagi maktab",
+        "example": "Their daughter attends a charter school that focuses on science."
+      },
+      {
+        "term": "compulsory standardized test",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A required examination administered and scored consistently.",
+        "translationUz": "majburiy standartlashtirilgan test",
+        "example": "Every pupil must take a compulsory standardized test at the end of the year."
+      },
+      {
+        "term": "senior year",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The final year of US high school or undergraduate study.",
+        "translationUz": "maktab yoki bakalavriatning oxirgi o'quv yili (AQSh)",
+        "example": "She started applying to universities during her senior year."
+      },
+      {
+        "term": "degree course",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A programme leading to an academic degree.",
+        "translationUz": "oliy ta'lim darajasini beruvchi o'quv dasturi",
+        "example": "He chose a degree course in engineering."
+      },
+      {
+        "term": "non-degree course",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A programme of study not leading to an academic degree.",
+        "translationUz": "oliy ta'lim darajasini bermaydigan kurs",
+        "example": "I took a non-degree course in photography over the summer."
+      },
+      {
+        "term": "university town",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A town strongly influenced by its university and student population.",
+        "translationUz": "universitet hayoti muhim o'rin tutadigan shahar",
+        "example": "It's easy to find affordable cafes in a university town."
+      },
+      {
+        "term": "day care",
+        "partOfSpeech": "noun",
+        "definitionEn": "Supervised daytime care for children, often while parents work.",
+        "translationUz": "bolalarni kunduzgi parvarishlash xizmati",
+        "example": "We arranged day care for our son when I returned to work."
+      },
+      {
+        "term": "junior high school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school between elementary and senior high school in some systems.",
+        "translationUz": "o'rta maktabning quyi bosqichi",
+        "example": "I first learned to play the guitar in junior high school."
+      },
+      {
+        "term": "senior high school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school providing the later years of secondary education.",
+        "translationUz": "o'rta maktabning yuqori bosqichi",
+        "example": "My sister will start senior high school next September."
+      },
+      {
+        "term": "post-secondary education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Education or training after secondary school.",
+        "translationUz": "o'rta maktabdan keyingi ta'lim",
+        "example": "The scholarship helps students pay for post-secondary education."
+      },
+      {
+        "term": "stack of books",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A pile of books placed on top of one another.",
+        "translationUz": "ustma-ust taxlangan kitoblar",
+        "example": "There was a stack of books beside my bed."
+      },
+      {
+        "term": "devour books",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Read books quickly and enthusiastically.",
+        "translationUz": "kitoblarni katta ishtiyoq bilan o'qimoq",
+        "example": "My daughter used to devour books about dinosaurs."
+      },
+      {
+        "term": "subtraction task",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An exercise requiring learners to find a numerical difference.",
+        "translationUz": "ayirish amali bo'yicha topshiriq",
+        "example": "The teacher gave each child a subtraction task to finish before lunch."
+      },
+      {
+        "term": "pupil-centred teaching",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Instruction prioritizing pupils' needs, participation and understanding.",
+        "translationUz": "o'quvchiga yo'naltirilgan o'qitish",
+        "example": "Our school uses pupil-centred teaching to encourage children to ask questions."
+      },
+      {
+        "term": "teacher-centred teaching",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Instruction in which the teacher directs classroom activities.",
+        "translationUz": "o'qituvchiga yo'naltirilgan o'qitish",
+        "example": "For some topics, teacher-centred teaching helps the class cover difficult material efficiently."
+      },
+      {
+        "term": "medium of instruction",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The language used to teach subjects in an institution.",
+        "translationUz": "ta'lim olib boriladigan til",
+        "example": "English is the medium of instruction at her university."
+      },
+      {
+        "term": "bridge the gap between school and real life",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Connect classroom learning with practical skills needed outside school.",
+        "translationUz": "maktabdagi bilim va kundalik hayot orasidagi tafovutni kamaytirmoq",
+        "example": "Practical projects can bridge the gap between school and real life."
+      },
+      {
+        "term": "fall behind",
+        "partOfSpeech": "phrasal verb",
+        "definitionEn": "Make less progress than expected or than other people.",
+        "translationUz": "o'qishda yoki rivojlanishda orqada qolmoq",
+        "example": "It's easy to fall behind if you miss several lessons."
+      },
+      {
+        "term": "teaching methods",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Techniques teachers use to help learners understand and practise a subject.",
+        "translationUz": "o'qitish usullari",
+        "example": "We tried several teaching methods before finding one that worked for this class."
+      },
+      {
+        "term": "teaching methodology",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The principles and organized system of methods used in teaching.",
+        "translationUz": "o'qitish metodologiyasi",
+        "example": "The training course helped me rethink my teaching methodology."
+      },
+      {
+        "term": "feel comfortable",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Feel at ease or confident in a situation or activity.",
+        "translationUz": "o'zini erkin yoki qulay his qilmoq",
+        "example": "I finally feel comfortable speaking English in front of my classmates."
+      },
+      {
+        "term": "outperform",
+        "partOfSpeech": "verb",
+        "definitionEn": "Achieve a better result than another person, group or organization.",
+        "translationUz": "boshqalardan yaxshiroq natija ko'rsatmoq",
+        "example": "Smaller classes do not always outperform larger ones."
+      },
+      {
+        "term": "vowel-rich language",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A language with a relatively prominent or varied use of vowel sounds.",
+        "translationUz": "unli tovushlarga boy til",
+        "example": "Learning a vowel-rich language can help you notice differences in pronunciation."
+      },
+      {
+        "term": "philanthropist",
+        "partOfSpeech": "noun",
+        "definitionEn": "A person who gives resources to charitable causes.",
+        "translationUz": "xayriyachi",
+        "example": "A local philanthropist paid for the new school library."
+      },
+      {
+        "term": "private-sector ideas",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Approaches or practices originating in privately owned businesses.",
+        "translationUz": "xususiy sektor g'oyalari",
+        "example": "Some school leaders borrow private-sector ideas to improve how their schools are run."
+      },
+      {
+        "term": "publicly funded",
+        "partOfSpeech": "adjective phrase",
+        "definitionEn": "Paid for using public money.",
+        "translationUz": "davlat mablag'lari hisobidan moliyalashtiriladigan",
+        "example": "The city's publicly funded music programme is free for children."
+      },
+      {
+        "term": "privilege",
+        "partOfSpeech": "noun",
+        "definitionEn": "A special advantage or opportunity not available to everyone.",
+        "translationUz": "imtiyoz, alohida imkoniyat",
+        "example": "Having a quiet place to study is a privilege that many children lack."
+      },
+      {
+        "term": "get a quality education",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Receive education of a high standard.",
+        "translationUz": "sifatli ta'lim olmoq",
+        "example": "Every child deserves the chance to get a quality education."
+      },
+      {
+        "term": "drive the economy forward",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Contribute to the growth and development of an economy.",
+        "translationUz": "iqtisodiyot rivojiga turtki bermoq",
+        "example": "Investment in technical training can help drive the economy forward."
+      },
+      {
+        "term": "grant equal status",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Officially recognize people, groups or qualifications as having equal standing.",
+        "translationUz": "teng maqom bermoq",
+        "example": "The reform would grant equal status to vocational and academic qualifications."
+      },
+      {
+        "term": "autonomous decision-making",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The ability to make decisions without needing outside approval.",
+        "translationUz": "mustaqil qaror qabul qilish",
+        "example": "The university encourages autonomous decision-making among its department heads."
+      },
+      {
+        "term": "multitude of languages",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A large number of different languages.",
+        "translationUz": "ko'plab tillar, tillar xilma-xilligi",
+        "example": "Children in our school speak a multitude of languages at home."
+      },
+      {
+        "term": "get a better job",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Obtain employment with better conditions, pay or opportunities.",
+        "translationUz": "yaxshiroq ish topmoq",
+        "example": "I'm taking evening classes because I want to get a better job."
+      },
+      {
+        "term": "overriding aim",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The main objective taking priority over other considerations.",
+        "translationUz": "eng ustuvor maqsad",
+        "example": "The overriding aim of the project is to help children learn to read."
+      },
+      {
+        "term": "uniformity",
+        "partOfSpeech": "noun",
+        "definitionEn": "The quality of being the same or consistent across a group.",
+        "translationUz": "bir xillik",
+        "example": "Too much uniformity in the curriculum can limit teachers' creativity."
+      },
+      {
+        "term": "deprivation",
+        "partOfSpeech": "noun",
+        "definitionEn": "A lack of essential resources or opportunities for a reasonable life.",
+        "translationUz": "asosiy resurs va imkoniyatlardan mahrumlik",
+        "example": "Children facing economic deprivation often need extra support at school."
+      },
+      {
+        "term": "withdraw funding",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Stop providing previously allocated financial support.",
+        "translationUz": "moliyaviy yordamni to'xtatmoq",
+        "example": "The council threatened to withdraw funding from the after-school programme."
+      },
+      {
+        "term": "in large part because",
+        "partOfSpeech": "phrase",
+        "definitionEn": "Mainly as a result of the reason that follows.",
+        "translationUz": "ko'p jihatdan ... sababli",
+        "example": "She improved rapidly in large part because she practised every day."
+      },
+      {
+        "term": "turn your life around",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Make substantial positive changes to your life.",
+        "translationUz": "hayotingizni tubdan yaxshi tomonga o'zgartirmoq",
+        "example": "It's never too late to turn your life around through education."
+      },
+      {
+        "term": "do whatever it takes",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Make every necessary effort to achieve a goal.",
+        "translationUz": "maqsadga erishish uchun barcha zarur choralarni ko'rmoq",
+        "example": "I'm willing to do whatever it takes to finish my degree."
+      },
+      {
+        "term": "hint at",
+        "partOfSpeech": "phrasal verb",
+        "definitionEn": "Suggest something indirectly rather than stating it explicitly.",
+        "translationUz": "bilvosita ishora qilmoq",
+        "example": "The teacher's comments seemed to hint at a problem with our research."
+      },
+      {
+        "term": "draw from",
+        "partOfSpeech": "phrasal verb",
+        "definitionEn": "Use information, ideas or experience from a particular source.",
+        "translationUz": "manbadan ma'lumot yoki g'oya olmoq",
+        "example": "For your essay, try to draw from several reliable sources."
+      },
+      {
+        "term": "unheard of",
+        "partOfSpeech": "adjective phrase",
+        "definitionEn": "Extremely unusual or not known to have happened before.",
+        "translationUz": "misli ko'rilmagan, deyarli uchramaydigan",
+        "example": "Online lessons were almost unheard of at our school twenty years ago."
+      },
+      {
+        "term": "let alone",
+        "partOfSpeech": "phrase",
+        "definitionEn": "Used to emphasize that something more difficult or unlikely is also not possible.",
+        "translationUz": "... u yoqda tursin, ... ham",
+        "example": "He could barely afford his rent, let alone university tuition."
+      },
+      {
+        "term": "embark on",
+        "partOfSpeech": "phrasal verb",
+        "definitionEn": "Begin a significant new activity, project or course of action.",
+        "translationUz": "muhim ishni yoki yangi yo'lni boshlamoq",
+        "example": "Next month, she will embark on a master's degree in education."
+      },
+      {
+        "term": "preliminary stage",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An early phase of preparation or initial investigation.",
+        "translationUz": "dastlabki bosqich",
+        "example": "We interviewed five teachers during the preliminary stage of the study."
+      },
+      {
+        "term": "of limited benefit",
+        "partOfSpeech": "adjective phrase",
+        "definitionEn": "Offering only a small amount of practical help or advantage.",
+        "translationUz": "foydasi cheklangan",
+        "example": "Extra homework may be of limited benefit if students don't understand the lesson."
+      },
+      {
+        "term": "unanticipated finding",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An unexpected result or discovery from an investigation.",
+        "translationUz": "kutilmagan tadqiqot natijasi",
+        "example": "An unanticipated finding was that shorter lessons improved attendance."
+      },
+      {
+        "term": "be central to",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Have a key or essential role in something.",
+        "translationUz": "hal qiluvchi o'rin tutmoq",
+        "example": "Student feedback should be central to any curriculum review."
+      },
+      {
+        "term": "variable factors",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Conditions or elements that can change and influence an outcome.",
+        "translationUz": "o'zgaruvchan omillar",
+        "example": "Sleep and motivation are variable factors that can affect exam performance."
+      },
+      {
+        "term": "constant factors",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Conditions or elements kept unchanged during an investigation.",
+        "translationUz": "doimiy, o'zgarmas omillar",
+        "example": "We kept the room temperature and lighting as constant factors during the experiment."
+      },
+      {
+        "term": "be down to",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "Be caused by or attributable to something, especially informally.",
+        "translationUz": "biror sababga bog'liq bo'lmoq",
+        "example": "The improvement may be down to the new reading programme."
       }
     ]
   },

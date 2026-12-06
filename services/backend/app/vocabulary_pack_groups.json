@@ -2852,6 +2852,26 @@
       "label": "Learning technology",
       "start": 176,
       "end": 187
+    },
+    {
+      "label": "School types, grades and educational pathways",
+      "start": 187,
+      "end": 201
+    },
+    {
+      "label": "Teaching approaches and learning habits",
+      "start": 201,
+      "end": 214
+    },
+    {
+      "label": "Education funding, equality and policy",
+      "start": 214,
+      "end": 228
+    },
+    {
+      "label": "Academic reasoning and motivation",
+      "start": 228,
+      "end": 243
     }
   ]
 }

@@ -147,7 +147,10 @@ def test_education_pack_expansion_flags_partial_import_without_marking_it_remove
     db=Conn(owned=[{'topic_pack':'education','count':12}])
     setup(monkeypatch,db)
     pack=next(p for p in client.get('/api/vocabulary/packs').json()['packs'] if p['id']=='education')
-    assert pack['wordCount']==187 and pack['added'] is True and pack['updateAvailable'] is True
+    assert pack['wordCount']==243 and pack['added'] is True and pack['updateAvailable'] is True
     db.owned=[{'topic_pack':'education','count':187}]
+    pack=next(p for p in client.get('/api/vocabulary/packs').json()['packs'] if p['id']=='education')
+    assert pack['updateAvailable'] is True
+    db.owned=[{'topic_pack':'education','count':243}]
     pack=next(p for p in client.get('/api/vocabulary/packs').json()['packs'] if p['id']=='education')
     assert pack['added'] is True and 'updateAvailable' not in pack

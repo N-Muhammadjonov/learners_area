@@ -14,8 +14,8 @@ const words=education.words.map((w,index)=>({...w,id:String(index),
 const games=['cards','choice','match','gap','race','translation','builder'];
 
 test('Education group boundaries cover every canonical card exactly once',()=>{
- assert.equal(words.length,187);
- assert.equal(groups.length,13);
+ assert.equal(words.length,243);
+ assert.equal(groups.length,17);
  let cursor=0;
  for(const group of groups){
   assert.equal(group.start,cursor,group.label);
@@ -62,12 +62,12 @@ for(const locale of ['en','uz']){
   const old={id:ID(20),term:'retain knowledge',definitionEn:'Remember learned information',mastery:'known',folderId:ID(30)};
   try{
    h.stub({
-    '/api/vocabulary/summary':()=>({summary:{total:updated?187:12,due:0,byMastery:{known:1},bySource:{topic_pack:updated?187:12}}}),
+    '/api/vocabulary/summary':()=>({summary:{total:updated?243:12,due:0,byMastery:{known:1},bySource:{topic_pack:updated?243:12}}}),
     '/api/vocabulary/folders':{folders:[{id:ID(30),name:'Education renamed',wordCount:12}]},
     '/api/vocabulary/packs':(_path,options)=>{
-     if(options.method==='POST'){posts++;assert.deepEqual(options.body,{packId:'education'});updated=true;return {ok:true,added:175,duplicates:12,points:0};}
+     if(options.method==='POST'){posts++;assert.deepEqual(options.body,{packId:'education'});updated=true;return {ok:true,added:231,duplicates:12,points:0};}
      assert.notEqual(options.method,'DELETE');
-     return {packs:[{id:'education',label:{en:'Education',uz:'Ta’lim'},wordCount:187,added:true,...updated?{}:{updateAvailable:true}}]};
+     return {packs:[{id:'education',label:{en:'Education',uz:'Ta’lim'},wordCount:243,added:true,...updated?{}:{updateAvailable:true}}]};
     },
     '/api/vocabulary':()=>({words:[old,...updated?[{...old,id:ID(21),term:'deadline',mastery:'new'}]:[]],hasMore:false})
    });

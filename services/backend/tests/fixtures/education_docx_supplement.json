@@ -1,0 +1,673 @@
+{
+  "source": "education vocabulary.docx",
+  "sourceParagraphCount": 63,
+  "previousCardCount": 187,
+  "addedCardCount": 56,
+  "previousGroupCount": 13,
+  "addedGroupCount": 4,
+  "sourceReview": [
+    {
+      "sourceParagraph": 2,
+      "terms": [
+        "selective school"
+      ],
+      "note": "comprehensive school already exists; selective school added"
+    },
+    {
+      "sourceParagraph": 3,
+      "terms": [
+        "sixth grader"
+      ],
+      "note": "sixth-grade students is a plural variant of sixth grader"
+    },
+    {
+      "sourceParagraph": 4,
+      "terms": [
+        "hold a student back a year"
+      ]
+    },
+    {
+      "sourceParagraph": 5,
+      "terms": [
+        "in large part because"
+      ]
+    },
+    {
+      "sourceParagraph": 6,
+      "terms": [
+        "turn your life around"
+      ]
+    },
+    {
+      "sourceParagraph": 7,
+      "terms": [
+        "do whatever it takes"
+      ]
+    },
+    {
+      "sourceParagraph": 8,
+      "terms": [
+        "stack of books"
+      ]
+    },
+    {
+      "sourceParagraph": 9,
+      "terms": [
+        "devour books"
+      ]
+    },
+    {
+      "sourceParagraph": 10,
+      "terms": [],
+      "note": "verbose general expression, not necessary for this topic"
+    },
+    {
+      "sourceParagraph": 11,
+      "terms": [
+        "private lesson"
+      ],
+      "note": "one-to-one lesson overlaps existing one-to-one teaching/tutorials; private lesson added"
+    },
+    {
+      "sourceParagraph": 12,
+      "terms": [
+        "vowel-rich language"
+      ]
+    },
+    {
+      "sourceParagraph": 13,
+      "terms": [
+        "hint at"
+      ]
+    },
+    {
+      "sourceParagraph": 14,
+      "terms": [
+        "philanthropist"
+      ]
+    },
+    {
+      "sourceParagraph": 15,
+      "terms": [
+        "private-sector ideas"
+      ]
+    },
+    {
+      "sourceParagraph": 16,
+      "terms": [
+        "charter school"
+      ]
+    },
+    {
+      "sourceParagraph": 17,
+      "terms": [],
+      "note": "context-dependent fragment"
+    },
+    {
+      "sourceParagraph": 18,
+      "terms": [],
+      "note": "not education vocabulary"
+    },
+    {
+      "sourceParagraph": 19,
+      "terms": [
+        "compulsory standardized test"
+      ]
+    },
+    {
+      "sourceParagraph": 20,
+      "terms": [
+        "senior year"
+      ]
+    },
+    {
+      "sourceParagraph": 21,
+      "terms": [
+        "publicly funded"
+      ]
+    },
+    {
+      "sourceParagraph": 22,
+      "terms": [
+        "draw from"
+      ]
+    },
+    {
+      "sourceParagraph": 23,
+      "terms": [
+        "unheard of"
+      ],
+      "note": "normalized to unheard of"
+    },
+    {
+      "sourceParagraph": 24,
+      "terms": [
+        "degree course",
+        "non-degree course"
+      ],
+      "note": "two distinct course types"
+    },
+    {
+      "sourceParagraph": 25,
+      "terms": [
+        "university town"
+      ]
+    },
+    {
+      "sourceParagraph": 26,
+      "terms": [
+        "day care"
+      ]
+    },
+    {
+      "sourceParagraph": 27,
+      "terms": [
+        "privilege"
+      ]
+    },
+    {
+      "sourceParagraph": 28,
+      "terms": [
+        "get a quality education"
+      ]
+    },
+    {
+      "sourceParagraph": 29,
+      "terms": [],
+      "note": "generic collocation"
+    },
+    {
+      "sourceParagraph": 30,
+      "terms": [
+        "drive the economy forward"
+      ]
+    },
+    {
+      "sourceParagraph": 31,
+      "terms": [
+        "junior high school",
+        "senior high school"
+      ]
+    },
+    {
+      "sourceParagraph": 32,
+      "terms": [
+        "post-secondary education"
+      ]
+    },
+    {
+      "sourceParagraph": 33,
+      "terms": [
+        "grant equal status"
+      ]
+    },
+    {
+      "sourceParagraph": 34,
+      "terms": [
+        "autonomous decision-making"
+      ]
+    },
+    {
+      "sourceParagraph": 35,
+      "terms": [],
+      "note": "not directly related to education"
+    },
+    {
+      "sourceParagraph": 36,
+      "terms": [],
+      "note": "not directly related to education"
+    },
+    {
+      "sourceParagraph": 37,
+      "terms": [
+        "multitude of languages"
+      ]
+    },
+    {
+      "sourceParagraph": 38,
+      "terms": [],
+      "note": "general everyday phrase"
+    },
+    {
+      "sourceParagraph": 39,
+      "terms": [
+        "get a better job"
+      ],
+      "note": "kept common employment collocation; omitted vague life variant"
+    },
+    {
+      "sourceParagraph": 40,
+      "terms": [
+        "let alone"
+      ]
+    },
+    {
+      "sourceParagraph": 41,
+      "terms": [
+        "overriding aim"
+      ]
+    },
+    {
+      "sourceParagraph": 42,
+      "terms": [
+        "subtraction task"
+      ]
+    },
+    {
+      "sourceParagraph": 43,
+      "terms": [],
+      "note": "drop out of a course already exists"
+    },
+    {
+      "sourceParagraph": 44,
+      "terms": [],
+      "note": "not sufficiently topic-specific"
+    },
+    {
+      "sourceParagraph": 45,
+      "terms": [
+        "embark on"
+      ]
+    },
+    {
+      "sourceParagraph": 46,
+      "terms": [
+        "pupil-centred teaching",
+        "teacher-centred teaching"
+      ],
+      "note": "two teaching approaches"
+    },
+    {
+      "sourceParagraph": 47,
+      "terms": [
+        "preliminary stage"
+      ]
+    },
+    {
+      "sourceParagraph": 48,
+      "terms": [
+        "medium of instruction"
+      ]
+    },
+    {
+      "sourceParagraph": 49,
+      "terms": [
+        "of limited benefit"
+      ],
+      "note": "benefit retained; profit not interchangeable in this context"
+    },
+    {
+      "sourceParagraph": 50,
+      "terms": [],
+      "note": "general idiom"
+    },
+    {
+      "sourceParagraph": 51,
+      "terms": [
+        "uniformity"
+      ]
+    },
+    {
+      "sourceParagraph": 52,
+      "terms": [
+        "unanticipated finding"
+      ]
+    },
+    {
+      "sourceParagraph": 53,
+      "terms": [
+        "deprivation"
+      ]
+    },
+    {
+      "sourceParagraph": 54,
+      "terms": [],
+      "note": "technical context-dependent participle"
+    },
+    {
+      "sourceParagraph": 55,
+      "terms": [],
+      "note": "general informal expression"
+    },
+    {
+      "sourceParagraph": 56,
+      "terms": [
+        "be central to"
+      ]
+    },
+    {
+      "sourceParagraph": 57,
+      "terms": [
+        "bridge the gap between school and real life"
+      ]
+    },
+    {
+      "sourceParagraph": 58,
+      "terms": [
+        "variable factors",
+        "constant factors"
+      ]
+    },
+    {
+      "sourceParagraph": 59,
+      "terms": [
+        "fall behind"
+      ],
+      "note": "fall behind retained rather than adding synonym lag"
+    },
+    {
+      "sourceParagraph": 60,
+      "terms": [
+        "teaching methods",
+        "teaching methodology"
+      ]
+    },
+    {
+      "sourceParagraph": 61,
+      "terms": [
+        "feel comfortable"
+      ]
+    },
+    {
+      "sourceParagraph": 62,
+      "terms": [
+        "withdraw funding"
+      ]
+    },
+    {
+      "sourceParagraph": 63,
+      "terms": [
+        "outperform"
+      ]
+    },
+    {
+      "sourceParagraph": 64,
+      "terms": [
+        "be down to"
+      ],
+      "note": "informal causal phrase with educational example"
+    }
+  ],
+  "items": [
+    {
+      "sourceParagraph": 2,
+      "term": "selective school",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 3,
+      "term": "sixth grader",
+      "partOfSpeech": "noun"
+    },
+    {
+      "sourceParagraph": 4,
+      "term": "hold a student back a year",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 11,
+      "term": "private lesson",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 16,
+      "term": "charter school",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 19,
+      "term": "compulsory standardized test",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 20,
+      "term": "senior year",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 24,
+      "term": "degree course",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 24,
+      "term": "non-degree course",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 25,
+      "term": "university town",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 26,
+      "term": "day care",
+      "partOfSpeech": "noun"
+    },
+    {
+      "sourceParagraph": 31,
+      "term": "junior high school",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 31,
+      "term": "senior high school",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 32,
+      "term": "post-secondary education",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 8,
+      "term": "stack of books",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 9,
+      "term": "devour books",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 42,
+      "term": "subtraction task",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 46,
+      "term": "pupil-centred teaching",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 46,
+      "term": "teacher-centred teaching",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 48,
+      "term": "medium of instruction",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 57,
+      "term": "bridge the gap between school and real life",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 59,
+      "term": "fall behind",
+      "partOfSpeech": "phrasal verb"
+    },
+    {
+      "sourceParagraph": 60,
+      "term": "teaching methods",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 60,
+      "term": "teaching methodology",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 61,
+      "term": "feel comfortable",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 63,
+      "term": "outperform",
+      "partOfSpeech": "verb"
+    },
+    {
+      "sourceParagraph": 12,
+      "term": "vowel-rich language",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 14,
+      "term": "philanthropist",
+      "partOfSpeech": "noun"
+    },
+    {
+      "sourceParagraph": 15,
+      "term": "private-sector ideas",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 21,
+      "term": "publicly funded",
+      "partOfSpeech": "adjective phrase"
+    },
+    {
+      "sourceParagraph": 27,
+      "term": "privilege",
+      "partOfSpeech": "noun"
+    },
+    {
+      "sourceParagraph": 28,
+      "term": "get a quality education",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 30,
+      "term": "drive the economy forward",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 33,
+      "term": "grant equal status",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 34,
+      "term": "autonomous decision-making",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 37,
+      "term": "multitude of languages",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 39,
+      "term": "get a better job",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 41,
+      "term": "overriding aim",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 51,
+      "term": "uniformity",
+      "partOfSpeech": "noun"
+    },
+    {
+      "sourceParagraph": 53,
+      "term": "deprivation",
+      "partOfSpeech": "noun"
+    },
+    {
+      "sourceParagraph": 62,
+      "term": "withdraw funding",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 5,
+      "term": "in large part because",
+      "partOfSpeech": "phrase"
+    },
+    {
+      "sourceParagraph": 6,
+      "term": "turn your life around",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 7,
+      "term": "do whatever it takes",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 13,
+      "term": "hint at",
+      "partOfSpeech": "phrasal verb"
+    },
+    {
+      "sourceParagraph": 22,
+      "term": "draw from",
+      "partOfSpeech": "phrasal verb"
+    },
+    {
+      "sourceParagraph": 23,
+      "term": "unheard of",
+      "partOfSpeech": "adjective phrase"
+    },
+    {
+      "sourceParagraph": 40,
+      "term": "let alone",
+      "partOfSpeech": "phrase"
+    },
+    {
+      "sourceParagraph": 45,
+      "term": "embark on",
+      "partOfSpeech": "phrasal verb"
+    },
+    {
+      "sourceParagraph": 47,
+      "term": "preliminary stage",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 49,
+      "term": "of limited benefit",
+      "partOfSpeech": "adjective phrase"
+    },
+    {
+      "sourceParagraph": 52,
+      "term": "unanticipated finding",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 56,
+      "term": "be central to",
+      "partOfSpeech": "verb phrase"
+    },
+    {
+      "sourceParagraph": 58,
+      "term": "variable factors",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 58,
+      "term": "constant factors",
+      "partOfSpeech": "noun phrase"
+    },
+    {
+      "sourceParagraph": 64,
+      "term": "be down to",
+      "partOfSpeech": "verb phrase"
+    }
+  ]
+}

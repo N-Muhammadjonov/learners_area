@@ -20,9 +20,19 @@ def test_education_source_coverage_and_legacy_cards():
     fixture = json.loads((Path(__file__).parent / "fixtures" / "education_pack_coverage.json").read_text())
     assert len(fixture["items"]) == 136
     assert [i["id"] for i in fixture["items"]] == list(range(1, 137))
-    assert len(words) == fixture["existingCardCount"] + fixture["sourceCardCount"]
+    previous = fixture["existingCardCount"] + fixture["sourceCardCount"]
+    supplement = json.loads((Path(__file__).parent / "fixtures" / "education_docx_supplement.json").read_text())
+    assert previous == supplement["previousCardCount"] == 187
+    assert len(words) == previous + supplement["addedCardCount"] == 243
+    assert len(supplement["sourceReview"]) == supplement["sourceParagraphCount"] == 63
+    assert [r["sourceParagraph"] for r in supplement["sourceReview"]] == list(range(2, 65))
+    assert all(r["terms"] or r.get("note") for r in supplement["sourceReview"])
+    assert [(w["term"], w["partOfSpeech"]) for w in words[previous:]] == [
+        (i["term"], i["partOfSpeech"]) for i in supplement["items"]]
+    assert not ({normalize_term(w["term"]) for w in words[:previous]} &
+                {normalize_term(w["term"]) for w in words[previous:]})
     assert len({sense_key(w) for w in words}) == len(words)
-    assert {(w["term"], w["partOfSpeech"]) for w in words[fixture["existingCardCount"]:]} == {
+    assert {(w["term"], w["partOfSpeech"]) for w in words[fixture["existingCardCount"]:previous]} == {
         (t["term"], t["partOfSpeech"]) for i in fixture["items"] for t in i["terms"]}
     assert len([p for p in built_in_summaries() if p["id"] == "education"]) == 1
     assert all(w["translationUz"] and w["example"] and w["definitionEn"] for w in words)

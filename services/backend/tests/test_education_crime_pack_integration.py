@@ -59,6 +59,8 @@ async def test_education_upgrade_import_is_idempotent_and_every_section_works(jo
     learner = await create_actor(conn, "Education upgrade QA", "student")
     other = await create_actor(conn, "Education isolation QA", "student")
     education = pack("education")
+    total = len(education["words"])
+    assert total == 243
     legacy = {**education, "words": education["words"][:12]}
     with monkeypatch.context() as m:
         m.setattr(step21_packs_port, "built_in_packs", lambda: [legacy])
@@ -76,19 +78,19 @@ async def test_education_upgrade_import_is_idempotent_and_every_section_works(jo
     assert (await summary(client, learner, "education"))["updateAvailable"] is True
     assert (await summary(client, other, "education"))["added"] is False
     response = await request(client, learner, "POST", PACKS, json={"packId": "education"})
-    assert (response["added"], response["duplicates"]) == (175, 12)
+    assert (response["added"], response["duplicates"]) == (total - 12, 12)
     after = await saved(conn, learner)
-    assert len(after) == 187
+    assert len(after) == total
     assert {k: after[k] for k in before} == before
     assert await points(conn, learner) == before_points
     assert {r["folder_id"] for r in after.values()} == {folder}
     assert await conn.fetchval("SELECT count(*) FROM vocab_folders WHERE user_id=$1", learner["id"]) == 1
     assert await conn.fetchval("""SELECT count(*) FROM user_vocabulary_pack_memberships m
         JOIN user_vocabulary v ON v.id=m.vocabulary_id
-        WHERE v.user_id=$1 AND m.pack_slug='education' AND m.folder_id=$2""", learner["id"], folder) == 187
+        WHERE v.user_id=$1 AND m.pack_slug='education' AND m.folder_id=$2""", learner["id"], folder) == total
     assert "updateAvailable" not in await summary(client, learner, "education")
     repeat = await request(client, learner, "POST", PACKS, json={"packId": "education"})
-    assert (repeat["added"], repeat["duplicates"]) == (0, 187)
+    assert (repeat["added"], repeat["duplicates"]) == (0, total)
     assert await saved(conn, learner) == after
     assert await saved(conn, other) == {}
 
@@ -96,10 +98,10 @@ async def test_education_upgrade_import_is_idempotent_and_every_section_works(jo
     assert first["count"] == 12
     await request(client, learner, "GET", batch_url("cards", 1), 403)
     await answer(client, other, "cards", 0, first["words"][0], {"kind": "self", "known": True}, 404)
-    assert len(GROUPS) == 13
+    assert len(GROUPS) == 17
     for index, group in enumerate(GROUPS):
         batch = await request(client, learner, "GET", batch_url("cards", index))
-        assert batch["total"] == 187 and batch["count"] == group["end"]-group["start"]
+        assert batch["total"] == total and batch["count"] == group["end"]-group["start"]
         assert batch["batches"][index]["unlocked"] is True
         expected_terms = [normalize_term(w["term"]) for w in education["words"][group["start"]:group["end"]]]
         assert [w["term"] for w in batch["words"]] == expected_terms
@@ -108,7 +110,7 @@ async def test_education_upgrade_import_is_idempotent_and_every_section_works(jo
             assert result["correct"] is True and result["verified"] is False
         for game in GAMES[1:]:
             practice = await request(client, learner, "GET", batch_url(game, index))
-            assert practice["total"] == 187
+            assert practice["total"] == total
             assert [w["id"] for w in practice["words"]] == [w["id"] for w in batch["words"]]
             assert all(g["unlocked"] for g in practice["batches"])
             word = practice["words"][0]
@@ -126,16 +128,16 @@ async def test_education_upgrade_import_is_idempotent_and_every_section_works(jo
                                     {"kind": "spelling", "text": "deliberately wrong"})
             assert rejected["correct"] is False and rejected["awarded"] == 0
 
-    last = await request(client, learner, "GET", batch_url("cards", 12))
+    last = await request(client, learner, "GET", batch_url("cards", len(GROUPS) - 1))
     assert all(g["complete"] for g in last["batches"])
-    await request(client, learner, "GET", batch_url("gap", 13), 404)
-    # Use-it reads the real saved words by folder, including the second page.
+    await request(client, learner, "GET", batch_url("gap", len(GROUPS)), 404)
+    # Use-it reads the real saved words by folder, including all pages.
     use_words = []
-    for offset in (0, 100):
+    for offset in range(0, total, 100):
         page = await request(client, learner, "GET",
             f"/api/vocabulary/sentences?view=words&limit=100&offset={offset}&folderId={folder}")
         use_words.extend(page["words"])
-        assert page["hasMore"] is (offset == 0)
+        assert page["hasMore"] is (offset + 100 < total)
     assert {w["id"] for w in use_words} == {str(i) for i in after}
     # A word not answered in a practice game is still due and can be revised normally.
     last_word = last["words"][-1]
@@ -195,3 +197,27 @@ async def test_crime_upgrade_updates_all_28_examples_without_changing_learner_re
     assert await points(conn, learner) == before_points
     assert await conn.fetchval("""SELECT l.example_sentence FROM lexemes l JOIN user_vocabulary uv
         ON uv.lexeme_id=l.id WHERE uv.id=$1""", private) == "The theft of my bag surprised me."
+
+
+@pytest.mark.asyncio
+async def test_education_docx_upgrade_preserves_existing_187_cards(journey, monkeypatch):
+    conn, client = journey
+    learner = await create_actor(conn, "Education supplement QA", "student")
+    education = pack("education")
+    with monkeypatch.context() as m:
+        m.setattr(step21_packs_port, "built_in_packs", lambda: [{**education, "words": education["words"][:187]}])
+        imported = await request(client, learner, "POST", PACKS, json={"packId": "education"})
+        assert imported["added"] == 187
+    await conn.execute("UPDATE user_vocabulary SET srs_stage=2,correct_count=3,mastery='known' WHERE user_id=$1", learner["id"])
+    before = await saved(conn, learner)
+    assert (await summary(client, learner, "education"))["updateAvailable"] is True
+    upgraded = await request(client, learner, "POST", PACKS, json={"packId": "education"})
+    assert (upgraded["added"], upgraded["duplicates"]) == (56, 187)
+    after = await saved(conn, learner)
+    assert len(after) == 243
+    assert {key: after[key] for key in before} == before
+    assert "updateAvailable" not in await summary(client, learner, "education")
+    for index in range(13, 17):
+        result = await request(client, learner, "GET", batch_url("gap", index))
+        group = GROUPS[index]
+        assert [w["term"] for w in result["words"]] == [normalize_term(w["term"]) for w in education["words"][group["start"]:group["end"]]]
