@@ -1,0 +1,198 @@
+[
+  {
+    "term": "gun crime",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "Criminal activity involving firearms.",
+    "oldExample": "The report compares gun crime across several cities.",
+    "newExample": "Parents are worried about gun crime in their neighbourhood."
+  },
+  {
+    "term": "crime rate",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "The level of recorded crime in relation to a population over a stated period.",
+    "oldExample": "The report compares the crime rate in two districts.",
+    "newExample": "Before renting the flat, I checked the local crime rate."
+  },
+  {
+    "term": "theft",
+    "partOfSpeech": "noun",
+    "definitionEn": "The act of taking another person's property without permission and intending to keep it.",
+    "oldExample": "The shop reported the theft of several laptops.",
+    "newExample": "The theft of my bicycle left me without a way to get to work."
+  },
+  {
+    "term": "burglary",
+    "partOfSpeech": "noun",
+    "definitionEn": "Entering a building unlawfully to steal or commit another crime; precise legal definitions vary.",
+    "oldExample": "The family reported a burglary while they were away.",
+    "newExample": "After a burglary next door, we decided to install a better lock."
+  },
+  {
+    "term": "property crime",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "An offence directed mainly at property, such as theft or criminal damage.",
+    "oldExample": "The report separates property crime from offences against people.",
+    "newExample": "Most property crime in the area involves damage to cars or theft from vehicles."
+  },
+  {
+    "term": "assault",
+    "partOfSpeech": "noun / verb",
+    "definitionEn": "A physical attack or an unlawful threat of violence; also a verb meaning to attack someone.",
+    "oldExample": "The witness reported an assault outside the station.",
+    "newExample": "He was treated in hospital following an assault outside a nightclub."
+  },
+  {
+    "term": "abduction",
+    "partOfSpeech": "noun",
+    "definitionEn": "The unlawful taking of a person away, usually by force or deception.",
+    "oldExample": "The family reported the child's abduction immediately.",
+    "newExample": "The child's abduction left the whole community deeply worried."
+  },
+  {
+    "term": "abduct",
+    "partOfSpeech": "verb",
+    "definitionEn": "To take someone away unlawfully, often using force or deception.",
+    "oldExample": "The report described an attempt to abduct a witness.",
+    "newExample": "The plot follows a gang that tries to abduct a businessman."
+  },
+  {
+    "term": "terrorist",
+    "partOfSpeech": "noun",
+    "definitionEn": "A person involved in violent or threatening acts intended to spread terror for political or similar aims.",
+    "oldExample": "The report described the arrest of a suspected terrorist.",
+    "newExample": "The film tells the story of a man wrongly suspected of being a terrorist."
+  },
+  {
+    "term": "drug dealing",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "Selling illegal drugs, particularly to individual buyers.",
+    "oldExample": "Residents reported suspected drug dealing near the station.",
+    "newExample": "Drug dealing near the school made parents concerned about their children's safety."
+  },
+  {
+    "term": "juvenile offender",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "A young person who has committed an offence and is treated as a juvenile by the relevant legal system.",
+    "oldExample": "The court considered support available to a juvenile offender.",
+    "newExample": "A juvenile offender may need support as well as punishment."
+  },
+  {
+    "term": "juvenile delinquent",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "A young person who repeatedly behaves illegally or antisocially; the term can sound judgemental.",
+    "oldExample": "The report questioned the label juvenile delinquent and focused on support.",
+    "newExample": "Calling a teenager a juvenile delinquent can make it harder for them to rebuild their life."
+  },
+  {
+    "term": "armed criminal",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "An offender carrying or using a weapon.",
+    "oldExample": "The witness reported seeing an armed criminal near the bank.",
+    "newExample": "The shop closed early after an armed criminal threatened a member of staff."
+  },
+  {
+    "term": "evidence",
+    "partOfSpeech": "noun",
+    "definitionEn": "Information, objects or testimony used to support or challenge a claim. Usually uncountable in this sense.",
+    "oldExample": "The court considered the evidence carefully.",
+    "newExample": "There wasn't enough evidence to prove who had broken the window."
+  },
+  {
+    "term": "DNA evidence",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "Information from the analysis of genetic material used to help establish facts.",
+    "oldExample": "The court considered DNA evidence alongside witness accounts.",
+    "newExample": "New DNA evidence helped clear a man who had been wrongly convicted."
+  },
+  {
+    "term": "witness a crime",
+    "partOfSpeech": "verb phrase",
+    "definitionEn": "To see a criminal act happening.",
+    "oldExample": "Anyone who happens to witness a crime should report what they saw.",
+    "newExample": "Would you know what to do if you happened to witness a crime?"
+  },
+  {
+    "term": "previously convicted",
+    "partOfSpeech": "adjective phrase",
+    "definitionEn": "Having been formally found guilty of an offence on an earlier occasion.",
+    "oldExample": "The report referred to a previously convicted offender.",
+    "newExample": "The company refused to hire someone who had been previously convicted of fraud."
+  },
+  {
+    "term": "life sentence",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "A sentence of imprisonment for life, with any possibility of release depending on the legal system.",
+    "oldExample": "The report stated that the offender had received a life sentence.",
+    "newExample": "He received a life sentence after being found guilty of murder."
+  },
+  {
+    "term": "custodial penalty",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "A punishment that involves detention or imprisonment.",
+    "oldExample": "The court considered whether a custodial penalty was necessary.",
+    "newExample": "A custodial penalty can have a major impact on an offender's family."
+  },
+  {
+    "term": "prison overcrowding",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "A situation in which a prison holds more people than its intended capacity.",
+    "oldExample": "The report highlighted the effects of prison overcrowding.",
+    "newExample": "Prison overcrowding makes it harder to provide adequate healthcare and education."
+  },
+  {
+    "term": "institute a policy",
+    "partOfSpeech": "verb phrase",
+    "definitionEn": "To establish and begin using an official plan or procedure. Institute a policy is more natural than institute a law.",
+    "oldExample": "The organisation decided to institute a policy for reporting misconduct.",
+    "newExample": "The company plans to institute a policy that protects employees who speak up."
+  },
+  {
+    "term": "bail",
+    "partOfSpeech": "noun",
+    "definitionEn": "Temporary release from custody while a case proceeds, often under conditions or with money pledged.",
+    "oldExample": "The court considered the application for bail.",
+    "newExample": "She was released on bail while awaiting her trial."
+  },
+  {
+    "term": "shocking",
+    "partOfSpeech": "adjective",
+    "definitionEn": "Causing surprise, distress or offence because something is unexpected or unacceptable.",
+    "oldExample": "The report contained shocking accounts of abuse.",
+    "newExample": "It was shocking to discover how easily someone had accessed my bank account."
+  },
+  {
+    "term": "concerning",
+    "partOfSpeech": "adjective",
+    "definitionEn": "Giving a reason for concern or careful attention.",
+    "oldExample": "The officer identified several concerning gaps in the report.",
+    "newExample": "The rise in bicycle theft is particularly concerning for local students."
+  },
+  {
+    "term": "online scam",
+    "partOfSpeech": "noun phrase",
+    "definitionEn": "A dishonest scheme carried out over the internet to obtain money or information.",
+    "oldExample": "The buyer reported an online scam to the platform.",
+    "newExample": "My aunt lost money in an online scam after receiving a fake delivery message."
+  },
+  {
+    "term": "blackmail",
+    "partOfSpeech": "noun / verb",
+    "definitionEn": "Demanding money or another benefit by threatening to reveal damaging information; also the verb for doing this.",
+    "oldExample": "The victim reported the blackmail to the police.",
+    "newExample": "She refused to give in to blackmail and asked someone she trusted for help."
+  },
+  {
+    "term": "extortion",
+    "partOfSpeech": "noun",
+    "definitionEn": "Obtaining money or another advantage through force, threats or coercion.",
+    "oldExample": "The business owner reported an attempt at extortion.",
+    "newExample": "The restaurant owner received threatening messages as part of an extortion attempt."
+  },
+  {
+    "term": "harassment",
+    "partOfSpeech": "noun",
+    "definitionEn": "Repeated unwanted behaviour that intimidates, humiliates or seriously bothers someone.",
+    "oldExample": "The workplace introduced a clear process for reporting harassment.",
+    "newExample": "Everyone deserves to work in an environment free from harassment."
+  }
+]

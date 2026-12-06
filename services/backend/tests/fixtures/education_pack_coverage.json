@@ -1,0 +1,1417 @@
+{
+  "source": "education-glossary.html",
+  "sourceItemCount": 136,
+  "existingCardCount": 12,
+  "sourceCardCount": 161,
+  "items": [
+    {
+      "id": 1,
+      "terms": [
+        {
+          "term": "crèche",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "terms": [
+        {
+          "term": "nursery school",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "terms": [
+        {
+          "term": "primary school",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "primary education",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "terms": [
+        {
+          "term": "secondary school",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "secondary education",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "terms": [
+        {
+          "term": "comprehensive school",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "comprehensive schooling",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "terms": [
+        {
+          "term": "grammar school",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "terms": [
+        {
+          "term": "public school",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "private school",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "terms": [
+        {
+          "term": "fee-paying school",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "terms": [
+        {
+          "term": "full-time education",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "terms": [
+        {
+          "term": "sixth-form college",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "terms": [
+        {
+          "term": "higher education",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "tertiary education",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "higher education",
+          "canonicalPartOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "terms": [
+        {
+          "term": "compulsory education",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "terms": [
+        {
+          "term": "school-leaving age",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "terms": [
+        {
+          "term": "take a range of subjects",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "terms": [
+        {
+          "term": "arts",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "sciences",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "technical subjects",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "terms": [
+        {
+          "term": "gain admission to",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "terms": [
+        {
+          "term": "cram for an exam",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "terms": [
+        {
+          "term": "genius",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "terms": [
+        {
+          "term": "do revision",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "revise for an exam",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "do revision",
+          "canonicalPartOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "terms": [
+        {
+          "term": "past papers",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "terms": [
+        {
+          "term": "memorise",
+          "partOfSpeech": "verb"
+        },
+        {
+          "term": "learn by heart",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "memorise",
+          "canonicalPartOfSpeech": "verb"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "terms": [
+        {
+          "term": "rote learning",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "terms": [
+        {
+          "term": "mnemonic",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "terms": [
+        {
+          "term": "bury yourself in your books",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "terms": [
+        {
+          "term": "study intensively",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "terms": [
+        {
+          "term": "know a subject inside out",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "terms": [
+        {
+          "term": "take an exam",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "sit an exam",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "take an exam",
+          "canonicalPartOfSpeech": "verb phrase"
+        },
+        {
+          "term": "do an exam",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "take an exam",
+          "canonicalPartOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "terms": [
+        {
+          "term": "resit an exam",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "terms": [
+        {
+          "term": "end-of-year exam",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "terms": [
+        {
+          "term": "university entrance exams",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "terms": [
+        {
+          "term": "A levels",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "terms": [
+        {
+          "term": "marks",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "grades",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "terms": [
+        {
+          "term": "pass an exam",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "fail an exam",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "terms": [
+        {
+          "term": "get a high grade",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "do well in an exam",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "terms": [
+        {
+          "term": "do badly in an exam",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "terms": [
+        {
+          "term": "skip classes",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "terms": [
+        {
+          "term": "assess work",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "assessment",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "terms": [
+        {
+          "term": "get feedback",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "give feedback",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "terms": [
+        {
+          "term": "composition",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "terms": [
+        {
+          "term": "essay",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "terms": [
+        {
+          "term": "assignment",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "terms": [
+        {
+          "term": "project",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "terms": [
+        {
+          "term": "portfolio",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "terms": [
+        {
+          "term": "dissertation",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "terms": [
+        {
+          "term": "thesis",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "terms": [
+        {
+          "term": "mind map",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "terms": [
+        {
+          "term": "first draft",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "terms": [
+        {
+          "term": "write up the final version",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "terms": [
+        {
+          "term": "plagiarism",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "terms": [
+        {
+          "term": "all your own work",
+          "partOfSpeech": "phrase"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "terms": [
+        {
+          "term": "cut and paste",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "terms": [
+        {
+          "term": "plagiarism declaration",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "plagiarism form",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "plagiarism declaration",
+          "canonicalPartOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "terms": [
+        {
+          "term": "acknowledge your sources",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "cite your sources",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "acknowledge your sources",
+          "canonicalPartOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "terms": [
+        {
+          "term": "deadline",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "terms": [
+        {
+          "term": "hand in work",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "submit work",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "hand in work",
+          "canonicalPartOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "terms": [
+        {
+          "term": "carry out research",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "do research",
+          "partOfSpeech": "verb phrase",
+          "canonicalTerm": "carry out research",
+          "canonicalPartOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "terms": [
+        {
+          "term": "academic",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "academic staff",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "terms": [
+        {
+          "term": "academic journal",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "terms": [
+        {
+          "term": "paper",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "academic article",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "paper",
+          "canonicalPartOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "terms": [
+        {
+          "term": "access materials online",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "terms": [
+        {
+          "term": "inter-library loan",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "terms": [
+        {
+          "term": "open educational resources",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "terms": [
+        {
+          "term": "demanding course",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "terms": [
+        {
+          "term": "drop out of a course",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "terms": [
+        {
+          "term": "finals",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "terms": [
+        {
+          "term": "well-qualified",
+          "partOfSpeech": "adjective"
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "terms": [
+        {
+          "term": "undergraduate studies",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "undergraduate",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "terms": [
+        {
+          "term": "bachelor's degree",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "terms": [
+        {
+          "term": "programme of study",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "terms": [
+        {
+          "term": "module",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "terms": [
+        {
+          "term": "academic credits",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "terms": [
+        {
+          "term": "graduate",
+          "partOfSpeech": "verb"
+        },
+        {
+          "term": "graduate",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "terms": [
+        {
+          "term": "postgraduate studies",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "postgraduate",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "terms": [
+        {
+          "term": "master's degree",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "terms": [
+        {
+          "term": "PhD",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "doctorate",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "terms": [
+        {
+          "term": "specialise in a field",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "terms": [
+        {
+          "term": "university campus",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "terms": [
+        {
+          "term": "lecture theatre",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "lecture hall",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "lecture theatre",
+          "canonicalPartOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "terms": [
+        {
+          "term": "lecture",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "lecturer",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "terms": [
+        {
+          "term": "take notes",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "terms": [
+        {
+          "term": "seminar",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "terms": [
+        {
+          "term": "tutor",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "tutorial",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "terms": [
+        {
+          "term": "live on campus",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "terms": [
+        {
+          "term": "halls of residence",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "terms": [
+        {
+          "term": "admissions office",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "terms": [
+        {
+          "term": "entry requirements",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 87,
+      "terms": [
+        {
+          "term": "submit an application",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 88,
+      "terms": [
+        {
+          "term": "funding",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "financial support",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 89,
+      "terms": [
+        {
+          "term": "tuition fees",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 90,
+      "terms": [
+        {
+          "term": "living expenses",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 91,
+      "terms": [
+        {
+          "term": "student loan",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "take out a loan",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 92,
+      "terms": [
+        {
+          "term": "scholarship",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 93,
+      "terms": [
+        {
+          "term": "bursary",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 94,
+      "terms": [
+        {
+          "term": "student union",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 95,
+      "terms": [
+        {
+          "term": "student societies",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "student clubs",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "student societies",
+          "canonicalPartOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 96,
+      "terms": [
+        {
+          "term": "academic year",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 97,
+      "terms": [
+        {
+          "term": "equality of opportunity",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 98,
+      "terms": [
+        {
+          "term": "selective education",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "selective schooling",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "selective education",
+          "canonicalPartOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "terms": [
+        {
+          "term": "educational achievement",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "terms": [
+        {
+          "term": "elitism",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 101,
+      "terms": [
+        {
+          "term": "be inherent in a system",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "terms": [
+        {
+          "term": "school league tables",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "terms": [
+        {
+          "term": "perpetuate inequalities",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "terms": [
+        {
+          "term": "raise standards",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "terms": [
+        {
+          "term": "educational institutions",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "terms": [
+        {
+          "term": "two-tier system",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "terms": [
+        {
+          "term": "perceive",
+          "partOfSpeech": "verb"
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "terms": [
+        {
+          "term": "better-off",
+          "partOfSpeech": "adjective"
+        },
+        {
+          "term": "less well-off",
+          "partOfSpeech": "adjective"
+        }
+      ]
+    },
+    {
+      "id": 109,
+      "terms": [
+        {
+          "term": "well-endowed schools",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 110,
+      "terms": [
+        {
+          "term": "depress opportunities",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 111,
+      "terms": [
+        {
+          "term": "excel",
+          "partOfSpeech": "verb"
+        }
+      ]
+    },
+    {
+      "id": 112,
+      "terms": [
+        {
+          "term": "less privileged students",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 113,
+      "terms": [
+        {
+          "term": "three Rs",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 114,
+      "terms": [
+        {
+          "term": "literacy",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 115,
+      "terms": [
+        {
+          "term": "numeracy",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 116,
+      "terms": [
+        {
+          "term": "curriculum reform",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 117,
+      "terms": [
+        {
+          "term": "national syllabus",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 118,
+      "terms": [
+        {
+          "term": "lifelong education",
+          "partOfSpeech": "noun phrase",
+          "canonicalTerm": "lifelong learning",
+          "canonicalPartOfSpeech": "noun phrase"
+        },
+        {
+          "term": "continuing education",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 119,
+      "terms": [
+        {
+          "term": "mature student",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 120,
+      "terms": [
+        {
+          "term": "special needs education",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 121,
+      "terms": [
+        {
+          "term": "one-to-one teaching",
+          "partOfSpeech": "noun phrase"
+        },
+        {
+          "term": "one-to-one tutorials",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 122,
+      "terms": [
+        {
+          "term": "bullying",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 123,
+      "terms": [
+        {
+          "term": "headteacher",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 124,
+      "terms": [
+        {
+          "term": "government guidelines",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 125,
+      "terms": [
+        {
+          "term": "get to grips with",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 126,
+      "terms": [
+        {
+          "term": "distraction from studies",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 127,
+      "terms": [
+        {
+          "term": "high-achieving",
+          "partOfSpeech": "adjective"
+        },
+        {
+          "term": "badly-performing",
+          "partOfSpeech": "adjective"
+        }
+      ]
+    },
+    {
+      "id": 128,
+      "terms": [
+        {
+          "term": "LMS",
+          "partOfSpeech": "noun"
+        },
+        {
+          "term": "VLE",
+          "partOfSpeech": "noun"
+        }
+      ]
+    },
+    {
+      "id": 129,
+      "terms": [
+        {
+          "term": "distance learning",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 130,
+      "terms": [
+        {
+          "term": "blended learning",
+          "partOfSpeech": "noun phrase"
+        }
+      ]
+    },
+    {
+      "id": 131,
+      "terms": [
+        {
+          "term": "monitor students' progress",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 132,
+      "terms": [
+        {
+          "term": "make progress",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 133,
+      "terms": [
+        {
+          "term": "choose courses",
+          "partOfSpeech": "verb phrase"
+        },
+        {
+          "term": "choose modules",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 134,
+      "terms": [
+        {
+          "term": "write a blog",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 135,
+      "terms": [
+        {
+          "term": "access a wiki",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    },
+    {
+      "id": 136,
+      "terms": [
+        {
+          "term": "leave a voice message",
+          "partOfSpeech": "verb phrase"
+        }
+      ]
+    }
+  ],
+  "sourceVariantCount": 175
+}
