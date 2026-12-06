@@ -17,6 +17,11 @@ html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],selec
 [data-mock-native="listening"] .mock-native-pane>div,[data-mock-native="listening"] .mock-native-audio{width:min(100%,52rem);margin-inline:auto}
 .mock-native-audio audio:not([hidden]){width:100%;display:block}
 .mock-native-audio p{margin:8px 0 0}
+html[data-theme] #root .mock-native[data-mock-native] [data-mock-listening-status],
+.mock-native[data-mock-native] [data-mock-listening-status]{color:#334155!important;opacity:1!important}
+.mock-native [data-mock-listening-play][hidden]{display:none!important}
+html[data-theme] #root .mock-native[data-mock-native] [data-mock-listening-play]:not([hidden]),
+.mock-native [data-mock-listening-play]:not([hidden]){color:#173f6b!important;background:#e5f1ff!important;border-color:#476d95!important}
 .mock-native p{margin:0 0 14px;white-space:pre-wrap}.mock-native-group{margin-bottom:30px}.mock-native-question{padding:14px 0;border-bottom:1px solid #e1e7ed;scroll-margin-top:20px}
 .mock-native :is(input,select){color-scheme:light!important}
 html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],select),
@@ -33,7 +38,7 @@ html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],selec
 @media(max-width:760px){.mock-native-grid{grid-template-columns:minmax(0,1fr);min-height:0}.mock-native-pane{max-height:55vh}.mock-native-pane:first-child{border-right:0;border-bottom:1px solid #cad3dd}.mock-native-head{align-items:flex-start;flex-direction:column;padding:12px}.mock-native-nav{padding:10px 12px}}
 `;
 
-export function renderObjectiveMaterial({material, skill, answers, onAnswer, signal, audioWidget=null}) {
+export function renderObjectiveMaterial({material, skill, answers, onAnswer, signal, audioWidget=null, onPartChange=()=>{}}) {
   const questions = Array.isArray(material.questions) ? material.questions : [];
   const groups = Array.isArray(material.groups) ? material.groups : [];
   const passages = Array.isArray(material.passages) ? material.passages : [];
@@ -136,9 +141,23 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     }else row.append(inputFor(qid));
     return row;
   };
+  let activePart=parts[0];
   const activate=(part)=>{
+    if(!parts.includes(part))return;
+    activePart=part;
     for(const item of panels)item.node.hidden=item.part!==part;
     for(const item of buttons)item.node.setAttribute('aria-selected',String(item.part===part));
+    root.dataset.activePart=String(part);
+    onPartChange({part,hasNext:parts.indexOf(part)<parts.length-1});
+  };
+  // Navigate within this mounted exam; never recreate its audio or answer inputs.
+  root.advancePart=()=>{
+    const next=parts[parts.indexOf(activePart)+1];
+    if(next===undefined)return false;
+    activate(next);
+    right.scrollTop=0;
+    left.scrollTop=0;
+    return true;
   };
   for(const part of parts){
     const tab=el('button',{type:'button',role:'tab','aria-selected':String(part===parts[0])},`${skill==='reading'?'Passage':'Part'} ${part}`);

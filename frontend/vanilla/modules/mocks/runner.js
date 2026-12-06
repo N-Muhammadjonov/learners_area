@@ -969,7 +969,7 @@ function beginHostScreenLifetime(host, parentSignal) {
 async function renderMockRouteForUrl(context, host, targetUrl) {
   const screenSignal = beginHostScreenLifetime(host, context?.signal);
   if (screenSignal.aborted) return;
-  const scopedContext = {...context, url: targetUrl, signal: screenSignal};
+  const scopedContext = {...context, url: targetUrl, signal: screenSignal, mockParentSignal: context?.signal};
   if (host.previousElementSibling?.hasAttribute('data-mock-readonly-notice')) host.previousElementSibling.remove();
   const attemptId = targetUrl.searchParams.get('attempt');
   const showResults = targetUrl.searchParams.get('results') === '1';
@@ -1178,6 +1178,44 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
   const serverOffsetMs = snapResp.serverNow ? (new Date(snapResp.serverNow).getTime() - Date.now()) : 0;
 
   const sections = attempt.sections || [];
+  const current = sections.find(s=>s.position===attempt.activeSectionPosition);
+  if(current?.status==='pending_start' && attempt.status==='in_progress'){
+    const uz=context.locale==='uz';
+    const error=el('p',{role:'alert',class:'text-sm text-band-bad'});
+    const title=el('h1',{class:'font-display text-2xl text-ink-900'},attempt.title||'IELTS Mock');
+    const back=el('button',{type:'button',class:'btn-secondary btn-sm self-start'},L.backToCatalogue);
+    listen(back,'click',()=>void navigateMockRoute(context,host,buildMockRouteUrl()),signal);
+    const cards=sections.map(section=>{
+      const done=Boolean(section.submittedAt);
+      const available=section===current&&!done;
+      const name=section.skill.charAt(0).toUpperCase()+section.skill.slice(1);
+      const button=el('button',{type:'button',class:available?'btn-primary':'btn-secondary',
+        disabled:!available,'data-mock-section-start':section.skill},
+        done?L.completed:available?(uz?'Boshlash':'Start'):L.locked);
+      listen(button,'click',async()=>{
+        const conditions=section.skill==='listening'
+          ? (uz?'Audio avtomatik boshlanadi. Audioni to‘xtatib yoki qayta eshitib bo‘lmaydi. Vaqtni to‘xtatib bo‘lmaydi.':'Audio starts automatically and cannot be paused or replayed. The timer cannot be paused.')
+          : (uz?'Imtihon vaqti boshlanadi va uni to‘xtatib bo‘lmaydi.':'The exam timer starts and cannot be paused.');
+        if(!window.confirm(name+'\n\n'+conditions))return;
+        button.disabled=true;error.textContent='';
+        try{
+          const result=await api.request(`/api/mocks/attempts/${encodeURIComponent(attemptId)}/sections/${encodeURIComponent(section.skill)}/start`,
+            {method:'POST',body:{acceptExamConditions:true},signal});
+          if(signal?.aborted)return;
+          if(!result?.ok)throw new Error(L.startFailed);
+          await renderMockRouteForUrl({...context,signal:context.mockParentSignal},host,context.url);
+        }catch(err){
+          if(!signal?.aborted){button.disabled=false;error.textContent=err?.data?.error?.message||err?.message||L.startFailed;}
+        }
+      },signal);
+      return el('div',{class:'panel flex flex-wrap items-center justify-between gap-3','data-mock-section-card':section.skill},
+        el('div',{class:'flex flex-col gap-1'},
+          el('h2',{class:'font-display text-lg text-ink-900'},`${section.position}. ${name}`),
+          el('p',{class:'text-sm text-ink-700'},done?L.completed:available?L.available:L.locked)),button);
+    });
+    host.replaceChildren(el('div',{class:'flex flex-col gap-4','data-mock-section-overview':''},back,title,...cards,error));
+    return;
+  }
   let activeIdx = sections.findIndex(s => s.position === attempt.activeSectionPosition && s.status === 'in_progress');
   if(activeIdx<0)activeIdx=sections.findIndex(s=>s.status==='in_progress');
   if(activeIdx<0){await navigateMockRoute(context,host,buildMockRouteUrl(attemptId,true));return;}
@@ -1472,6 +1510,8 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
     }
 
     let bodyNode;
+    let hasNextPart=sec.skill==='writing'&&activeWritingTab==='task1';
+    let updatePartFooter=()=>{};
     if (sec.skill === 'listening' || sec.skill === 'reading') {
       const mat = sec.material || {};
 
@@ -1488,7 +1528,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         let playbackAuthorized = false;
         let authorizedSec = ((pbState.positionMs || 0) / 1000);
         const statusLine = el('p', {
-          class: 'text-xs font-medium text-ink-700',
+          class: 'text-xs font-medium', role:'status', 'aria-live':'polite',
           'data-mock-listening-status': pbState.status,
         }, pbState.status === 'completed'
           ? L.listeningCompleted
@@ -1504,12 +1544,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           type: 'button',
           class: 'btn-primary btn-sm self-start',
           disabled: pbState.status === 'completed',
+          hidden: true,
           'data-mock-listening-play': '',
-        }, pbState.status === 'completed'
-          ? L.listeningCompleted
-          : pbState.status === 'interrupted' || pbState.positionMs > 0
-            ? L.resumeListeningAudio
-            : L.startListeningAudio);
+        }, L.startListeningAudio);
 
         // Enforce no user scrub/seek on the underlying audio element
         listen(audioEl, 'seeking', () => {
@@ -1533,8 +1570,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
             if(code==='listening_already_playing_in_other_tab'){
               playbackAuthorized = false;
               audioEl.pause();
-              playBtn.disabled=false;
-              playBtn.textContent=L.resumeListeningAudio;
+              playBtn.hidden=true;
               statusLine.textContent=L.listeningOtherTab;
             }
           }).finally(()=>{heartbeatPending=false;});
@@ -1554,24 +1590,47 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           audioEl.pause();audioEl.removeAttribute('src');audioEl.load?.();
         };
 
-        listen(audioEl, 'stalled', () => {
-          if(!playbackAuthorized||audioEl.paused)return;
-          playbackAuthorized = false;
-          void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
-          statusLine.setAttribute('data-mock-listening-status', 'interrupted');
-          statusLine.textContent = L.listeningNetRecovery;
-          playBtn.disabled = false;
-          playBtn.textContent = L.resumeListeningAudio;
-        }, sectionSignal);
-
-        listen(audioEl, 'error', () => {
-          if(playbackAuthorized)void listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime || authorizedSec) * 1000));
-          playbackAuthorized = false;
-          statusLine.setAttribute('data-mock-listening-status', 'interrupted');
-          statusLine.textContent = L.listeningNetRecovery;
-          playBtn.disabled = false;
-          playBtn.textContent = L.resumeListeningAudio;
-        }, sectionSignal);
+        let recoveryTimer=null,recoveryAttempts=0,recovering=false,playbackPending=false;
+        const buffering=()=>{
+          if(!playbackAuthorized||audioEl.ended)return;
+          statusLine.setAttribute('data-mock-listening-status','buffering');
+          statusLine.textContent=message('Audio yuklanmoqda. Vaqt davom etmoqda.','Buffering audio. The timer is still running.');
+        };
+        listen(audioEl,'stalled',buffering,sectionSignal);
+        listen(audioEl,'waiting',buffering,sectionSignal);
+        listen(audioEl,'playing',()=>{
+          recoveryAttempts=0;
+          playBtn.hidden=true;
+          statusLine.setAttribute('data-mock-listening-status','playing');
+          statusLine.textContent=L.listeningPlaying;
+        },sectionSignal);
+        const recover=()=>{
+          if(sectionSignal.aborted||audioEl.ended||recovering||recoveryTimer!==null||recoveryAttempts>=3)return;
+          recoveryTimer=setTimeout(async()=>{
+            recoveryTimer=null;
+            if(sectionSignal.aborted||audioEl.ended||recovering)return;
+            recovering=true;recoveryAttempts++;
+            try{
+              if(playbackAuthorized){
+                playbackAuthorized=false;
+                await listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime||authorizedSec)*1000));
+              }
+              if(sectionSignal.aborted)return;
+              audioEl.load();
+              playBtn.disabled=false;
+              await playListening();
+            }finally{recovering=false;}
+            if(audioEl.error&&!sectionSignal.aborted)recover();
+          },1500*recoveryAttempts+500);
+        };
+        listen(audioEl,'error',()=>{
+          statusLine.setAttribute('data-mock-listening-status','interrupted');
+          statusLine.textContent=message('Audio uzildi. Avtomatik tiklash amalga oshirilmoqda. Vaqt davom etmoqda.','Audio interrupted. Automatic recovery is being attempted. The timer is still running.');
+          playBtn.hidden=true;
+          recover();
+        },sectionSignal);
+        if(typeof window!=='undefined')listen(window,'online',()=>{recoveryAttempts=0;if(audioEl.error)recover();},sectionSignal);
+        sectionSignal.addEventListener('abort',()=>clearTimeout(recoveryTimer),{once:true});
 
         async function completePlayback(){
           playBtn.disabled=true;
@@ -1584,17 +1643,18 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
               statusLine.textContent=playBtn.textContent=L.listeningCompleted;
               return;
             }
-            statusLine.textContent=L.listeningNetRecovery;
-            playBtn.disabled=false;
-            playBtn.textContent=L.resumeListeningAudio;
+            statusLine.textContent=message('Audio yakunlandi. Holatni saqlashda xato.','Audio ended. Could not synchronize playback status.');
+            playBtn.hidden=true;
           }
         }
         listen(audioEl,'ended',completePlayback,sectionSignal);
 
         async function playListening() {
-          if (playBtn.disabled || sectionSignal.aborted || !audioEl.paused) return;
+          if (playbackPending || sectionSignal.aborted || !audioEl.paused || listeningController.getState().status==='completed') return;
           if (audioEl.ended) { await completePlayback(); return; }
+          playbackPending=true;
           playBtn.disabled = true;
+          playBtn.hidden=true;
           try {
             if (!playbackAuthorized) {
               const nextState = await listeningController.requestStartOrResume();
@@ -1613,13 +1673,19 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
             const blocked = err?.name === 'NotAllowedError';
             statusLine.setAttribute('data-mock-listening-status', blocked ? 'waiting_for_gesture' : st.status);
             statusLine.textContent = blocked
-              ? (context.locale === 'uz' ? 'Audioni boshlash uchun tugmani bosing.' : 'Press Start Listening audio to play the recording.')
+              ? (context.locale === 'uz' ? 'Brauzer avtomatik audioni blokladi. Audioni yoqish uchun bir marta bosing.' : 'Your browser blocked autoplay. Enable audio once to continue.')
               : err?.message || L.listeningOtherTab;
-            playBtn.disabled = st.status === 'completed';
-          }
+            playBtn.textContent=message('Audioni yoqish','Enable audio');
+            playBtn.hidden=!blocked;
+            playBtn.disabled=!blocked||st.status==='completed';
+          }finally{playbackPending=false;}
         }
         listen(playBtn, 'click', () => void playListening(), sectionSignal);
-        if (pbState.status === 'not_started' && !pbState.positionMs) queueMicrotask(() => void playListening());
+        if (pbState.status !== 'completed') queueMicrotask(() => void playListening());
+        listen(audioEl,'pause',()=>{
+          if(playbackAuthorized&&!audioEl.ended&&!audioEl.error&&!sectionSignal.aborted&&!recovering)
+            void playListening();
+        },sectionSignal);
 
 
         audioWidget = el('div', {class: 'flex flex-col gap-2', 'data-mock-listening-controls': ''},
@@ -1630,6 +1696,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
       }
 
       bodyNode = renderObjectiveMaterial({material:mat,skill:sec.skill,answers:answersState[sec.skill],signal,audioWidget,
+        onPartChange:({hasNext})=>{hasNextPart=hasNext;updatePartFooter();},
         onAnswer:(qid,value)=>{
           answersState[sec.skill][qid]=value;
           void autosave.queueChange(sec.skill,{answers:{...answersState[sec.skill]}});
@@ -1890,7 +1957,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
       type: 'button',
       class: 'btn-primary',
       'data-mock-submit-section': sec.skill,
-    }, activeIdx < sections.length - 1 ? L.nextPart : L.submitSection);
+    }, L.submitSection);
 
     listen(submitBtn, 'click', async () => {
       if(submitBtn.disabled||submittingSection||leaving)return;
@@ -1934,6 +2001,11 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           await navigateMockRoute(context, host, buildMockRouteUrl(attemptId, true));
           return;
         }
+        if(sections[activeIdx+1]?.status==='pending_start'){
+          disposeSectionMedia();
+          await renderMockRouteForUrl({...context,signal:context.mockParentSignal},host,context.url);
+          return;
+        }
         activeIdx += 1;
         if(res?.nextSectionWindow)Object.assign(sections[activeIdx],res.nextSectionWindow);
         nextExpiredSubmit=0;
@@ -1943,18 +2015,30 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         if (!signal?.aborted) {
           if(!sec.deadlineAt||Date.now()+serverOffsetMs<Date.parse(sec.deadlineAt))controls.forEach(control=>{control.disabled=false;});
           submitBtn.disabled = false;
-          submitBtn.textContent = activeIdx < sections.length - 1 ? L.nextPart : L.submitSection;
+          submitBtn.textContent = L.submitSection;
           saveIndicator.setAttribute('data-mock-save-status', 'failed');
           saveIndicator.textContent = err?.data?.error?.message || err?.message || 'Submission failed — retry';
         }
       } finally {submittingSection=false;}
     }, signal);
 
-    stageHost.replaceChildren(
-      navChips,
-      bodyNode,
-      el('div', {class: 'flex items-center justify-between pt-2'}, saveStatusWrapper, submitBtn),
-    );
+    const nextPartBtn=el('button',{type:'button',class:'btn-primary','data-mock-next-part':sec.skill},L.nextPart);
+    listen(nextPartBtn,'click',()=>{
+      if(submittingSection||leaving)return;
+      if(sec.skill==='writing'){activeWritingTab='task2';renderStage();}
+      else bodyNode.advancePart?.();
+    },signal);
+    updatePartFooter=()=>{
+      nextPartBtn.hidden=!hasNextPart;
+      nextPartBtn.style.display=hasNextPart?'':'none';
+      submitBtn.hidden=hasNextPart;
+      submitBtn.style.display=hasNextPart?'none':'';
+    };
+    updatePartFooter();
+    const footer=el('div',{class:'flex flex-wrap items-center justify-between gap-3 pt-2','data-mock-exam-footer':''},
+      saveStatusWrapper,el('div',{class:'flex flex-wrap items-center gap-2'},nextPartBtn,submitBtn));
+    footer.style.paddingInlineEnd='clamp(64px, 6vw, 76px)';
+    stageHost.replaceChildren(navChips,bodyNode,footer);
 
     if (activeFocusKey) {
       const target = stageHost.querySelector(`[data-focus-key="${activeFocusKey}"]`);

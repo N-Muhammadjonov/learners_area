@@ -1056,6 +1056,11 @@
   },
   {
     "method": "POST",
+    "path": "/api/mocks/attempts/{id}/sections/{skill}/start",
+    "name": "start_mock_section"
+  },
+  {
+    "method": "POST",
     "path": "/api/mocks/attempts/{id}/sections/{skill}/submit",
     "name": "submit_mock_section"
   },

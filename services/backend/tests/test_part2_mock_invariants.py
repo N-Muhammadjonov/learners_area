@@ -188,3 +188,31 @@ async def test_parallel_exports_have_unique_codes_and_retries_keep_the_manifest(
     assert duplicate['idempotent'] and duplicate['batches']==[first]
     await request(client,owner,'POST',path,409,json={**payloads[0],'attemptIds':[str(two)]})
     assert await conn.fetchval('SELECT count(*) FROM mock_grading_batches')==2
+
+
+@pytest.mark.asyncio
+async def test_explicit_section_start_is_locked_and_idempotent(journey):
+    conn, client = journey
+    owner = await create_actor(conn, 'Explicit timing author', 'owner')
+    learner = await create_actor(conn, 'Explicit timing learner', 'student')
+    mock_id = await mock_definition(conn, owner)
+    aid = await attempt(conn, learner, mock_id, ['listening', 'reading'], 1)
+    await conn.execute("""UPDATE mock_attempts SET mock_snapshot =
+        mock_snapshot || '{"sectionTiming":"explicit-section-start-v2"}'::jsonb WHERE id=$1""", aid)
+    await conn.execute("""INSERT INTO mock_section_submissions(attempt_id,skill,status,deadline_at)
+        VALUES($1,'listening','pending_start',NULL),($1,'reading','pending_start',NULL)""", aid)
+    prefix = f'/api/mocks/attempts/{aid}/sections'
+    await request(client, learner, 'POST', f'{prefix}/reading/start', 409,
+                  json={'acceptExamConditions': True})
+    await request(client, learner, 'POST', f'{prefix}/listening/start', 400, json={})
+    await request(client, learner, 'POST', f'{prefix}/listening/submit', 409, json={})
+    first = await request(client, learner, 'POST', f'{prefix}/listening/start',
+                          json={'acceptExamConditions': True})
+    resumed = await request(client, learner, 'POST', f'{prefix}/listening/start',
+                            json={'acceptExamConditions': True})
+    assert first['resumed'] is False and resumed['resumed'] is True
+    assert resumed['deadlineAt'] == first['deadlineAt']
+    assert await conn.fetchval("""SELECT deadline_at IS NULL FROM mock_section_submissions
+        WHERE attempt_id=$1 AND skill='reading'""", aid)
+    await request(client, learner, 'POST', f'{prefix}/reading/start', 409,
+                  json={'acceptExamConditions': True})

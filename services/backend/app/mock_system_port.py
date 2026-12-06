@@ -380,7 +380,7 @@ async def _log_mock_audit(
 def _student_visible_status(internal_status: str | None) -> str:
     """Never expose internal export or Gemini batch states to students (Section 03)."""
     st = (internal_status or 'in_progress').lower()
-    if st in ('in_progress', 'available', 'scheduled'):
+    if st in ('in_progress', 'available', 'scheduled', 'pending_start'):
         return st
     if st in ('published', 'completed', 'auto_graded', 'incomplete'):
         return st
@@ -716,7 +716,7 @@ async def start_or_resume_mock_attempt(req: Request, testId: str):
                 'track': mock_row['track'],
                 'kind': mock_row['kind'],
                 'timingPolicyId': mock_row['timing_policy_id'],
-                'sectionTiming': 'section-relative-with-overall-cap-v1',
+                'sectionTiming': 'explicit-section-start-v2',
                 'scorePolicies': mock_row['score_policies'] if isinstance(mock_row['score_policies'], dict) else {},
                 'sections': [
                     {
@@ -755,25 +755,23 @@ async def start_or_resume_mock_attempt(req: Request, testId: str):
                 now,
                 deadline_dt,
                 snapshot_hash,
-                json.dumps(plan['sectionDeadlines']),
+                json.dumps({}),
                 json.dumps(bindings),
             )
 
             for p_sec in plan['sections']:
                 sk = p_sec['skill']
-                sec_deadline = datetime.fromisoformat(p_sec['deadlineAt'].replace('Z', '+00:00'))
                 ver_id = next((r['content_version_id'] for r in sections_list if r['skill'] == sk and r['content_version_id']), None)
                 await con.execute(
                     """INSERT INTO mock_section_submissions
                        (attempt_id, skill, status, score_max, answers_json, content_version_id, started_at, deadline_at)
-                       VALUES ($1, $2, 'in_progress', $3, '{}'::jsonb, $4, $5, $6)
+                       VALUES ($1, $2, 'pending_start', $3, '{}'::jsonb, $4, $5, NULL)
                        ON CONFLICT (attempt_id, skill) DO NOTHING""",
                     attempt_id,
                     sk,
                     40 if sk in ('listening', 'reading') else None,
                     ver_id,
                     now,
-                    sec_deadline,
                 )
 
             for idx_w, (w_sec, w_content) in enumerate(verified_writing_materials[:2], 1):
@@ -810,6 +808,71 @@ async def start_or_resume_mock_attempt(req: Request, testId: str):
         'deadlineAt': plan['deadlineAt'],
         'activeSectionPosition': 1,
     }, headers=PRIVATE_HEADERS)
+
+
+@router.post('/api/mocks/attempts/{id}/sections/{skill}/start')
+async def start_mock_section(req: Request, id: str, skill: str):
+    """Start exactly the unlocked section once, using its frozen duration."""
+    user = await _auth_user(req)
+    err_resp = _require_attempt_role(user)
+    if err_resp:
+        return err_resp
+    aid = core.uuid_value(id)
+    if not aid or skill not in VALID_SKILLS:
+        return _err('not_found', 'Section not found.', 404)
+    body = await core.payload(req)
+    if not isinstance(body, dict) or body.get('acceptExamConditions') is not True:
+        return _err('exam_conditions_required', 'Accept the exam conditions before starting.', 400)
+    db = await core.pool()
+    async with db.acquire() as con:
+        async with con.transaction():
+            attempt, own_err = await _check_attempt_ownership(con, aid, user, for_update=True)
+            if own_err:
+                return own_err
+            if attempt['status'] != 'in_progress' or not active_mock_section(attempt, skill):
+                return _err('section_not_active', 'Complete the previous sections first.', 409)
+            order = mock_section_order(attempt)
+            previous = order[:order.index(skill)]
+            if previous:
+                count = await con.fetchval(
+                    """SELECT count(*) FROM mock_section_submissions
+                       WHERE attempt_id=$1 AND skill::text=ANY($2::text[]) AND submitted_at IS NOT NULL""",
+                    aid, previous)
+                if count != len(previous):
+                    return _err('section_not_active', 'Complete the previous sections first.', 409)
+            sub = await con.fetchrow(
+                """SELECT status, started_at, deadline_at, submitted_at FROM mock_section_submissions
+                   WHERE attempt_id=$1 AND skill=$2 FOR UPDATE""", aid, skill)
+            if not sub or sub['submitted_at'] is not None:
+                return _err('section_closed', 'This section is already closed.', 409)
+            if sub['status'] == 'in_progress':
+                return core.j({'ok': True, 'startsAt': _iso(sub['started_at']),
+                               'deadlineAt': _iso(sub['deadline_at']), 'resumed': True}, headers=PRIVATE_HEADERS)
+            if sub['status'] != 'pending_start':
+                return _err('section_closed', 'This section cannot be started.', 409)
+            snap = attempt['mock_snapshot']
+            if isinstance(snap, str):
+                snap = json.loads(snap)
+            now = datetime.now(timezone.utc)
+            plan = compute_attempt_schedule_plan(now, (snap or {}).get('sections'))
+            section = next((s for s in plan['sections'] if s['skill'] == skill), None)
+            if not section or section['seconds'] <= 0:
+                return _err('mock_content_unavailable', 'Section timing is unavailable.', 422)
+            deadline = now + timedelta(seconds=section['seconds'])
+            remaining = sum(s['seconds'] for s in plan['sections'] if s['skill'] in order[order.index(skill):])
+            await con.execute(
+                """UPDATE mock_section_submissions SET status='in_progress', started_at=$3,
+                       deadline_at=$4, updated_at=NOW() WHERE attempt_id=$1 AND skill=$2""",
+                aid, skill, now, deadline)
+            await con.execute(
+                """UPDATE mock_attempts SET deadline_at=$4,
+                       section_deadlines=jsonb_set(COALESCE(section_deadlines,'{}'::jsonb),
+                           ARRAY[$2::text],to_jsonb($3::timestamptz)) WHERE id=$1""",
+                aid, skill, deadline, now + timedelta(seconds=remaining))
+            await _log_mock_audit(con, actor_user_id=user['id'], attempt_id=aid,
+                                  action=f'mock.section.{skill}.started')
+    return core.j({'ok': True, 'startsAt': _iso(now), 'deadlineAt': _iso(deadline),
+                   'resumed': False}, headers=PRIVATE_HEADERS)
 
 
 @router.get('/api/mocks/attempts/{id}')
@@ -886,8 +949,9 @@ async def get_mock_attempt_snapshot(req: Request, id: str):
     for p_sec in plan['sections']:
         sk = p_sec['skill']
         s_row = next((r for r in sub_rows if r['skill'] == sk), None)
-        dl_dt = s_row['deadline_at'] if s_row and s_row['deadline_at'] else datetime.fromisoformat(p_sec['deadlineAt'].replace('Z', '+00:00'))
-        rem_sec = max(0, int((dl_dt - now).total_seconds()))
+        pending_start = bool(s_row and s_row['status'] == 'pending_start')
+        dl_dt = None if pending_start else (s_row['deadline_at'] if s_row and s_row['deadline_at'] else datetime.fromisoformat(p_sec['deadlineAt'].replace('Z', '+00:00')))
+        rem_sec = max(0, int((dl_dt - now).total_seconds())) if dl_dt else int(p_sec['seconds'])
         ans_json = s_row['answers_json'] if s_row else {}
         if isinstance(ans_json, str):
             ans_json = json.loads(ans_json)
@@ -907,14 +971,16 @@ async def get_mock_attempt_snapshot(req: Request, id: str):
             'status': _student_visible_status(s_row['status'] if s_row else 'in_progress'),
             'draftRevision': int(s_row['draft_revision'] or 0) if s_row else 0,
             'remainingSeconds': 0 if (s_row and s_row['submitted_at']) else rem_sec,
-            'startsAt': _iso(s_row['started_at']) if s_row else p_sec['startsAt'],
+            'startsAt': None if pending_start else (_iso(s_row['started_at']) if s_row else p_sec['startsAt']),
             'deadlineAt': _iso(dl_dt),
             'submittedAt': _iso(s_row['submitted_at']) if s_row else None,
             'answers': ans_json if sk in ('listening', 'reading') else None,
             'playback': playback_info,
-            'material': sanitize_section_payload_for_exam(materials_by_skill.get(sk, {})),
+            'material': {} if pending_start else sanitize_section_payload_for_exam(materials_by_skill.get(sk, {})),
         })
 
+    if any(s['skill'] == 'writing' and s['status'] == 'pending_start' for s in sections_state):
+        writing_rows = []
     writing_tasks = [
         {
             'taskType': w['task_type'],
@@ -1008,6 +1074,8 @@ async def update_mock_listening_playback(req: Request, id: str):
                 return own_err
             if attempt['status'] != 'in_progress':
                 return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
+            if not active_mock_section(attempt, 'listening'):
+                return _err('section_not_active', 'Listening is not the active section.', 409)
 
             sub = await con.fetchrow(
                 """SELECT id, status, result_details, submitted_at
@@ -1858,7 +1926,7 @@ async def submit_mock_section(req: Request, id: str, skill: str):
             next_pos = min(len(all_subs), int(attempt['active_section_position'] or 1) + 1)
             all_submitted = len(all_subs) > 0 and all(r['submitted_at'] is not None for r in all_subs)
             next_window = None
-            if not all_submitted and next_pos>order.index(skill)+1 and next_pos<=len(order):
+            if (snap or {}).get('sectionTiming') != 'explicit-section-start-v2' and not all_submitted and next_pos>order.index(skill)+1 and next_pos<=len(order):
                 # The next window is capped by its own duration and the frozen overall plan.
                 next_window=await con.fetchrow(
                     """UPDATE mock_section_submissions
