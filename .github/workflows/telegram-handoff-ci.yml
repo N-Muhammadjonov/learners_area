@@ -1,6 +1,10 @@
 name: Telegram handoff regression checks
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/telegram-handoff-ci.yml'
+      - 'services/telegram-bot/**'
   push:
     branches:
       - main

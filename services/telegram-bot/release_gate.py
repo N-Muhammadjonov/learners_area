@@ -12,28 +12,51 @@ from urllib.request import Request, urlopen
 
 ACTIONS = 'https://api.github.com/repos/N-Muhammadjonov/learners_area/actions/runs'
 BACKEND_VERSION = 'https://learnersarea.uz/api/version'
-REQUIRED_WORKFLOWS = frozenset((
-    'Full stability regression', 'Coin Economy end-to-end checks',
-    'Parent Connect integration review', 'Telegram handoff regression checks',
-))
+REQUIRED_WORKFLOWS = {
+    'Full stability regression': '.github/workflows/ci.yml',
+    'Coin Economy end-to-end checks': '.github/workflows/coin-economy-ci.yml',
+    'Parent Connect integration review': '.github/workflows/parent-connect-integration-ci.yml',
+    'Telegram handoff regression checks': '.github/workflows/telegram-handoff-ci.yml',
+}
 MAX_WAIT_SECONDS = 1_200
 CHECK_INTERVAL_SECONDS = 30
 
 
-def read_json(url: str) -> dict:
+def read_json(url: str) -> dict[str, object]:
     request = Request(url, headers={'Accept': 'application/json', 'User-Agent': 'Learners-Area-release-check'})
     with urlopen(request, timeout=8) as result:
-        return json.loads(result.read(512_000))
+        payload = json.loads(result.read(512_000))
+    if not isinstance(payload, dict):
+        raise ValueError('Expected a JSON object')
+    return payload
 
 
-def completed_workflows(payload: dict, sha: str) -> bool:
-    successful = {
-        run.get('name') for run in payload.get('workflow_runs', [])
-        if run.get('head_sha') == sha and run.get('head_branch') == 'main'
-        and run.get('event') == 'push' and run.get('status') == 'completed'
-        and run.get('conclusion') == 'success'
-    }
-    return REQUIRED_WORKFLOWS <= successful
+def completed_workflows(payload: dict[str, object], sha: str) -> bool:
+    runs = payload.get('workflow_runs')
+    if not isinstance(runs, list):
+        return False
+
+    latest: dict[str, tuple[tuple[int, int], bool]] = {}
+    for run in runs:
+        if not isinstance(run, dict):
+            return False
+        name = run.get('name')
+        if not isinstance(name, str) or name not in REQUIRED_WORKFLOWS:
+            continue
+        if (run.get('path') != REQUIRED_WORKFLOWS[name] or run.get('head_sha') != sha
+                or run.get('head_branch') != 'main' or run.get('event') != 'push'):
+            continue
+        number, attempt = run.get('run_number'), run.get('run_attempt')
+        if type(number) is not int or type(attempt) is not int or min(number, attempt) < 1:
+            return False
+        rank = (number, attempt)
+        success = run.get('status') == 'completed' and run.get('conclusion') == 'success'
+        previous = latest.get(name)
+        if previous is None or rank > previous[0]:
+            latest[name] = (rank, success)
+        elif rank == previous[0]:
+            latest[name] = (rank, previous[1] and success)
+    return latest.keys() == REQUIRED_WORKFLOWS.keys() and all(success for _, success in latest.values())
 
 
 def main() -> int:
@@ -45,15 +68,13 @@ def main() -> int:
 
     deadline = time.monotonic() + MAX_WAIT_SECONDS
     endpoint = f'{ACTIONS}?branch=main&event=push&head_sha={sha}&per_page=30'
-    workflows_passed = False
     print(f'Waiting for CI and the backend deployment for {sha[:7]}.', flush=True)
     while time.monotonic() < deadline:
         try:
-            if not workflows_passed:
-                workflows_passed = completed_workflows(read_json(endpoint), sha)
-            if workflows_passed:
+            if completed_workflows(read_json(endpoint), sha) and time.monotonic() < deadline:
                 backend = read_json(BACKEND_VERSION)
-                if backend.get('environment') == 'production' and backend.get('commit') == sha:
+                if (backend.get('environment') == 'production' and backend.get('commit') == sha
+                        and time.monotonic() < deadline):
                     print(f'CI and the backend deployment verified for {sha[:7]}.', flush=True)
                     return 0
         except (URLError, OSError, ValueError, AttributeError, TypeError):

@@ -1,4 +1,5 @@
 """Learner summaries derived from owned records, without source answers or keys."""
+from contextlib import nullcontext
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
@@ -314,10 +315,10 @@ async def live_classes(con, uid, user=None):
     }
 
 
-async def read(req, user, path, q, region):
-    db = await core.pool()
+async def read(req, user, path, q, region, *, connection=None):
     uid = user['id']
-    async with db.acquire() as con:
+    lease = nullcontext(connection) if connection is not None else (await core.pool()).acquire()
+    async with lease as con:
         if path == '/app/reports':
             from .browser_staff_people import reporter
             return await reporter(con,user,q)

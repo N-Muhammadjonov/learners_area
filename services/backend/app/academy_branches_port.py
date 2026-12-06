@@ -94,11 +94,11 @@ async def assign_branch(req: Request, branch_id: UUID, member_id: UUID):
 
 @router.get(BRANCH_API + '/{branch_id}/finance')
 async def branch_finance(req: Request, branch_id: UUID):
-    user = await core.current_user(req, active=True)
-    if not user or user['role'] not in ('owner', 'branch_admin'):
-        return error('forbidden', 403)
-    db = await core.pool()
-    async with db.acquire() as con:
+    async with core.authenticated_read(req) as connection:
+        user = await core.current_user(req, active=True)
+        if not user or user['role'] not in ('owner', 'branch_admin'):
+            return error('forbidden', 403)
+        con = await connection()
         row = await con.fetchrow("""SELECT b.id,b.name,b.slug,
             (SELECT count(*) FROM users s WHERE s.academy_branch_id=b.id
                 AND s.role='student' AND s.account_status='active') AS "activeStudents",

@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
+import asyncpg
 import pytest
 
 from _finance_schema import http  # noqa: F401  (shared finance ASGI + Postgres fixture)
@@ -224,6 +226,46 @@ async def test_reusing_a_payment_key_for_a_different_amount_is_refused_and_audit
         'idempotencyKey': 'KEY-REUSE'})
     assert exact.status_code == 200 and exact.json()['duplicate'] is True
     assert await http.con.fetchval('SELECT count(*) FROM tuition_payments') == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('committed_before_disconnect', (False, True))
+async def test_refusal_audit_recovers_from_a_disconnect_without_duplicate_rows(
+    http, monkeypatch, committed_before_disconnect,
+):
+    pool = await tuition_port.core.pool()
+    attempts = 0
+
+    class AuditConnection:
+        def __init__(self, connection):
+            self.connection = connection
+
+        async def execute(self, statement, *args):
+            if attempts > 1 or committed_before_disconnect:
+                await self.connection.execute(statement, *args)
+            if attempts == 1:
+                raise asyncpg.ConnectionDoesNotExistError('simulated disconnect')
+
+    class AuditPool:
+        @asynccontextmanager
+        async def acquire(self):
+            nonlocal attempts
+            attempts += 1
+            async with pool.acquire() as conn:
+                yield AuditConnection(conn)
+
+    async def audit_pool():
+        return AuditPool()
+
+    monkeypatch.setattr(tuition_port.core, 'pool', audit_pool)
+    event = ledger._refusal_event(actor_user_id=http.people['admin'], action='idempotency_conflict',
+                                  subject_type='tuition_payment', request_id='audit-retry')
+    await tuition_port._write_refusal_audit(event)
+    assert attempts == 2
+    assert await http.con.fetchval(
+        "SELECT count(*) FROM finance_audit_events WHERE request_id='audit-retry'",
+    ) == 1
+    assert await http.con.fetchval('SELECT count(*) FROM tuition_payments') == 0
 
 
 # ────────── FIN-10: the dashboard reconciles to the ledger, and says which figures ──────────

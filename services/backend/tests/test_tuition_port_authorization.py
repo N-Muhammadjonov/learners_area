@@ -74,7 +74,8 @@ class Conn:
             return {'detail':None,'transactions':0,'currencies':None,'issue_count':0}
         if 'WITH charges AS MATERIALIZED' in sql:
             return {'charged': 0, 'allocated': 0, 'credited': 0, 'collected': 0,
-                    'refunded': 0, 'overdue': 0, 'beneficiary_name': None, 'next_due': None}
+                    'refunded': 0, 'overdue': 0, 'beneficiary_name': None, 'next_due': None,
+                    'prepaid_schema_ready': False}
         return None
 
     async def fetch(self, *args):

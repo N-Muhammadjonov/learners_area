@@ -91,17 +91,43 @@ async def balances(con, code):
 
 
 @pytest.mark.asyncio
-async def test_charge_with_recognized_revenue_requires_explicit_correction(database):
+@pytest.mark.parametrize('recognized', (125_000, 800_000))
+async def test_charge_with_recognized_revenue_requires_explicit_correction(database, recognized):
     con, _, people = database
     charge = await posted_charge(con, people)
     await ledger.recognize_revenue(con, actor_user_id=people['owner'], student_user_id=people['student'],
-                                   amount_minor=125_000)
+                                   amount_minor=recognized)
     with pytest.raises(LedgerError) as refused:
         await ledger.reverse_charge(con, actor_user_id=people['owner'], charge_id=charge['id'], reason='Correction')
     assert refused.value.code == 'charge_requires_revenue_correction'
-    assert await balances(con, 'deferred_tuition_revenue') == -675_000
-    assert await balances(con, 'tuition_revenue') == -125_000
+    assert refused.value.details['chargeId'] == str(charge['id'])
+    assert refused.value.details['requiredAction'] == 'approved_revenue_recognition_correction'
+    assert await balances(con, 'deferred_tuition_revenue') == recognized - 800_000
+    assert await balances(con, 'tuition_revenue') == -recognized
     assert await con.fetchval("SELECT status FROM tuition_charges WHERE id=$1", charge['id']) == 'posted'
+
+
+@pytest.mark.asyncio
+async def test_charge_reversal_uses_deferred_balance_when_recognition_transaction_started_first(database):
+    con, schema, people = database
+    older = await asyncpg.connect(DSN, server_settings={'search_path': f'"{schema}", public'})
+    try:
+        async with older.transaction():
+            recognition_transaction_time = await older.fetchval('SELECT now()')
+            charge = await posted_charge(con, people)
+            assert recognition_transaction_time < charge['posted_at']
+            await ledger.recognize_revenue(
+                older, actor_user_id=people['owner'], student_user_id=people['student'],
+                amount_minor=800_000,
+            )
+    finally:
+        await older.close()
+
+    with pytest.raises(LedgerError, match='charge_requires_revenue_correction'):
+        await ledger.reverse_charge(con, actor_user_id=people['owner'], charge_id=charge['id'],
+                                    reason='Correction')
+    assert await balances(con, 'deferred_tuition_revenue') == 0
+    assert await con.fetchval('SELECT count(*) FROM tuition_charges WHERE is_reversal') == 0
 
 
 @pytest.mark.asyncio

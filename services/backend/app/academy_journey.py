@@ -41,10 +41,16 @@ WITH events AS (
     SELECT 'assignment_completed',t.assignment_id::text,t.completed_at,a.title,NULL,NULL,NULL,NULL
       FROM assignment_targets t JOIN assignments a ON a.id=t.assignment_id
      WHERE t.student_user_id=$1 AND t.status='completed' AND t.completed_at IS NOT NULL
+), page AS (
+    SELECT * FROM events
+     ORDER BY happened_at DESC,kind,id
+     LIMIT $2 OFFSET $3
 )
-SELECT * FROM events
- ORDER BY happened_at DESC,kind,id
- LIMIT $2 OFFSET $3
+SELECT page.*, profile.target_band, profile.exam_date
+  FROM (VALUES (1)) AS anchor(n)
+  LEFT JOIN page ON true
+  LEFT JOIN onboarding_profiles profile ON $4::boolean AND profile.user_id=$1
+ ORDER BY page.happened_at DESC,page.kind,page.id
 """
 
 STUDENT_LINKS = {
@@ -60,9 +66,11 @@ STUDENT_LINKS = {
 
 
 async def timeline(conn: Connection, student: UUID, role: str, page: int) -> dict:
-    rows = await conn.fetch(TIMELINE_SQL,student,PAGE_SIZE+1,PAGE_SIZE*(page-1))
+    rows = await conn.fetch(TIMELINE_SQL, student, PAGE_SIZE + 1, PAGE_SIZE * (page - 1), role != 'guardian')
+    profile = rows[0]
+    events = [row for row in rows if row['kind'] is not None]
     items = []
-    for row in rows[:PAGE_SIZE]:
+    for row in events[:PAGE_SIZE]:
         kind, reference = row['kind'],row['reference']
         item = {
             'kind':kind,'occurredAt':row['happened_at'].isoformat(),'title':row['title'],
@@ -74,8 +82,7 @@ async def timeline(conn: Connection, student: UUID, role: str, page: int) -> dic
             item['href'] = f'/app/teacher/students/{student}?submission={reference}#submission-{reference}'
         items.append(item)
     goal = None
-    if role!='guardian':
-        row = await conn.fetchrow('SELECT target_band,exam_date FROM onboarding_profiles WHERE user_id=$1',student)
-        if row and (row['target_band'] is not None or row['exam_date'] is not None):
-            goal = {'targetBand':row['target_band'],'examDate':row['exam_date'].isoformat() if row['exam_date'] else None}
-    return {'items':items,'goal':goal,'page':page,'hasNext':len(rows)>PAGE_SIZE}
+    if role != 'guardian' and (profile['target_band'] is not None or profile['exam_date'] is not None):
+        exam_date = profile['exam_date']
+        goal = {'targetBand': profile['target_band'], 'examDate': exam_date.isoformat() if exam_date else None}
+    return {'items':items,'goal':goal,'page':page,'hasNext':len(events)>PAGE_SIZE}
