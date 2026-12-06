@@ -89,6 +89,1231 @@
         "definitionEn": "Remember and remain able to use something after learning it.",
         "translationUz": "bilimni xotirada saqlamoq",
         "example": "Retrieving an idea from memory helps students retain knowledge."
+      },
+      {
+        "term": "crèche",
+        "partOfSpeech": "noun",
+        "definitionEn": "A place where babies and young children are looked after while their parents are busy.",
+        "translationUz": "bolalar parvarishlash xonasi, yasli",
+        "example": "There's a crèche at the gym, so I can exercise without worrying about my daughter."
+      },
+      {
+        "term": "nursery school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school providing early education before primary school.",
+        "translationUz": "maktabgacha ta'lim muassasasi, bolalar bog'chasi",
+        "example": "My son starts nursery school in September."
+      },
+      {
+        "term": "primary school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school for children in the first main stage of formal schooling.",
+        "translationUz": "boshlang'ich maktab",
+        "example": "We live five minutes from the primary school."
+      },
+      {
+        "term": "primary education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The first main stage of formal education, covering basic skills.",
+        "translationUz": "boshlang'ich ta'lim",
+        "example": "Good primary education gives children a strong foundation in reading and maths."
+      },
+      {
+        "term": "secondary school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school for pupils after primary school.",
+        "translationUz": "o'rta maktab",
+        "example": "I met my closest friend at secondary school."
+      },
+      {
+        "term": "secondary education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Formal education following primary education.",
+        "translationUz": "o'rta ta'lim",
+        "example": "Access to secondary education is still limited in some rural areas."
+      },
+      {
+        "term": "comprehensive school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A secondary school that admits pupils without selecting them by academic ability.",
+        "translationUz": "akademik saralashsiz qabul qiladigan o'rta maktab",
+        "example": "Both of my children go to the local comprehensive school."
+      },
+      {
+        "term": "comprehensive schooling",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A system of secondary education without academic selection at admission.",
+        "translationUz": "akademik saralashsiz umumiy o'rta ta'lim",
+        "example": "Supporters of comprehensive schooling argue that children should learn together regardless of ability."
+      },
+      {
+        "term": "grammar school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A British secondary school that selects pupils mainly through academic entrance tests.",
+        "translationUz": "imtihon asosida qabul qiladigan o'rta maktab (Britaniya)",
+        "example": "My cousin took an entrance test for a grammar school."
+      },
+      {
+        "term": "public school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "In Britain, a type of independent fee-paying school; in the US and many other countries, a state-funded school.",
+        "translationUz": "nufuzli mustaqil pullik maktab (Britaniya); davlat maktabi (AQSh va boshqa joylarda)",
+        "example": "In Britain, a public school can charge substantial fees."
+      },
+      {
+        "term": "private school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school run independently of the state, typically charging fees.",
+        "translationUz": "xususiy maktab",
+        "example": "They decided against a private school because of the cost."
+      },
+      {
+        "term": "fee-paying school",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school where families pay for their children's education.",
+        "translationUz": "to'lovli maktab",
+        "example": "I went to a fee-paying school for two years before moving to a state school."
+      },
+      {
+        "term": "full-time education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Education that forms a person's main regular study commitment.",
+        "translationUz": "kunduzgi, to'liq vaqtli ta'lim",
+        "example": "It's difficult to work forty hours a week while in full-time education."
+      },
+      {
+        "term": "sixth-form college",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A British college mainly preparing students for qualifications after compulsory secondary schooling.",
+        "translationUz": "majburiy o'rta ta'limdan keyingi malaka imtihonlariga tayyorlov kolleji (Britaniya)",
+        "example": "My sister chose a sixth-form college because it offered the subjects she wanted."
+      },
+      {
+        "term": "higher education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Education beyond secondary school, usually at a university or college.",
+        "translationUz": "oliy ta'lim",
+        "example": "My parents never had the chance to go into higher education."
+      },
+      {
+        "term": "tertiary education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Post-secondary education at universities, colleges or equivalent institutions.",
+        "translationUz": "o'rta ta'limdan keyingi ta'lim",
+        "example": "The cost of tertiary education varies widely between countries."
+      },
+      {
+        "term": "compulsory education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Education legally required for people within a specified age group.",
+        "translationUz": "majburiy ta'lim",
+        "example": "Countries differ in how they organise compulsory education."
+      },
+      {
+        "term": "school-leaving age",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The age at which a person may legally leave school in a particular system.",
+        "translationUz": "maktabni qonunan tark etish mumkin bo'lgan yosh",
+        "example": "Would raising the school-leaving age help more teenagers gain qualifications?"
+      },
+      {
+        "term": "take a range of subjects",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To study several different subjects.",
+        "translationUz": "turli fanlarni o'qimoq",
+        "example": "At my school, you take a range of subjects before choosing a specialism."
+      },
+      {
+        "term": "arts",
+        "partOfSpeech": "noun",
+        "definitionEn": "Subjects concerned with culture, expression and the humanities.",
+        "translationUz": "gumanitar va ijodiy fanlar",
+        "example": "She was always more interested in the arts than in maths."
+      },
+      {
+        "term": "sciences",
+        "partOfSpeech": "noun",
+        "definitionEn": "Subjects that study the natural world systematically.",
+        "translationUz": "tabiiy va aniq fanlar",
+        "example": "Our school has excellent facilities for the sciences."
+      },
+      {
+        "term": "technical subjects",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Subjects focused on practical or applied knowledge and skills.",
+        "translationUz": "texnik va amaliy fanlar",
+        "example": "I'd like more technical subjects to be available at school."
+      },
+      {
+        "term": "gain admission to",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To be accepted into an institution or course.",
+        "translationUz": "o'qishga qabul qilinmoq",
+        "example": "You need a strong portfolio to gain admission to that design course."
+      },
+      {
+        "term": "cram for an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To study intensely shortly before an examination.",
+        "translationUz": "imtihon oldidan qisqa vaqtda zo'r berib o'qimoq",
+        "example": "I hate having to cram for an exam the night before."
+      },
+      {
+        "term": "genius",
+        "partOfSpeech": "noun",
+        "definitionEn": "A person with exceptional intellectual or creative ability.",
+        "translationUz": "daho, o'ta iste'dodli inson",
+        "example": "You don't have to be a genius to learn a second language."
+      },
+      {
+        "term": "do revision",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To review previously studied material.",
+        "translationUz": "o'tilgan mavzularni takrorlamoq",
+        "example": "I usually do revision on the bus to college."
+      },
+      {
+        "term": "revise for an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To review material in preparation for a test.",
+        "translationUz": "imtihonga tayyorlanish uchun mavzularni takrorlamoq",
+        "example": "It's easier to revise for an exam when you have organised notes."
+      },
+      {
+        "term": "past papers",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Exam papers from previous years used for practice.",
+        "translationUz": "avvalgi yillardagi imtihon savollari",
+        "example": "Our teacher gave us three past papers to practise with over the weekend."
+      },
+      {
+        "term": "memorise",
+        "partOfSpeech": "verb",
+        "definitionEn": "To learn something so that it can be recalled accurately.",
+        "translationUz": "yodlamoq",
+        "example": "Don't try to memorise every word of your presentation."
+      },
+      {
+        "term": "learn by heart",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To remember something exactly without referring to a source.",
+        "translationUz": "yod olmoq",
+        "example": "There are only a few formulas we need to learn by heart."
+      },
+      {
+        "term": "rote learning",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Learning mainly by repetition rather than understanding.",
+        "translationUz": "tushunmasdan takrorlab yodlash",
+        "example": "Rote learning helped me pass the test, but I forgot most of it a week later."
+      },
+      {
+        "term": "mnemonic",
+        "partOfSpeech": "noun",
+        "definitionEn": "A phrase, pattern or other device that helps people remember information.",
+        "translationUz": "eslab qolishga yordam beradigan usul yoki ibora",
+        "example": "My teacher taught us a mnemonic for remembering the planets."
+      },
+      {
+        "term": "bury yourself in your books",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To devote most of your time and attention to studying.",
+        "translationUz": "kitoblarga sho'ng'ib, bor e'tiborini o'qishga qaratmoq",
+        "example": "You don't have to bury yourself in your books all weekend to get good results."
+      },
+      {
+        "term": "study intensively",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To study with sustained, concentrated effort.",
+        "translationUz": "jadal, diqqat bilan o'qimoq",
+        "example": "I plan to study intensively during the two weeks before my IELTS exam."
+      },
+      {
+        "term": "know a subject inside out",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To understand a subject extremely thoroughly.",
+        "translationUz": "bir fanni mukammal bilmoq",
+        "example": "To teach well, it isn't enough to know a subject inside out; you also need patience."
+      },
+      {
+        "term": "take an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To participate in a formal test.",
+        "translationUz": "imtihon topshirmoq",
+        "example": "I have to take an exam before I can get my driving licence."
+      },
+      {
+        "term": "sit an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To take a formal examination, especially in British English.",
+        "translationUz": "imtihon topshirmoq (Britaniya)",
+        "example": "She's nervous because she has to sit an exam tomorrow morning."
+      },
+      {
+        "term": "do an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To complete an examination, often in everyday speech.",
+        "translationUz": "imtihon ishlamoq, topshirmoq",
+        "example": "I'd rather do an exam in the morning than in the afternoon."
+      },
+      {
+        "term": "resit an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To take an examination again after a previous attempt.",
+        "translationUz": "imtihonni qayta topshirmoq",
+        "example": "If I don't get the required grade, I'll have to resit an exam."
+      },
+      {
+        "term": "end-of-year exam",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An examination held near the end of an academic year.",
+        "translationUz": "o'quv yili yakunidagi imtihon",
+        "example": "The end-of-year exam covers everything we've studied since September."
+      },
+      {
+        "term": "university entrance exams",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Tests used as part of admission to a university.",
+        "translationUz": "oliy o'quv yurtiga kirish imtihonlari",
+        "example": "My brother spent the summer preparing for his university entrance exams."
+      },
+      {
+        "term": "A levels",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Subject-based qualifications commonly taken after secondary school in England, Wales and Northern Ireland.",
+        "translationUz": "Britaniyadagi A-level fan malakalari",
+        "example": "She's doing her A levels in biology, chemistry and maths."
+      },
+      {
+        "term": "marks",
+        "partOfSpeech": "noun",
+        "definitionEn": "Numerical scores awarded for assessed work.",
+        "translationUz": "ballar, to'plangan ochkolar",
+        "example": "I lost a few marks because I forgot to show my calculations."
+      },
+      {
+        "term": "grades",
+        "partOfSpeech": "noun",
+        "definitionEn": "Categories or levels indicating assessed achievement.",
+        "translationUz": "baholar, o'zlashtirish darajalari",
+        "example": "My grades improved once I started reviewing my mistakes."
+      },
+      {
+        "term": "pass an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To meet the required standard in an examination.",
+        "translationUz": "imtihondan o'tmoq",
+        "example": "You can pass an exam without getting every question right."
+      },
+      {
+        "term": "fail an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To fall below the required standard in an examination.",
+        "translationUz": "imtihondan yiqilmoq",
+        "example": "It's disappointing to fail an exam, but it doesn't mean you should give up."
+      },
+      {
+        "term": "get a high grade",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To obtain a strong assessment result.",
+        "translationUz": "yuqori baho olmoq",
+        "example": "I worked hard on my essay because I wanted to get a high grade."
+      },
+      {
+        "term": "do well in an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To perform successfully in an examination.",
+        "translationUz": "imtihonni yaxshi topshirmoq",
+        "example": "A good night's sleep can help you do well in an exam."
+      },
+      {
+        "term": "do badly in an exam",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To perform poorly in an examination.",
+        "translationUz": "imtihonni yomon topshirmoq",
+        "example": "Even well-prepared students sometimes do badly in an exam because of nerves."
+      },
+      {
+        "term": "skip classes",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To deliberately miss scheduled lessons.",
+        "translationUz": "darslarga ataylab bormaslik",
+        "example": "I used to skip classes when I was younger, and I regret it now."
+      },
+      {
+        "term": "assess work",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To evaluate work against relevant standards or criteria.",
+        "translationUz": "bajarilgan ishni baholamoq",
+        "example": "Teachers often assess work using a set of clear criteria."
+      },
+      {
+        "term": "assessment",
+        "partOfSpeech": "noun",
+        "definitionEn": "The process of evaluating someone's work or ability.",
+        "translationUz": "baholash, bilimni tekshirish",
+        "example": "The final assessment includes a short presentation."
+      },
+      {
+        "term": "get feedback",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To receive comments that help you understand or improve your work.",
+        "translationUz": "fikr-mulohaza olmoq",
+        "example": "Can I get feedback on my speaking before the exam?"
+      },
+      {
+        "term": "give feedback",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To offer comments intended to help someone improve.",
+        "translationUz": "fikr-mulohaza bildirmoq",
+        "example": "Our tutor takes time to give feedback on every essay."
+      },
+      {
+        "term": "composition",
+        "partOfSpeech": "noun",
+        "definitionEn": "A piece of writing, often a school exercise on a topic.",
+        "translationUz": "insho, yozma mashq",
+        "example": "For homework, we had to write a composition about our favourite place."
+      },
+      {
+        "term": "essay",
+        "partOfSpeech": "noun",
+        "definitionEn": "A structured piece of writing developing an argument or discussing a topic.",
+        "translationUz": "esse, dalilli yozma ish",
+        "example": "I've finished my essay, but I still need to check the references."
+      },
+      {
+        "term": "assignment",
+        "partOfSpeech": "noun",
+        "definitionEn": "A task set as part of a course, such as a presentation or written work.",
+        "translationUz": "o'quv topshirig'i",
+        "example": "I can't go out tonight because I have an assignment due tomorrow."
+      },
+      {
+        "term": "project",
+        "partOfSpeech": "noun",
+        "definitionEn": "A planned piece of work involving investigation or creation.",
+        "translationUz": "loyiha",
+        "example": "Our group spent a month working on a project about local wildlife."
+      },
+      {
+        "term": "portfolio",
+        "partOfSpeech": "noun",
+        "definitionEn": "A collection of work demonstrating someone's skills or development.",
+        "translationUz": "ishlar va yutuqlar to'plami, portfolio",
+        "example": "Take your portfolio to the interview so they can see your best designs."
+      },
+      {
+        "term": "dissertation",
+        "partOfSpeech": "noun",
+        "definitionEn": "An extended research-based academic work submitted for a qualification.",
+        "translationUz": "ilmiy-tadqiqotga asoslangan bitiruv ishi",
+        "example": "I'm collecting survey responses for my master's dissertation."
+      },
+      {
+        "term": "thesis",
+        "partOfSpeech": "noun",
+        "definitionEn": "An extended academic work presenting research, often for a research degree.",
+        "translationUz": "ilmiy dissertatsiya",
+        "example": "Her doctoral thesis took nearly four years to complete."
+      },
+      {
+        "term": "mind map",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A diagram connecting related ideas visually.",
+        "translationUz": "fikrlar xaritasi",
+        "example": "I made a mind map before starting my presentation."
+      },
+      {
+        "term": "first draft",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The initial written version of a piece of work.",
+        "translationUz": "birinchi qoralama",
+        "example": "Don't worry if your first draft isn't perfect."
+      },
+      {
+        "term": "write up the final version",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To produce the completed written version after revision.",
+        "translationUz": "yakuniy variantni yozib tayyorlamoq",
+        "example": "Once my tutor checks the draft, I can write up the final version."
+      },
+      {
+        "term": "plagiarism",
+        "partOfSpeech": "noun",
+        "definitionEn": "Presenting someone else's work or ideas as your own without proper acknowledgement.",
+        "translationUz": "plagiat, o'zganing ishini o'ziniki qilib ko'rsatish",
+        "example": "Copying a paragraph from a website without credit is plagiarism."
+      },
+      {
+        "term": "all your own work",
+        "partOfSpeech": "phrase",
+        "definitionEn": "Work genuinely produced by you rather than someone else.",
+        "translationUz": "to'liq o'zingiz bajargan ish",
+        "example": "Before you submit the essay, make sure it is all your own work."
+      },
+      {
+        "term": "cut and paste",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To move or copy digital material from one place to another.",
+        "translationUz": "kesib ko'chirmoq, boshqa joyga joylamoq",
+        "example": "You can cut and paste the paragraph into a new document."
+      },
+      {
+        "term": "plagiarism declaration",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A statement confirming that submitted work complies with academic integrity rules.",
+        "translationUz": "akademik halollik haqidagi deklaratsiya",
+        "example": "I had to sign a plagiarism declaration before uploading my dissertation."
+      },
+      {
+        "term": "plagiarism form",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A form used to confirm compliance with academic integrity requirements.",
+        "translationUz": "plagiatga oid tasdiqlash blankasi",
+        "example": "The department asked us to complete a plagiarism form with our coursework."
+      },
+      {
+        "term": "acknowledge your sources",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To give appropriate credit to the materials or ideas you use.",
+        "translationUz": "foydalanilgan manbalarni ko'rsatmoq",
+        "example": "If you include someone else's ideas, remember to acknowledge your sources."
+      },
+      {
+        "term": "cite your sources",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To identify the sources you refer to in a piece of work.",
+        "translationUz": "manbalarga havola keltirmoq",
+        "example": "Make sure you cite your sources even when you paraphrase."
+      },
+      {
+        "term": "deadline",
+        "partOfSpeech": "noun",
+        "definitionEn": "The latest time or date by which something must be completed.",
+        "translationUz": "yakuniy muddat",
+        "example": "Can we move the deadline to Friday?"
+      },
+      {
+        "term": "hand in work",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To give completed work to the person responsible for receiving it.",
+        "translationUz": "bajarilgan ishni topshirmoq",
+        "example": "We can hand in work early if we've already finished it."
+      },
+      {
+        "term": "submit work",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To deliver completed work for review or assessment.",
+        "translationUz": "bajarilgan ishni rasmiy topshirmoq",
+        "example": "Students now submit work online instead of printing it."
+      },
+      {
+        "term": "carry out research",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To investigate a subject systematically to develop understanding.",
+        "translationUz": "tadqiqot olib bormoq",
+        "example": "The team received funding to carry out research into childhood obesity."
+      },
+      {
+        "term": "do research",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To gather and examine information systematically.",
+        "translationUz": "izlanish, tadqiqot qilmoq",
+        "example": "I always do research before buying a new laptop."
+      },
+      {
+        "term": "academic",
+        "partOfSpeech": "noun",
+        "definitionEn": "A person who teaches or conducts research at a higher education institution.",
+        "translationUz": "oliy ta'limda dars beruvchi yoki tadqiqotchi",
+        "example": "An academic from Oxford came to speak at our college."
+      },
+      {
+        "term": "academic staff",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "People employed in university teaching or research collectively.",
+        "translationUz": "oliy ta'limdagi o'qituvchi va tadqiqotchilar jamoasi",
+        "example": "The academic staff were available to answer questions during the open day."
+      },
+      {
+        "term": "academic journal",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A publication containing scholarly research and discussion.",
+        "translationUz": "ilmiy jurnal",
+        "example": "I found the original study in an academic journal."
+      },
+      {
+        "term": "paper",
+        "partOfSpeech": "noun",
+        "definitionEn": "A scholarly written account of research, analysis or argument.",
+        "translationUz": "ilmiy maqola",
+        "example": "Our lecturer shared a paper on bilingual education."
+      },
+      {
+        "term": "academic article",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A scholarly article presenting research or analysis.",
+        "translationUz": "ilmiy maqola",
+        "example": "Reading one academic article can take me an entire evening."
+      },
+      {
+        "term": "access materials online",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To obtain or use resources through the internet.",
+        "translationUz": "o'quv materiallaridan internet orqali foydalanmoq",
+        "example": "I can access materials online even when the library is closed."
+      },
+      {
+        "term": "inter-library loan",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An arrangement in which a library obtains a resource from another library for a reader.",
+        "translationUz": "kutubxonalararo kitob olish xizmati",
+        "example": "The book was unavailable locally, so I requested an inter-library loan."
+      },
+      {
+        "term": "open educational resources",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Learning and teaching materials licensed for free use and permitted reuse or adaptation.",
+        "translationUz": "ochiq litsenziyali ta'lim resurslari",
+        "example": "Open educational resources helped our teacher prepare lessons without buying expensive textbooks."
+      },
+      {
+        "term": "demanding course",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A course that requires considerable effort, time or ability.",
+        "translationUz": "katta mehnat talab qiladigan kurs",
+        "example": "Medicine is a demanding course, but my sister loves it."
+      },
+      {
+        "term": "drop out of a course",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To leave a course before completing it.",
+        "translationUz": "kursni tugatmasdan tark etmoq",
+        "example": "Financial difficulties forced him to drop out of a course he enjoyed."
+      },
+      {
+        "term": "finals",
+        "partOfSpeech": "noun",
+        "definitionEn": "The final examinations of a course or degree.",
+        "translationUz": "kurs yoki diplom dasturining yakuniy imtihonlari",
+        "example": "I haven't made any plans for June because of my finals."
+      },
+      {
+        "term": "well-qualified",
+        "partOfSpeech": "adjective",
+        "definitionEn": "Having suitable formal qualifications for a role.",
+        "translationUz": "yetarli malakaga ega, yaxshi malakali",
+        "example": "They are looking for a well-qualified teacher with classroom experience."
+      },
+      {
+        "term": "undergraduate studies",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Study towards a first university degree.",
+        "translationUz": "bakalavriat bosqichidagi ta'lim",
+        "example": "She worked part-time throughout her undergraduate studies."
+      },
+      {
+        "term": "undergraduate",
+        "partOfSpeech": "noun",
+        "definitionEn": "A student working towards a first university degree.",
+        "translationUz": "bakalavriat talabasi",
+        "example": "As an undergraduate, I lived with three other students."
+      },
+      {
+        "term": "bachelor's degree",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A first university-level degree in many educational systems.",
+        "translationUz": "bakalavr darajasi",
+        "example": "You need a bachelor's degree for most of the jobs I've looked at."
+      },
+      {
+        "term": "programme of study",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An organised set of learning activities leading towards an educational goal.",
+        "translationUz": "tizimli o'quv dasturi",
+        "example": "My adviser helped me choose a programme of study that suits my interests."
+      },
+      {
+        "term": "module",
+        "partOfSpeech": "noun",
+        "definitionEn": "A distinct unit within a larger course or programme.",
+        "translationUz": "o'quv moduli, kurs bo'limi",
+        "example": "I chose a module on digital marketing this semester."
+      },
+      {
+        "term": "academic credits",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Units recording successfully completed study in a qualification system.",
+        "translationUz": "o'zlashtirilgan ta'lim hajmini ifodalovchi kreditlar",
+        "example": "Can I transfer my academic credits if I change universities?"
+      },
+      {
+        "term": "graduate",
+        "partOfSpeech": "verb",
+        "definitionEn": "To complete the requirements for a degree.",
+        "translationUz": "oliy ta'limni tugatmoq",
+        "example": "I hope to graduate next summer and start working."
+      },
+      {
+        "term": "graduate",
+        "partOfSpeech": "noun",
+        "definitionEn": "A person who has completed a degree.",
+        "translationUz": "oliy ta'lim bitiruvchisi",
+        "example": "As a recent graduate, I found it difficult to get my first job."
+      },
+      {
+        "term": "postgraduate studies",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Degree-level study undertaken after a first university degree.",
+        "translationUz": "bakalavrdan keyingi ta'lim",
+        "example": "I'm saving money for postgraduate studies abroad."
+      },
+      {
+        "term": "postgraduate",
+        "partOfSpeech": "noun",
+        "definitionEn": "A student undertaking degree-level study after a first degree.",
+        "translationUz": "bakalavrdan keyingi bosqich talabasi",
+        "example": "My flatmate is a postgraduate studying linguistics."
+      },
+      {
+        "term": "master's degree",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A postgraduate qualification involving advanced study and sometimes research.",
+        "translationUz": "magistr darajasi",
+        "example": "My colleague is doing a master's degree while working full-time."
+      },
+      {
+        "term": "PhD",
+        "partOfSpeech": "noun",
+        "definitionEn": "A research doctorate normally requiring an original contribution to a field.",
+        "translationUz": "ilmiy doktorlik darajasi (PhD)",
+        "example": "He's thinking about doing a PhD in computer science."
+      },
+      {
+        "term": "doctorate",
+        "partOfSpeech": "noun",
+        "definitionEn": "An advanced doctoral degree, often based on original research.",
+        "translationUz": "doktorlik ilmiy darajasi",
+        "example": "She completed her doctorate at the age of thirty."
+      },
+      {
+        "term": "specialise in a field",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To focus study or work on a particular subject area.",
+        "translationUz": "muayyan sohaga ixtisoslashmoq",
+        "example": "It's useful to specialise in a field that you genuinely enjoy."
+      },
+      {
+        "term": "university campus",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The grounds and buildings belonging to a university.",
+        "translationUz": "universitet hududi va binolari",
+        "example": "There's a small supermarket on the university campus."
+      },
+      {
+        "term": "lecture theatre",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A room designed to accommodate a large audience for lectures.",
+        "translationUz": "katta ma'ruza auditoriyasi (Britaniya)",
+        "example": "I arrived late and couldn't find a seat in the lecture theatre."
+      },
+      {
+        "term": "lecture hall",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A large room used for teaching an audience.",
+        "translationUz": "ma'ruza zali",
+        "example": "It was so quiet in the lecture hall that everyone could hear my phone ring."
+      },
+      {
+        "term": "lecture",
+        "partOfSpeech": "noun",
+        "definitionEn": "A formal teaching talk given to an audience.",
+        "translationUz": "ma'ruza",
+        "example": "I missed the morning lecture because my train was cancelled."
+      },
+      {
+        "term": "lecturer",
+        "partOfSpeech": "noun",
+        "definitionEn": "A person who gives lectures or holds a university teaching role.",
+        "translationUz": "oliy ta'lim o'qituvchisi, ma'ruzachi",
+        "example": "Our lecturer makes even difficult topics easy to understand."
+      },
+      {
+        "term": "take notes",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To record key information while reading or listening.",
+        "translationUz": "qaydlar yozib olmoq",
+        "example": "I use a small notebook to take notes during meetings."
+      },
+      {
+        "term": "seminar",
+        "partOfSpeech": "noun",
+        "definitionEn": "A class or meeting involving detailed discussion of a subject.",
+        "translationUz": "seminar, muhokama darsi",
+        "example": "We had a lively debate in today's seminar."
+      },
+      {
+        "term": "tutor",
+        "partOfSpeech": "noun",
+        "definitionEn": "A teacher who provides individual or small-group guidance.",
+        "translationUz": "individual yoki kichik guruhga yo'l-yo'riq beruvchi o'qituvchi",
+        "example": "I asked my tutor to help me with pronunciation."
+      },
+      {
+        "term": "tutorial",
+        "partOfSpeech": "noun",
+        "definitionEn": "A session providing individual or small-group academic guidance.",
+        "translationUz": "individual yoki kichik guruhdagi yo'naltiruvchi dars",
+        "example": "I booked a tutorial to discuss my essay."
+      },
+      {
+        "term": "live on campus",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To have accommodation within the university campus area.",
+        "translationUz": "universitet hududida yashamoq",
+        "example": "I'd prefer to live on campus so I don't have to commute every day."
+      },
+      {
+        "term": "halls of residence",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "University accommodation in shared residential buildings.",
+        "translationUz": "talabalar yotoqxonalari",
+        "example": "We met during our first week in the halls of residence."
+      },
+      {
+        "term": "admissions office",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The department responsible for applications and admission.",
+        "translationUz": "qabul bo'limi",
+        "example": "I'll call the admissions office to check whether they received my documents."
+      },
+      {
+        "term": "entry requirements",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Qualifications or other conditions needed for admission.",
+        "translationUz": "o'qishga kirish talablari",
+        "example": "Have you checked the entry requirements for that university?"
+      },
+      {
+        "term": "submit an application",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To formally send a request for admission or consideration.",
+        "translationUz": "arizani rasmiy topshirmoq",
+        "example": "You have until Monday to submit an application."
+      },
+      {
+        "term": "funding",
+        "partOfSpeech": "noun",
+        "definitionEn": "Money provided to support a project, education or another activity.",
+        "translationUz": "moliyalashtirish, ajratilgan mablag'",
+        "example": "The laboratory couldn't buy new equipment without extra funding."
+      },
+      {
+        "term": "financial support",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Money made available to help someone meet costs.",
+        "translationUz": "moliyaviy yordam",
+        "example": "My family gave me financial support while I was at university."
+      },
+      {
+        "term": "tuition fees",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Charges paid for teaching on a course.",
+        "translationUz": "o'qish to'lovlari, kontrakt puli",
+        "example": "The tuition fees are higher than I expected."
+      },
+      {
+        "term": "living expenses",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The costs of everyday needs such as rent, food and transport.",
+        "translationUz": "yashash xarajatlari",
+        "example": "I spend most of my salary on rent and other living expenses."
+      },
+      {
+        "term": "student loan",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Borrowed money used to help pay study costs.",
+        "translationUz": "talabalar uchun ta'lim krediti",
+        "example": "I'm still paying off my student loan."
+      },
+      {
+        "term": "take out a loan",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To arrange to borrow money under agreed conditions.",
+        "translationUz": "kredit olmoq",
+        "example": "We may need to take out a loan to buy a car."
+      },
+      {
+        "term": "scholarship",
+        "partOfSpeech": "noun",
+        "definitionEn": "Financial support awarded for study according to specified criteria.",
+        "translationUz": "stipendiya, o'qishni moliyalashtiruvchi grant",
+        "example": "She won a scholarship that covers her tuition fees."
+      },
+      {
+        "term": "bursary",
+        "partOfSpeech": "noun",
+        "definitionEn": "A grant for study, commonly based on financial need in some systems.",
+        "translationUz": "o'qish uchun moliyaviy yordam, ko'pincha ehtiyoj asosida",
+        "example": "Without the bursary, I couldn't have afforded my train fares."
+      },
+      {
+        "term": "student union",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An organisation representing students and supporting student life.",
+        "translationUz": "talabalar uyushmasi",
+        "example": "The student union is organising a welcome party on Friday."
+      },
+      {
+        "term": "student societies",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Student-run groups organised around shared interests or activities.",
+        "translationUz": "talabalar qiziqish uyushmalari",
+        "example": "Joining student societies is a great way to make friends in your first year."
+      },
+      {
+        "term": "student clubs",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Groups of students who meet for shared hobbies or activities.",
+        "translationUz": "talabalar to'garaklari",
+        "example": "There are student clubs for everything from chess to photography."
+      },
+      {
+        "term": "academic year",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The annual period in which an institution organises teaching and assessment.",
+        "translationUz": "o'quv yili",
+        "example": "I'm planning to study abroad for one academic year."
+      },
+      {
+        "term": "equality of opportunity",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Fair chances for people to access opportunities and achieve their potential.",
+        "translationUz": "imkoniyatlar tengligi",
+        "example": "Affordable childcare can improve equality of opportunity for working parents."
+      },
+      {
+        "term": "selective education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Education in which admission depends on selection criteria, such as academic performance.",
+        "translationUz": "saralash asosidagi ta'lim",
+        "example": "Selective education remains a controversial issue among parents."
+      },
+      {
+        "term": "selective schooling",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A school system in which pupils are admitted according to selection criteria.",
+        "translationUz": "saralab qabul qiluvchi maktab ta'limi",
+        "example": "Some families move house to gain access to selective schooling."
+      },
+      {
+        "term": "educational achievement",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Success or attainment in learning.",
+        "translationUz": "ta'limdagi yutuq, o'quv natijasi",
+        "example": "Family income should not determine a child's educational achievement."
+      },
+      {
+        "term": "elitism",
+        "partOfSpeech": "noun",
+        "definitionEn": "The practice or attitude of favouring a supposedly superior or privileged group.",
+        "translationUz": "elitizm, imtiyozli kichik guruhni ustun qo'yish",
+        "example": "The club was criticised for its elitism after refusing to welcome newcomers."
+      },
+      {
+        "term": "be inherent in a system",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To exist as a built-in feature of a system.",
+        "translationUz": "tizimning o'ziga xos, ajralmas xususiyati bo'lmoq",
+        "example": "Unfairness may be inherent in a system that rewards wealth rather than effort."
+      },
+      {
+        "term": "school league tables",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Rankings of schools based on selected performance measures.",
+        "translationUz": "maktablar reyting jadvallari",
+        "example": "I looked at the school league tables, but I also wanted to visit the schools myself."
+      },
+      {
+        "term": "perpetuate inequalities",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To cause unequal conditions or opportunities to continue.",
+        "translationUz": "tengsizliklarning davom etishiga sabab bo'lmoq",
+        "example": "Charging high fees can perpetuate inequalities in access to education."
+      },
+      {
+        "term": "raise standards",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To improve the quality or level of performance expected or achieved.",
+        "translationUz": "sifat yoki natija darajasini oshirmoq",
+        "example": "The school hired more qualified teachers to raise standards."
+      },
+      {
+        "term": "educational institutions",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Organisations providing education, including schools, colleges and universities.",
+        "translationUz": "ta'lim muassasalari",
+        "example": "Many educational institutions offer online courses alongside classroom teaching."
+      },
+      {
+        "term": "two-tier system",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "A system with two distinct levels, often differing in quality or access.",
+        "translationUz": "ikki darajali tizim",
+        "example": "We risk creating a two-tier system if only wealthy families can afford extra tuition."
+      },
+      {
+        "term": "perceive",
+        "partOfSpeech": "verb",
+        "definitionEn": "To see, interpret or understand something in a particular way.",
+        "translationUz": "idrok etmoq, muayyan tarzda qabul qilmoq",
+        "example": "People often perceive silence as a sign of agreement."
+      },
+      {
+        "term": "better-off",
+        "partOfSpeech": "adjective",
+        "definitionEn": "Having more money or resources than others.",
+        "translationUz": "moliyaviy ahvoli yaxshiroq, badavlatroq",
+        "example": "Better-off families can often afford private lessons for their children."
+      },
+      {
+        "term": "less well-off",
+        "partOfSpeech": "adjective",
+        "definitionEn": "Having fewer financial resources than others.",
+        "translationUz": "moliyaviy ahvoli uncha yaxshi bo'lmagan",
+        "example": "The discount makes the course accessible to less well-off students."
+      },
+      {
+        "term": "well-endowed schools",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Schools supported by substantial financial resources, property or gifts.",
+        "translationUz": "katta moliyaviy zaxiralarga ega maktablar",
+        "example": "Well-endowed schools can afford facilities that smaller schools may lack."
+      },
+      {
+        "term": "depress opportunities",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To reduce people's chances of access or success.",
+        "translationUz": "imkoniyatlarni kamaytirmoq",
+        "example": "Poor transport links can depress opportunities for young people in rural areas."
+      },
+      {
+        "term": "excel",
+        "partOfSpeech": "verb",
+        "definitionEn": "To perform exceptionally well at something.",
+        "translationUz": "juda yaxshi natija ko'rsatmoq, ajralib turmoq",
+        "example": "You don't have to excel at maths to enjoy science."
+      },
+      {
+        "term": "less privileged students",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Learners with fewer social, financial or educational advantages.",
+        "translationUz": "imkoniyatlari cheklanganroq talabalar",
+        "example": "The charity provides free laptops to less privileged students."
+      },
+      {
+        "term": "three Rs",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "The traditional basic skills of reading, writing and arithmetic.",
+        "translationUz": "o'qish, yozish va hisoblashning uch asosiy ko'nikmasi",
+        "example": "Children need a solid grasp of the three Rs before moving on to more complex subjects."
+      },
+      {
+        "term": "literacy",
+        "partOfSpeech": "noun",
+        "definitionEn": "The ability to read and write effectively.",
+        "translationUz": "savodxonlik, o'qish va yozish qobiliyati",
+        "example": "The local library runs free literacy classes for adults."
+      },
+      {
+        "term": "numeracy",
+        "partOfSpeech": "noun",
+        "definitionEn": "The ability to understand and use numbers and basic mathematical ideas.",
+        "translationUz": "sonlar bilan ishlash va hisoblash savodxonligi",
+        "example": "Basic numeracy helps you manage your money and compare prices."
+      },
+      {
+        "term": "curriculum reform",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Changes to the content or organisation of what is taught.",
+        "translationUz": "o'quv dasturini isloh qilish",
+        "example": "Teachers asked for more time to prepare for curriculum reform."
+      },
+      {
+        "term": "national syllabus",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An officially specified plan of topics or learning outcomes to be covered.",
+        "translationUz": "milliy o'quv dasturi, belgilangan fan mazmuni",
+        "example": "The new textbook follows the national syllabus."
+      },
+      {
+        "term": "lifelong education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Education pursued throughout life beyond initial schooling.",
+        "translationUz": "umr bo'yi ta'lim olish",
+        "example": "Public libraries play an important role in lifelong education."
+      },
+      {
+        "term": "continuing education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Further learning undertaken beyond initial schooling, often by adults.",
+        "translationUz": "boshlang'ich ta'lim bosqichidan keyin davom etadigan ta'lim",
+        "example": "My employer pays for continuing education courses."
+      },
+      {
+        "term": "mature student",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An adult student older than the typical entry age of a course.",
+        "translationUz": "odatdagi kirish yoshidan kattaroq talaba",
+        "example": "I returned to university as a mature student after raising my children."
+      },
+      {
+        "term": "special needs education",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Educational provision adapted to learners with particular learning or disability-related needs.",
+        "translationUz": "alohida ta'lim ehtiyojlariga moslashtirilgan ta'lim",
+        "example": "The school is investing in staff training for special needs education."
+      },
+      {
+        "term": "one-to-one teaching",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Teaching involving one teacher working directly with one learner.",
+        "translationUz": "yakka tartibda o'qitish",
+        "example": "One-to-one teaching helped me overcome my fear of speaking English."
+      },
+      {
+        "term": "one-to-one tutorials",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Individual guidance sessions with a tutor and one learner.",
+        "translationUz": "yakka tartibdagi qo'shimcha darslar",
+        "example": "The college offers one-to-one tutorials for students who need extra help."
+      },
+      {
+        "term": "bullying",
+        "partOfSpeech": "noun",
+        "definitionEn": "Repeated hurtful behaviour involving a power imbalance.",
+        "translationUz": "muntazam kamsitish, qo'rqitish yoki tazyiq o'tkazish",
+        "example": "My younger brother changed schools because of bullying."
+      },
+      {
+        "term": "headteacher",
+        "partOfSpeech": "noun",
+        "definitionEn": "The person responsible for leading a school.",
+        "translationUz": "maktab direktori (Britaniya)",
+        "example": "The headteacher called my parents to discuss my attendance."
+      },
+      {
+        "term": "government guidelines",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Official recommendations or directions issued by a government.",
+        "translationUz": "hukumatning rasmiy ko'rsatmalari",
+        "example": "The school updated its safety procedures in line with government guidelines."
+      },
+      {
+        "term": "get to grips with",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To begin to understand and deal effectively with something difficult.",
+        "translationUz": "murakkab narsani tushunib, uddalay boshlamoq",
+        "example": "It took me a few weeks to get to grips with the new software."
+      },
+      {
+        "term": "distraction from studies",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Something that draws attention away from studying.",
+        "translationUz": "o'qishdan chalg'ituvchi narsa",
+        "example": "My phone has become a major distraction from studies."
+      },
+      {
+        "term": "high-achieving",
+        "partOfSpeech": "adjective",
+        "definitionEn": "Achieving strong results against relevant standards.",
+        "translationUz": "yuqori natijalarga erishayotgan",
+        "example": "Even high-achieving students can struggle with exam anxiety."
+      },
+      {
+        "term": "badly-performing",
+        "partOfSpeech": "adjective",
+        "definitionEn": "Producing weak results against a particular performance measure.",
+        "translationUz": "past natija ko'rsatayotgan",
+        "example": "The council offered additional support to badly-performing schools."
+      },
+      {
+        "term": "LMS",
+        "partOfSpeech": "noun",
+        "definitionEn": "A learning management system used to organise course materials and activities online.",
+        "translationUz": "ta'limni boshqarish tizimi",
+        "example": "I uploaded my homework to the LMS before midnight."
+      },
+      {
+        "term": "VLE",
+        "partOfSpeech": "noun",
+        "definitionEn": "A virtual learning environment providing access to online study resources and activities.",
+        "translationUz": "virtual ta'lim muhiti",
+        "example": "The college's VLE lets students download lecture slides and join discussions."
+      },
+      {
+        "term": "distance learning",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "Study undertaken away from the teaching institution, often online.",
+        "translationUz": "masofaviy ta'lim",
+        "example": "Distance learning allowed me to keep my job while studying."
+      },
+      {
+        "term": "blended learning",
+        "partOfSpeech": "noun phrase",
+        "definitionEn": "An approach combining face-to-face and online learning.",
+        "translationUz": "an'anaviy va onlayn ta'limni uyg'unlashtirish",
+        "example": "With blended learning, we attend classes twice a week and complete the rest online."
+      },
+      {
+        "term": "monitor students' progress",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To check regularly how learners are developing.",
+        "translationUz": "o'quvchilarning rivojlanishini kuzatib bormoq",
+        "example": "Short weekly quizzes help teachers monitor students' progress."
+      },
+      {
+        "term": "make progress",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To improve or move towards a goal.",
+        "translationUz": "oldinga siljimoq, rivojlanmoq",
+        "example": "I finally started to make progress when I practised speaking every day."
+      },
+      {
+        "term": "choose courses",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To select programmes of study to take.",
+        "translationUz": "kurslarni tanlamoq",
+        "example": "You can choose courses that fit your work schedule."
+      },
+      {
+        "term": "choose modules",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To select individual units within a programme.",
+        "translationUz": "o'quv modullarini tanlamoq",
+        "example": "Next semester, I'll be able to choose modules related to artificial intelligence."
+      },
+      {
+        "term": "write a blog",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To create posts for an online publication or journal.",
+        "translationUz": "blog yozmoq",
+        "example": "I'd like to write a blog about my travels."
+      },
+      {
+        "term": "access a wiki",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To use a collaboratively maintained website or knowledge resource.",
+        "translationUz": "hamkorlikda tuzilgan viki sahifasidan foydalanmoq",
+        "example": "New employees can access a wiki for answers to common technical questions."
+      },
+      {
+        "term": "leave a voice message",
+        "partOfSpeech": "verb phrase",
+        "definitionEn": "To record an audio message for someone to hear later.",
+        "translationUz": "ovozli xabar qoldirmoq",
+        "example": "If I'm in a meeting, just leave a voice message."
       }
     ]
   },

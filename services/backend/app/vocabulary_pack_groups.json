@@ -2786,5 +2786,72 @@
       "start": 254,
       "end": 271
     }
+  ],
+  "education": [
+    {
+      "label": "Education essentials",
+      "start": 0,
+      "end": 12
+    },
+    {
+      "label": "School stages and educational pathways",
+      "start": 12,
+      "end": 35
+    },
+    {
+      "label": "Study habits, exams and assessment (1)",
+      "start": 35,
+      "end": 51
+    },
+    {
+      "label": "Study habits, exams and assessment (2)",
+      "start": 51,
+      "end": 66
+    },
+    {
+      "label": "Academic writing and responsible use of sources",
+      "start": 66,
+      "end": 86
+    },
+    {
+      "label": "University study, research and qualifications (1)",
+      "start": 86,
+      "end": 100
+    },
+    {
+      "label": "University study, research and qualifications (2)",
+      "start": 100,
+      "end": 107
+    },
+    {
+      "label": "University study, research and qualifications (3)",
+      "start": 107,
+      "end": 114
+    },
+    {
+      "label": "University life and student support (1)",
+      "start": 114,
+      "end": 127
+    },
+    {
+      "label": "University life and student support (2)",
+      "start": 127,
+      "end": 140
+    },
+    {
+      "label": "Educational opportunity, inclusion and policy (1)",
+      "start": 140,
+      "end": 158
+    },
+    {
+      "label": "Educational opportunity, inclusion and policy (2)",
+      "start": 158,
+      "end": 176
+    },
+    {
+      "label": "Learning technology",
+      "start": 176,
+      "end": 187
+    }
   ]
 }

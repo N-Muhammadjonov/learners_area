@@ -141,3 +141,13 @@ def test_travel_words_have_translations_and_playable_study_groups():
                  'exampleSentence': word['example']} for index, word in enumerate(words)]
     for game in GAMES:
         assert len(eligible_words(imported, game)) == len(words), game
+
+
+def test_education_pack_expansion_flags_partial_import_without_marking_it_removed(monkeypatch):
+    db=Conn(owned=[{'topic_pack':'education','count':12}])
+    setup(monkeypatch,db)
+    pack=next(p for p in client.get('/api/vocabulary/packs').json()['packs'] if p['id']=='education')
+    assert pack['wordCount']==187 and pack['added'] is True and pack['updateAvailable'] is True
+    db.owned=[{'topic_pack':'education','count':187}]
+    pack=next(p for p in client.get('/api/vocabulary/packs').json()['packs'] if p['id']=='education')
+    assert pack['added'] is True and 'updateAvailable' not in pack

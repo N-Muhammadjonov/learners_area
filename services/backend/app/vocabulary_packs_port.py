@@ -56,7 +56,9 @@ async def list_vocabulary_packs(req: Request):
     ])
     return core.j({'ok': True, 'packs': [
         {'id': p['id'], 'label': {'en': p['label'], 'uz': p['labelUz'] or p['label']},
-         'wordCount': p['wordCount'], 'added':added.get(p['id'],0)>0} for p in packs]}, headers={'Cache-Control':'private, no-store'})
+         'wordCount': p['wordCount'], 'added':added.get(p['id'],0)>0,
+         **({'updateAvailable': True} if p['id']=='education' and
+             0<added.get(p['id'],0)<p['wordCount'] else {})} for p in packs]}, headers={'Cache-Control':'private, no-store'})
 
 
 def validate_public_pack(body: object) -> dict | None:
