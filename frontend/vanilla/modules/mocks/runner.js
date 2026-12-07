@@ -1696,6 +1696,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
       }
 
       bodyNode = renderObjectiveMaterial({material:mat,skill:sec.skill,answers:answersState[sec.skill],signal,audioWidget,
+        highlightStorageKey:userId?draftKey(sec.skill)+':highlights':null,
         onPartChange:({hasNext})=>{hasNextPart=hasNext;updatePartFooter();},
         onAnswer:(qid,value)=>{
           answersState[sec.skill][qid]=value;
