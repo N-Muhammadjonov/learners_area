@@ -1953,26 +1953,23 @@ async def submit_mock_section(req: Request, id: str, skill: str):
                 for r in all_subs
             ]
 
+            # Objective-only mocks require no external grading. Never invent an IELTS overall.
+            objective_complete = all_submitted and bool(order) and set(order) <= {'listening', 'reading'}
             await con.execute(
                 """UPDATE mock_attempts
                    SET active_section_position = $2,
-                       status = CASE WHEN $3 THEN 'awaiting_grading' ELSE status END,
+                       status = CASE WHEN $5 THEN 'completed' WHEN $3 THEN 'awaiting_grading' ELSE status END,
                        submitted_at = CASE WHEN $3 AND submitted_at IS NULL THEN NOW() ELSE submitted_at END,
-                       section_results = $4::jsonb
+                       section_results = $4::jsonb,
+                       finished_at = CASE WHEN $5 THEN COALESCE(finished_at, submitted_at, NOW()) ELSE finished_at END,
+                       finalized_at = CASE WHEN $5 THEN COALESCE(finalized_at, submitted_at, NOW()) ELSE finalized_at END
                    WHERE id = $1""",
                 aid,
                 next_pos,
                 all_submitted,
                 json.dumps(section_results_json),
+                objective_complete,
             )
-
-            if all_submitted and set(order) <= {'listening', 'reading'}:
-                # Objective-only mocks require no external grading. Never invent an IELTS overall.
-                await con.execute(
-                    """UPDATE mock_attempts SET status = 'completed',
-                           finished_at = COALESCE(finished_at, submitted_at, NOW()),
-                           finalized_at = COALESCE(finalized_at, submitted_at, NOW())
-                       WHERE id = $1""", aid)
 
             await _log_mock_audit(
                 con,
