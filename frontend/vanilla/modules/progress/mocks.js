@@ -77,3 +77,30 @@ function bandPanel(summary, uz) {
           h('td', {}, show(a.estimatedBand)))))))) : null);
 }
 
+
+/** Display authenticated mock section scores, independently of practice and overall IELTS estimates. */
+export function mockAttemptHistory(attempts,uz){
+  const scored=attempts.filter(a=>a?.id&&['listening','reading','writing','speaking'].some(skill=>{
+    const s=a.sections?.[skill];return s?.band!=null&&Number.isFinite(s.band)&&s.band>=0&&s.band<=9;
+  }));
+  return h('section',{class:'card min-w-0 p-5 space-y-3','data-progress-mock-results':''},
+    h('h2',{class:'font-display text-xl font-bold'},uz?'Mock natijalari':'Mock results'),
+    h('p',{class:'text-sm text-ink-500'},uz?'Mock bo‘limlarining saqlangan ballari.':'Saved scores from mock exam sections.'),
+    scored.length?scored.map(a=>{
+      const skills=['listening','reading','writing','speaking'].filter(skill=>a.sections?.[skill]);
+      const full=a.kind==='full'&&skills.length===4;
+      return h('article',{class:'rounded-xl border border-ink-100 p-3 space-y-2','data-progress-mock-attempt':a.id},
+        h('div',{class:'flex flex-wrap items-center justify-between gap-2'},
+          h('h3',{class:'font-semibold'},a.title||'Mock'),
+          h('a',{class:'text-sm font-semibold underline',href:'/app/mocks?attempt='+encodeURIComponent(a.id)+(a.status==='in_progress'?'':'&results=1')},a.status==='in_progress'?(uz?'Davom etish':'Continue'):(uz?'Natijalarni ko‘rish':'View results'))),
+        h('div',{class:'grid grid-cols-2 gap-2 sm:grid-cols-4'},skills.map(skill=>{
+          const s=a.sections[skill],valid=Number.isFinite(s.band)&&s.band>=0&&s.band<=9;
+          return h('div',{class:'rounded-lg bg-paper-sunken p-2','data-progress-mock-skill':skill},
+            h('p',{class:'text-sm capitalize'},skill),
+            h('p',{class:'text-lg font-bold','data-progress-mock-band':skill},valid?s.band.toFixed(1):'—'),
+            Number.isInteger(s.rawScore)&&Number.isInteger(s.scoreMax)&&s.scoreMax>0?h('p',{class:'text-xs text-ink-500'},s.rawScore+' / '+s.scoreMax):null);
+        })),
+        full&&Number.isFinite(a.estimatedBand)?h('p',{class:'text-sm','data-progress-mock-overall':''},'Overall '+a.estimatedBand.toFixed(1)):null,
+        !full?h('p',{class:'text-xs text-ink-500'},uz?'Umumiy IELTS band hisoblanmaydi.':'No overall IELTS band is calculated.'):null);
+    }):h('p',{class:'text-sm text-ink-500'},uz?'Hali baholangan mock natijalari yo‘q.':'No graded mock results yet.'));
+}
