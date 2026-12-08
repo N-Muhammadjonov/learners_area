@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from . import main as core
+from .browser_common import live
 from .study_plan_evidence import EVENTS
 from .study_plan_port import failure, response, plan_participant
 from .study_plan_rules import saved_speaking_practice_href
@@ -654,12 +655,31 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
         [(cycle["id"], *task) for task in replacements])
 
 
+async def _repair_saved_general_reading_routes(con, cycle) -> None:
+    """Rebind unfinished General Reading links to their exact published passage, never its copy."""
+    await con.execute(f"""UPDATE study_plan_30_tasks AS task
+        SET href='/app/reading/general/' || g.set_id::text || '?passage=' || g.passage_no::text
+        FROM general_reading_passages g
+        JOIN general_reading_sets s ON s.id=g.set_id
+        JOIN reading_passages p ON p.id=g.passage_id
+        WHERE task.cycle_id=$1 AND task.day_number >= $2
+          AND task.kind='reading' AND task.completed_at IS NULL
+          AND task.source_key='reading-practice:' || g.passage_id::text
+          AND g.reading_mode='general_practice' AND {live('s')} AND {live('p')}
+          AND NOT EXISTS(SELECT 1 FROM activity_events e
+              WHERE e.id=md5('deleted-content:'||s.id::text)::uuid AND e.type='CONTENT_DELETED')
+          AND task.href IS DISTINCT FROM
+              '/app/reading/general/' || g.set_id::text || '?passage=' || g.passage_no::text""",
+        cycle["id"], cycle["current_day"])
+
+
 async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE, uid)
     if cycle:
         if cycle["status"] == "active":
             await _repair_writing_grammar(con, cycle, owner=owner)
             await repair_saved_speaking_topics(con, cycle)
+            await _repair_saved_general_reading_routes(con, cycle)
         if owner and cycle["status"] == "active":
             await con.execute("""UPDATE study_plan_30_tasks
                 SET title=COALESCE(($4::text[])[day_number],

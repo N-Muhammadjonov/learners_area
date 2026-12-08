@@ -21,6 +21,23 @@ test('rich General Reading keeps exact unlinked text without inventing dictionar
   }finally{h.dispose();}
 });
 
+test('unmapped authored text remains highlightable without inventing dictionary offsets',()=>{
+  const h=setup({path:'/app/reading/general/'+ID(2),role:'student'});
+  globalThis.DOMParser=h.dom.window.DOMParser;
+  try{
+    const source=sourceDocument('<p>Unmapped <em>heading</em>.</p><p>Exact passage.</p>',{
+      lexicalContext:h.ctx,sourceId:ID(1),sourceBody:'Exact passage.'
+    });
+    h.ctx.root.append(source);
+    const surfaces=source.querySelectorAll('[data-highlight-surface]');
+    assert.equal(surfaces.length,2);
+    assert.equal(surfaces[0].textContent,'Unmapped heading.');
+    assert.equal(surfaces[0].querySelector('em').textContent,'heading');
+    assert.equal(surfaces[0].querySelector('[data-word]'),null);
+    assert.equal(surfaces[1].textContent,'Exact passage.');
+  }finally{h.dispose();}
+});
+
 test('rich Reading context double-click sends the exact source occurrence',async()=>{
   const h=setup({path:'/app/reading/general/'+ID(2),role:'student'});
   globalThis.DOMParser=h.dom.window.DOMParser;

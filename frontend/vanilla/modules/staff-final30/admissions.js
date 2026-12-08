@@ -25,5 +25,5 @@ export const mount=mountStaff({name:'management-admissions',roles:['admin','owne
   }
   return el('div',{class:'mx-auto flex max-w-3xl flex-col gap-6'},heading(t.title,t.explainer),
    el('section',{class:'flex flex-col gap-3'},el('h2',{class:'font-display text-lg text-ink-900'},t.queueTitle,data.pending.length?el('span',{class:'ml-2 badge bg-band-warn/10 text-band-warn','data-pending-count':''},String(data.pending.length)):null),queue),
-   data.recent.length?el('section',{class:'flex flex-col gap-3'},el('h2',{class:'font-display text-lg text-ink-900'},t.recentTitle),el('div',{class:'card flex flex-col gap-2'},data.recent.map(r=>el('div',{class:'flex items-center justify-between gap-2 text-sm'},el('span',{class:'text-ink-700'},r.applicantName),el('span',{class:'text-xs text-ink-300'},r.decidedAt?dateOnly(r.decidedAt):'—'))))):null);
+   data.recent.length?el('section',{class:'flex flex-col gap-3'},el('h2',{class:'font-display text-lg text-ink-900'},t.recentTitle),el('ul',{class:'flex w-full min-w-0 flex-col gap-3','data-recent-admissions':''},data.recent.map(r=>el('li',{class:'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1 text-sm'},el('span',{class:'min-w-0 break-words text-ink-700'},r.applicantName),el('span',{class:'shrink-0 whitespace-nowrap text-xs text-ink-300'},r.decidedAt?dateOnly(r.decidedAt):'—'))))):null);
  }});

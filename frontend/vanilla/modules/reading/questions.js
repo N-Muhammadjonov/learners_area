@@ -48,7 +48,7 @@ export function groupQuestions(context,{dict,group,questions,answers,onChange,ge
 }
 function stimulusCard(dict,group,stimulus,byNumber,answers,onChange){
  const paragraphs=stimulus.text.split(/\n{2,}/);
- return el('div',{class:'card flex flex-col p-4','data-stimulus':group.position,'data-stimulus-type':group.typeCode},
+ return el('div',{class:'flex w-full min-w-0 flex-col','data-stimulus':group.position,'data-stimulus-type':group.typeCode},
   paragraphs.map((paragraph,paragraphIndex)=>el('p',{class:`academic-text whitespace-pre-line text-sm leading-relaxed text-ink-900 ${paragraphIndex>0?'mt-3':''}`},
    parseStimulus(paragraph).map(segment=>{
     if(segment.kind==='text')return el('span',{},segment.text);
