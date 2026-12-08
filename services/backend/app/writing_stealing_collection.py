@@ -9,6 +9,16 @@ from pathlib import Path
 DATA=json.loads(Path(__file__).with_suffix('.json').read_text())
 MODELS={m['id']:m for m in DATA['models']}
 UZ=json.loads(Path(__file__).with_name('writing_stealing_uz.json').read_text())
+LEARNING = {p['id']: p for p in json.loads(Path(__file__).with_name('writing_stealing_learning.json').read_text(encoding='utf-8'))}
+
+
+def learning_for_pattern(pattern_id: object, pattern: str) -> dict[str, str]:
+    """Only attach curated content to its exact live pattern identity."""
+    entry = LEARNING.get(str(pattern_id))
+    if not entry or entry['pattern'] != pattern:
+        return {}
+    return {key: entry[key] for key in ('definitionEn', 'translationUz', 'studyExample', 'exampleUz')}
+
 
 METHOD = (
     "Read the task, note your main ideas and write your own first draft.",
