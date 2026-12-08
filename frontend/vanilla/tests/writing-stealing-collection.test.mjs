@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {setup,tick,ID} from './staff-final30/harness.mjs';import {mountTab,mount} from '../modules/writing/stealing.js';
 const data=JSON.parse(readFileSync(new URL('../../../services/backend/app/writing_stealing_collection.json',import.meta.url)));
-const patterns=mid=>data.patterns.filter(p=>!mid||p.modelId===mid).map(p=>({...p,fn:p.function,saved:false}));
+const learning=new Map(JSON.parse(readFileSync(new URL('../../../services/backend/app/writing_stealing_learning.json',import.meta.url))).map(p=>[p.id,p]));
+const patterns=mid=>data.patterns.filter(p=>!mid||p.modelId===mid).map(p=>({...p,...learning.get(p.id),fn:p.function,saved:false}));
 const sources=data.models.map(m=>({...m,patternCount:10}));
 for(const locale of ['en','uz']){
  test(`All 15 sources, 150 chunks and the four-part method are available together (${locale})`,async()=>{
@@ -10,6 +11,11 @@ for(const locale of ['en','uz']){
    h.stub({'/api/frontend/view':{version:1,route:h.ctx.url.pathname+h.ctx.url.search,data:{sources,sourceCollection:{method:methodSteps,notice:data.notice},sessions:[],library:{patterns:patterns(),topics:[],bands:[],savedCount:0,hasMore:false},aiReady:false}}});
    mountTab(h.ctx,h.ctx.root);await tick();assert.equal(h.qa('[data-stealing-pattern]').length,150);
    for(const m of data.models)assert(h.ctx.root.textContent.includes(m.title));
+   for(const p of patterns()){
+    const card=h.q('[data-stealing-pattern="'+p.id+'"]');
+    assert.equal(card.querySelectorAll('[data-learning-field]').length,4);
+    for(const field of ['definitionEn','translationUz','studyExample','exampleUz'])assert(card.textContent.includes(p[field]));
+   }
    assert(h.ctx.root.textContent.includes(locale==='uz'?'Taxminiy band 8.5':'Estimated band 8.5'));
    const method=h.q('[data-stealing-collection-method]');assert(method);assert.equal(method.querySelectorAll('li').length,4);for(const text of methodSteps)assert(method.textContent.includes(text));
    assert(method.textContent.includes(data.notice[locale]));assert(!h.ctx.root.textContent.includes('Band null'));
@@ -23,7 +29,7 @@ for(const locale of ['en','uz']){
    assert.equal(h.q('[data-stealing-source-prompt]').textContent,m.prompt);
    assert.equal(h.q('[data-stealing-model-body]')?.textContent??null,step===4?m.body:null);
    assert.equal(h.qa('[data-step-state]').length,4);assert.equal(h.q('[data-step-state=current]').textContent.startsWith(step===4?'2':'1'),true);
-   if(step===4){assert(h.q('[data-stealing-model-feedback]').textContent.includes(m.feedback));for(const p of patterns(m.id))assert(h.ctx.root.textContent.includes(p.pattern));}
+   if(step===4){assert(h.q('[data-stealing-model-feedback]').textContent.includes(m.feedback));for(const p of patterns(m.id)){assert(h.ctx.root.textContent.includes(p.pattern));for(const field of ['definitionEn','translationUz','studyExample','exampleUz'])assert(h.ctx.root.textContent.includes(p[field]));}assert.equal(h.qa('[data-learning-field]').length,40);}
    else assert.equal(h.q('[data-stealing-model-feedback]'),null);
    assert(!h.qa('a').some(a=>a.getAttribute('href')===m.promptSourceUrl));
    assert(h.q('[data-writing-back]'));

@@ -60,6 +60,23 @@ def test_original_model_and_feedback_only_appear_during_study(m,step):
     assert view['modelBody']==(m['body'] if step in (4,5) else None)
     assert view['modelFeedback']==(m['feedback'] if step in (4,5) else None)
     assert len(view['patterns'] or [])==(10 if step in (4,5) else 0)
+    for p in view['patterns'] or []:
+        assert all(p[k] for k in ('definitionEn','translationUz','studyExample','exampleUz'))
+
+def test_learning_details_cover_every_curated_pattern_without_replacing_source_examples():
+    fields = {'definitionEn', 'translationUz', 'studyExample', 'exampleUz'}
+    patterns = collection.DATA['patterns']
+    assert set(collection.LEARNING) == {p['id'] for p in patterns}
+    examples = set()
+    for p in patterns:
+        details = collection.learning_for_pattern(UUID(p['id']), p['pattern'])
+        assert set(details) == fields and all(v.strip() for v in details.values())
+        assert details['studyExample'] != p['example']
+        assert details['studyExample'] not in examples
+        examples.add(details['studyExample'])
+        assert collection.learning_for_pattern(p['id'], 'revised pattern') == {}
+    assert collection.learning_for_pattern(uuid4(), 'unknown') == {}
+
 
 def test_metadata_does_not_attach_to_a_revised_or_unrelated_model():
     m=collection.DATA['models'][0];row=model_row(m)
@@ -95,6 +112,7 @@ def test_browser_catalogue_orders_all_fifteen_sources_and_keeps_chunks_in_langua
     assert [s['id'] for s in result['sources']]==[m['id'] for m in collection.DATA['models']]
     assert all(s['patternCount']==10 and s['estimatedBand'] for s in result['sources'])
     assert len(result['library']['patterns'])==150 and not result['library']['hasMore']
+    assert all(all(p[k] for k in ('definitionEn','translationUz','studyExample','exampleUz')) for p in result['library']['patterns'])
     assert len(result['sourceCollection']['method'])==len(result['sourceCollection']['methodUz'])==4
     assert asyncio.run(writing.patterns(con,UID,{},False))==[]
 
@@ -198,6 +216,7 @@ def test_combined_flow_saves_each_part_and_enforces_recall_and_spacing(monkeypat
     result=send('study',text=comparison,patternIds=ids).json()['view']
     assert result['step']==6 and result['comparison']==comparison
     assert result['modelBody'] is None and all(not p['pattern'] for p in result['patterns'])
+    assert all(not any(k in p for k in ('definitionEn','translationUz','studyExample','exampleUz')) for p in result['patterns'])
     assert send('rewrite',text=draft).status_code==409
     assert send('recall',patternId=ids[0],attempt='Unrelated').json()['recalled'] is False
     assert row['memorised_pattern_ids']==[]

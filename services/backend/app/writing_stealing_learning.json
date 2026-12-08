@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "bffb9a49-cfaf-52b7-88c2-ebaa2c1b9dc6",
+    "pattern": "undermine mental well-being",
+    "definitionEn": "Weaken a person's emotional or psychological health.",
+    "translationUz": "Ruhiy salomatlikka zarar yetkazmoq.",
+    "studyExample": "Persistent bullying undermined her mental well-being.",
+    "exampleUz": "Tinimsiz tahqirlash uning ruhiy salomatligiga zarar yetkazdi."
+  },
+  {
+    "id": "39b52d29-fc40-59c1-89e5-ffa21c2eefcc",
+    "pattern": "distort people’s perception of",
+    "definitionEn": "Cause people to form an inaccurate impression of something.",
+    "translationUz": "Odamlarning biror narsa haqidagi tasavvurini buzmoq.",
+    "studyExample": "Misleading headlines have distorted the public's perception of immigration.",
+    "exampleUz": "Chalg‘ituvchi sarlavhalar jamoatchilikning immigratsiya haqidagi tasavvurini buzgan."
+  },
+  {
+    "id": "edeb129a-e044-5439-99b7-23bfc591ba71",
+    "pattern": "measure their self-worth through",
+    "definitionEn": "Judge one's own value by reference to something.",
+    "translationUz": "O‘z qadrini biror narsa bilan o‘lchamoq.",
+    "studyExample": "He used to measure his self-worth through his academic achievements.",
+    "exampleUz": "U ilgari o‘z qadrini o‘qishdagi yutuqlari bilan o‘lchardi."
+  },
+  {
+    "id": "81c586ac-8369-5e20-8430-41c9f57fccad",
+    "pattern": "fragment attention",
+    "definitionEn": "Break concentration by repeatedly diverting focus.",
+    "translationUz": "Diqqatni bo‘lib yubormoq.",
+    "studyExample": "Constant interruptions fragmented my attention throughout the meeting.",
+    "exampleUz": "Yig‘ilish davomidagi tinimsiz uzilishlar diqqatimni bo‘lib yubordi."
+  },
+  {
+    "id": "c03f7849-7ffc-5b9a-b6bb-d7c8592cb2f9",
+    "pattern": "at a societal level",
+    "definitionEn": "In relation to society as a whole.",
+    "translationUz": "Jamiyat miqyosida.",
+    "studyExample": "At a societal level, accessible childcare can improve employment opportunities.",
+    "exampleUz": "Jamiyat miqyosida bolalar parvarishining hamyonbop bo‘lishi ish imkoniyatlarini oshirishi mumkin."
+  },
+  {
+    "id": "965dbd16-f62e-591a-802e-7eb089ba193c",
+    "pattern": "spread faster than balanced information",
+    "definitionEn": "Circulate more quickly than information presenting a fair account.",
+    "translationUz": "Xolis axborotdan tezroq tarqalmoq.",
+    "studyExample": "During a crisis, alarming rumours often spread faster than balanced information.",
+    "exampleUz": "Inqiroz paytida vahimali mish-mishlar ko‘pincha xolis axborotdan tezroq tarqaladi."
+  },
+  {
+    "id": "5d756b5e-07b6-58b1-8495-251e4e3395aa",
+    "pattern": "become more polarised",
+    "definitionEn": "Develop increasingly opposing views or divisions.",
+    "translationUz": "Qarama-qarshi guruhlarga yanada bo‘linmoq.",
+    "studyExample": "The debate became more polarised after the election.",
+    "exampleUz": "Saylovdan keyin bahsda tomonlar o‘rtasidagi qarama-qarshilik kuchaydi."
+  },
+  {
+    "id": "378fb418-22c4-54ec-8260-e31012979c66",
+    "pattern": "meaningful social support",
+    "definitionEn": "Genuine help or encouragement from other people.",
+    "translationUz": "Atrofdagilarning chinakam yordami va daldasi.",
+    "studyExample": "New parents often benefit from meaningful social support.",
+    "exampleUz": "Yangi farzandli bo‘lgan ota-onalarga atrofdagilarning chinakam yordami ko‘pincha katta naf beradi."
+  },
+  {
+    "id": "b094d25d-af6a-5ab2-a785-6bfb67f9d4f3",
+    "pattern": "depend heavily on how",
+    "definitionEn": "Be strongly influenced by the way something happens or is done.",
+    "translationUz": "Biror ish qanday amalga oshirilishiga katta darajada bog‘liq bo‘lmoq.",
+    "studyExample": "The success of remote teaching depended heavily on how teachers organised their lessons.",
+    "exampleUz": "Masofaviy ta’limning muvaffaqiyati o‘qituvchilarning darslarni qanday tashkil etganiga ko‘p jihatdan bog‘liq edi."
+  },
+  {
+    "id": "42ccb443-b11c-5350-9a5b-3230e0c465e8",
+    "pattern": "take greater responsibility for",
+    "definitionEn": "Accept a larger share of accountability for something.",
+    "translationUz": "Biror ish uchun ko‘proq mas’uliyatni o‘z zimmasiga olmoq.",
+    "studyExample": "Manufacturers should take greater responsibility for the waste their products generate.",
+    "exampleUz": "Ishlab chiqaruvchilar mahsulotlari tufayli hosil bo‘ladigan chiqindilar uchun ko‘proq mas’uliyatni o‘z zimmalariga olishlari kerak."
+  },
+  {
+    "id": "aa0bec07-82cb-5fcb-aa4c-358f7039f6db",
+    "pattern": "expose young users to",
+    "definitionEn": "Put younger users in contact with something, often a risk.",
+    "translationUz": "Yosh foydalanuvchilarni biror narsa ta’siriga duchor qilmoq.",
+    "studyExample": "Unmoderated chat rooms can expose young users to abusive language.",
+    "exampleUz": "Nazorat qilinmaydigan chat xonalari yosh foydalanuvchilarni haqoratli so‘zlarga duchor qilishi mumkin."
+  },
+  {
+    "id": "8687e713-da23-5420-87d6-fb0c1a059fd6",
+    "pattern": "self-control is still developing",
+    "definitionEn": "The ability to manage impulses has not fully matured.",
+    "translationUz": "O‘zini nazorat qilish qobiliyati hali shakllanmoqda.",
+    "studyExample": "Teenagers need guidance because their self-control is still developing.",
+    "exampleUz": "O‘smirlar yo‘l-yo‘riqqa muhtoj, chunki ularning o‘zini nazorat qilish qobiliyati hali shakllanmoqda."
+  },
+  {
+    "id": "f0c8e813-6ce0-594e-ba40-3db2a598e481",
+    "pattern": "reduce the quality of",
+    "definitionEn": "Make something less good than it was or could be.",
+    "translationUz": "Biror narsaning sifatini pasaytirmoq.",
+    "studyExample": "Poor lighting reduced the quality of the photographs.",
+    "exampleUz": "Yoritishning yomonligi suratlar sifatini pasaytirdi."
+  },
+  {
+    "id": "e1e90bfd-a32e-506a-824b-ce4d23ee25a2",
+    "pattern": "serve practical and educational purposes",
+    "definitionEn": "Be useful for everyday needs as well as learning.",
+    "translationUz": "Amaliy va ta’limiy maqsadlarga xizmat qilmoq.",
+    "studyExample": "A school garden serves practical and educational purposes.",
+    "exampleUz": "Maktab bog‘i ham amaliy, ham ta’limiy maqsadlarga xizmat qiladi."
+  },
+  {
+    "id": "25020f9a-87f8-5a6b-a76a-3dcb8db5c929",
+    "pattern": "instant access to",
+    "definitionEn": "The ability to obtain or use something without delay.",
+    "translationUz": "Biror narsadan darhol foydalanish imkoniyati.",
+    "studyExample": "Library members now have instant access to thousands of e-books.",
+    "exampleUz": "Kutubxona a’zolari endi minglab elektron kitoblardan darhol foydalanishlari mumkin."
+  },
+  {
+    "id": "0aa0c2bd-9f9e-5416-9365-981c7faee4ad",
+    "pattern": "embedded in higher education",
+    "definitionEn": "Be an integral part of university-level education.",
+    "translationUz": "Oliy ta’limning ajralmas qismiga aylangan bo‘lmoq.",
+    "studyExample": "Digital research tools are firmly embedded in higher education.",
+    "exampleUz": "Raqamli tadqiqot vositalari oliy ta’limning ajralmas qismiga aylangan."
+  },
+  {
+    "id": "81b847f7-fab5-5273-a1eb-97d6dc1a70d3",
+    "pattern": "the real issue is not X but Y",
+    "definitionEn": "Identify the actual problem by contrasting it with an apparent one.",
+    "translationUz": "Asl muammo X emas, Y ekanini ta’kidlamoq.",
+    "studyExample": "The real issue is not a lack of talent but a lack of opportunity.",
+    "exampleUz": "Asl muammo iste’dod yetishmasligi emas, imkoniyat yetishmasligidir."
+  },
+  {
+    "id": "d6121056-32a8-5d18-9946-c1634ac8b3ba",
+    "pattern": "sensible boundaries",
+    "definitionEn": "Reasonable limits on behaviour or expectations.",
+    "translationUz": "Oqilona chegaralar.",
+    "studyExample": "Setting sensible boundaries helped me balance work and family life.",
+    "exampleUz": "Oqilona chegaralar belgilash ish va oilaviy hayotimni muvozanatlashga yordam berdi."
+  },
+  {
+    "id": "f2b9eb4e-cf31-542e-8004-9fc02458e5e6",
+    "pattern": "preserve most of the benefits",
+    "definitionEn": "Keep the majority of the advantages of something.",
+    "translationUz": "Afzalliklarning aksariyatini saqlab qolmoq.",
+    "studyExample": "The revised timetable preserved most of the benefits of flexible working.",
+    "exampleUz": "Yangilangan jadval moslashuvchan ish tartibining aksariyat afzalliklarini saqlab qoldi."
+  },
+  {
+    "id": "c088324c-3731-5de6-b50b-56118498418a",
+    "pattern": "a complete ban is unnecessary",
+    "definitionEn": "Prohibiting something entirely is not needed.",
+    "translationUz": "Butunlay taqiqlashga hojat yo‘q.",
+    "studyExample": "A complete ban on plastic packaging is unnecessary if reusable alternatives become widely available.",
+    "exampleUz": "Qayta ishlatiladigan muqobillar keng tarqalsa, plastik qadoqlarni butunlay taqiqlashga hojat qolmaydi."
+  },
+  {
+    "id": "719c1c08-2847-5c92-bf51-2dd34ba0674c",
+    "pattern": "the clearest advances have been in",
+    "definitionEn": "The most obvious progress has occurred in particular areas.",
+    "translationUz": "Eng yaqqol yutuqlar muayyan sohalarda kuzatilgan.",
+    "studyExample": "The clearest advances have been in early detection of disease.",
+    "exampleUz": "Eng yaqqol yutuqlar kasalliklarni erta aniqlashda kuzatilgan."
+  },
+  {
+    "id": "d7fe9b62-0dfd-5874-a1e7-3300a387422e",
+    "pattern": "are not confined to",
+    "definitionEn": "Extend beyond a particular place, group or area.",
+    "translationUz": "Muayyan doira bilan cheklanib qolmaslik.",
+    "studyExample": "The benefits of exercise are not confined to physical health.",
+    "exampleUz": "Jismoniy mashqlarning foydasi faqat jismoniy salomatlik bilan cheklanmaydi."
+  },
+  {
+    "id": "e0465b0e-d290-59d9-a8c8-7b02175f62c5",
+    "pattern": "simplify the travel process",
+    "definitionEn": "Make the steps involved in travelling easier.",
+    "translationUz": "Sayohat jarayonini osonlashtirmoq.",
+    "studyExample": "Electronic visas have simplified the travel process for many tourists.",
+    "exampleUz": "Elektron vizalar ko‘plab sayyohlar uchun sayohat jarayonini osonlashtirdi."
+  },
+  {
+    "id": "c19b7680-2ab0-5d22-9b80-a7223bfd309d",
+    "pattern": "substantial improvements in",
+    "definitionEn": "Significant positive changes in something.",
+    "translationUz": "Biror sohadagi sezilarli yaxshilanishlar.",
+    "studyExample": "The new irrigation system led to substantial improvements in crop yields.",
+    "exampleUz": "Yangi sug‘orish tizimi hosildorlikning sezilarli oshishiga olib keldi."
+  },
+  {
+    "id": "d785bad1-9275-5d41-9d07-8d6e74c28ead",
+    "pattern": "regarded flying as unaffordable",
+    "definitionEn": "Considered travelling by air too expensive.",
+    "translationUz": "Samolyotda uchishni moliyaviy jihatdan imkonsiz deb hisoblagan.",
+    "studyExample": "My grandparents regarded flying as unaffordable when they were young.",
+    "exampleUz": "Buvim va bobom yoshligida samolyotda uchishga qurblari yetmaydi deb hisoblashgan."
+  },
+  {
+    "id": "1c538a01-ecdd-505a-988d-fe3881c87b3a",
+    "pattern": "a much wider range of",
+    "definitionEn": "A considerably larger variety of things.",
+    "translationUz": "Ancha keng turdagi narsalar.",
+    "studyExample": "The upgraded library offers a much wider range of resources.",
+    "exampleUz": "Yangilangan kutubxona ancha keng turdagi manbalarni taklif etadi."
+  },
+  {
+    "id": "ab893cae-541a-5bd6-b0c4-3012ac006280",
+    "pattern": "willing to pay considerably more",
+    "definitionEn": "Prepared to spend significantly more money.",
+    "translationUz": "Ancha ko‘proq pul to‘lashga tayyor.",
+    "studyExample": "Some customers are willing to pay considerably more for durable furniture.",
+    "exampleUz": "Ayrim xaridorlar chidamli mebel uchun ancha ko‘proq pul to‘lashga tayyor."
+  },
+  {
+    "id": "f4233147-f3ad-5df1-8da0-64306707455b",
+    "pattern": "enhancements in comfort",
+    "definitionEn": "Improvements that make an experience more comfortable.",
+    "translationUz": "Qulaylikning yaxshilanishi.",
+    "studyExample": "Recent enhancements in comfort have made overnight train journeys more appealing.",
+    "exampleUz": "Qulaylik borasidagi so‘nggi yaxshilanishlar tungi poyezd safarlarini jozibadorroq qildi."
+  },
+  {
+    "id": "d86ca28e-b4a5-5ba1-8b8a-7cc88a938352",
+    "pattern": "it is inaccurate to claim that",
+    "definitionEn": "Introduce the correction of a misleading or mistaken assertion.",
+    "translationUz": "Biror fikrni to‘g‘ri emas deb ko‘rsatmoq.",
+    "studyExample": "It is inaccurate to claim that all rural schools lack technology.",
+    "exampleUz": "Barcha qishloq maktablarida texnologiya yetishmaydi deb aytish noto‘g‘ri."
+  },
+  {
+    "id": "7b179b76-beea-5f62-aa73-f2244451ee03",
+    "pattern": "the wider public",
+    "definitionEn": "People in society beyond a particular specialist or affected group.",
+    "translationUz": "Keng jamoatchilik.",
+    "studyExample": "The exhibition made scientific discoveries accessible to the wider public.",
+    "exampleUz": "Ko‘rgazma ilmiy kashfiyotlarni keng jamoatchilikka tushunarli qildi."
+  },
+  {
+    "id": "a96b29f8-0968-5b9f-a007-6a4ad7b08353",
+    "pattern": "increase the concentration of",
+    "definitionEn": "Raise the amount of a substance within a given volume or area.",
+    "translationUz": "Biror moddaning konsentratsiyasini oshirmoq.",
+    "studyExample": "Evaporation increases the concentration of salt in the lake.",
+    "exampleUz": "Bug‘lanish ko‘ldagi tuz konsentratsiyasini oshiradi."
+  },
+  {
+    "id": "c06b1ae5-3db4-5343-b265-621fe1b248e2",
+    "pattern": "global in scale",
+    "definitionEn": "Extending across the world rather than a single country.",
+    "translationUz": "Global miqyosdagi.",
+    "studyExample": "Antibiotic resistance is global in scale.",
+    "exampleUz": "Antibiotiklarga chidamlilik global miqyosdagi muammodir."
+  },
+  {
+    "id": "c208e94f-94cc-5137-8191-bddb423f16f3",
+    "pattern": "the principal cause is",
+    "definitionEn": "The main reason something happens is a particular factor.",
+    "translationUz": "Asosiy sabab biror omil ekanini bildirmoq.",
+    "studyExample": "The principal cause of the delays was a shortage of skilled workers.",
+    "exampleUz": "Kechikishlarning asosiy sababi malakali ishchilar yetishmasligi edi."
+  },
+  {
+    "id": "1119fbc4-db77-5e11-b91a-e8d40d5e0b1e",
+    "pattern": "intensifies the problem",
+    "definitionEn": "Make an existing difficulty more severe.",
+    "translationUz": "Muammoni yanada kuchaytirmoq.",
+    "studyExample": "Poor drainage intensified the problem during heavy rain.",
+    "exampleUz": "Kuchli yomg‘ir paytida suv oqizish tizimining yomonligi muammoni yanada kuchaytirdi."
+  },
+  {
+    "id": "9118d3b0-78e5-50ba-92e1-df4907d637a2",
+    "pattern": "heavily dependent on",
+    "definitionEn": "Relying to a great extent on something.",
+    "translationUz": "Biror narsaga katta darajada qaram.",
+    "studyExample": "Small island economies are often heavily dependent on tourism.",
+    "exampleUz": "Kichik orol davlatlari iqtisodiyoti ko‘pincha turizmga katta darajada bog‘liq."
+  },
+  {
+    "id": "a73e1da0-3141-597e-a257-a9ab0a208499",
+    "pattern": "accelerate investment in",
+    "definitionEn": "Increase the pace or level of funding for something.",
+    "translationUz": "Biror sohaga sarmoya kiritishni jadallashtirmoq.",
+    "studyExample": "The government accelerated investment in renewable energy after fuel prices rose.",
+    "exampleUz": "Yoqilg‘i narxi oshgach, hukumat qayta tiklanuvchi energiyaga sarmoya kiritishni jadallashtirdi."
+  },
+  {
+    "id": "30c9b9f0-9235-5ea5-a3ea-84dca7e98499",
+    "pattern": "protecting forests and restoring degraded land",
+    "definitionEn": "Conserving woodland and returning damaged land to a healthier state.",
+    "translationUz": "O‘rmonlarni muhofaza qilish va degradatsiyaga uchragan yerlarni tiklash.",
+    "studyExample": "Protecting forests and restoring degraded land can help prevent soil erosion.",
+    "exampleUz": "O‘rmonlarni muhofaza qilish va zararlangan yerlarni tiklash tuproq eroziyasining oldini olishga yordam beradi."
+  },
+  {
+    "id": "a3f6926c-586e-505c-9368-3e45fa81d190",
+    "pattern": "have a supporting role",
+    "definitionEn": "Contribute to a goal without being the main driving force.",
+    "translationUz": "Ko‘makchi vazifani bajarmoq.",
+    "studyExample": "Volunteers had a supporting role in the literacy programme.",
+    "exampleUz": "Ko‘ngillilar savodxonlik dasturida ko‘makchi vazifani bajardilar."
+  },
+  {
+    "id": "39482edf-817e-50ff-8c99-2c5ddbecfe39",
+    "pattern": "structural changes",
+    "definitionEn": "Fundamental alterations to how a system is organised.",
+    "translationUz": "Tizim tuzilishidagi tub o‘zgarishlar.",
+    "studyExample": "Reducing traffic congestion will require structural changes to public transport.",
+    "exampleUz": "Yo‘l tirbandligini kamaytirish jamoat transporti tizimida tub o‘zgarishlarni talab qiladi."
+  },
+  {
+    "id": "8f129cca-27f9-54c2-ade9-8714f2fee2cb",
+    "pattern": "coordinated action",
+    "definitionEn": "Joint efforts organised toward the same objective.",
+    "translationUz": "Muvofiqlashtirilgan birgalikdagi harakat.",
+    "studyExample": "The floods prompted coordinated action by several local authorities.",
+    "exampleUz": "Suv toshqinlari bir nechta mahalliy idoraning muvofiqlashtirilgan harakatiga sabab bo‘ldi."
+  },
+  {
+    "id": "370df48b-5921-5f08-9205-20460ac5a686",
+    "pattern": "the cumulative effect can be substantial",
+    "definitionEn": "The combined impact of repeated or multiple factors can be significant.",
+    "translationUz": "Yig‘ilib boruvchi umumiy ta’sir sezilarli bo‘lishi mumkin.",
+    "studyExample": "A few minutes of daily practice may seem trivial, but the cumulative effect can be substantial.",
+    "exampleUz": "Har kuni bir necha daqiqalik mashq arzimas tuyulishi mumkin, ammo uning yig‘ilib boruvchi ta’siri sezilarli bo‘ladi."
+  },
+  {
+    "id": "6418eb7e-d3ef-5ef2-acd4-a3e20fa20e1d",
+    "pattern": "individual action has clear limits",
+    "definitionEn": "What one person can achieve alone is restricted.",
+    "translationUz": "Yakka tartibdagi harakatning aniq chegaralari bor.",
+    "studyExample": "When housing is unaffordable, individual action has clear limits.",
+    "exampleUz": "Uy-joy narxi ko‘tarib bo‘lmas darajada bo‘lsa, alohida insonning harakati bilan erishiladigan natija cheklangan bo‘ladi."
+  },
+  {
+    "id": "5b23674c-f765-5bdf-8287-6313714b3883",
+    "pattern": "impose emissions standards",
+    "definitionEn": "Establish mandatory limits on the release of pollutants.",
+    "translationUz": "Zararli chiqindilar uchun majburiy me’yorlar joriy etmoq.",
+    "studyExample": "The city imposed emissions standards on older buses.",
+    "exampleUz": "Shahar eski avtobuslar chiqindilariga majburiy me’yorlar joriy etdi."
+  },
+  {
+    "id": "450662d9-f673-5562-bae6-58756545cce9",
+    "pattern": "cross national borders",
+    "definitionEn": "Extend or move beyond the boundaries between countries.",
+    "translationUz": "Davlat chegaralaridan oshib o‘tmoq.",
+    "studyExample": "Air pollution regularly crosses national borders.",
+    "exampleUz": "Havo ifloslanishi muntazam ravishda davlat chegaralaridan oshib o‘tadi."
+  },
+  {
+    "id": "175bd716-ba30-5957-b4cc-c4db03f0548b",
+    "pattern": "shared responsibility",
+    "definitionEn": "An obligation that several people or groups hold together.",
+    "translationUz": "Umumiy mas’uliyat.",
+    "studyExample": "Keeping the neighbourhood clean is a shared responsibility.",
+    "exampleUz": "Mahallani toza saqlash barchaning umumiy mas’uliyatidir."
+  },
+  {
+    "id": "675cfdc4-d3ed-57db-8b05-4e6ec69ff841",
+    "pattern": "create the conditions in which",
+    "definitionEn": "Establish circumstances that allow something to occur.",
+    "translationUz": "Biror narsa yuz berishi uchun sharoit yaratmoq.",
+    "studyExample": "Affordable housing creates the conditions in which young families can thrive.",
+    "exampleUz": "Hamyonbop uy-joy yosh oilalarning farovon yashashi uchun sharoit yaratadi."
+  },
+  {
+    "id": "17b0dc78-84a4-5411-b3c4-e55d847ce4e3",
+    "pattern": "politically difficult to sustain",
+    "definitionEn": "Hard to maintain over time because of political opposition or pressure.",
+    "translationUz": "Siyosiy jihatdan davom ettirish qiyin.",
+    "studyExample": "Unpopular tax increases proved politically difficult to sustain.",
+    "exampleUz": "Ommabop bo‘lmagan soliq oshirishlarini siyosiy jihatdan davom ettirish qiyin bo‘lib chiqdi."
+  },
+  {
+    "id": "26924847-50c5-5126-beb8-fbed26759f2b",
+    "pattern": "remain fragmented",
+    "definitionEn": "Continue to be divided into disconnected parts.",
+    "translationUz": "Tarqoq holatda qolmoq.",
+    "studyExample": "Despite recent reforms, local health services remain fragmented.",
+    "exampleUz": "So‘nggi islohotlarga qaramay, mahalliy tibbiy xizmatlar tarqoq holatda qolmoqda."
+  },
+  {
+    "id": "6c195b78-3105-57fd-bade-9aa799cd768a",
+    "pattern": "produce change at scale",
+    "definitionEn": "Bring about improvements affecting large numbers or a broad area.",
+    "translationUz": "Keng miqyosda o‘zgarish yuzaga keltirmoq.",
+    "studyExample": "National teacher training can produce change at scale.",
+    "exampleUz": "O‘qituvchilarni mamlakat bo‘ylab tayyorlash keng miqyosda o‘zgarish keltirib chiqarishi mumkin."
+  },
+  {
+    "id": "cadf2f09-cded-58e0-a3ca-252b53372887",
+    "pattern": "reinforce one another",
+    "definitionEn": "Make each other stronger or more effective.",
+    "translationUz": "Bir-birini kuchaytirmoq.",
+    "studyExample": "Better nutrition and regular exercise reinforce one another.",
+    "exampleUz": "To‘g‘ri ovqatlanish va muntazam mashq bir-birining ta’sirini kuchaytiradi."
+  },
+  {
+    "id": "4e42434b-8859-569c-b401-1057e78df265",
+    "pattern": "difficult to reproduce in a classroom",
+    "definitionEn": "Hard to recreate within a conventional lesson setting.",
+    "translationUz": "Sinf xonasida qayta yaratish qiyin.",
+    "studyExample": "The unpredictability of real conversations is difficult to reproduce in a classroom.",
+    "exampleUz": "Haqiqiy suhbatlardagi kutilmagan vaziyatlarni sinf xonasida qayta yaratish qiyin."
+  },
+  {
+    "id": "d7d5fa9d-6e38-5a2d-8b26-70b1e511a15d",
+    "pattern": "challenge stereotypes",
+    "definitionEn": "Question widely held oversimplified beliefs about groups.",
+    "translationUz": "Stereotiplarga qarshi chiqmoq.",
+    "studyExample": "The documentary challenged stereotypes about older workers.",
+    "exampleUz": "Hujjatli film yoshi katta xodimlar haqidagi stereotiplarga qarshi chiqdi."
+  },
+  {
+    "id": "b5be54d7-8150-5f84-8e93-bfa023e59737",
+    "pattern": "at an age when",
+    "definitionEn": "During a stage of life characterised by a particular circumstance.",
+    "translationUz": "Biror holatga xos yosh davrida.",
+    "studyExample": "She moved abroad at an age when friendships mattered enormously.",
+    "exampleUz": "U do‘stlik nihoyatda muhim bo‘lgan yoshida chet elga ko‘chdi."
+  },
+  {
+    "id": "de718879-aeb7-5488-9c50-a5a3c6fd7412",
+    "pattern": "accelerate language learning",
+    "definitionEn": "Increase the speed at which a language is acquired.",
+    "translationUz": "Til o‘rganishni tezlashtirmoq.",
+    "studyExample": "Daily conversations with classmates accelerated his language learning.",
+    "exampleUz": "Sinfdoshlari bilan har kungi suhbatlar uning til o‘rganishini tezlashtirdi."
+  },
+  {
+    "id": "b86caa40-262a-50b4-8945-2d2de686d8c1",
+    "pattern": "usual support network",
+    "definitionEn": "The familiar people one normally relies on for help.",
+    "translationUz": "Odatda yordam beradigan yaqin insonlar doirasi.",
+    "studyExample": "Moving to a new city meant leaving her usual support network behind.",
+    "exampleUz": "Yangi shaharga ko‘chish odatda unga tayanch bo‘lgan insonlardan uzoqlashishni anglatardi."
+  },
+  {
+    "id": "ae836de7-f22a-502e-9a26-3a70071b44da",
+    "pattern": "strengthen confidence and adaptability",
+    "definitionEn": "Improve self-belief and the ability to adjust to change.",
+    "translationUz": "O‘ziga ishonch va moslashuvchanlikni oshirmoq.",
+    "studyExample": "Working abroad strengthened his confidence and adaptability.",
+    "exampleUz": "Chet elda ishlash uning o‘ziga ishonchi va moslashuvchanligini oshirdi."
+  },
+  {
+    "id": "6f114a40-0dd6-55ea-ab7e-de8d377885a0",
+    "pattern": "exclude students from",
+    "definitionEn": "Prevent learners from taking part in or accessing something.",
+    "translationUz": "O‘quvchilarni biror imkoniyatdan chetda qoldirmoq.",
+    "studyExample": "High fees exclude students from low-income families from many programmes.",
+    "exampleUz": "Yuqori to‘lovlar kam daromadli oilalarning farzandlarini ko‘plab dasturlardan chetda qoldiradi."
+  },
+  {
+    "id": "23cb3ef7-c4b3-5081-8332-91b775c3e854",
+    "pattern": "experience homesickness",
+    "definitionEn": "Feel distress caused by being away from home.",
+    "translationUz": "Uyini va yaqinlarini sog‘inmoq.",
+    "studyExample": "I experienced homesickness during my first semester abroad.",
+    "exampleUz": "Chet eldagi birinchi semestrimda uyimni va yaqinlarimni sog‘indim."
+  },
+  {
+    "id": "39abe2fa-bffc-5182-a129-7ae49ca2d44e",
+    "pattern": "can largely be managed",
+    "definitionEn": "Be controllable or manageable to a great extent.",
+    "translationUz": "Ko‘p jihatdan boshqarish mumkin bo‘lmoq.",
+    "studyExample": "The risks of outdoor trips can largely be managed through careful planning.",
+    "exampleUz": "Ochiq havodagi sayohat xavflarini puxta rejalashtirish orqali ancha kamaytirish mumkin."
+  },
+  {
+    "id": "ff455fc6-27ca-5685-a886-60b42c669d83",
+    "pattern": "influence a young person’s outlook",
+    "definitionEn": "Shape how a young person views life and the world.",
+    "translationUz": "Yosh insonning dunyoqarashiga ta’sir ko‘rsatmoq.",
+    "studyExample": "A supportive mentor can influence a young person's outlook for years.",
+    "exampleUz": "Qo‘llab-quvvatlovchi ustoz yosh insonning dunyoqarashiga uzoq yillar ta’sir ko‘rsatishi mumkin."
+  },
+  {
+    "id": "2f3e5332-c6a3-5520-9a11-cfa9a0900848",
+    "pattern": "a reasonably broad core",
+    "definitionEn": "A sufficiently varied set of essential subjects or elements.",
+    "translationUz": "Yetarlicha keng asosiy fanlar yoki tarkibiy qismlar majmui.",
+    "studyExample": "The course maintains a reasonably broad core of compulsory subjects.",
+    "exampleUz": "Kursda yetarlicha keng qamrovli majburiy fanlar majmui saqlangan."
+  },
+  {
+    "id": "7a25a3d3-c84a-5aab-bcaa-fc2946285995",
+    "pattern": "not always in a position to",
+    "definitionEn": "Not always having the ability, authority or resources to do something.",
+    "translationUz": "Har doim ham biror ishni qilish imkoniga ega bo‘lmaslik.",
+    "studyExample": "Small businesses are not always in a position to offer paid internships.",
+    "exampleUz": "Kichik korxonalar har doim ham haq to‘lanadigan amaliyot taklif qilish imkoniga ega emas."
+  },
+  {
+    "id": "c7a74ec2-09d0-5772-8bdc-de9b72feb6d0",
+    "pattern": "close off future pathways",
+    "definitionEn": "Remove possible routes to future opportunities.",
+    "translationUz": "Kelajakdagi imkoniyat yo‘llarini yopib qo‘ymoq.",
+    "studyExample": "Leaving school too early may close off future pathways into higher education.",
+    "exampleUz": "Maktabni juda erta tark etish kelajakda oliy ta’lim olish yo‘llarini yopib qo‘yishi mumkin."
+  },
+  {
+    "id": "ff393ee6-b0f5-51dd-a074-3891b8e2e43e",
+    "pattern": "transferable skills",
+    "definitionEn": "Abilities that can be applied in different jobs or situations.",
+    "translationUz": "Turli sohalarda qo‘llash mumkin bo‘lgan ko‘nikmalar.",
+    "studyExample": "Team projects helped me develop transferable skills.",
+    "exampleUz": "Jamoaviy loyihalar turli sohalarda qo‘llashim mumkin bo‘lgan ko‘nikmalarni rivojlantirishga yordam berdi."
+  },
+  {
+    "id": "628fafda-6e11-519f-8274-4fa3da2fcbc5",
+    "pattern": "differ substantially in aptitude and ambition",
+    "definitionEn": "Vary considerably in natural ability and personal aspirations.",
+    "translationUz": "Qobiliyat va intilishlarda sezilarli farqlanmoq.",
+    "studyExample": "Even students of the same age differ substantially in aptitude and ambition.",
+    "exampleUz": "Hatto bir yoshdagi o‘quvchilar ham qobiliyat va intilishlari jihatidan sezilarli farqlanadi."
+  },
+  {
+    "id": "faecaf8b-f815-5ef1-8748-8ca6027b2152",
+    "pattern": "reach a higher level in",
+    "definitionEn": "Achieve a more advanced standard in a subject or skill.",
+    "translationUz": "Biror sohada yuqoriroq darajaga erishmoq.",
+    "studyExample": "With regular coaching, she reached a higher level in mathematics.",
+    "exampleUz": "Muntazam mashg‘ulotlar yordamida u matematikada yuqoriroq darajaga erishdi."
+  },
+  {
+    "id": "ba05c3e3-0dd5-579f-a8ed-90b0288cc9ab",
+    "pattern": "gradual specialisation",
+    "definitionEn": "A steady transition toward focusing on a particular field.",
+    "translationUz": "Bosqichma-bosqich ixtisoslashuv.",
+    "studyExample": "Gradual specialisation allows medical students to explore different fields first.",
+    "exampleUz": "Bosqichma-bosqich ixtisoslashuv tibbiyot talabalariga avval turli yo‘nalishlarni o‘rganish imkonini beradi."
+  },
+  {
+    "id": "c52047d2-db3b-5e8a-9b30-790c38fcbdff",
+    "pattern": "progressively increase",
+    "definitionEn": "Rise or expand in successive stages.",
+    "translationUz": "Bosqichma-bosqich oshirmoq yoki ortmoq.",
+    "studyExample": "The coach progressively increased the intensity of our training.",
+    "exampleUz": "Murabbiy mashg‘ulotlarimiz yuklamasini bosqichma-bosqich oshirdi."
+  },
+  {
+    "id": "4fbc04ae-cb40-544c-8911-8a12b66775f4",
+    "pattern": "a common academic foundation",
+    "definitionEn": "Shared basic knowledge and skills needed for further study.",
+    "translationUz": "Umumiy akademik poydevor.",
+    "studyExample": "All engineering students receive a common academic foundation in their first year.",
+    "exampleUz": "Barcha muhandislik talabalari birinchi kursda umumiy akademik poydevorga ega bo‘ladi."
+  },
+  {
+    "id": "cb726298-e211-5d61-bbcb-48ce698715db",
+    "pattern": "educationally sound",
+    "definitionEn": "Consistent with effective and appropriate teaching principles.",
+    "translationUz": "Ta’lim nuqtayi nazaridan asosli.",
+    "studyExample": "Teaching children to read before introducing complex grammar is educationally sound.",
+    "exampleUz": "Murakkab grammatikani o‘rgatishdan oldin bolalarni o‘qishga o‘rgatish ta’lim nuqtayi nazaridan asosli."
+  },
+  {
+    "id": "2d99becd-9209-5340-a994-7f10004d2957",
+    "pattern": "fundamentally changed",
+    "definitionEn": "Altered in a basic or essential way.",
+    "translationUz": "Tubdan o‘zgargan.",
+    "studyExample": "Online banking has fundamentally changed how customers manage their money.",
+    "exampleUz": "Onlayn bank xizmatlari mijozlarning pullarini boshqarish usulini tubdan o‘zgartirdi."
+  },
+  {
+    "id": "cbc81d31-0c0f-5915-bcc4-ee871667e0e6",
+    "pattern": "automation of routine work",
+    "definitionEn": "Using technology to perform repetitive tasks automatically.",
+    "translationUz": "Takroriy ishlarni avtomatlashtirish.",
+    "studyExample": "Automation of routine work freed nurses to spend more time with patients.",
+    "exampleUz": "Takroriy ishlarni avtomatlashtirish hamshiralarga bemorlar bilan ko‘proq vaqt o‘tkazish imkonini berdi."
+  },
+  {
+    "id": "6ac05762-bef8-502d-a147-a6f5970dc401",
+    "pattern": "devote more time to",
+    "definitionEn": "Allocate a larger amount of time to something.",
+    "translationUz": "Biror ishga ko‘proq vaqt ajratmoq.",
+    "studyExample": "After retiring, he devoted more time to gardening.",
+    "exampleUz": "Nafaqaga chiqqach, u bog‘dorchilikka ko‘proq vaqt ajratdi."
+  },
+  {
+    "id": "dc081e25-b72a-599e-a459-2fec8e243318",
+    "pattern": "less dependent on physical location",
+    "definitionEn": "Relying less on being in a specific place.",
+    "translationUz": "Jismoniy joylashuvga kamroq bog‘liq.",
+    "studyExample": "Cloud services have made many businesses less dependent on physical location.",
+    "exampleUz": "Bulut xizmatlari ko‘plab korxonalarni muayyan joyga kamroq bog‘liq qildi."
+  },
+  {
+    "id": "30e4e8a6-eb44-57d6-b4eb-f3dcccd44f6b",
+    "pattern": "make organisations vulnerable",
+    "definitionEn": "Expose organisations to damage, failure or attack.",
+    "translationUz": "Tashkilotlarni xavf oldida zaif qilib qo‘ymoq.",
+    "studyExample": "Outdated software makes organisations vulnerable to cyberattacks.",
+    "exampleUz": "Eskirgan dasturiy ta’minot tashkilotlarni kiberhujumlar oldida zaif qilib qo‘yadi."
+  },
+  {
+    "id": "97cdd184-197f-5a27-8376-0b325e42d688",
+    "pattern": "workable manual alternative",
+    "definitionEn": "A practical way of doing a task by hand instead of automatically.",
+    "translationUz": "Qo‘lda bajariladigan amaliy muqobil usul.",
+    "studyExample": "The hospital maintains a workable manual alternative in case its computer system fails.",
+    "exampleUz": "Kompyuter tizimi ishlamay qolsa, shifoxona foydalanishi mumkin bo‘lgan qo‘lda ishlash usulini saqlab keladi."
+  },
+  {
+    "id": "894e49fb-87cb-57df-8611-eac9dd4c9e8a",
+    "pattern": "blur the boundary between",
+    "definitionEn": "Make the distinction between two things less clear.",
+    "translationUz": "Ikki narsa o‘rtasidagi chegarani noaniqlashtirmoq.",
+    "studyExample": "Working from home blurred the boundary between my job and personal life.",
+    "exampleUz": "Uyda ishlash kasbim va shaxsiy hayotim o‘rtasidagi chegarani noaniqlashtirdi."
+  },
+  {
+    "id": "1159d750-24f5-5d4e-a203-9986aee6b590",
+    "pattern": "build resilience around it",
+    "definitionEn": "Develop safeguards that help a system cope with disruption.",
+    "translationUz": "Biror tizim atrofida uzilishlarga bardoshlilikni shakllantirmoq.",
+    "studyExample": "Instead of abandoning digital payments, the retailer built resilience around them by adding backup systems.",
+    "exampleUz": "Do‘kon raqamli to‘lovlardan voz kechish o‘rniga zaxira tizimlarini qo‘shib, ularni uzilishlarga bardoshli qildi."
+  },
+  {
+    "id": "b82cac5a-323a-52ac-be69-d3cda3cb73db",
+    "pattern": "rather than merely",
+    "definitionEn": "Contrast a more meaningful action with a limited one.",
+    "translationUz": "Shunchaki biror ishni qilish o‘rniga.",
+    "studyExample": "The course teaches students to analyse evidence rather than merely memorise facts.",
+    "exampleUz": "Kurs talabalarni faktlarni shunchaki yodlash o‘rniga dalillarni tahlil qilishga o‘rgatadi."
+  },
+  {
+    "id": "811ad836-661f-5f71-b556-7c9733472dcb",
+    "pattern": "a substitute for human capability",
+    "definitionEn": "Something used in place of human skills or abilities.",
+    "translationUz": "Inson qobiliyatining o‘rnini bosuvchi vosita.",
+    "studyExample": "Software should support creativity, not become a substitute for human capability.",
+    "exampleUz": "Dasturiy vositalar ijodkorlikni qo‘llab-quvvatlashi, inson qobiliyatining o‘rnini bosmasligi kerak."
+  },
+  {
+    "id": "41cb6b4c-0854-5f6b-a1a5-07c07d63f8d9",
+    "pattern": "unprecedented opportunities",
+    "definitionEn": "Chances or possibilities greater than any previously available.",
+    "translationUz": "Ilgari bo‘lmagan imkoniyatlar.",
+    "studyExample": "Affordable video calls created unprecedented opportunities for international collaboration.",
+    "exampleUz": "Hamyonbop videoqo‘ng‘iroqlar xalqaro hamkorlik uchun ilgari bo‘lmagan imkoniyatlarni yaratdi."
+  },
+  {
+    "id": "3a4e42b2-92b6-5823-9dff-d3c940011990",
+    "pattern": "removes geographical barriers",
+    "definitionEn": "Eliminate obstacles caused by distance or location.",
+    "translationUz": "Geografik to‘siqlarni bartaraf etmoq.",
+    "studyExample": "Online learning removes geographical barriers for rural students.",
+    "exampleUz": "Onlayn ta’lim qishloq o‘quvchilari uchun geografik to‘siqlarni bartaraf etadi."
+  },
+  {
+    "id": "6d4425e6-e309-5812-b6d1-f978bebcbcd8",
+    "pattern": "may not exist locally",
+    "definitionEn": "Might be unavailable in one's immediate area.",
+    "translationUz": "Mahalliy hududda mavjud bo‘lmasligi mumkin.",
+    "studyExample": "Specialist training may not exist locally in remote communities.",
+    "exampleUz": "Chekka hududlarda maxsus kasbiy tayyorgarlik dasturlari mahalliy darajada mavjud bo‘lmasligi mumkin."
+  },
+  {
+    "id": "dfbcdacb-8aa1-5f03-84b4-7e9ce345b7d6",
+    "pattern": "expand a person’s social world",
+    "definitionEn": "Increase the range of people someone interacts with.",
+    "translationUz": "Insonning ijtimoiy doirasini kengaytirmoq.",
+    "studyExample": "Volunteering expanded her social world beyond the workplace.",
+    "exampleUz": "Ko‘ngillilik uning ijtimoiy doirasini ish joyidan tashqariga kengaytirdi."
+  },
+  {
+    "id": "275cb26f-c58c-51f9-a11e-90623832240a",
+    "pattern": "does not necessarily reflect",
+    "definitionEn": "Does not inevitably represent or indicate something accurately.",
+    "translationUz": "Har doim ham biror narsani aks ettirmaslik.",
+    "studyExample": "A high salary does not necessarily reflect job satisfaction.",
+    "exampleUz": "Yuqori maosh har doim ham ishdan qoniqishni anglatmaydi."
+  },
+  {
+    "id": "3a0ac9b4-417e-541a-aa74-3752f6f56d47",
+    "pattern": "the illusion of connection",
+    "definitionEn": "A misleading impression of having genuine relationships.",
+    "translationUz": "Haqiqiy aloqa bor degan soxta tasavvur.",
+    "studyExample": "Hundreds of online contacts can create the illusion of connection.",
+    "exampleUz": "Yuzlab onlayn tanishlar chinakam munosabat bor degan soxta tasavvur uyg‘otishi mumkin."
+  },
+  {
+    "id": "34e3e5ec-bc29-5c62-8bba-37b1461f1fca",
+    "pattern": "occupy most of",
+    "definitionEn": "Take up the majority of a space, period or resource.",
+    "translationUz": "Biror narsaning katta qismini egallamoq.",
+    "studyExample": "Administrative tasks occupied most of her afternoon.",
+    "exampleUz": "Ma’muriy ishlar uning tushdan keyingi vaqtining katta qismini egalladi."
+  },
+  {
+    "id": "3cc8e45d-c5fc-546f-9105-68953dc857a3",
+    "pattern": "depends on how",
+    "definitionEn": "Be determined by the way something is done or happens.",
+    "translationUz": "Biror ish qanday bajarilishiga bog‘liq bo‘lmoq.",
+    "studyExample": "Whether feedback helps depends on how it is delivered.",
+    "exampleUz": "Fikr-mulohaza foydali bo‘lishi uning qanday bildirilishiga bog‘liq."
+  },
+  {
+    "id": "ee0ec0db-cff9-5bb6-a06b-77fd4ffa51d9",
+    "pattern": "a substitute for",
+    "definitionEn": "Something that replaces another thing.",
+    "translationUz": "Biror narsaning o‘rnini bosuvchi vosita.",
+    "studyExample": "Recorded lectures are not a substitute for practical experience.",
+    "exampleUz": "Yozib olingan ma’ruzalar amaliy tajribaning o‘rnini bosa olmaydi."
+  },
+  {
+    "id": "9b7104bf-69bf-56dd-ac70-d3fa9d5f8326",
+    "pattern": "supports or displaces",
+    "definitionEn": "Helps something continue or pushes it out of use.",
+    "translationUz": "Biror narsani qo‘llab-quvvatlamoq yoki siqib chiqarmoq.",
+    "studyExample": "We need to examine whether tourism supports or displaces local businesses.",
+    "exampleUz": "Turizm mahalliy biznesni qo‘llab-quvvatlayaptimi yoki siqib chiqaryaptimi, buni o‘rganishimiz kerak."
+  },
+  {
+    "id": "51372477-2246-548a-942f-91c32e5bd74c",
+    "pattern": "of limited value if",
+    "definitionEn": "Not particularly useful when a specified condition applies.",
+    "translationUz": "Muayyan shartda foydasi cheklangan.",
+    "studyExample": "A detailed map is of limited value if the roads are closed.",
+    "exampleUz": "Yo‘llar yopiq bo‘lsa, batafsil xaritaning foydasi cheklangan."
+  },
+  {
+    "id": "c9cce17d-585a-5724-803a-6c2f52805376",
+    "pattern": "poor reintegration",
+    "definitionEn": "An unsuccessful return to ordinary social or working life.",
+    "translationUz": "Jamiyatga qayta moslashishning sust kechishi.",
+    "studyExample": "Poor reintegration can leave former prisoners isolated and unemployed.",
+    "exampleUz": "Jamiyatga qayta moslashishning sust kechishi sobiq mahkumlarni yolg‘iz va ishsiz qoldirishi mumkin."
+  },
+  {
+    "id": "1753f993-e7b6-5302-8236-8c2f1dc77b65",
+    "pattern": "marketable skills",
+    "definitionEn": "Abilities that employers or customers are willing to pay for.",
+    "translationUz": "Mehnat bozorida talab qilinadigan ko‘nikmalar.",
+    "studyExample": "The training programme equipped participants with marketable skills.",
+    "exampleUz": "O‘quv dasturi ishtirokchilarga mehnat bozorida talab qilinadigan ko‘nikmalarni berdi."
+  },
+  {
+    "id": "316881ed-5643-5572-aeae-1428f67b7247",
+    "pattern": "returning to illegal activity",
+    "definitionEn": "Resuming behaviour that breaks the law.",
+    "translationUz": "Noqonuniy faoliyatga qaytish.",
+    "studyExample": "Stable employment may discourage former offenders from returning to illegal activity.",
+    "exampleUz": "Barqaror ish sobiq huquqbuzarlarni noqonuniy faoliyatga qaytishdan qaytarishi mumkin."
+  },
+  {
+    "id": "2ad02fa7-11e6-55b6-8164-a83aa5703fcd",
+    "pattern": "address the causes behind",
+    "definitionEn": "Tackle the underlying reasons for a problem.",
+    "translationUz": "Muammoning tub sabablarini bartaraf etmoq.",
+    "studyExample": "The new policy addresses the causes behind school absenteeism.",
+    "exampleUz": "Yangi siyosat o‘quvchilarning dars qoldirishiga sabab bo‘layotgan omillarni bartaraf etishga qaratilgan."
+  },
+  {
+    "id": "712846bc-7a44-53f5-a5e7-336390f68aa5",
+    "pattern": "according to individual needs",
+    "definitionEn": "In a way that matches each person's requirements.",
+    "translationUz": "Har bir insonning ehtiyojiga qarab.",
+    "studyExample": "Lessons are adapted according to individual needs.",
+    "exampleUz": "Darslar har bir o‘quvchining ehtiyojiga qarab moslashtiriladi."
+  },
+  {
+    "id": "90cd919b-9b7b-580e-b8a2-33b4f0c54449",
+    "pattern": "create incentives for",
+    "definitionEn": "Provide reasons or rewards that encourage an action.",
+    "translationUz": "Biror harakatni rag‘batlantiruvchi omillar yaratmoq.",
+    "studyExample": "Lower taxes could create incentives for companies to hire apprentices.",
+    "exampleUz": "Pastroq soliqlar kompaniyalarni shogirdlarni ishga olishga rag‘batlantirishi mumkin."
+  },
+  {
+    "id": "10a36a72-bdc6-552f-b50f-dd0b7b49e5d3",
+    "pattern": "during the first months after release",
+    "definitionEn": "Within the initial months following departure from custody.",
+    "translationUz": "Ozodlikka chiqqandan keyingi dastlabki oylarda.",
+    "studyExample": "Many former prisoners need housing assistance during the first months after release.",
+    "exampleUz": "Ko‘plab sobiq mahkumlar ozodlikka chiqqandan keyingi dastlabki oylarda uy-joy yordamiga muhtoj bo‘ladi."
+  },
+  {
+    "id": "8aef6b46-7a7d-5035-aa36-ad7eab1a04bc",
+    "pattern": "should not be the only objective",
+    "definitionEn": "Indicate that a goal must not be pursued in isolation.",
+    "translationUz": "Yagona maqsad bo‘lmasligi kerak.",
+    "studyExample": "Increasing profits should not be the only objective of a public utility.",
+    "exampleUz": "Daromadni oshirish kommunal xizmat tashkilotining yagona maqsadi bo‘lmasligi kerak."
+  },
+  {
+    "id": "4770334a-7441-5b86-9baf-cf3643b68828",
+    "pattern": "reduce repeat crime",
+    "definitionEn": "Decrease the frequency of further offences by previous offenders.",
+    "translationUz": "Takroriy jinoyatchilikni kamaytirmoq.",
+    "studyExample": "Rehabilitation programmes aim to reduce repeat crime.",
+    "exampleUz": "Reabilitatsiya dasturlari takroriy jinoyatchilikni kamaytirishni maqsad qiladi."
+  },
+  {
+    "id": "b2ac314e-b7b9-56c5-8f36-e1ea7bfdcc85",
+    "pattern": "behavioural and structural",
+    "definitionEn": "Relating both to personal actions and to the systems shaping them.",
+    "translationUz": "Xulq-atvorga va tizimli omillarga oid.",
+    "studyExample": "Obesity prevention requires both behavioural and structural changes.",
+    "exampleUz": "Semirishning oldini olish xulq-atvor va tizimli o‘zgarishlarni talab qiladi."
+  },
+  {
+    "id": "5c45bd8d-e7b1-56dd-b5b7-d05e2d661627",
+    "pattern": "relying solely on individual willpower",
+    "definitionEn": "Depending only on a person's determination and self-discipline.",
+    "translationUz": "Faqat insonning iroda kuchiga tayanish.",
+    "studyExample": "Relying solely on individual willpower is rarely enough to overcome unhealthy habits.",
+    "exampleUz": "Nosog‘lom odatlarni yengish uchun faqat iroda kuchiga tayanish odatda yetarli emas."
+  },
+  {
+    "id": "d7308490-75b7-50f3-87fa-9befce28a8c8",
+    "pattern": "aggressively marketed",
+    "definitionEn": "Promoted very intensively through advertising or sales tactics.",
+    "translationUz": "Jadal reklama qilinadigan.",
+    "studyExample": "Sugary drinks were aggressively marketed to teenagers.",
+    "exampleUz": "Shakarli ichimliklar o‘smirlar orasida jadal reklama qilindi."
+  },
+  {
+    "id": "b0fa87bd-b64e-5a09-8877-05ff11f5160d",
+    "pattern": "excessive calorie intake",
+    "definitionEn": "Consumption of more calories than the body needs.",
+    "translationUz": "Haddan tashqari ko‘p kaloriya iste’mol qilish.",
+    "studyExample": "Excessive calorie intake can contribute to weight gain.",
+    "exampleUz": "Ortiqcha kaloriya iste’mol qilish vazn ortishiga olib kelishi mumkin."
+  },
+  {
+    "id": "be768e25-1886-5552-bc54-6d174d6fa724",
+    "pattern": "expending very little physical energy",
+    "definitionEn": "Using very little bodily energy through movement.",
+    "translationUz": "Jismoniy energiyani juda kam sarflash.",
+    "studyExample": "Many office workers spend most of the day expending very little physical energy.",
+    "exampleUz": "Ko‘plab ofis xodimlari kunning aksar qismini juda kam jismoniy energiya sarflab o‘tkazadi."
+  },
+  {
+    "id": "4da8637e-e988-5477-a139-f272a3f5a561",
+    "pattern": "make more informed choices",
+    "definitionEn": "Choose based on better knowledge of relevant facts.",
+    "translationUz": "Yaxshiroq ma’lumotga asoslangan qarorlar qabul qilmoq.",
+    "studyExample": "Clear labels help consumers make more informed choices.",
+    "exampleUz": "Tushunarli yorliqlar iste’molchilarga ma’lumotliroq tanlov qilishga yordam beradi."
+  },
+  {
+    "id": "a1614151-43cc-5283-8d6c-1377d0e0b34b",
+    "pattern": "identify people at risk",
+    "definitionEn": "Recognise individuals who are vulnerable to a particular problem.",
+    "translationUz": "Xavf ostidagi insonlarni aniqlamoq.",
+    "studyExample": "Regular screenings help identify people at risk of diabetes.",
+    "exampleUz": "Muntazam skrining tekshiruvlari diabet xavfi ostidagi insonlarni aniqlashga yordam beradi."
+  },
+  {
+    "id": "8d61da69-a61f-5f93-9654-99f71bc373ed",
+    "pattern": "operates within the environment",
+    "definitionEn": "Functions under the conditions created by its surroundings.",
+    "translationUz": "Atrofdagi sharoitlar doirasida faoliyat yuritmoq.",
+    "studyExample": "Every school operates within the environment created by its community.",
+    "exampleUz": "Har bir maktab o‘z hamjamiyati yaratgan muhit doirasida faoliyat yuritadi."
+  },
+  {
+    "id": "f0e13e98-ae1d-5370-896d-18c1909c41ed",
+    "pattern": "unlikely to be sufficient",
+    "definitionEn": "Probably not adequate to achieve the desired result.",
+    "translationUz": "Yetarli bo‘lishi ehtimoli past.",
+    "studyExample": "A single awareness campaign is unlikely to be sufficient.",
+    "exampleUz": "Bitta targ‘ibot kampaniyasining o‘zi yetarli bo‘lishi dargumon."
+  },
+  {
+    "id": "f9c7c607-9da0-5321-bbfc-e10733dc2767",
+    "pattern": "lasting progress",
+    "definitionEn": "Improvement that continues over a long period.",
+    "translationUz": "Uzoq muddatli rivojlanish.",
+    "studyExample": "Regular feedback helped the students make lasting progress.",
+    "exampleUz": "Muntazam fikr-mulohaza o‘quvchilarga uzoq muddatli rivojlanishga erishishda yordam berdi."
+  },
+  {
+    "id": "fb5045a6-d2c6-5c5a-ac2c-7b9603d05f26",
+    "pattern": "provide visible examples of",
+    "definitionEn": "Present clear, observable instances of something.",
+    "translationUz": "Biror narsaning yaqqol misollarini ko‘rsatmoq.",
+    "studyExample": "Experienced teachers provide visible examples of effective classroom management.",
+    "exampleUz": "Tajribali o‘qituvchilar sinfni samarali boshqarishning yaqqol misollarini ko‘rsatadilar."
+  },
+  {
+    "id": "1dc94aeb-7395-5fdb-9039-ba68217f0c3f",
+    "pattern": "generate enthusiasm for",
+    "definitionEn": "Create strong interest or excitement about something.",
+    "translationUz": "Biror narsaga katta qiziqish uyg‘otmoq.",
+    "studyExample": "The science festival generated enthusiasm for engineering among pupils.",
+    "exampleUz": "Fan festivali o‘quvchilarda muhandislikka katta qiziqish uyg‘otdi."
+  },
+  {
+    "id": "9b852ed2-ce70-536a-9ed9-7448e398eb0a",
+    "pattern": "at relatively low cost",
+    "definitionEn": "For a comparatively small amount of money.",
+    "translationUz": "Nisbatan arzon narxda.",
+    "studyExample": "Cycling infrastructure can improve mobility at relatively low cost.",
+    "exampleUz": "Velosiped infratuzilmasi nisbatan kam xarajat bilan harakatlanish imkoniyatini yaxshilashi mumkin."
+  },
+  {
+    "id": "8594fcf9-eb24-5224-846d-7d95a91dd195",
+    "pattern": "short-lived",
+    "definitionEn": "Continuing for only a brief period.",
+    "translationUz": "Qisqa muddatli.",
+    "studyExample": "Her initial excitement about the new job was short-lived.",
+    "exampleUz": "Uning yangi ishga bo‘lgan dastlabki hayajoni uzoqqa cho‘zilmadi."
+  },
+  {
+    "id": "35058af5-0247-5f9a-8c98-d3b1d1b51374",
+    "pattern": "remove these practical obstacles",
+    "definitionEn": "Eliminate concrete barriers that prevent action.",
+    "translationUz": "Amaliy to‘siqlarni bartaraf etmoq.",
+    "studyExample": "Free evening classes removed these practical obstacles for parents who worked full-time.",
+    "exampleUz": "Bepul kechki darslar to‘liq stavkada ishlaydigan ota-onalar uchun bu amaliy to‘siqlarni bartaraf etdi."
+  },
+  {
+    "id": "f42c3603-2f18-54e3-b6ce-932bc8431158",
+    "pattern": "achievable forms of activity",
+    "definitionEn": "Types of exercise or action that people can realistically undertake.",
+    "translationUz": "Amalda bajarish mumkin bo‘lgan faoliyat turlari.",
+    "studyExample": "Walking and gentle stretching are achievable forms of activity for many beginners.",
+    "exampleUz": "Piyoda yurish va yengil cho‘zilish mashqlari ko‘plab yangi boshlovchilar uchun bajarish mumkin bo‘lgan faoliyat turlaridir."
+  },
+  {
+    "id": "154a1e91-d1f0-5941-a1f5-20f764e19038",
+    "pattern": "one part of a broader strategy",
+    "definitionEn": "A single component of a more comprehensive plan.",
+    "translationUz": "Kengroq strategiyaning bir qismi.",
+    "studyExample": "Building new homes is only one part of a broader strategy to tackle homelessness.",
+    "exampleUz": "Yangi uylar qurish boshpanasizlikni bartaraf etish bo‘yicha kengroq strategiyaning bir qismidir."
+  },
+  {
+    "id": "63059933-bea3-5358-88c6-59c21e86f76d",
+    "pattern": "compatible with everyday routines",
+    "definitionEn": "Able to fit into normal daily habits and schedules.",
+    "translationUz": "Kundalik tartibga mos keladigan.",
+    "studyExample": "The new exercise programme is compatible with everyday routines.",
+    "exampleUz": "Yangi mashq dasturini kundalik tartibga osongina moslashtirish mumkin."
+  },
+  {
+    "id": "0559980e-4a5f-5969-9d1b-6f1c82314f2c",
+    "pattern": "a more reliable way",
+    "definitionEn": "A method that is more consistently effective.",
+    "translationUz": "Ishonchliroq usul.",
+    "studyExample": "Automatic backups offer a more reliable way to protect important files.",
+    "exampleUz": "Avtomatik zaxiralash muhim fayllarni himoya qilishning ishonchliroq usulini taqdim etadi."
+  },
+  {
+    "id": "03dd0551-6e47-558b-98e4-2dc0f44a3586",
+    "pattern": "lasting behaviour change",
+    "definitionEn": "A long-term alteration in habitual actions.",
+    "translationUz": "Xulq-atvorning barqaror o‘zgarishi.",
+    "studyExample": "Lasting behaviour change often requires support from family members.",
+    "exampleUz": "Xulq-atvorning barqaror o‘zgarishi ko‘pincha oila a’zolarining yordamini talab qiladi."
+  },
+  {
+    "id": "bf812647-7568-5d6d-b243-7418c3b3aa61",
+    "pattern": "immediate access to information",
+    "definitionEn": "The ability to obtain knowledge or facts right away.",
+    "translationUz": "Axborotni darhol olish imkoniyati.",
+    "studyExample": "Smartphones give farmers immediate access to information about weather conditions.",
+    "exampleUz": "Smartfonlar fermerlarga ob-havo sharoiti haqidagi axborotni darhol olish imkonini beradi."
+  },
+  {
+    "id": "d8c9b090-5fe3-5013-91b8-61bfc5c0e4ee",
+    "pattern": "supports professional care",
+    "definitionEn": "Helps or complements treatment by qualified practitioners.",
+    "translationUz": "Mutaxassis ko‘rsatadigan yordamni to‘ldirmoq.",
+    "studyExample": "Remote monitoring supports professional care for patients with chronic conditions.",
+    "exampleUz": "Masofadan kuzatish surunkali kasalligi bor bemorlarga ko‘rsatiladigan tibbiy yordamni to‘ldiradi."
+  },
+  {
+    "id": "f2029fa8-0c12-5e68-8ab6-1fef651dd85f",
+    "pattern": "a substitute for proper diagnosis",
+    "definitionEn": "Something used instead of an accurate clinical assessment.",
+    "translationUz": "To‘g‘ri tashxisning o‘rnini bosuvchi vosita.",
+    "studyExample": "A symptom checker is not a substitute for proper diagnosis.",
+    "exampleUz": "Alomatlarni tekshiruvchi dastur to‘g‘ri tashxisning o‘rnini bosa olmaydi."
+  },
+  {
+    "id": "d96f8b4a-3afd-5a69-a3a8-934b13f5d8b1",
+    "pattern": "limited access to specialists",
+    "definitionEn": "Restricted opportunities to consult people with expert knowledge.",
+    "translationUz": "Mutaxassislarga murojaat qilish imkoniyati cheklanganligi.",
+    "studyExample": "Rural communities often have limited access to specialists.",
+    "exampleUz": "Qishloq aholisi ko‘pincha mutaxassislarga murojaat qilishda cheklangan imkoniyatlarga ega."
+  },
+  {
+    "id": "4cd1a54d-e643-512e-94f5-6383db7c7be1",
+    "pattern": "highly dependent on context",
+    "definitionEn": "Strongly influenced by the particular circumstances.",
+    "translationUz": "Vaziyatga katta darajada bog‘liq.",
+    "studyExample": "The effectiveness of remote work is highly dependent on context.",
+    "exampleUz": "Masofaviy ishning samaradorligi sharoitga katta darajada bog‘liq."
+  },
+  {
+    "id": "dbad5ca5-8815-54cf-b49d-8e88a1e8283b",
+    "pattern": "varies greatly in reliability",
+    "definitionEn": "Differs considerably in how trustworthy or dependable it is.",
+    "translationUz": "Ishonchlilik darajasi ancha farq qilmoq.",
+    "studyExample": "Online financial advice varies greatly in reliability.",
+    "exampleUz": "Internetdagi moliyaviy maslahatlarning ishonchlilik darajasi ancha farq qiladi."
+  },
+  {
+    "id": "1d6bfe3d-1886-5f2d-9f29-9f1c71f3b7f9",
+    "pattern": "delay appropriate care",
+    "definitionEn": "Postpone receiving suitable treatment or assistance.",
+    "translationUz": "Tegishli yordamni kechiktirmoq.",
+    "studyExample": "Misinterpreting symptoms may delay appropriate care.",
+    "exampleUz": "Alomatlarni noto‘g‘ri tushunish tegishli tibbiy yordam olishni kechiktirishi mumkin."
+  },
+  {
+    "id": "7ea69f40-0d98-507f-938b-fe793d6cde9b",
+    "pattern": "a gateway to healthcare",
+    "definitionEn": "An initial route to accessing medical services.",
+    "translationUz": "Tibbiy xizmatlardan foydalanishga olib boruvchi yo‘l.",
+    "studyExample": "Community clinics provide a gateway to healthcare for underserved families.",
+    "exampleUz": "Mahalliy poliklinikalar tibbiy xizmatlar yetishmaydigan oilalarga tibbiy yordam olish yo‘lini ochadi."
+  },
+  {
+    "id": "5cb4d447-f6d7-592a-9a2d-585223716022",
+    "pattern": "grounded in qualified medical assessment",
+    "definitionEn": "Based on assessment by suitably trained medical personnel.",
+    "translationUz": "Malakali tibbiy baholashga asoslangan.",
+    "studyExample": "Treatment decisions should be grounded in qualified medical assessment.",
+    "exampleUz": "Davolashga oid qarorlar malakali tibbiy baholashga asoslanishi kerak."
+  },
+  {
+    "id": "50153a84-522e-581d-ae0c-5dc3b15fc874",
+    "pattern": "professional evaluation",
+    "definitionEn": "Assessment performed by someone with relevant training and expertise.",
+    "translationUz": "Mutaxassis tomonidan baholash.",
+    "studyExample": "The building's structural damage requires professional evaluation.",
+    "exampleUz": "Binoning konstruktiv shikastlanishi mutaxassis tomonidan baholanishi kerak."
+  },
+  {
+    "id": "db81f4e8-106b-5477-ad3e-9b239a3ef4ee",
+    "pattern": "pressure on urban land",
+    "definitionEn": "Demand for limited space within a city.",
+    "translationUz": "Shahar yerlariga bo‘lgan bosim.",
+    "studyExample": "Population growth has increased pressure on urban land.",
+    "exampleUz": "Aholi sonining o‘sishi shahar yerlariga bo‘lgan bosimni kuchaytirdi."
+  },
+  {
+    "id": "aff60ca7-fb1b-5843-b1fa-2ae328709866",
+    "pattern": "beyond the reach of",
+    "definitionEn": "Unavailable to someone because of distance, cost or other barriers.",
+    "translationUz": "Biror kishining imkoniyatidan tashqarida.",
+    "studyExample": "Private tuition remains beyond the reach of many families.",
+    "exampleUz": "Xususiy repetitorlik xizmatlari ko‘plab oilalarning moliyaviy imkoniyatidan tashqarida qolmoqda."
+  },
+  {
+    "id": "70aa6971-f8e9-55df-b062-26506f7a810a",
+    "pattern": "an inefficient use of scarce land",
+    "definitionEn": "A wasteful way to use limited available land.",
+    "translationUz": "Cheklangan yer maydonidan samarasiz foydalanish.",
+    "studyExample": "Large surface car parks can be an inefficient use of scarce land.",
+    "exampleUz": "Katta ochiq avtoturargohlar cheklangan yer maydonidan samarasiz foydalanish bo‘lishi mumkin."
+  },
+  {
+    "id": "1081b9fa-cd39-5660-8101-8b8073c876e5",
+    "pattern": "ignores the services that",
+    "definitionEn": "Fails to consider the benefits or functions provided by something.",
+    "translationUz": "Biror narsa ko‘rsatadigan xizmatlarni hisobga olmaslik.",
+    "studyExample": "This argument ignores the services that public libraries provide to communities.",
+    "exampleUz": "Bu fikr jamoat kutubxonalari aholiga ko‘rsatadigan xizmatlarni hisobga olmaydi."
+  },
+  {
+    "id": "6dbbc2d0-c681-5b20-b54d-05ace03bb7c7",
+    "pattern": "make cities more resilient",
+    "definitionEn": "Improve urban areas' ability to withstand shocks or difficulties.",
+    "translationUz": "Shaharlarning xavflarga bardoshliligini oshirmoq.",
+    "studyExample": "Better drainage and urban trees make cities more resilient to extreme weather.",
+    "exampleUz": "Yaxshiroq drenaj tizimi va shahardagi daraxtlar shaharlarning keskin ob-havoga bardoshliligini oshiradi."
+  },
+  {
+    "id": "d084a6b4-975a-5b2d-bce3-564b0a3a0f88",
+    "pattern": "the entire community",
+    "definitionEn": "All the members of a particular local or social group.",
+    "translationUz": "Butun hamjamiyat.",
+    "studyExample": "The renovated sports centre benefits the entire community.",
+    "exampleUz": "Ta’mirlangan sport markazi butun mahalla aholisiga foyda keltiradi."
+  },
+  {
+    "id": "fbb5e9d8-c50c-599c-818d-f42f9ec27707",
+    "pattern": "higher-density construction",
+    "definitionEn": "Building more housing or floor space within a given land area.",
+    "translationUz": "Zichroq qurilish.",
+    "studyExample": "Higher-density construction can support more frequent bus services.",
+    "exampleUz": "Zichroq qurilish avtobus qatnovlarini ko‘paytirish imkonini beradi."
+  },
+  {
+    "id": "49e74de7-1c19-5417-b389-f96d9b7d6110",
+    "pattern": "make better use of",
+    "definitionEn": "Use something in a more efficient or beneficial way.",
+    "translationUz": "Biror narsadan samaraliroq foydalanmoq.",
+    "studyExample": "The revised schedule made better use of the available classrooms.",
+    "exampleUz": "Yangilangan jadval mavjud sinf xonalaridan samaraliroq foydalanish imkonini berdi."
+  },
+  {
+    "id": "a76cfbc5-be77-589f-a656-c96a96d3cce8",
+    "pattern": "a short-sighted solution",
+    "definitionEn": "An approach that overlooks important long-term consequences.",
+    "translationUz": "Uzoqni ko‘zlamagan yechim.",
+    "studyExample": "Cutting maintenance budgets is a short-sighted solution to financial difficulties.",
+    "exampleUz": "Texnik xizmat xarajatlarini qisqartirish moliyaviy qiyinchiliklarga uzoqni ko‘zlamagan yechimdir."
+  },
+  {
+    "id": "13885273-be40-5b52-9107-b0fa497cdfed",
+    "pattern": "essential infrastructure",
+    "definitionEn": "Basic systems and facilities necessary for normal functioning.",
+    "translationUz": "Zarur infratuzilma.",
+    "studyExample": "Reliable electricity and clean water are essential infrastructure for growing towns.",
+    "exampleUz": "Barqaror elektr ta’minoti va toza suv rivojlanayotgan shaharchalar uchun zarur infratuzilmadir."
+  },
+  {
+    "id": "193e9b9b-4145-55e5-ae84-3677d29b6dbb",
+    "pattern": "it is too narrow to suggest that",
+    "definitionEn": "Indicate that a claim fails to consider the broader picture.",
+    "translationUz": "Fikrning haddan tashqari tor ekanini ko‘rsatmoq.",
+    "studyExample": "It is too narrow to suggest that education exists only to prepare people for work.",
+    "exampleUz": "Ta’lim faqat insonlarni ishga tayyorlash uchun mavjud deyish haddan tashqari tor qarashdir."
+  },
+  {
+    "id": "d39accdb-f0f8-5720-8ac2-b9ddf7014304",
+    "pattern": "mutually reinforcing",
+    "definitionEn": "Having effects that strengthen each other.",
+    "translationUz": "Bir-birini mustahkamlovchi.",
+    "studyExample": "Literacy and critical thinking are mutually reinforcing.",
+    "exampleUz": "Savodxonlik va tanqidiy fikrlash bir-birini mustahkamlaydi."
+  },
+  {
+    "id": "e9199598-83e5-5f9f-885f-b59b3e5a8c10",
+    "pattern": "contribute economically",
+    "definitionEn": "Add value to economic activity.",
+    "translationUz": "Iqtisodiyotga hissa qo‘shmoq.",
+    "studyExample": "Older people contribute economically through paid work and caring for relatives.",
+    "exampleUz": "Keksa insonlar haq to‘lanadigan ish va yaqinlariga g‘amxo‘rlik qilish orqali iqtisodiyotga hissa qo‘shadilar."
+  },
+  {
+    "id": "fcd7856e-15cb-561c-bf7b-8f900908540c",
+    "pattern": "participate in public life",
+    "definitionEn": "Take an active role in civic or community affairs.",
+    "translationUz": "Jamoat hayotida ishtirok etmoq.",
+    "studyExample": "Local forums encourage young people to participate in public life.",
+    "exampleUz": "Mahalliy forumlar yoshlarni jamoat hayotida ishtirok etishga undaydi."
+  },
+  {
+    "id": "0a62532a-0b66-5081-a2b2-feffe65d3a21",
+    "pattern": "in deeply personal ways",
+    "definitionEn": "In a manner that has strong individual or emotional significance.",
+    "translationUz": "Inson uchun chuqur shaxsiy ahamiyatga ega tarzda.",
+    "studyExample": "Music affects listeners in deeply personal ways.",
+    "exampleUz": "Musiqa tinglovchilarga har biri uchun chuqur shaxsiy ahamiyatga ega tarzda ta’sir qiladi."
+  },
+  {
+    "id": "570a4c28-899a-51f0-a72d-002027aadc97",
+    "pattern": "perspectives beyond their own",
+    "definitionEn": "Viewpoints that differ from the ones people already hold.",
+    "translationUz": "O‘z qarashlaridan tashqaridagi nuqtayi nazarlar.",
+    "studyExample": "Reading fiction exposes children to perspectives beyond their own.",
+    "exampleUz": "Badiiy asarlarni o‘qish bolalarni o‘z qarashlaridan farq qiladigan nuqtayi nazarlar bilan tanishtiradi."
+  },
+  {
+    "id": "0f81a006-998d-5629-88f8-02cf9524b1d3",
+    "pattern": "not competing goals",
+    "definitionEn": "Objectives that do not conflict with or undermine each other.",
+    "translationUz": "Bir-biriga zid bo‘lmagan maqsadlar.",
+    "studyExample": "Environmental protection and economic growth are not necessarily competing goals.",
+    "exampleUz": "Atrof-muhitni muhofaza qilish va iqtisodiy o‘sish har doim ham bir-biriga zid maqsadlar emas."
+  },
+  {
+    "id": "20a7582d-6591-53fb-a267-e82a9d4137ae",
+    "pattern": "an engaged citizen",
+    "definitionEn": "A person actively involved in civic affairs and community decisions.",
+    "translationUz": "Jamoat hayotida faol ishtirok etadigan fuqaro.",
+    "studyExample": "An engaged citizen takes an interest in local decisions, not just national elections.",
+    "exampleUz": "Faol fuqaro faqat milliy saylovlarga emas, mahalliy qarorlarga ham qiziqadi."
+  },
+  {
+    "id": "edbd780e-08ca-5769-a98d-5238f7f20bbc",
+    "pattern": "misunderstands its broader purpose",
+    "definitionEn": "Fails to understand the wider objective of something.",
+    "translationUz": "Biror narsaning kengroq maqsadini noto‘g‘ri tushunmoq.",
+    "studyExample": "Treating a museum purely as a tourist attraction misunderstands its broader purpose.",
+    "exampleUz": "Muzeyga faqat sayyohlik maskani sifatida qarash uning kengroq maqsadini noto‘g‘ri tushunishdir."
+  },
+  {
+    "id": "7c0b5bb6-1256-5184-8396-d3c4f05655f3",
+    "pattern": "develop their own interests, judgement and potential",
+    "definitionEn": "Cultivate personal preferences, independent decision-making and abilities.",
+    "translationUz": "O‘z qiziqishlari, mustaqil fikrlash qobiliyati va salohiyatini rivojlantirmoq.",
+    "studyExample": "Schools should give pupils room to develop their own interests, judgement and potential.",
+    "exampleUz": "Maktablar o‘quvchilarga o‘z qiziqishlari, mustaqil fikrlash qobiliyati va salohiyatini rivojlantirish uchun imkon berishi kerak."
+  }
+]

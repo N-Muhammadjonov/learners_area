@@ -8,7 +8,7 @@ from . import main as core
 from .browser_common import camel, existing, identifier, live
 from .step31_coach import decoded
 from .writing_source_materials import catalogue,live_inventory,metadata_for_prompt
-from .writing_stealing_collection import metadata_for_model,collection_info
+from .writing_stealing_collection import metadata_for_model,collection_info,learning_for_pattern
 from .writing_study_data import personal_patterns,usage_uz
 from .writing_exam_bank import catalogue as exam_catalogue
 from .vocabulary_packs_port import built_in_packs
@@ -94,7 +94,10 @@ async def patterns(con, uid, q, library=False):
     rows = [camel(r) for r in await con.fetch(f'''SELECT p.id,p.pattern,p.function AS fn,p.task_type,p.topic,p.target_band,p.example,p.usage_note,m.id AS source_id,m.title AS source_title,
       EXISTS(SELECT 1 FROM writing_pattern_bank b WHERE b.pattern_id=p.id AND b.user_id=$1) saved
       FROM writing_language_patterns p LEFT JOIN writing_model_texts m ON m.id::text=p.source_ref AND {live('m')} WHERE {where} ORDER BY p.function,p.pattern,p.id''' + (' LIMIT 301' if library else ''), *args)]
-    for row in rows:row['usageNoteUz']=usage_uz(row.get('usageNote'))
+    for row in rows:
+        row['usageNoteUz'] = usage_uz(row.get('usageNote'))
+        if library:
+            row.update(learning_for_pattern(row['id'], row['pattern']))
     if not library:
         return rows
     own=await personal_patterns(con,uid)

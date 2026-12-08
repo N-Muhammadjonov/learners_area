@@ -6,7 +6,7 @@ import unicodedata
 from datetime import datetime,timezone,timedelta
 from fastapi import APIRouter,Request
 from . import main as core
-from .writing_stealing_collection import metadata_for_model
+from .writing_stealing_collection import metadata_for_model, learning_for_pattern
 from .writing_study_data import personal_patterns,usage_uz
 router=APIRouter()
 LIVE="(publication_state='published' OR (publication_state='scheduled' AND publish_at<=now()))"
@@ -79,6 +79,8 @@ async def session_view(con,s,now):
                 tokens={w for w in words(p['pattern']) if len(w)>2 or w not in ('a','an')}
                 data['pattern']=''
                 data['example']=re.sub(r"[^\W_]+(?:'[^\W_]+)*",lambda m:('_'*max(3,len(m.group()))) if m.group().lower() in tokens else m.group(),p['example'])
+        if s['step'] in (4,5) or s['completed_at'] or (s['step']==6 and str(p['id']) in memorised):
+            data.update(learning_for_pattern(p['id'], p['pattern']))
         selected.append(data)
     show=s['step'] in (4,5) or bool(s['completed_at'])
     dt=lambda x:x.astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z') if x else None

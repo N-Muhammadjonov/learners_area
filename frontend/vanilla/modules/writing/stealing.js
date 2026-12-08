@@ -28,10 +28,24 @@ export function mountTab(ctx,root){const host=el('section',{class:'flex flex-col
    lib.hasMore&&lib.nextCursor?link(href({cursor:lib.nextCursor}),fill(t.morePatterns,{n:lib.pageSize??20}),'btn-secondary'):null,
    query.has('cursor')?link(href({cursor:null}),t.firstPage,'btn-secondary'):null);
  });}
+function learningDetails(ctx,p) {
+ const uz=ctx.locale==='uz';
+ const fields=[
+  ['definition',uz?'Definition (EN)':'Definition',p.definitionEn],
+  ['translation',uz?'O‘zbekcha ma’nosi':'Uzbek meaning',p.translationUz],
+  ['example',uz?'Misol gap (EN)':'Example sentence',p.studyExample??p.example],
+  ['example-translation',uz?'Gapning tarjimasi':'Uzbek translation',p.exampleUz],
+ ];
+ return el('span',{class:'flex min-w-0 flex-col gap-2','data-pattern-learning':''},
+  fields.filter(([, ,value])=>typeof value==='string'&&value.trim()).map(([key,label,value])=>
+   el('span',{class:'flex min-w-0 flex-col gap-1','data-learning-field':key},
+    el('span',{class:'text-xs font-semibold text-ink-500'},label),
+    el('span',{class:'break-words text-sm text-ink-900',lang:key==='translation'||key==='example-translation'?'uz':'en'},value))));
+}
 function patternCard(ctx,p,aiReady){
  const t=ctx.dict.writingWorkspace.stealing,fns=ctx.dict.writingWorkspace.topicVocab.fns;
  const meta=[fns[p.fn]??p.fn,p.taskType==='task1'?'Task 1':'Task 2',p.targetBand?`Band ${p.targetBand}`:null,p.topic].filter(Boolean).join(' · ');
- return el('article',{class:'card motion-lift flex h-full flex-col gap-2 p-4'},el('p',{class:'text-xs font-semibold uppercase tracking-[0.12em] text-signal-600 dark:text-signal-400'},meta),el('p',{class:'font-display text-lg text-ink-900'},p.pattern),el('p',{class:'text-base text-ink-700'},el('span',{class:'font-semibold'},t.example,':'),' ',p.example??''),p.usageNote?el('p',{class:'text-sm text-ink-500'},el('span',{class:'font-semibold'},t.usage,':'),' ',ctx.locale==='uz'?(p.usageNoteUz??p.usageNote):p.usageNote):null,p.sourceTitle?el('p',{class:'text-sm','data-pattern-source':''},stealingCopy(ctx).source,': ',p.sourceTitle):null,el('div',{class:'mt-1 flex flex-wrap items-start gap-2'},p.personal?el('span',{class:'text-sm'},stealingCopy(ctx).own):savePattern(ctx,p.id,p.saved,{save:t.save,saved:t.saved,error:t.saveError}),patternVocabulary(ctx,p)),p.personal?null:patternPractice(ctx,p.id,aiReady));
+ return el('article',{class:'card motion-lift flex h-full flex-col gap-2 p-4'},el('p',{class:'text-xs font-semibold uppercase tracking-[0.12em] text-signal-600 dark:text-signal-400'},meta),el('p',{class:'font-display text-lg text-ink-900'},p.pattern),learningDetails(ctx,p),!p.definitionEn&&p.usageNote?el('p',{class:'text-sm text-ink-500'},el('span',{class:'font-semibold'},t.usage,':'),' ',ctx.locale==='uz'?(p.usageNoteUz??p.usageNote):p.usageNote):null,p.sourceTitle?el('p',{class:'text-sm','data-pattern-source':''},stealingCopy(ctx).source,': ',p.sourceTitle):null,el('div',{class:'mt-1 flex flex-wrap items-start gap-2'},p.personal?el('span',{class:'text-sm'},stealingCopy(ctx).own):savePattern(ctx,p.id,p.saved,{save:t.save,saved:t.saved,error:t.saveError}),patternVocabulary(ctx,p)),p.personal?null:patternPractice(ctx,p.id,aiReady));
 }
 export function mount(ctx){const id=ctx.url.pathname.split('/')[4],host=el('main',{class:'mx-auto flex max-w-6xl flex-col gap-5','data-route-usable':'writing-language-stealing'});ctx.root.append(host);if(!uuid(id)){host.append(missing(ctx));return;}viewRegion(ctx,host,'writing-stealing-session',data=>{let v=data.view??data.session??data;if(v.id!==id||!v.source){replaceChildren(host,missing(ctx));return;}flow(ctx,host,v);});}
 function flow(ctx, host, initial) {
@@ -130,10 +144,11 @@ function flow(ctx, host, initial) {
         : {action:'study', text:comparison.field.value, patternIds:[...selected]});
 
     function addPattern(p) {
-      const description = el('span', {class:'flex flex-col'},
+      const description = el('span', {class:'flex min-w-0 flex-1 flex-col gap-2'},
         el('span', {class:'text-xs font-semibold uppercase text-signal-600'}, fns?.[p.fn] ?? p.fn),
         el('span', {class:'font-semibold text-ink-900'}, p.pattern),
-        p.usageNote ? el('span', {class:'text-sm text-ink-500'},
+        learningDetails(ctx,p),
+        !p.definitionEn && p.usageNote ? el('span', {class:'text-sm text-ink-500'},
           ctx.locale === 'uz' ? p.usageNoteUz ?? p.usageNote : p.usageNote) : null);
       if (comparing) {
         if (selected.has(p.id)) pick.append(card(description));
@@ -178,7 +193,7 @@ function flow(ctx, host, initial) {
       const clue = el('span', {class:'text-sm text-ink-500'}, fns?.[p.fn] ?? p.fn);
       const example = el('p', {}, p.example ?? '');
       if (remembered.has(p.id)) {
-        box.append(card(clue, example, el('p', {class:'text-band-good'}, p.pattern, ' — ', t.recallRight)));
+        box.append(card(clue, el('p', {class:'text-band-good'}, p.pattern, ' — ', t.recallRight), learningDetails(ctx,p)));
         continue;
       }
       const field = el('input', {class:'input', maxlength:300, 'aria-label':t.recall, 'data-stealing-recall':p.id});
