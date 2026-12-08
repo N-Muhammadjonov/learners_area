@@ -123,3 +123,43 @@ test('next part changes the mounted exam part without replacing audio or losing 
   assert.equal(root.dataset.activePart,'1');
   assert.equal(parts.at(-1).hasNext,true);
 });
+
+
+test('labelled reading sections render bold letters and periods; unlabelled text stays intact',()=>{
+  setup();
+  const root=renderObjectiveMaterial({material:{...material,passages:[
+    {passageNo:1,title:'Labelled',bodyText:'A First section.\n B Second section.\nC. Third section.'},
+    {passageNo:2,title:'Ordinary',bodyText:'A sentence starts here.\nAnother normal paragraph.'}]},
+    skill:'reading',answers:{},onAnswer:()=>{}});
+  const paragraphs=[...root.querySelectorAll('.mock-native-passage-paragraph')];
+  assert.deepEqual(paragraphs.slice(0,3).map(p=>p.querySelector('strong')?.textContent),['A. ','B. ','C. ']);
+  assert.equal(paragraphs[3].textContent,'A sentence starts here.');
+  assert.equal(paragraphs[3].querySelector('strong'),null);
+});
+
+test('mock text highlight and removal preserve passage text, part navigation and answers',()=>{
+  const dom=setup(),answers={};
+  const root=renderObjectiveMaterial({material,skill:'reading',answers,onAnswer:()=>{}});
+  document.body.append(root);
+  const paragraph=root.querySelector('.mock-native-passage-paragraph');
+  function select(node,start,end){
+    const range=document.createRange();range.setStart(node,start);range.setEnd(node,end);
+    dom.window.getSelection().removeAllRanges();dom.window.getSelection().addRange(range);
+    paragraph.dispatchEvent(new dom.window.MouseEvent('mouseup',{bubbles:true}));
+  }
+  select(paragraph.firstChild,0,6);
+  root.querySelector('[data-mock-highlight-add]').click();
+  assert.equal(paragraph.querySelector('mark')?.textContent,'Actual');
+  assert.equal(paragraph.textContent,'Actual passage text.');
+  root.querySelector('input[name="reading-q1"][value="B"]').click();
+  root.advancePart();
+  root.querySelector('[aria-label="Go to question 1"]').click();
+  assert.equal(paragraph.querySelector('mark')?.textContent,'Actual');
+  assert.equal(answers['1'],'B');
+  select(paragraph.querySelector('mark').firstChild,0,3);
+  root.querySelector('[data-mock-highlight-remove]').click();
+  assert.equal(paragraph.querySelector('mark')?.textContent,'ual');
+  root.querySelector('[data-mock-highlight-clear]').click();
+  assert.equal(paragraph.querySelector('mark'),null);
+  assert.equal(paragraph.textContent,'Actual passage text.');
+});

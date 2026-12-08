@@ -22,7 +22,7 @@ html[data-theme] #root .mock-native[data-mock-native] [data-mock-listening-statu
 .mock-native [data-mock-listening-play][hidden]{display:none!important}
 html[data-theme] #root .mock-native[data-mock-native] [data-mock-listening-play]:not([hidden]),
 .mock-native [data-mock-listening-play]:not([hidden]){color:#173f6b!important;background:#e5f1ff!important;border-color:#476d95!important}
-.mock-native p{margin:0 0 14px;white-space:pre-wrap}.mock-native-group{margin-bottom:30px}.mock-native-question{padding:14px 0;border-bottom:1px solid #e1e7ed;scroll-margin-top:20px}
+.mock-native p{margin:0 0 14px;white-space:pre-wrap}.mock-native-paragraph-label{font-weight:700}.mock-native-highlight-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 18px;border-bottom:1px solid #cad3dd;background:#fff}.mock-native-highlight-tools button:disabled{opacity:.48;cursor:default}.mock-native-highlight-hint{font-size:13px;color:#526378}.mock-native-mark{background:#ffe66d!important;color:#17212d!important;border-radius:2px}.mock-native-passage-paragraph{user-select:text;-webkit-user-select:text}.mock-native-group{margin-bottom:30px}.mock-native-question{padding:14px 0;border-bottom:1px solid #e1e7ed;scroll-margin-top:20px}
 .mock-native :is(input,select){color-scheme:light!important}
 html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],select),
 .mock-native[data-mock-native] :is(input[type=text],select){border:1px solid #8c9eaf!important;border-radius:4px;background:#fff!important;color:#17212d!important;min-width:0;max-width:100%;padding:7px 9px}
@@ -38,7 +38,132 @@ html[data-theme] #root .mock-native[data-mock-native] :is(input[type=text],selec
 @media(max-width:760px){.mock-native-grid{grid-template-columns:minmax(0,1fr);min-height:0}.mock-native-pane{max-height:55vh}.mock-native-pane:first-child{border-right:0;border-bottom:1px solid #cad3dd}.mock-native-head{align-items:flex-start;flex-direction:column;padding:12px}.mock-native-nav{padding:10px 12px}}
 `;
 
-export function renderObjectiveMaterial({material, skill, answers, onAnswer, signal, audioWidget=null, onPartChange=()=>{}}) {
+// A passage can contain numbered sections without punctuation in imported content.
+export function passageParagraphs(bodyText) {
+  const lines=String(bodyText||'').split(/\r?\n/).filter(line=>line.trim());
+  const labels=lines.map(line=>line.match(/^\s*([A-Z])(?:\.\s+|\s+)(\S[\s\S]*)$/));
+  // Do not turn an ordinary sentence beginning with "A" into a section label.
+  const labelled=labels.length>1&&labels.every((match,index)=>match&&match[1]===String.fromCharCode(65+index));
+  return lines.map((line,index)=>labelled
+    ? el('p',{class:'mock-native-passage-paragraph'},el('strong',{class:'mock-native-paragraph-label'},labels[index][1]+'. '),labels[index][2])
+    : el('p',{class:'mock-native-passage-paragraph'},line.trim()));
+}
+
+function mergeHighlightRanges(ranges){
+  const sorted=ranges.filter(r=>Number.isSafeInteger(r[0])&&Number.isSafeInteger(r[1])&&r[0]>=0&&r[1]>r[0]).sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  for(const [start,end] of sorted){
+    const last=merged.at(-1);
+    if(last&&start<=last[1])last[1]=Math.max(last[1],end);
+    else merged.push([start,end]);
+  }
+  return merged;
+}
+
+function attachExamHighlights(root,toolbar,signal,storageKey){
+  const doc=root.ownerDocument;
+  const win=doc.defaultView;
+  const blocks=[...root.querySelectorAll('.mock-native-passage-paragraph,.mock-native-group > p,.mock-native-group > h4,.mock-native-question > p,.mock-native-question[data-highlight-inline],.mock-native-stimulus,.mock-native-legend li,.mock-native-choice')].filter(block=>!block.closest('select'));
+  const state=Object.create(null);
+  let pending=[];
+  if(storageKey){
+    try{
+      const saved=JSON.parse(win.sessionStorage.getItem(storageKey)||'{}');
+      blocks.forEach((block,index)=>{
+        if(Array.isArray(saved[index]))state[index]=mergeHighlightRanges(saved[index].filter(r=>Array.isArray(r)&&r[1]<=block.textContent.length));
+      });
+    }catch{}
+  }
+  function persist(){
+    if(storageKey)try{win.sessionStorage.setItem(storageKey,JSON.stringify(state));}catch{}
+  }
+  function paint(index){
+    const block=blocks[index];
+    for(const mark of block.querySelectorAll('mark.mock-native-mark'))mark.replaceWith(doc.createTextNode(mark.textContent));
+    block.normalize();
+    const walker=doc.createTreeWalker(block,4);
+    const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+    let offset=0;
+    for(const node of nodes){
+      const text=node.data,start=offset,end=start+text.length;offset=end;
+      if(node.parentElement?.closest('select,textarea,button,option'))continue;
+      const ranges=(state[index]||[]).filter(r=>r[0]<end&&r[1]>start);
+      if(!ranges.length)continue;
+      let cursor=0;const fragment=doc.createDocumentFragment();
+      for(const range of ranges){
+        const a=Math.max(0,range[0]-start),b=Math.min(text.length,range[1]-start);
+        if(a>cursor)fragment.append(doc.createTextNode(text.slice(cursor,a)));
+        fragment.append(el('mark',{class:'mock-native-mark'},text.slice(a,b)));cursor=b;
+      }
+      if(cursor<text.length)fragment.append(doc.createTextNode(text.slice(cursor)));
+      node.replaceWith(fragment);
+    }
+  }
+  const add=el('button',{type:'button',disabled:true,'data-mock-highlight-add':'','aria-label':'Highlight selected text'},'Highlight');
+  const remove=el('button',{type:'button',disabled:true,'data-mock-highlight-remove':'','aria-label':'Remove highlight from selected text'},'Remove highlight');
+  const clear=el('button',{type:'button',disabled:true,'data-mock-highlight-clear':'','aria-label':'Clear all highlights'},'Clear all');
+  const message=el('span',{class:'mock-native-highlight-hint','aria-live':'polite'},'Select text to highlight');
+  toolbar.append(add,remove,clear,message);
+  function refresh(){
+    add.disabled=!pending.length;
+    remove.disabled=!pending.some(({index,start,end})=>(state[index]||[]).some(([a,b])=>a<end&&b>start));
+    clear.disabled=!Object.values(state).some(r=>r.length);
+    message.textContent=pending.length?'Text selected':'Select text to highlight';
+  }
+  function capture(){
+    const selection=win.getSelection();
+    pending=[];
+    if(selection?.rangeCount&&!selection.isCollapsed){
+      const range=selection.getRangeAt(0);
+      if(root.contains(range.startContainer)&&root.contains(range.endContainer)){
+        const isControl=node=>(node.nodeType===1?node:node.parentElement)?.closest('input,select,textarea,button,option');
+        if(!isControl(range.startContainer)&&!isControl(range.endContainer)){
+          blocks.forEach((block,index)=>{
+            if(block.closest('[hidden]')||!range.intersectsNode(block))return;
+            const prefix=doc.createRange();prefix.selectNodeContents(block);
+            let start=0,end=block.textContent.length;
+            if(block.contains(range.startContainer)){prefix.setEnd(range.startContainer,range.startOffset);start=prefix.toString().length;}
+            if(block.contains(range.endContainer)){prefix.selectNodeContents(block);prefix.setEnd(range.endContainer,range.endOffset);end=prefix.toString().length;}
+            if(end>start)pending.push({index,start,end});
+          });
+        }
+      }
+    }
+    refresh();
+  }
+  function apply(mode){
+    if(mode==='clear'){
+      blocks.forEach((_,index)=>{if(state[index]?.length){delete state[index];paint(index);}});
+    }else{
+      for(const {index,start,end} of pending){
+        const old=state[index]||[];
+        state[index]=mode==='add'?mergeHighlightRanges([...old,[start,end]]):old.flatMap(([a,b])=>{
+          if(b<=start||a>=end)return [[a,b]];
+          return [[a,Math.min(b,start)],[Math.max(a,end),b]].filter(([x,y])=>y>x);
+        });
+        paint(index);
+      }
+    }
+    win.getSelection()?.removeAllRanges();pending=[];persist();refresh();
+  }
+  // Keep the selection intact when the user presses the toolbar with a mouse.
+  for(const button of [add,remove])listen(button,'mousedown',event=>event.preventDefault(),signal);
+  listen(add,'click',()=>apply('add'),signal);
+  listen(remove,'click',()=>apply('remove'),signal);
+  listen(clear,'click',()=>apply('clear'),signal);
+  listen(root,'mouseup',capture,signal);
+  listen(root,'keyup',capture,signal);
+  listen(doc,'selectionchange',()=>{if(root.isConnected)capture();},signal);
+  // Right click a selected passage or question and use the same toolbar.
+  listen(root,'contextmenu',event=>{
+    capture();
+    if(pending.length){event.preventDefault();(remove.disabled?add:remove).focus({preventScroll:true});}
+  },signal);
+  for(const index of Object.keys(state))paint(Number(index));
+  refresh();
+}
+
+export function renderObjectiveMaterial({material, skill, answers, onAnswer, signal, audioWidget=null, onPartChange=()=>{}, highlightStorageKey=null}) {
   const questions = Array.isArray(material.questions) ? material.questions : [];
   const groups = Array.isArray(material.groups) ? material.groups : [];
   const passages = Array.isArray(material.passages) ? material.passages : [];
@@ -49,10 +174,11 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
   const right = el('section', {class:'mock-native-pane', 'aria-label':'Questions'});
   const tabs = el('div', {class:'mock-native-tabs', role:'tablist', 'aria-label':'Exam parts'});
   const navigation = el('nav', {class:'mock-native-nav', 'aria-label':'Question navigation'});
+  const highlightToolbar=el('div',{class:'mock-native-highlight-tools',role:'toolbar','aria-label':'Text highlighting'});
   const root = el('section', {class:'mock-native', 'data-mock-native':skill},
     el('style',{},CSS),
     el('header',{class:'mock-native-head'},el('strong',{},`Learners Area · ${skill==='reading'?'Reading':'Listening'}`),tabs),
-    el('div',{class:'mock-native-grid'},left,right),navigation);
+    highlightToolbar,el('div',{class:'mock-native-grid'},left,right),navigation);
   const panels=[];
   const buttons=[];
   const navButtons=new Map();
@@ -88,6 +214,7 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     const qid=String(q.id);const row=el('div',{class:'mock-native-question','data-native-row':qid,'data-mock-question-row':qid});
     const text=String(q.questionText||q.question_text||'');
     if(text.includes(`{{${qid}}}`)){
+      row.setAttribute('data-highlight-inline','');
       tokens(text,row,new Set([qid]));
       return row;
     }
@@ -164,7 +291,7 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
     listen(tab,'click',()=>activate(part),signal);tabs.append(tab);buttons.push({part,node:tab});
     if(skill==='reading'){
       const passage=passages.find(p=>Number(p.passageNo||String(p.id).replace(/\D/g,''))===part);
-      const pane=el('article',{},el('h3',{},passage?.title||`Passage ${part}`),el('p',{},passage?.bodyText||''));
+      const pane=el('article',{},el('h3',{},passage?.title||`Passage ${part}`),...passageParagraphs(passage?.bodyText));
       left.append(pane);panels.push({part,node:pane});
     }
     const pane=el('div',{'data-native-part':part});
@@ -221,6 +348,7 @@ export function renderObjectiveMaterial({material, skill, answers, onAnswer, sig
       target?.scrollIntoView({block:'center'});target?.focus();
     },signal);navigation.append(button);
   }
+  attachExamHighlights(root,highlightToolbar,signal,highlightStorageKey);
   activate(parts[0]);return root;
 }
 
