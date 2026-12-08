@@ -122,6 +122,7 @@ async function fixture({locale = 'en', theme = 'day', width = 1440, regions = {}
     if (p === '/api/auth/state') return reply(200, {ok: true, role, accountStatus: 'active',
       expiresAt: Math.floor(Date.now() / 1000) + 3600});
     if (p === '/api/notifications') return reply(200, {notifications: [], unread: 0});
+    if (p === '/api/mocks/catalog') return reply(200, regions.mockCatalog??{ok:true,attempts:[],tests:[]});
     if (p === '/api/guardian/children') return reply(200, {children: [{studentId: 'child-1', name: 'Fixture learner'}]});
     if (p === '/api/frontend/view' || p === '/api/guardian/children/child-1/progress') {
       const rt = u.searchParams.get('route') ?? '/app/progress', region = u.searchParams.get('region');
@@ -267,6 +268,24 @@ await check('Reading and Listening use the attempt projection with separate accu
     assert(!f.state.views.some(view => view.region === 'progressMocks'));
     assert.equal(await f.page.locator('[data-mock-band-panel]').count(), 0);
   } finally { await f.close(); }
+});
+
+await check('My Progress displays objective-only mock scores without inventing an overall', async () => {
+  const f=await fixture({regions:{mockCatalog:{ok:true,tests:[],attempts:[
+    {id:'objective-1',title:'Mock 1',kind:'custom',status:'completed',estimatedBand:null,sections:{
+      listening:{band:6.5,rawScore:28,scoreMax:40},reading:{band:6,rawScore:25,scoreMax:40}}}]}}});
+  try{
+    await open(f);
+    const row=f.page.locator('[data-progress-mock-attempt="objective-1"]');
+    await row.waitFor();
+    assert.equal(await row.locator('[data-progress-mock-band="listening"]').textContent(),'6.5');
+    assert.equal(await row.locator('[data-progress-mock-band="reading"]').textContent(),'6.0');
+    assert.match(await row.textContent(),/28 \/ 40/);
+    assert.match(await row.textContent(),/25 \/ 40/);
+    assert.equal(await row.locator('[data-progress-mock-skill="writing"],[data-progress-mock-skill="speaking"],[data-progress-mock-overall]').count(),0);
+    assert.equal(await row.locator('a').getAttribute('href'),'/app/mocks?attempt=objective-1&results=1');
+    await noOverflow(f);noErrors(f);
+  }finally{await f.close();}
 });
 
 await check('a failed attempt query keeps the sibling skill and retries the trends projection', async () => {

@@ -8,6 +8,9 @@ import {skillCards} from './skills.js';
 import {trendCards} from './trends.js';
 import {statCards, vocabularyCard, courseCard} from './summary.js';
 import {attemptBandCards} from './attempt-bands.js';
+import {mockAttemptHistory} from './mocks.js';
+import {api} from '../../js/api-client.js';
+import {anySignal} from '../../js/signals.js';
 import {learnerJourney} from '../shared/learner-journey.js';
 import {studentCalendar} from '../staff-final30/academy-attendance.js';
 
@@ -23,6 +26,7 @@ export async function mount(context) {
 
   const bandsHost = h('div', {'data-progress-bands-host': ''});
   const modulesHost = h('div', {'data-progress-summary-host': ''});
+  const mocksHost = h('div', {'data-progress-mocks-host': ''});
   const trendsHost = h('div', {'data-progress-trends-host': ''});
   const statsHost = h('div', {'data-progress-stats-host': ''});
   const vocabHost = h('div', {'data-progress-vocabulary-host': ''});
@@ -35,7 +39,7 @@ export async function mount(context) {
         dict.reporter.openFromProgress)),
     bandsHost,
     h('div', {class: 'flex flex-col gap-4', 'data-progress-content': '', 'data-async-content': 'progress'},
-      modulesHost, trendsHost, statsHost, vocabHost, courseHost));
+      mocksHost, modulesHost, trendsHost, statsHost, vocabHost, courseHost));
   root.append(page);
   if(paymentsNavigationVisible(context.session)&&context.session.user.role==='student')page.firstElementChild.append(
     h('a',{href:'/app/payments',class:'btn-primary'},uz?'Mening to‘lovlarim':'My payments'));
@@ -97,9 +101,28 @@ export async function mount(context) {
     },
   });
 
-  context.onResume?.(()=>{for(const refresh of [refreshSummary,refreshStreak,refreshTrends])void refresh({background:true});});
+  let mockGeneration=0, mockRequest;
+  const refreshMocks=async ({background=false}={})=>{
+    if(signal.aborted)return;
+    const generation=++mockGeneration;
+    mockRequest?.abort();mockRequest=new AbortController();
+    const requestSignal=anySignal([signal,mockRequest.signal]);
+    if(!background||!mocksHost.childElementCount)mocksHost.replaceChildren(loadingNode(dict,'progress-mocks'));
+    try{
+      const catalog=await api.request('/api/mocks/catalog',{signal:requestSignal,fresh:true});
+      if(requestSignal.aborted||generation!==mockGeneration)return;
+      if(catalog?.ok!==true||!Array.isArray(catalog.attempts))throw new Error('Invalid mock catalogue');
+      mocksHost.replaceChildren(mockAttemptHistory(catalog.attempts,uz));
+    }catch{
+      if(requestSignal.aborted||generation!==mockGeneration)return;
+      mocksHost.replaceChildren(failureNode({region:'progress-mocks',message:dict.errors.unknown,retry,refresh:refreshMocks}));
+    }
+  };
+  context.onPause?.(()=>{mockGeneration++;mockRequest?.abort();});
+  context.onResume?.(()=>{for(const refresh of [refreshSummary,refreshStreak,refreshTrends,refreshMocks])void refresh({background:true});});
   renderStats();
   void refreshSummary();
   void refreshStreak();
   void refreshTrends();
+  void refreshMocks();
 }

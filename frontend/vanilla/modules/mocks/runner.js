@@ -1112,7 +1112,9 @@ export function renderEnhancedCatalogue(context, host, catalog) {
       el('div', {class: 'flex flex-col gap-1'},
         el('h2', {class: 'font-display text-lg text-ink-900'}, test.title),
         el('p', {class: 'text-xs text-ink-500'},
-          test.skill === 'full' ? 'Listening · Reading · Writing · Speaking' : test.skill)),
+          Array.isArray(test.skills) && test.skills.length
+            ? ['listening','reading','writing','speaking'].filter(skill=>test.skills.includes(skill)).map(skill=>skill[0].toUpperCase()+skill.slice(1)).join(' · ')
+            : test.skill === 'full' ? 'Listening · Reading · Writing · Speaking' : test.skill)),
       el('div', {class: 'flex flex-col items-end gap-2'}, badgeNode, actionBtn),
     );
     testsList.append(card);
@@ -1131,12 +1133,12 @@ export function renderEnhancedCatalogue(context, host, catalog) {
     for (const att of catalog.attempts) {
       const sec = att.sections || {};
       const fmtBand = s => (sec[s]?.band != null ? Number(sec[s].band).toFixed(1) : '—');
-      const summaryLine = `Listening ${fmtBand('listening')} · Reading ${fmtBand('reading')} · W ${fmtBand('writing')} · S ${fmtBand('speaking')}`;
+      const summaryLine = ['listening','reading','writing','speaking'].filter(s=>sec[s]).map(s=>`${s[0].toUpperCase()+s.slice(1)} ${fmtBand(s)}`).join(' · ');
       const statusText = att.estimatedBand != null
         ? `${L.overallBand} ${Number(att.estimatedBand).toFixed(1)}`
         : att.status === 'in_progress'
           ? L.inProgress
-          : L.awaitingGrading;
+          : att.status === 'completed' ? L.completed : L.awaitingGrading;
 
       const btn = el('button', {
         type: 'button',
@@ -2122,18 +2124,20 @@ export async function renderResultsScreen(context, host, attemptId) {
     void navigateMockRoute(context, host, buildMockRouteUrl(null, false));
   }, signal);
 
+  const resultSkills = ['listening','reading','writing','speaking'].filter(skill=>res.sections?.[skill]);
+  const fullResult = res.kind === 'full' || resultSkills.length === 4;
   const overallText = res.overallBand != null ? Number(res.overallBand).toFixed(1) : L.pendingOverall;
   const summaryCard = el('div', {class: 'panel flex flex-wrap items-center justify-between gap-4', 'data-mock-result-summary': attemptId},
     el('div', {class: 'flex flex-col gap-1'},
-      el('span', {class: 'badge badge-gold'}, res.label || L.estimateBadge),
+      el('span', {class: 'badge badge-gold'}, fullResult ? (res.label || L.estimateBadge) : (context.locale==='uz'?'Bo‘lim natijalari':'Section results')),
       el('h2', {class: 'font-display text-xl text-ink-900'}, res.title || L.resultTitle),
-      el('p', {class: 'text-xs text-ink-500'}, L.pendingSectionNote)),
-    el('div', {class: 'flex flex-col items-end'},
+      el('p', {class: 'text-xs text-ink-500'}, fullResult ? L.pendingSectionNote : (context.locale==='uz'?'Faqat topshirilgan bo‘limlar; umumiy IELTS band hisoblanmaydi.':'Section scores only; no overall IELTS band.'))),
+    fullResult ? el('div', {class: 'flex flex-col items-end'},
       el('span', {class: 'text-xs text-ink-500'}, L.overallBand),
-      el('span', {class: 'font-display text-3xl font-bold text-ink-900', 'data-mock-overall-band': ''}, overallText)),
+      el('span', {class: 'font-display text-3xl font-bold text-ink-900', 'data-mock-overall-band': ''}, overallText)) : null,
   );
 
-  const sectionCards = ['listening', 'reading', 'writing', 'speaking'].map(skill => {
+  const sectionCards = resultSkills.map(skill => {
     const s = res.sections?.[skill] || {skill, status: 'awaiting_grading', band: null};
     const incomplete=s.status==='incomplete';
     const bandStr = s.band != null ? `${L.bandLabel} ${Number(s.band).toFixed(1)}` : incomplete?(context.locale==='uz'?'Yozuvlar to‘liq emas':'Incomplete recordings'):L.awaitingGrading;

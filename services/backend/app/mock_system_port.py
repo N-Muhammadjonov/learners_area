@@ -520,7 +520,8 @@ async def get_mocks_catalog(req: Request):
         tests = await con.fetch(
             """SELECT t.id, t.title, t.description, t.skill, t.track, t.kind,
                       t.timing_policy_id, t.publication_state, t.publish_at, t.version, t.provenance, t.created_by_user_id,
-                      (SELECT count(*)::int FROM mock_sections ms WHERE ms.mock_test_id = t.id) AS section_count
+                      (SELECT count(*)::int FROM mock_sections ms WHERE ms.mock_test_id = t.id) AS section_count,
+                      ARRAY(SELECT DISTINCT ms.skill FROM mock_sections ms WHERE ms.mock_test_id = t.id ORDER BY ms.skill) AS skills
                FROM mock_tests t
                JOIN courses c ON c.id = t.course_id
                WHERE c.slug = 'ielts'
@@ -579,6 +580,7 @@ async def get_mocks_catalog(req: Request):
             'locked': access_locked,
             'publishAt': _iso(t['publish_at']),
             'sectionCount': int(t['section_count'] or 0),
+            'skills': list(t.get('skills') or []),
             'resumableAttemptId': str(resumable['id']) if resumable else None,
             'canStart': user.get('role') in MOCK_ATTEMPT_ROLES and is_published and not access_locked,
             'canPreview': user.get('role') == 'owner' or (
@@ -1963,6 +1965,14 @@ async def submit_mock_section(req: Request, id: str, skill: str):
                 all_submitted,
                 json.dumps(section_results_json),
             )
+
+            if all_submitted and set(order) <= {'listening', 'reading'}:
+                # Objective-only mocks require no external grading. Never invent an IELTS overall.
+                await con.execute(
+                    """UPDATE mock_attempts SET status = 'completed',
+                           finished_at = COALESCE(finished_at, submitted_at, NOW()),
+                           finalized_at = COALESCE(finalized_at, submitted_at, NOW())
+                       WHERE id = $1""", aid)
 
             await _log_mock_audit(
                 con,
