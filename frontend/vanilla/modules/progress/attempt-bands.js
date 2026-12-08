@@ -50,11 +50,9 @@ function bandChart(bands, names, labels, format) {
           points.length > 1 ? h('polyline', {points: points.map(p => `${p.x},${p.y}`).join(' '),
             fill: 'none', stroke: color, strokeWidth: 3, strokeDasharray: gold ? null : '8 5'}) : null,
           points.map(p => h('g', {'data-weekly-band-point': p.value},
-            h('title', {}, `${names[skill]} · ${p.week} · ${format(p.value)}`),
+            h('title', {}, `${names[skill]} · ${p.week} · ${format(p.value)}${axis.below(p.value) ? ' · ↓' : ''}`),
             gold ? h('circle', {cx: p.x, cy: p.y, r: 5, fill: color})
-              : h('rect', {x: p.x - 4, y: p.y - 4, width: 8, height: 8, fill: color}),
-            h('text', {x: p.x, y: p.y + (gold ? -10 : 20), textAnchor: 'middle', fill: color, fontSize: 17},
-              (axis.below(p.value) ? '↓ ' : '') + format(p.value)))));
+              : h('rect', {x: p.x - 4, y: p.y - 4, width: 8, height: 8, fill: color}))));
       })),
     hasPoints ? h('details', {},
       h('summary', {class: 'meta-text cursor-pointer'}, labels.table),

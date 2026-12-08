@@ -259,7 +259,9 @@ await check('Reading and Listening use the attempt projection with separate accu
       ['4.0', '5.0', '6.0', '7.0', '8.0', '9.0']);
     assert.equal(await reading.locator('progress').getAttribute('aria-valuetext'), '7.17');
     assert.equal(await chart.locator('[data-weekly-band-series="reading"] [data-weekly-band-point]').count(), 3);
-    assert.match(await chart.locator('[data-weekly-band-point="3.5"]').textContent(), /3\.5.*↓/);
+    assert.equal(await chart.locator('[data-weekly-band-point] text').count(), 0);
+    assert.equal(await chart.locator('[data-weekly-band-point] circle, [data-weekly-band-point] rect').count(), await chart.locator('[data-weekly-band-point]').count());
+    assert.match(await chart.locator('[data-weekly-band-point="3.5"] title').textContent(), /3\.5.*↓/);
     assert.equal(await text(f, '[data-attempt-band-table] tbody tr:first-child td'), '3.5');
     assert.match(await reading.locator('[data-general-reading-practice]').textContent(), /2.*85%/);
     assert.equal(await listening.locator('[data-attempt-band-stat="accuracy"]').textContent(), '60%');

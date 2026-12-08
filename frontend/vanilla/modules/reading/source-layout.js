@@ -28,21 +28,22 @@ export function sourceDocument(html,{skipTitle=false,lexicalContext=null,sourceI
    const block=parent.closest('p,li,td,th,h2,h3,h4,.pass-sub');
    groups.add(block&&!block.querySelector('p,li,td,th,h2,h3,h4,input,select')?block:textNode);
   }
-  let cursor=0;
+  let cursor=0,fragmentIndex=0;
   for(const group of groups){
    const value=group.textContent??'',range=sourceTextRange(sourceBody,value,cursor);
-   if(!range)continue;
-   const at=range.start;
+   const index=fragmentIndex++;
+   // Highlighting is local to displayed text; verified dictionary lookups still require canonical offsets.
+   const at=range?.start??0;
    const item=readingHighlighted(lexicalContext,{
-    text:value,scope:highlightScope??sourceId,textKey:`html-fragment:${at}:${value.length}`,
-    sourceId,inline:true,className:'',lexicalAssistance:true,
-    verifiedOnly:true,offsetBase:at,sourceOffsetExact:true,
-    sourceText:sourceBody,sourceMap:range.map,
+    text:value,scope:highlightScope??sourceId,textKey:range?`html-fragment:${at}:${value.length}`:`html-unmapped:${sourceId}:${index}`,
+    sourceId,inline:true,className:'',lexicalAssistance:Boolean(range),
+    verifiedOnly:true,offsetBase:at,sourceOffsetExact:Boolean(range),
+    sourceText:range?sourceBody:null,sourceMap:range?.map??null,
     markupRoot:group.nodeType===1?group.cloneNode(true):null,
-    occurrences:occurrences.filter(row=>row.startChar<range.end&&row.endChar>range.start)
+    occurrences:range?occurrences.filter(row=>row.startChar<range.end&&row.endChar>range.start):[]
    });
    if(group.nodeType===1)group.replaceChildren(item);else group.replaceWith(item);
-   cursor=Math.max(cursor,range.end);
+   if(range)cursor=Math.max(cursor,range.end);
   }
  }
  return root;
