@@ -42,41 +42,64 @@ async def attempt_band_summary(con, uid, skill: str, *, today: date) -> dict:
         content_key = '(assessment.set_id IS NOT NULL), coalesce(assessment.set_id, a.passage_id)'
     week_starts = weeks(today, 8)
     first_week = datetime.combine(date.fromisoformat(week_starts[0]), time.min, TASHKENT)
+    # Practice tests use the existing score policy; mock sections already have an
+    # authoritative band (which may use a different Reading track or policy).
+    band_cases = ' '.join(
+        f"WHEN {score} THEN {convert_raw_to_band(skill, score)['band']}"
+        for score in range(41)
+    )
     row = await con.fetchrow(f"""
-        WITH scored AS (
+        WITH practice_scored AS (
             SELECT DISTINCT ON ({content_key}) a.id, a.score, a.total_questions, a.submitted_at
             FROM {source}
             WHERE a.user_id=$1 AND a.status='completed' AND a.submitted_at IS NOT NULL
               AND a.total_questions>0 AND a.score BETWEEN 0 AND a.total_questions
             ORDER BY {content_key}, a.submitted_at, a.id
+        ), mock_scored AS (
+            SELECT DISTINCT ON (coalesce(m.mock_test_id, m.id))
+                s.id, s.raw_score AS score, s.score_max AS total_questions,
+                s.submitted_at, s.band::float8 AS band
+            FROM mock_section_submissions s
+            JOIN mock_attempts m ON m.id=s.attempt_id
+            WHERE m.user_id=$1 AND s.skill='{skill}'
+              AND s.status IN ('auto_graded', 'completed', 'published')
+              AND s.submitted_at IS NOT NULL AND s.score_max=40
+              AND s.raw_score BETWEEN 0 AND s.score_max AND s.band BETWEEN 0 AND 9
+            ORDER BY coalesce(m.mock_test_id, m.id), s.submitted_at, s.id
+        ), scored AS (
+            SELECT id, score, total_questions, submitted_at,
+                   CASE WHEN total_questions=40 THEN (CASE score {band_cases} END)::float8 END AS band
+            FROM practice_scored
+            UNION ALL
+            SELECT id, score, total_questions, submitted_at, band FROM mock_scored
         ), full_tests AS (
-            SELECT id, score, submitted_at FROM scored WHERE total_questions=40
+            SELECT id, band, submitted_at FROM scored WHERE total_questions=40 AND band IS NOT NULL
         ), recent AS (
-            SELECT score, submitted_at, id FROM full_tests
+            SELECT band, submitted_at, id FROM full_tests
             ORDER BY submitted_at DESC, id DESC LIMIT $2
         ), weekly AS (
             SELECT date_trunc('week', submitted_at AT TIME ZONE 'Asia/Tashkent')::date AS week_start,
                    round(avg(100.0 * score / total_questions))::int AS accuracy,
                    count(*)::int AS attempts
-            FROM scored WHERE submitted_at >= $3
+            FROM scored WHERE submitted_at >= $3 AND submitted_at < $4
             GROUP BY week_start
         ), weekly_bands AS (
             SELECT date_trunc('week', submitted_at AT TIME ZONE 'Asia/Tashkent')::date AS week_start,
-                   score, count(*)::int AS attempts
+                   band, count(*)::int AS attempts
             FROM full_tests WHERE submitted_at >= $3 AND submitted_at < $4
-            GROUP BY week_start, score
+            GROUP BY week_start, band
         )
         SELECT count(*)::int AS completed,
             round(avg(100.0 * score / total_questions), 1)::float8 AS accuracy,
-            ARRAY(SELECT ARRAY[score, count(*)::int] FROM full_tests GROUP BY score) AS score_counts,
-            (SELECT score FROM full_tests ORDER BY submitted_at, id LIMIT 1) AS first_score,
-            ARRAY(SELECT score FROM recent ORDER BY submitted_at, id) AS recent_scores,
+            ARRAY(SELECT ARRAY[band, count(*)::float8] FROM full_tests GROUP BY band) AS band_counts,
+            (SELECT band FROM full_tests ORDER BY submitted_at, id LIMIT 1) AS first_band,
+            ARRAY(SELECT band FROM recent ORDER BY submitted_at, id) AS recent_bands,
             ARRAY(SELECT submitted_at FROM recent ORDER BY submitted_at, id) AS recent_dates,
             ARRAY(SELECT week_start FROM weekly ORDER BY week_start) AS weekly_dates,
             ARRAY(SELECT accuracy FROM weekly ORDER BY week_start) AS weekly_accuracy,
             ARRAY(SELECT attempts FROM weekly ORDER BY week_start) AS weekly_attempts,
-            ARRAY(SELECT week_start FROM weekly_bands ORDER BY week_start, score) AS band_weeks,
-            ARRAY(SELECT ARRAY[score, attempts] FROM weekly_bands ORDER BY week_start, score) AS band_week_counts
+            ARRAY(SELECT week_start FROM weekly_bands ORDER BY week_start, band) AS band_weeks,
+            ARRAY(SELECT ARRAY[band, attempts::float8] FROM weekly_bands ORDER BY week_start, band) AS band_week_counts
         FROM scored
     """, uid, RECENT_BAND_LIMIT, first_week, first_week + timedelta(weeks=len(week_starts)))
     weekly = {
@@ -84,28 +107,20 @@ async def attempt_band_summary(con, uid, skill: str, *, today: date) -> dict:
         for week_start, accuracy, attempts in zip(
             row['weekly_dates'], row['weekly_accuracy'], row['weekly_attempts'], strict=True)
     }
-    score_bands = {}
-    band_count = 0
-    band_sum = 0.0
-    for score, count in row['score_counts']:
-        converted = convert_raw_to_band(skill, score)
-        if converted is not None:
-            score_bands[score] = converted['band']
-            band_count += count
-            band_sum += converted['band'] * count
+    band_count = sum(int(count) for _, count in row['band_counts'])
+    band_sum = sum(band * count for band, count in row['band_counts'])
     weekly_bands = {start: [0.0, 0] for start in week_starts}
-    for week_start, (score, count) in zip(row['band_weeks'], row['band_week_counts'], strict=True):
-        if score in score_bands:
-            bucket = weekly_bands[week_start.isoformat()]
-            bucket[0] += score_bands[score] * count
-            bucket[1] += count
+    for week_start, (band, count) in zip(row['band_weeks'], row['band_week_counts'], strict=True):
+        bucket = weekly_bands[week_start.isoformat()]
+        bucket[0] += band * count
+        bucket[1] += int(count)
     return {
         'completed': row['completed'],
         'accuracy': row['accuracy'],
         'bandCount': band_count,
         'averageBand': rounded(band_sum / band_count, 2) if band_count else None,
-        'bestBand': max(score_bands.values(), default=None),
-        'firstBand': score_bands.get(row['first_score']),
+        'bestBand': max((band for band, _ in row['band_counts']), default=None),
+        'firstBand': row['first_band'],
         'weekly': [
             {'weekStart': start, **weekly.get(start, {'value': None, 'count': 0})}
             for start in week_starts
@@ -115,9 +130,8 @@ async def attempt_band_summary(con, uid, skill: str, *, today: date) -> dict:
             for start, (total, count) in weekly_bands.items()
         ],
         'recent': [
-            {'day': submitted_at.astimezone(TASHKENT).date().isoformat(), 'band': score_bands[score]}
-            for score, submitted_at in zip(row['recent_scores'], row['recent_dates'], strict=True)
-            if score in score_bands
+            {'day': submitted_at.astimezone(TASHKENT).date().isoformat(), 'band': band}
+            for band, submitted_at in zip(row['recent_bands'], row['recent_dates'], strict=True)
         ],
     }
 

@@ -17,6 +17,9 @@ class AttemptConnection:
         assert 'user_id=$1' in sql and "status='completed'" in sql
         assert 'total_questions=40' in sql
         assert 'DISTINCT ON' in sql and 'a.submitted_at, a.id' in sql
+        assert 'JOIN mock_attempts m ON m.id=s.attempt_id' in sql
+        assert 'm.user_id=$1' in sql and f"s.skill='{self.skill}'" in sql
+        assert 's.band::float8 AS band' in sql and 'UNION ALL' in sql
         assert ('a.passage_id' if self.skill == 'reading' else 'a.test_id') in sql
         assert first_week.isoformat() == '2026-10-05T00:00:00+05:00'
         assert next_week.isoformat() == '2026-11-30T00:00:00+05:00'
@@ -31,11 +34,12 @@ async def test_band_average_uses_all_completed_full_scores_not_only_chart_points
     user_id = uuid4()
     submitted = datetime(2026, 11, 25, 21, tzinfo=timezone.utc)
     today = date(2026, 11, 26)
+    mid_band = 7 if skill == 'reading' else 7.5
     row = {
-        'completed': 22, 'accuracy': 78.4, 'score_counts': [[32, 12], [39, 4], [0, 1]],
-        'first_score': 0, 'recent_scores': [32] * 8 + [39] * 4, 'recent_dates': [submitted] * 12,
+        'completed': 22, 'accuracy': 78.4, 'band_counts': [[mid_band, 12], [9, 4], [0, 1]],
+        'first_band': 0, 'recent_bands': [mid_band] * 8 + [9] * 4, 'recent_dates': [submitted] * 12,
         'weekly_dates': [date(2026, 11, 23)], 'weekly_accuracy': [80], 'weekly_attempts': [2],
-        'band_weeks': [date(2026, 11, 23)] * 2, 'band_week_counts': [[0, 1], [32, 1]],
+        'band_weeks': [date(2026, 11, 23)] * 2, 'band_week_counts': [[0, 1], [mid_band, 1]],
     }
     result = await attempt_band_summary(AttemptConnection(row, user_id, skill), user_id, skill, today=today)
     weekly = result.pop('weekly')
@@ -58,8 +62,8 @@ async def test_band_average_uses_all_completed_full_scores_not_only_chart_points
 async def test_empty_or_short_attempts_never_get_a_band(completed, accuracy):
     user_id = uuid4()
     row = {
-        'completed': completed, 'accuracy': accuracy, 'score_counts': [],
-        'first_score': None, 'recent_scores': [], 'recent_dates': [],
+        'completed': completed, 'accuracy': accuracy, 'band_counts': [],
+        'first_band': None, 'recent_bands': [], 'recent_dates': [],
         'weekly_dates': [], 'weekly_accuracy': [], 'weekly_attempts': [],
         'band_weeks': [], 'band_week_counts': [],
     }
@@ -95,6 +99,11 @@ async def test_only_the_first_scored_attempt_per_passage_or_test_counts():
             CREATE TEMP TABLE listening_attempts (
                 id integer PRIMARY KEY, user_id integer, test_id integer, status text,
                 score integer, total_questions integer, submitted_at timestamptz
+            );
+            CREATE TEMP TABLE mock_attempts (id integer PRIMARY KEY, user_id integer, mock_test_id integer);
+            CREATE TEMP TABLE mock_section_submissions (
+                id integer PRIMARY KEY, attempt_id integer, skill text, status text,
+                raw_score integer, score_max integer, band float8, submitted_at timestamptz
             );
             CREATE TEMP TABLE general_reading_progress (
                 user_id integer, passage_id integer, score integer, total integer, checked_at timestamptz
@@ -143,5 +152,33 @@ async def test_only_the_first_scored_attempt_per_passage_or_test_counts():
         assert listening['weeklyBand'][-1] == {'weekStart': '2026-11-23', 'count': 2, 'value': 7.25}
         assert reading['weeklyBand'][-1] == {'weekStart': '2026-11-23', 'count': 2, 'value': 7.25}
         assert await general_reading_summary(connection, 1) == {'completed': 2, 'accuracy': 85}
+
+        # The same mock counts only once per skill, even across repeated attempts.
+        # Use the persisted mock band, not an Academic conversion of its raw score.
+        await connection.execute("""
+            INSERT INTO mock_attempts VALUES (1, 1, 101), (2, 1, 101), (3, 2, 101), (4, 1, 102), (5, 3, 103);
+            INSERT INTO mock_section_submissions VALUES
+                (101, 1, 'reading', 'auto_graded', 26, 40, 6, '2026-11-25T10:00Z'),
+                (102, 1, 'listening', 'auto_graded', 29, 40, 6.5, '2026-11-25T09:00Z'),
+                (103, 2, 'reading', 'auto_graded', 40, 40, 9, '2026-11-25T12:00Z'),
+                (104, 2, 'listening', 'auto_graded', 40, 40, 9, '2026-11-25T11:00Z'),
+                (105, 3, 'reading', 'auto_graded', 40, 40, 9, '2026-11-25T10:00Z'),
+                (106, 4, 'reading', 'in_progress', 40, 40, 9, NULL),
+                (107, 5, 'reading', 'auto_graded', 30, 40, 6, '2026-11-25T10:00Z'),
+                (108, 5, 'listening', 'auto_graded', 29, 40, 6.5, '2026-11-25T09:00Z');
+        """)
+        reading = await attempt_band_summary(connection, 1, 'reading', today=today)
+        listening = await attempt_band_summary(connection, 1, 'listening', today=today)
+        assert reading['completed'] == 13 and reading['bandCount'] == 3
+        assert reading['weeklyBand'][-1] == {'weekStart': '2026-11-23', 'count': 3, 'value': 6.83}
+        assert listening['completed'] == 3 and listening['bandCount'] == 3
+        assert listening['weeklyBand'][-1] == {'weekStart': '2026-11-23', 'count': 3, 'value': 7}
+        for skill, band, accuracy in [('reading', 6, 75), ('listening', 6.5, 72.5)]:
+            mock_only = await attempt_band_summary(connection, 3, skill, today=today)
+            assert mock_only['completed'] == 1 and mock_only['bandCount'] == 1
+            assert mock_only['accuracy'] == accuracy
+            assert mock_only['averageBand'] == band
+            assert mock_only['recent'][-1]['band'] == band
+            assert mock_only['weeklyBand'][-1] == {'weekStart': '2026-11-23', 'count': 1, 'value': band}
     finally:
         await connection.close()
