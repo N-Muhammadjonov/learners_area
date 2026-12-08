@@ -12,7 +12,8 @@ test('General Reading supplies exact source meanings to its word renderer', () =
  assert.match(session, /occurrences:passage\.occurrences/);
  assert.match(text, /verifiedOnly/);
  assert.match(html, /verifiedOnly:true/);
- assert.match(html, /occurrences:occurrences\.filter/);
+ assert.match(html, /lexicalAssistance:Boolean\(range\)/);
+ assert.match(html, /occurrences:range\?occurrences\.filter\([^\n]+\):\[\]/);
 });
 
 test('unlinked words do not open dictionary searches in General Reading', () => {
