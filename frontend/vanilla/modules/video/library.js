@@ -9,6 +9,25 @@ import {youtubeThumbnailUrl,minutesFrom} from './provider.js';
 /** /app/video-lessons (original src/app/app/(shell)/video-lessons/page.tsx and components/video/VideoLessonCard.tsx).
  * Standalone TED / PODCAST items, then roadmap-linked videos that the lesson's open state allows. Real data only. */
 const GRID='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+const STATUS=['all','not_started','in_progress','completed'];
+const progressState=state=>state==='completed'?'completed':state==='in_progress'?'in_progress':'not_started';
+const searchable=value=>String(value??'').normalize('NFKC').replace(/[‘’ʻʼ]/g,"'").replace(/[–—]/g,'-').toLocaleLowerCase().replace(/\s+/g,' ').trim();
+export function matchesVideoFilter(row,status,query){
+ const state=progressState(row.progressState??row.state);
+ const terms=searchable(query).split(' ').filter(Boolean);
+ const title=searchable([row.title,row.courseTitle,row.unitTitle].filter(Boolean).join(' '));
+ return (status==='all'||state===status)&&terms.every(term=>title.includes(term));
+}
+function progressBadge(state,watchedSeconds,durationSeconds,labels){
+ const status=progressState(state);
+ const label=status==='completed'?labels.stateCompleted:status==='in_progress'?labels.stateInProgress:labels.stateNotStarted;
+ const badge=el('span',{class:'learning-progress','data-video-card-progress':status,'data-ui-status':status},videoProgressText(status,watchedSeconds,durationSeconds,label));
+ const color=status==='completed'?'var(--band-good)':status==='in_progress'?'var(--band-warn)':'var(--ink-500)';
+ badge.style.setProperty('color','rgb('+color+')','important');
+ badge.style.setProperty('border-color','rgb('+color+' / .65)','important');
+ badge.style.setProperty('background-color','rgb('+color+' / .10)','important');
+ return badge;
+}
 
 function svgNS(tag,attrs){
  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -42,7 +61,7 @@ function card({href,title,provider,videoId,durationSeconds,watchedSeconds,state,
   el('a',attrs,
    thumbnail(provider==='youtube'?youtubeThumbnailUrl(videoId):null),
    el('div',{class:'flex min-w-0 flex-1 flex-col gap-2 p-3'},
-    el('div',{},el('span',{class:'learning-progress','data-video-card-progress':state},videoProgressText(state,watchedSeconds,durationSeconds,state==='completed'?labels.stateCompleted:state==='in_progress'?labels.stateInProgress:labels.stateNotStarted))),
+    el('div',{},progressBadge(state,watchedSeconds,durationSeconds,labels)),
     el('h3',{class:'line-clamp-2 text-sm font-medium leading-snug text-ink-900 sm:line-clamp-3','data-video-card-title':''},title),
     minutes!==null||context?el('p',{class:'mt-auto line-clamp-2 text-xs text-ink-500','data-video-card-meta':''},meta):null)));
 }
@@ -59,24 +78,59 @@ export function mount(context){
  function page(data){
   const standalone=data.standalone;
   const openable=data.course.filter(row=>isOpen(row.state));
-  const standaloneList=standalone.length>0?el('section',{id:'video-standalone',class:'flex flex-col gap-3','data-video-standalone-list':''},
-   el('h2',{class:'font-display text-lg text-ink-900'},t.standaloneHeading),
-   el('ul',{class:GRID,'data-video-library-grid':''},standalone.map(row=>card({
-    href:`/app/video-lessons/${row.id}`,title:row.title,provider:row.provider,videoId:row.videoId,durationSeconds:row.durationSeconds,
-    state:row.state,watchedSeconds:row.watchedSeconds,labels:dict.videoLesson,minutesLabel:t.minutes,entryId:row.id,standalone:true,
-   })))):null;
-  const courseList=openable.length===0
-   ?el('div',{class:'card p-5'},el('p',{class:'text-sm text-ink-500','data-video-lessons-empty':''},t.none))
-   :el('ul',{class:GRID,'data-video-lesson-list':'','data-video-library-grid':''},openable.map(row=>card({
-    href:`/app/courses/${row.courseSlug}/lessons/${row.lessonId}`,title:row.title,provider:row.provider,videoId:row.videoId,
-    durationSeconds:row.durationSeconds,state:row.progressState??row.state,watchedSeconds:row.watchedSeconds,labels:dict.videoLesson,context:`${row.courseTitle} · ${row.unitTitle}`,minutesLabel:t.minutes,
-    entryId:row.id,standalone:false,
-   })));
-  // Same branches as the original: with standalone items and no open course video, the course section is omitted.
-  if(openable.length===0&&standaloneList)return el('div',{class:'flex flex-col gap-4','data-async-content':'video-lessons'},standaloneList);
-  if(standaloneList)return el('div',{class:'flex flex-col gap-4','data-async-content':'video-lessons'},standaloneList,
-   el('section',{id:'video-course',class:'flex flex-col gap-3'},el('h2',{class:'font-display text-lg text-ink-900'},t.courseHeading),courseList));
-  return el('div',{class:'flex flex-col gap-4','data-async-content':'video-lessons'},el('section',{id:'video-course','aria-label':t.courseHeading},courseList));
+  const labels=dict.readingHub;
+  const statusLabels=[labels.filterAll,labels.filterNotStarted,labels.filterInProgress,labels.filterCompleted];
+  const panel=el('div',{class:'panel flex flex-col gap-4','data-video-filters':''});
+  const input=el('input',{type:'search',name:'q',class:'input h-[var(--control-h)]',placeholder:labels.searchPlaceholder,'aria-label':dict.shell.search,'data-video-search':''});
+  const submit=el('button',{type:'submit',class:'btn-secondary h-[var(--control-h-sm)]','data-video-search-submit':''},dict.shell.search);
+  const clear=el('button',{type:'button',class:'btn-ghost h-[var(--control-h-sm)]','data-video-search-clear':''},dict.shell.clear);
+  const form=el('form',{class:'flex flex-col gap-1.5',role:'search'},
+    el('label',{class:'flex flex-col gap-1.5'},el('span',{class:'field-label'},t.standaloneHeading),input),
+    el('div',{class:'flex items-center gap-2'},submit,clear));
+  const buttons=STATUS.map((status,i)=>el('button',{type:'button',class:'chip','aria-pressed':String(status==='all'),'data-video-status':status},statusLabels[i]));
+  const reset=el('button',{type:'button',class:'btn-ghost ml-auto h-[var(--control-h-sm)]','data-video-reset':''},labels.filterReset);
+  panel.append(form,el('div',{class:'flex flex-wrap items-center gap-2',role:'group','aria-label':labels.filterStatus},el('span',{class:'field-label mr-1'},labels.filterStatus),buttons,reset));
+  const results=el('div',{class:'flex flex-col gap-4','data-video-filter-results':''});
+  const count=el('p',{class:'meta-text',role:'status','data-video-count':''});
+  let status='all';
+  function refresh(){
+   const query=input.value.trim();
+   const talks=standalone.filter(row=>matchesVideoFilter(row,status,query));
+   const course=openable.filter(row=>matchesVideoFilter(row,status,query));
+   for(const button of buttons){
+    const active=button.dataset.videoStatus===status;
+    button.classList.toggle('chip-active',active);
+    button.setAttribute('aria-pressed',String(active));
+   }
+   clear.hidden=!query;
+   reset.hidden=status==='all'&&!query;
+   count.textContent=labels.resultsCount.replace('{n}',String(talks.length+course.length));
+   const children=[];
+   if(talks.length)children.push(el('section',{id:'video-standalone',class:'flex flex-col gap-3','data-video-standalone-list':''},
+    el('h2',{class:'font-display text-lg text-ink-900'},t.standaloneHeading),
+    el('ul',{class:GRID,'data-video-library-grid':''},talks.map(row=>card({
+     href:`/app/video-lessons/${row.id}`,title:row.title,provider:row.provider,videoId:row.videoId,durationSeconds:row.durationSeconds,
+     state:row.state,watchedSeconds:row.watchedSeconds,labels:dict.videoLesson,minutesLabel:t.minutes,entryId:row.id,standalone:true,
+    })))));
+   if(course.length)children.push(el('section',{id:'video-course',class:'flex flex-col gap-3'},
+    el('h2',{class:'font-display text-lg text-ink-900'},t.courseHeading),
+    el('ul',{class:GRID,'data-video-lesson-list':'','data-video-library-grid':''},course.map(row=>card({
+     href:`/app/courses/${row.courseSlug}/lessons/${row.lessonId}`,title:row.title,provider:row.provider,videoId:row.videoId,
+     durationSeconds:row.durationSeconds,state:row.progressState??row.state,watchedSeconds:row.watchedSeconds,labels:dict.videoLesson,
+     context:`${row.courseTitle} · ${row.unitTitle}`,minutesLabel:t.minutes,entryId:row.id,standalone:false,
+    })))));
+   if(!children.length)children.push(el('div',{class:'card p-5','data-video-lessons-empty':''},
+    el('p',{class:'font-display text-ink-900'},standalone.length||openable.length?labels.noResults:t.none),
+    standalone.length||openable.length?el('p',{class:'body-text'},labels.noResultsHint):null));
+   results.replaceChildren(...children);
+  }
+  input.addEventListener('input',refresh,{signal});
+  form.addEventListener('submit',event=>{event.preventDefault();refresh();},{signal});
+  clear.addEventListener('click',()=>{input.value='';refresh();input.focus();},{signal});
+  reset.addEventListener('click',()=>{status='all';input.value='';refresh();},{signal});
+  for(const button of buttons)button.addEventListener('click',()=>{status=button.dataset.videoStatus;refresh();},{signal});
+  refresh();
+  return el('div',{class:'flex flex-col gap-4','data-async-content':'video-lessons'},panel,count,results);
  }
 
  async function load(){
