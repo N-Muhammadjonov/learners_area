@@ -27,21 +27,36 @@ function setup(path = '/app/grammar/lessons') {
   };
   return {dom, controller, context};
 }
-test('the book has prominent search, four individually styled level buttons, and intact content filters', () => {
+test('the book has prominent search, seven individually styled level buttons, and intact content filters', () => {
   const {dom, controller, context} = setup();
   try {
     mountBookCatalog(context, context.root);
     const input = context.root.querySelector('[data-grammar-book-search]');
     assert.equal(input.getAttribute('aria-label'), 'Qidiruv');
     assert.ok(context.root.querySelector('.grammar-book-search-box'));
-    assert.equal(context.root.querySelectorAll('[data-grammar-book-level]').length, 4);
-    const b1 = context.root.querySelector('[data-grammar-book-level="B1"]');
-    const b2 = context.root.querySelector('[data-grammar-book-level="B2"]');
-    assert.ok(b1.classList.contains('btn-primary'));
-    b2.click();
-    assert.ok(b2.classList.contains('btn-primary'));
-    assert.ok(b1.classList.contains('btn-secondary'));
-    assert.equal(context.root.querySelectorAll('[data-grammar-book-unit]:not([hidden])').length, 13);
+    const expected = {A0: 8, A1: 10, A2: 13, B1: 15, B2: 13, C1: 10, C2: 9};
+    const buttons = [...context.root.querySelectorAll('[data-grammar-book-level]')];
+    assert.deepEqual(buttons.map(button => button.dataset.grammarBookLevel), Object.keys(expected));
+    assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+    for (const button of buttons) {
+      const level = button.dataset.grammarBookLevel;
+      button.click();
+      assert.ok(button.classList.contains('btn-primary'));
+      assert.equal(button.getAttribute('aria-pressed'), 'true');
+      for (const other of buttons.filter(item => item !== button)) {
+        assert.ok(other.classList.contains('btn-secondary'));
+        assert.equal(other.getAttribute('aria-pressed'), 'false');
+      }
+      const visible = [...context.root.querySelectorAll('[data-grammar-book-unit]:not([hidden])')];
+      assert.equal(visible.length, expected[level]);
+      assert.ok(visible.every(card => bookIndex.find(unit => unit.id === card.dataset.grammarBookUnit).code === level));
+      const first = bookIndex.find(unit => unit.id === visible[0].dataset.grammarBookUnit);
+      input.value = first.title;
+      input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+      assert.ok(!visible[0].hidden);
+      input.value = '';
+      input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+    }
     input.value = 'not-a-grammar-unit';
     input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
     assert.equal(context.root.querySelectorAll('[data-grammar-book-unit]:not([hidden])').length, 0);
