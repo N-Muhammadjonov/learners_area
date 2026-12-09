@@ -1,7 +1,8 @@
 import {h} from '../../js/native.js';
 import {BackLink} from '../shared/presentation.js';
 import {renderInteractiveBook} from './book-runtime.js';
-import {retiredWritingGrammar, skillBookIndex} from './book-skill-index.js';
+import {skillBookIndex} from './book-skill-index.js';
+import {mountWritingV2Catalog,mountWritingV2Detail,loadWritingAsset} from './writing-v2.js';
 import {bookIndex} from './book-index.js';
 import {storedBookProgress} from './book.js';
 import {adaptSkillUnit} from './book-skill-adapter.js';
@@ -37,7 +38,7 @@ function readSkillSource(track, group) {
 }
 /** Static, build-revisioned curriculum only. No private API, answer attempts or scores. */
 export async function warmSkillBooks(allowed = () => true) {
-  const jobs = Object.entries(TRACKS).flatMap(([track,config]) =>
+  const jobs = Object.entries(TRACKS).filter(([track])=>track!=='writing').flatMap(([track,config]) =>
     config.groups.map(([group]) => [track, group]));
   let cursor = 0;
   const worker = async () => {
@@ -47,7 +48,7 @@ export async function warmSkillBooks(allowed = () => true) {
       catch { /* A failed optional warm is retried when the lesson is opened. */ }
     }
   };
-  await Promise.all([worker(),worker()]);
+  await Promise.all([worker(),worker(),allowed()?loadWritingAsset('index.json').catch(()=>{}):Promise.resolve()]);
 }
 
 const localized=(context,uz,en)=>context.locale==='en'?en:uz;
@@ -85,6 +86,7 @@ function courseCard(meta,progress,context,track){
    h('a',{class:'btn-primary grammar-book-card-link',href,'data-grammar-skill-open':meta.id},action)));
 }
 export function mountSkillBookCatalog(context,host,track){
+ if(track==='writing')return mountWritingV2Catalog(context,host);
  ensureStyle();
  const config=TRACKS[track];if(!config)return;
  const progress=progressFor(context,track);
@@ -128,12 +130,7 @@ export function mountSkillBookCatalog(context,host,track){
 }
 export async function mountSkillBookDetail(context,host,track,unitId){
  ensureStyle();
- if(track==='writing'&&Object.hasOwn(retiredWritingGrammar,unitId)){
-  const url=new URL(context.url);
-  url.searchParams.set('book',retiredWritingGrammar[unitId]);
-  void context.navigate(url.pathname+url.search,{replace:true});
-  return;
- }
+ if(track==='writing')return mountWritingV2Detail(context,host,unitId);
  const meta=skillBookIndex.find(entry=>entry.track===track&&entry.id===unitId);
  const fallback='/app/grammar?tab='+encodeURIComponent(track);
  const back=()=>BackLink({fallbackHref:fallback,label:'Back',className:'btn-ghost grammar-book-back','data-grammar-skill-back':''});
