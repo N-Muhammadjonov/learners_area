@@ -92,9 +92,13 @@ body .stealing-color-palette button:focus-visible{outline:3px solid #3d50fa;outl
 html[data-theme] #root .writing-question-picker input[data-exam-search] {
   box-sizing: border-box;
   width: 100%;
-  min-height: 46px;
-  padding: .7rem .9rem;
+  max-width: 360px;
+  min-width: 0;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: .65rem .85rem;
   background-color: #eef5ff !important;
+  background-image: none !important;
   color: #102740 !important;
   border: 2px solid #3b6cff !important;
   border-radius: .75rem;

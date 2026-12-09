@@ -17,6 +17,16 @@ export function loadWritingAsset(name){
   .catch(e=>{cache.delete(name);throw e});
  cache.set(name,pending);return pending;
 }
+const searchText=value=>String(value??'').normalize('NFKC').replace(/[‘’ʻʼ]/g,"'").replace(/[–—]/g,'-').toLocaleLowerCase().replace(/\s+/g,' ').trim();
+export function filterWritingChapters(index,group,query){
+ const terms=searchText(query).split(' ').filter(Boolean);
+ return index.chapters.filter(c=>{
+  if(group!=='all'&&c.group!==group)return false;
+  const rules=index.rules.filter(r=>r.chapter===c.id);
+  const haystack=searchText([c.title,c.description,c.id,GROUPS[c.group],...rules.flatMap(r=>[r.id,r.title,r.summary])].join(' '));
+  return terms.every(term=>haystack.includes(term));
+ });
+}
 export function resolveWritingEntry(index,id){
  const rule=index.rules.find(r=>r.id===id);
  const chapter=index.chapters.find(c=>c.id===(rule?.chapter||id));
@@ -51,19 +61,19 @@ export async function mountWritingV2Catalog(context,host){
    const index=await loadWritingAsset('index.json');if(context.signal?.aborted)return;
    if(index.version!==2||index.chapters.length!==51||index.rules.length!==120)throw Error('Invalid Writing index');
    status.remove();retry.remove();
-   const search=h('input',{type:'search',class:'grammar-book-search','aria-label':tr(context,'Qidiruv','Search'),placeholder:tr(context,'Mavzuni qidiring…','Search grammar…')});
+   const search=h('input',{type:'search',class:'grammar-book-search','data-writing-grammar-search':'','aria-label':tr(context,'Grammatika mavzularini qidirish','Search grammar topics'),placeholder:tr(context,'Mavzu yoki qoida qidiring…','Search topics or rules…')});
    const count=h('p',{class:'grammar-book-count',role:'status'});
    const grid=h('div',{class:'grammar-book-grid','data-grammar-skill-grid':'writing'});
    const empty=h('p',{class:'grammar-book-empty',hidden:true},tr(context,'Hech qanday bob topilmadi.','No chapter matched the search.'));
-   const tasks=[['task1','Task 1'],['task2','Task 2']].map(([id,label])=>h('button',{type:'button',class:'btn-secondary grammar-book-level','data-writing-task':id,'aria-pressed':'false'},label));
+   const tasks=[['all',tr(context,'Barchasi','All')],['task1','Task 1'],['task2','Task 2']].map(([id,label])=>h('button',{type:'button',class:'btn-secondary grammar-book-level','data-writing-task':id,'aria-pressed':'false'},label));
    const types=[['academic','Academic'],['general','General Training']].map(([id,label])=>h('button',{type:'button',class:'btn-secondary grammar-book-level','data-writing-track':id,'aria-pressed':'false'},label));
    const typeBox=h('div',{class:'grammar-book-level-group grammar-skill-groups',role:'group','aria-label':'Task 1 type'},types);
-   let task='task1',track='academic';
+   let task='all',track='academic';
    function active(button,yes){button.setAttribute('aria-pressed',String(yes));button.classList.toggle('btn-primary',yes);button.classList.toggle('btn-secondary',!yes);}
    function refresh(){
-    tasks.forEach(b=>active(b,b.dataset.writingTask===task));types.forEach(b=>active(b,b.dataset.writingTrack===track));typeBox.hidden=task==='task2';
-    const group=task==='task2'?'task2':track,needle=search.value.toLocaleLowerCase().trim();
-    const entries=index.chapters.filter(c=>c.group===group&&[c.title,c.description,c.id,...index.rules.filter(r=>r.chapter===c.id).flatMap(r=>[r.id,r.title,r.summary])].join(' ').toLocaleLowerCase().includes(needle));
+    tasks.forEach(b=>active(b,b.dataset.writingTask===task));types.forEach(b=>active(b,b.dataset.writingTrack===track));typeBox.hidden=task!=='task1';
+    const group=task==='task1'?track:task;
+    const entries=filterWritingChapters(index,group,search.value);
     grid.replaceChildren(...entries.map(c=>h('article',{class:'grammar-book-card grammar-skill-card','data-grammar-skill-unit':c.id},
       h('div',{class:'grammar-book-card-top'},h('span',{class:'grammar-book-code'},GROUPS[c.group]+' · '+c.id),h('span',{class:'grammar-book-stage'},c.rules.length+' '+tr(context,'qoida','rules'))),
       h('h2',{class:'grammar-book-card-title'},c.title),h('p',{class:'grammar-book-card-summary'},c.description),
@@ -76,7 +86,7 @@ export async function mountWritingV2Catalog(context,host){
    types.forEach(b=>b.addEventListener('click',()=>{track=b.dataset.writingTrack;refresh()},{signal:context.signal}));
    host.append(h('section',{class:'grammar-book-catalog grammar-skill-catalog','data-grammar-skill-catalog':'writing','data-route-usable':'grammar-skill-writing'},
     h('header',{class:'grammar-book-heading'},h('h1',{},'Grammar for Writing'),h('p',{},tr(context,'51 bob · 120 qoida · 6 342 topshiriq · 24 ta Writing namunasi','51 chapters · 120 rules · 6,342 activities · 24 Writing models'))),
-    h('div',{class:'grammar-book-controls'},h('label',{class:'grammar-book-search-box'},h('span',{class:'grammar-book-search-icon','aria-hidden':'true'},'⌕'),search),
+    h('div',{class:'grammar-book-controls'},h('label',{class:'grammar-book-search-box','data-writing-grammar-search-box':''},h('span',{class:'grammar-book-search-icon','aria-hidden':'true'},'⌕'),search),
     h('div',{class:'grammar-book-level-group grammar-skill-groups',role:'group','aria-label':'Writing task'},tasks),typeBox),count,grid,empty));
    refresh();
   }catch(error){if(!context.signal?.aborted){status.textContent=tr(context,'Kitob yuklanmadi.','Could not load book.');retry.hidden=false;}}

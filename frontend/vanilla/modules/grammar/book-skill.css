@@ -16,3 +16,24 @@
 }
 
 .grammar-skill-groups[hidden]{display:none!important}
+
+/* Writing book: compact search, independently visible in both themes. */
+html[data-theme] #root [data-writing-grammar-search-box] {
+ box-sizing:border-box;flex:0 1 360px;width:100%;max-width:360px;min-width:0;
+ min-height:44px;align-self:flex-start;border:2px solid #3976d9!important;
+ border-radius:12px;background:#f2f7ff!important;color:#122743;
+ box-shadow:0 2px 8px #173f8620;
+}
+html[data-theme] #root [data-writing-grammar-search-box] input[data-writing-grammar-search] {
+ width:100%;min-width:0;min-height:40px;height:40px;
+ background:transparent!important;background-image:none!important;border:0!important;
+ box-shadow:none!important;color:#122743!important;caret-color:#174ab8;
+}
+html[data-theme] #root [data-writing-grammar-search-box] input::placeholder{color:#536681!important;opacity:1}
+html[data-theme] #root [data-writing-grammar-search-box] .grammar-book-search-icon{color:#3976d9}
+html[data-theme="night"] #root [data-writing-grammar-search-box]{background:#102640!important;border-color:#7ebaff!important;box-shadow:0 2px 12px #0005}
+html[data-theme="night"] #root [data-writing-grammar-search-box] input[data-writing-grammar-search]{color:#f4f8ff!important;caret-color:#b2ddff}
+html[data-theme="night"] #root [data-writing-grammar-search-box] input::placeholder{color:#bfcee2!important}
+html[data-theme="night"] #root [data-writing-grammar-search-box] .grammar-book-search-icon{color:#7ebaff}
+html[data-theme] #root [data-writing-grammar-search-box]:focus-within{outline:2px solid #49cddd;outline-offset:2px}
+@media(max-width:600px){html[data-theme] #root [data-writing-grammar-search-box]{flex:0 0 auto}}

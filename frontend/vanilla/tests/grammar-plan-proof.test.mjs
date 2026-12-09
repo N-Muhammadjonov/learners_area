@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {retiredWritingGrammar, skillBookIndex} from '../modules/grammar/book-skill-index.js';
-import {resolveWritingEntry} from '../modules/grammar/writing-v2.js';
+import {resolveWritingEntry,filterWritingChapters} from '../modules/grammar/writing-v2.js';
 import {adaptSkillUnit} from '../modules/grammar/book-skill-adapter.js';
 import {renderInteractiveBook} from '../modules/grammar/book-runtime.js';
 
@@ -95,4 +95,21 @@ test('Writing v2 preserves all rule IDs and resolves them to exact chapters',()=
  assert.equal(resolveWritingEntry(index,'wr-098').chapter.id,'T11');
  assert.equal(resolveWritingEntry(index,'A01').chapter.id,'A01');
  assert.equal(resolveWritingEntry(index,'nonexistent'),null);
+});
+
+test('Writing v2 search spans all chapters and combines with the task filter',()=>{
+ const index=JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/index.json',import.meta.url),'utf8'));
+ assert.equal(filterWritingChapters(index,'all','').length,51);
+ for(const [group,count] of Object.entries({academic:13,general:8,task2:30})){
+  assert.equal(filterWritingChapters(index,group,'').length,count);
+ }
+ for(const rule of index.rules){
+  const results=filterWritingChapters(index,'all',rule.id.toUpperCase());
+  assert.deepEqual(results.map(c=>c.id),[rule.chapter]);
+  assert.deepEqual(filterWritingChapters(index,rule.group,rule.id).map(c=>c.id),[rule.chapter]);
+  const wrong=['academic','general','task2'].find(g=>g!==rule.group);
+  assert.equal(filterWritingChapters(index,wrong,rule.id).length,0);
+ }
+ assert.deepEqual(filterWritingChapters(index,'all','WR-098').map(c=>c.id),['T11']);
+ assert.equal(filterWritingChapters(index,'all','no-such-grammar-topic-12345').length,0);
 });

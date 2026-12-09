@@ -186,6 +186,29 @@ await check('library: night appearance renders the same real cards with no error
   assert.deepEqual(f.errors,[]);
  }finally{await close(f);}
 });
+await check('library: compact solid search on desktop and phone in both themes',async()=>{
+ for(const theme of ['day','night']){
+  for(const width of [390,1440,1920]){
+   const f=await fixture({theme,width,view:r=>r==='/app/video-lessons'?library():undefined});
+   try{
+    await f.page.goto(base+'/app/video-lessons');
+    const search=f.page.locator('[data-video-search]');
+    await search.waitFor();
+    const style=await search.evaluate(n=>{const s=getComputedStyle(n);return {width:n.getBoundingClientRect().width,background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,color:s.color}});
+    assert(style.width<=361&&style.width>100,'compact responsive search: '+JSON.stringify(style));
+    assert.equal(style.background,theme==='night'?'rgb(16, 38, 64)':'rgb(242, 247, 255)');
+    assert.equal(style.image,'none');
+    assert.equal(style.border,'2px');
+    assert.equal(style.color,theme==='night'?'rgb(244, 248, 255)':'rgb(18, 39, 67)');
+    await search.fill('synthetic talk one');
+    assert.equal(await f.page.locator('[data-video-lesson-entry]').count(),1);
+    await f.page.locator('[data-video-search-clear]').click();
+    assert.equal(await f.page.locator('[data-video-lesson-entry]').count(),4);
+    await noOverflow(f);
+   }finally{await close(f);}
+  }
+ }
+});
 // ---------- Standalone detail ----------
 await check('standalone detail: YouTube embed rules, resume start, no autoplay, sandbox, origin, tabs, notes',async()=>{
  const f=await fixture({view:r=>r==='/app/video-lessons/'+SA1?standaloneDetail():undefined});
