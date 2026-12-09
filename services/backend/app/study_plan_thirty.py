@@ -204,6 +204,17 @@ def eligible_grammar(level: str, catalog: list[dict]) -> list[dict]:
     return result
 
 
+def writing_grammar_title(unit: dict, kind: str, *, stage: int = 0, focus: str | None = None) -> str:
+    """Use the current chapter and rule names, retaining the owner's learning objective."""
+    group = {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}[unit["group"]]
+    rule = unit["title"]
+    chapter = unit.get("chapter_title") or rule
+    label = chapter if chapter == rule else f"{chapter} — {rule}"
+    prefix = "Writing lesson" if kind == "writing" else "IELTS 7+ Grammar" if focus else "Grammar"
+    objective = f" · {focus}" if focus else ""
+    return f"{group} · {prefix} — {label}{objective} · {STAGE_NAMES[stage]}"[:350]
+
+
 def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
                       *, stage: int = 0, focus: str | None = None) -> PlanTask:
     stage_name = STAGE_NAMES[stage]
@@ -212,11 +223,11 @@ def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
         source = f"grammar-book:{book}:{unit['id']}:{stage}"
     else:
         source = f"skill-grammar:{unit['source']}:{unit['group']}:{unit['id']}:{stage}"
-    writing_label = {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}.get(unit.get("group"), "") if unit["source"] == "writing" else ""
-    title = (f"IELTS 7+ Grammar — {unit['title']} · {focus} · {stage_name}" if focus else
-             f"{'Writing grammar' if kind == 'writing' else 'Grammar'} — {unit['title']} · {stage_name}")
-    if writing_label:
-        title = f"{writing_label} · {title}"
+    if unit["source"] == "writing":
+        title = writing_grammar_title(unit, kind, stage=stage, focus=focus)
+    else:
+        title = (f"IELTS 7+ Grammar — {unit['title']} · {focus} · {stage_name}" if focus else
+                 f"{'Writing grammar' if kind == 'writing' else 'Grammar'} — {unit['title']} · {stage_name}")
     return PlanTask(day, slot, kind, title[:350], unit["href"], source, minutes,
                     stage, tuple(unit["weights"][stage]))
 

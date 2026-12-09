@@ -10,3 +10,82 @@
 
 .storage-panel{max-width:1230px;margin:0 auto;padding:10px 28px 0}.storage-panel p{margin:3px 0}.storage-warning,.writing-short{color:var(--warn)}.backup-controls{color:var(--muted);font-size:13px}.backup-controls summary{cursor:pointer;width:fit-content}.backup-controls .actions{margin:8px 0;flex-wrap:wrap}.backup-controls button{font-size:13px}.storage-panel [hidden]{display:none!important}@media(max-width:640px){.storage-panel{padding:8px 14px 0}}
 :host .wrap{padding:0 0 32px}:host .detail{max-width:1120px}:host .back{margin-top:8px}:host .figure{overflow-x:auto}:host .caption{overflow-wrap:anywhere}:host img{object-fit:contain}:host button:focus-visible,:host select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Embedded Writing runs in a ShadowRoot, where the offline document's :root
+   and html.light selectors do not match. Inherit the same workspace tokens
+   as book-runtime.css; keep fallbacks for isolated preview and test hosts. */
+:host {
+ display:block;min-width:0;width:100%;
+ --bg:rgb(var(--workspace-sunken, 16 24 39));
+ --surface:rgb(var(--workspace-raised, 25 35 54));
+ --raised:rgb(var(--workspace-sunken, 35 49 73));
+ --panel:var(--raised);
+ --line:rgb(var(--workspace-line, 65 88 120));
+ --text:rgb(var(--workspace-ink, 238 244 255));
+ --muted:rgb(var(--workspace-muted, 174 190 212));
+ --accent:rgb(var(--workspace-accent-strong, 145 184 255));
+ --good:rgb(var(--workspace-good, 127 225 174));
+ --bad:rgb(var(--workspace-bad, 255 146 154));
+ --warn:rgb(var(--workspace-warn, 239 206 133));
+ --writing-button-bg:#3167cb;
+ --writing-button-ink:#fff;
+ color:var(--text);
+}
+.writing-book{font:15px/1.55 var(--font-sans,system-ui,sans-serif);width:100%;min-width:0;color:var(--text)}
+.writing-book .detail{width:100%;min-width:0}
+.writing-book .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.writing-book .tabs button{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+ border:2px solid var(--line);border-radius:14px;padding:9px 14px;
+ background:var(--surface);color:var(--text);font:inherit;font-weight:650;
+ text-align:center;max-width:100%;
+}
+.writing-book .tabs button.active,.writing-book .tabs button[aria-pressed="true"]{
+ border-color:var(--accent);background:var(--raised);color:var(--text);
+ box-shadow:inset 0 0 0 1px var(--accent);
+}
+.writing-book button:not(:disabled):hover{border-color:var(--accent)}
+.writing-book button.primary{background:var(--writing-button-bg);color:var(--writing-button-ink);border:1px solid var(--writing-button-bg)}
+.writing-book button:not(.primary):not(.active):not(.selected){background:var(--surface);color:var(--text)}
+.writing-book button:disabled{opacity:.55;cursor:not-allowed}
+.writing-book button,.writing-book select,.writing-book input:not([type="checkbox"]),.writing-book textarea{
+ min-height:44px;max-width:100%;font:inherit;border-radius:12px;
+}
+.writing-book .rule,.writing-book .question,.writing-book .panel,.writing-book .practice-bank-section,
+.writing-book .full-writing-models,.writing-book .practice-original{
+ min-width:0;overflow-wrap:anywhere;background:var(--surface);color:var(--text);
+ border:1px solid var(--line);border-radius:18px;padding:16px 20px;margin:14px 0;
+}
+.writing-book .rule{border-left:5px solid var(--accent)}
+.writing-book .rule[data-writing-rule-target="true"]{border-color:var(--accent);border-left-width:5px}
+.writing-book .theory-part{background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:12px}
+.writing-book .formula,.writing-book .extra-example,.writing-book .practice-context,.writing-book .feedback,
+.writing-book .order-placed,.writing-book .full-model-table thead{background:var(--raised);color:var(--text)}
+.writing-book .formula,.writing-book .example-note{color:var(--accent)}
+.writing-book .practice-controls label{color:var(--muted)}
+.writing-book .practice-select,.writing-book .answer{
+ box-sizing:border-box;background:var(--raised);color:var(--text);border:1px solid var(--line);
+ width:100%;min-width:0;padding:10px 12px;
+}
+.writing-book .answer::placeholder{color:var(--muted);opacity:1}
+.writing-book .choice,.writing-book .bank-chip{border:1px solid var(--line);background:var(--raised);color:var(--text);padding:9px 12px}
+.writing-book .choice.selected,.writing-book .bank-chip.selected{
+ border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--text);
+ outline:2px solid var(--accent);outline-offset:1px;
+}
+.writing-book .feedback.ok{border:1px solid var(--good);border-left:4px solid var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface));color:var(--text)}
+.writing-book .feedback.no{border:1px solid var(--bad);border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--text)}
+.writing-book .muted,.writing-book .caption,.writing-book .source-list{color:var(--muted)}
+.writing-book .eyebrow{color:var(--accent)}
+.writing-book .checklist input{accent-color:var(--writing-button-bg);width:18px;height:18px;vertical-align:middle}
+.writing-book .practice-original summary,.writing-book .full-model-details summary{cursor:pointer;color:var(--accent)}
+.writing-book .writing-stage-panel{min-width:0;width:100%}
+.writing-book .writing-assignment-focus{border:1px solid var(--accent);border-radius:12px;padding:10px 14px;color:var(--text);background:var(--raised)}
+.writing-book :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:640px){
+ .writing-book .rule,.writing-book .question,.writing-book .panel,.writing-book .practice-bank-section,.writing-book .full-writing-models,.writing-book .practice-original{padding:12px}
+ .writing-book .tabs{gap:6px}
+ .writing-book .tabs button{font-size:13px;padding:8px 10px;justify-content:flex-start}
+ .writing-book .practice-controls label{flex-basis:100%}
+ .writing-book .figure,.writing-book .visual-scroll{max-width:100%}
+}

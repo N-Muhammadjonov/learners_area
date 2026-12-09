@@ -626,11 +626,28 @@ def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
     for row in rows:
         day, slot, kind = row["day_number"], row["slot"], row["kind"]
         units = row["source_key"].split(":")
-        book = parse_qs(urlsplit(row["href"]).query).get("book", [""])[0]
+        url = urlsplit(row["href"])
+        query = parse_qs(url.query)
+        book = query.get("book", [""])[0]
         old_id = units[-2] if len(units) >= 4 else book
         replacement = RETIRED_WRITING_GRAMMAR.get(old_id) or RETIRED_WRITING_GRAMMAR.get(book)
-        if row["source_key"].startswith("skill-grammar:writing:") and old_id in writing:
-            task = grammar_plan_task(writing[old_id], day, slot, kind, row["minutes"])
+        writing_key = row["source_key"].startswith("skill-grammar:writing:")
+        writing_route = (url.path in ("/app/grammar", "/app/grammar/practice") and
+                         (query.get("tab") == ["writing"] or query.get("track") == ["writing"]))
+        if writing_key or writing_route:
+            # A known stored source ID takes priority over its link. If it is
+            # missing, use only a verified Writing-rule ID from the saved link.
+            rule_id = old_id if writing_key and old_id in writing else book
+            if rule_id not in writing:
+                continue
+            # Keep the exact assigned rule even if the previous title or group is stale.
+            # If this is the owner's original authored slot, retain its coaching focus.
+            authored = schedule[day - 1]["tasks"][0]
+            canonical = grammar_plan_task(writing[rule_id], day, slot, kind, row["minutes"])
+            if owner and kind == "grammar" and authored.source_key == canonical.source_key:
+                task = replace(authored, minutes=row["minutes"])
+            else:
+                task = canonical
         elif replacement:
             task = grammar_plan_task(writing[replacement], day, slot, kind, row["minutes"])
         elif kind == "writing":
@@ -644,12 +661,15 @@ def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
 
 
 async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
-    rows = await con.fetch("""SELECT day_number,slot,kind,source_key,href,minutes
+    rows = await con.fetch("""SELECT day_number,slot,kind,source_key,href,minutes,
+            title,stage_index,block_weights
         FROM study_plan_30_tasks
         WHERE cycle_id=$1 AND day_number >= $2 AND kind IN ('grammar','writing')
           AND completed_at IS NULL AND (
             source_key LIKE 'skill-grammar:speaking:%'
-            OR source_key LIKE 'skill-grammar:writing:advanced:%'
+            OR source_key LIKE 'skill-grammar:writing:%'
+            OR href LIKE '/app/grammar?tab=writing&book=wr-%'
+            OR href LIKE '/app/grammar/practice?%track=writing%'
             OR split_part(source_key, ':', 4)=ANY($3::text[])
             OR split_part(source_key, ':', 3)=ANY($4::text[])
             OR substring(href from '[?&]book=([^&]+)')=ANY($3::text[])
@@ -658,10 +678,19 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
         cycle["id"], cycle["current_day"], list(RETIRED_WRITING_GRAMMAR), list(CONVERSATION_GRAMMAR))
     if not rows:
         return
-    replacements = writing_grammar_replacements(cycle, rows, owner=owner)
+    originals = {(row["day_number"], row["slot"]): row for row in rows}
+    replacements = []
+    for task in writing_grammar_replacements(cycle, rows, owner=owner):
+        row = originals[task[:2]]
+        if tuple(row.get(field) for field in ("title", "href", "source_key", "stage_index", "block_weights")) != task[2:]:
+            replacements.append(task)
+    if not replacements:
+        return
     await con.executemany("""UPDATE study_plan_30_tasks
         SET title=$4,href=$5,source_key=$6,stage_index=$7,block_weights=$8
-        WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL""",
+        WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL
+          AND (title,href,source_key,stage_index,block_weights)
+              IS DISTINCT FROM ($4,$5,$6,$7,$8)""",
         [(cycle["id"], *task) for task in replacements])
 
 

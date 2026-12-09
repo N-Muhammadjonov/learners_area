@@ -104,6 +104,37 @@ async function compareState(theme,width,preference){
   assert.equal(examBack,'/app/listening/tests');
   await back.click();
   await page.waitForURL(origin+examBack);
+  // Writing chapter's offline tokens must resolve in the embedded ShadowRoot.
+  // Check the real lesson in both themes and at both viewport sizes.
+  await page.goto(origin+'/app/grammar/practice?book=wr-078&track=writing&from=plan');
+  const writing=page.locator('.writing-book');
+  await writing.waitFor();
+  await page.waitForFunction(()=>{
+   const root=document.querySelector('[data-grammar-skill-exercise="wr-078"]')?.shadowRoot;
+   return !!root?.querySelector('link[rel="stylesheet"]')?.sheet;
+  });
+  const stageTabs=writing.locator('.tabs button');
+  assert.equal(await stageTabs.count(),5);
+  const style=async locator=>locator.evaluate(n=>{
+   const s=getComputedStyle(n);return {background:s.backgroundColor,border:s.borderTopColor,width:s.borderTopWidth,radius:s.borderTopLeftRadius};
+  });
+  const inactive=await style(stageTabs.nth(1));
+  const active=await style(stageTabs.nth(0));
+  const rule=await style(writing.locator('[data-writing-rule-target="true"]'));
+  assert.equal(inactive.width,'2px');
+  assert.equal(active.width,'2px');
+  assert.notEqual(active.border,inactive.border);
+  assert.notEqual(inactive.background,'rgba(0, 0, 0, 0)');
+  assert.notEqual(rule.background,'rgba(0, 0, 0, 0)');
+  assert.equal(rule.radius,'18px');
+  await stageTabs.nth(1).click();
+  assert.equal(await stageTabs.nth(1).getAttribute('aria-pressed'),'true');
+  assert.equal(await stageTabs.nth(0).getAttribute('aria-pressed'),'false');
+  assert.equal(await writing.locator('.practice-controls select').first().inputValue(),'wr-078');
+  const practice=await style(writing.locator('.practice-question').first());
+  assert.equal(practice.width,'1px');
+  assert.notEqual(practice.background,'rgba(0, 0, 0, 0)');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
   return {companion,dockStyle,calendar,examBack,scrollable};
  }finally{await context.close();}
 }

@@ -6,6 +6,7 @@ import {retiredWritingGrammar, skillBookIndex} from '../modules/grammar/book-ski
 import {resolveWritingEntry,filterWritingChapters} from '../modules/grammar/writing-v2.js';
 import {adaptSkillUnit} from '../modules/grammar/book-skill-adapter.js';
 import {renderInteractiveBook} from '../modules/grammar/book-runtime.js';
+import {mountWritingChapter} from '../modules/grammar/writing-v2-runtime.js';
 
 test('Grammar plan proof preserves actual incorrect choices and all three first-stage groups',()=>{
  const dom=new JSDOM('<!doctype html><div id="host"></div>',{
@@ -112,4 +113,30 @@ test('Writing v2 search spans all chapters and combines with the task filter',()
  }
  assert.deepEqual(filterWritingChapters(index,'all','WR-098').map(c=>c.id),['T11']);
  assert.equal(filterWritingChapters(index,'all','no-such-grammar-topic-12345').length,0);
+});
+
+test('Writing chapter keeps the assigned rule and all five stage controls accessible',()=>{
+ const dom=new JSDOM('<!doctype html><div id="host"></div>',{url:'https://fixture.invalid/app/grammar/practice?book=wr-078&track=writing'});
+ const globals=['window','document','Node','localStorage','Option'];
+ const old=Object.fromEntries(globals.map(key=>[key,globalThis[key]]));
+ try{
+  for(const key of globals)globalThis[key]=dom.window[key];
+  const source=JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/task2-13.json',import.meta.url),'utf8'));
+  const chapter=source.find(c=>c.id==='T18');
+  const shadow=document.querySelector('#host').attachShadow({mode:'open'});
+  mountWritingChapter(shadow,{chapter,models:[],storageKey:'test-writing',initialRule:'wr-078',signal:new AbortController().signal});
+  const tabs=[...shadow.querySelectorAll('.tabs button')];
+  assert.equal(tabs.length,5);
+  assert.equal(shadow.querySelector('[data-writing-rule-target]').dataset.ruleId,'wr-078');
+  assert.match(shadow.querySelector('.writing-assignment-focus').textContent,/Quantifiers and generalisations/);
+  for(let i=0;i<tabs.length;i++){
+   tabs[i].click();
+   assert.equal(shadow.querySelector('[data-writing-stage-panel]').dataset.stage,String(i));
+   assert.deepEqual(tabs.map(b=>b.getAttribute('aria-pressed')),tabs.map((_,j)=>String(j===i)));
+   if(i===1)assert.equal(shadow.querySelector('.practice-controls select').value,'wr-078');
+  }
+ }finally{
+  dom.window.close();
+  for(const key of globals){if(old[key]===undefined)delete globalThis[key];else globalThis[key]=old[key]}
+ }
 });
