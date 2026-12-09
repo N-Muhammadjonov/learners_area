@@ -95,9 +95,15 @@ def _skill_answer_bank() -> dict[tuple[str, str, str], list[list[str]]]:
         data = json.loads(SKILL_ANSWER_FILE.read_text(encoding="utf-8"))
         if data.get("version") != 1 or not isinstance(data.get("units"), list):
             raise ValueError("invalid_skill_answer_bank")
+        revised = json.loads(SKILL_ANSWER_FILE.with_name("study_plan_30_writing_v2_answers.json").read_text(encoding="utf-8"))
+        if revised.get("version") != 1 or not isinstance(revised.get("units"), list):
+            raise ValueError("invalid_writing_v2_answer_bank")
+        writing = revised["units"]
+        if len(writing) != 120 or len({unit["id"] for unit in writing}) != 120 or any(unit["track"] != "writing" or unit["stage"] != 0 for unit in writing):
+            raise ValueError("invalid_writing_v2_answer_bank")
         _SKILL_ANSWERS = {
             (unit["track"], unit["group"], unit["id"]): unit["answers"]
-            for unit in data["units"] if unit["stage"] == 0
+            for unit in [u for u in data["units"] if u["track"] != "writing"] + writing if unit["stage"] == 0
         }
     return _SKILL_ANSWERS
 
@@ -107,7 +113,8 @@ def _score_skill_stage(source_key: str, answers: object) -> dict | None:
     parts = source_key.split(":")
     if len(parts) != 5 or parts[0] != "skill-grammar" or parts[4] != "0":
         return None
-    expected = _skill_answer_bank().get((parts[1], parts[2], parts[3]))
+    group = "task2" if parts[1] == "writing" and parts[2] == "advanced" else parts[2]
+    expected = _skill_answer_bank().get((parts[1], group, parts[3]))
     if not expected or not isinstance(answers, list) or len(answers) != 3:
         return None
     grades = []
@@ -622,7 +629,9 @@ def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
         book = parse_qs(urlsplit(row["href"]).query).get("book", [""])[0]
         old_id = units[-2] if len(units) >= 4 else book
         replacement = RETIRED_WRITING_GRAMMAR.get(old_id) or RETIRED_WRITING_GRAMMAR.get(book)
-        if replacement:
+        if row["source_key"].startswith("skill-grammar:writing:") and old_id in writing:
+            task = grammar_plan_task(writing[old_id], day, slot, kind, row["minutes"])
+        elif replacement:
             task = grammar_plan_task(writing[replacement], day, slot, kind, row["minutes"])
         elif kind == "writing":
             fallback_id = "wr-032" if normalize_level(cycle["cefr_level"]) in ("A0", "A1", "A2", "B1") else "wr-082"
@@ -640,6 +649,7 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
         WHERE cycle_id=$1 AND day_number >= $2 AND kind IN ('grammar','writing')
           AND completed_at IS NULL AND (
             source_key LIKE 'skill-grammar:speaking:%'
+            OR source_key LIKE 'skill-grammar:writing:advanced:%'
             OR split_part(source_key, ':', 4)=ANY($3::text[])
             OR split_part(source_key, ':', 3)=ANY($4::text[])
             OR substring(href from '[?&]book=([^&]+)')=ANY($3::text[])

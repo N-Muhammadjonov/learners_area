@@ -4635,7 +4635,7 @@
       "id": "wr-001",
       "source": "writing",
       "level": "B2",
-      "title": "Savolni paraphrase qilish: kirish gapi",
+      "title": "Paraphrasing the question",
       "href": "/app/grammar?tab=writing&book=wr-001",
       "weights": [
         [
@@ -4665,7 +4665,7 @@
       "id": "wr-002",
       "source": "writing",
       "level": "B2",
-      "title": "Overview: asosiy tendensiyani raqamsiz aytish",
+      "title": "Overview",
       "href": "/app/grammar?tab=writing&book=wr-002",
       "weights": [
         [
@@ -4695,7 +4695,7 @@
       "id": "wr-003",
       "source": "writing",
       "level": "B2",
-      "title": "Trend, overview, vaqt",
+      "title": "Trend and time",
       "href": "/app/grammar?tab=writing&book=wr-003",
       "weights": [
         [
@@ -4725,7 +4725,7 @@
       "id": "wr-004",
       "source": "writing",
       "level": "B2",
-      "title": "Ko'tarilish va tushish: verb va noun shakllari",
+      "title": "Verb and noun forms of change",
       "href": "/app/grammar?tab=writing&book=wr-004",
       "weights": [
         [
@@ -4755,7 +4755,7 @@
       "id": "wr-005",
       "source": "writing",
       "level": "B2",
-      "title": "Cho'qqi, tubi, tekis davr: peak, bottom, plateau, fluctuate",
+      "title": "Peaks, lows and plateaus",
       "href": "/app/grammar?tab=writing&book=wr-005",
       "weights": [
         [
@@ -4785,7 +4785,7 @@
       "id": "wr-006",
       "source": "writing",
       "level": "B2",
-      "title": "Vaqt ifodalari: in, by, over, between, from ... to, during",
+      "title": "Prepositions of time",
       "href": "/app/grammar?tab=writing&book=wr-006",
       "weights": [
         [
@@ -4815,7 +4815,7 @@
       "id": "wr-007",
       "source": "writing",
       "level": "B2",
-      "title": "Kelajak prognozi: is expected to, is projected to, will",
+      "title": "Forecasts",
       "href": "/app/grammar?tab=writing&book=wr-007",
       "weights": [
         [
@@ -4845,7 +4845,7 @@
       "id": "wr-008",
       "source": "writing",
       "level": "B2",
-      "title": "Boshlang'ich va oxirgi qiymat: began at, ended at, stood at",
+      "title": "Starting and ending values",
       "href": "/app/grammar?tab=writing&book=wr-008",
       "weights": [
         [
@@ -4875,7 +4875,7 @@
       "id": "wr-009",
       "source": "writing",
       "level": "B2",
-      "title": "Subyektni xilma-xillashtirish: the figure for, X recorded",
+      "title": "Varying the subject",
       "href": "/app/grammar?tab=writing&book=wr-009",
       "weights": [
         [
@@ -4905,7 +4905,7 @@
       "id": "wr-010",
       "source": "writing",
       "level": "B2",
-      "title": "Task 1 zamonlari: o'tmish, hozir, kelajak",
+      "title": "Tense selection",
       "href": "/app/grammar?tab=writing&book=wr-010",
       "weights": [
         [
@@ -4935,7 +4935,7 @@
       "id": "wr-011",
       "source": "writing",
       "level": "B2",
-      "title": "Solishtirish: like with like",
+      "title": "Like-for-like comparison",
       "href": "/app/grammar?tab=writing&book=wr-011",
       "weights": [
         [
@@ -4965,7 +4965,7 @@
       "id": "wr-012",
       "source": "writing",
       "level": "B2",
-      "title": "Not as...as: katta va kichik farq",
+      "title": "Not as ... as",
       "href": "/app/grammar?tab=writing&book=wr-012",
       "weights": [
         [
@@ -4995,7 +4995,7 @@
       "id": "wr-013",
       "source": "writing",
       "level": "B2",
-      "title": "Raqamni gapga joylash",
+      "title": "Putting figures into sentences",
       "href": "/app/grammar?tab=writing&book=wr-013",
       "weights": [
         [
@@ -5025,7 +5025,7 @@
       "id": "wr-014",
       "source": "writing",
       "level": "B2",
-      "title": "Daraja ravishlari",
+      "title": "Degree adverbs",
       "href": "/app/grammar?tab=writing&book=wr-014",
       "weights": [
         [
@@ -5055,7 +5055,7 @@
       "id": "wr-015",
       "source": "writing",
       "level": "B2",
-      "title": "Foiz va kasr",
+      "title": "Fractions and shares",
       "href": "/app/grammar?tab=writing&book=wr-015",
       "weights": [
         [
@@ -5085,7 +5085,7 @@
       "id": "wr-016",
       "source": "writing",
       "level": "B2",
-      "title": "Multiplier: times as...as",
+      "title": "Multipliers",
       "href": "/app/grammar?tab=writing&book=wr-016",
       "weights": [
         [
@@ -5115,7 +5115,7 @@
       "id": "wr-017",
       "source": "writing",
       "level": "B2",
-      "title": "O'rin va reyting",
+      "title": "Rankings",
       "href": "/app/grammar?tab=writing&book=wr-017",
       "weights": [
         [
@@ -5145,7 +5145,7 @@
       "id": "wr-018",
       "source": "writing",
       "level": "B2",
-      "title": "Qarama-qarshi bog'lovchilar",
+      "title": "Contrasting clauses",
       "href": "/app/grammar?tab=writing&book=wr-018",
       "weights": [
         [
@@ -5175,7 +5175,7 @@
       "id": "wr-019",
       "source": "writing",
       "level": "B2",
-      "title": "Superlativlar va ranglash: the highest, the second highest",
+      "title": "Superlatives and ordering",
       "href": "/app/grammar?tab=writing&book=wr-019",
       "weights": [
         [
@@ -5205,7 +5205,7 @@
       "id": "wr-020",
       "source": "writing",
       "level": "B2",
-      "title": "Taxminiy raqamlar: approximately, around, just over, nearly",
+      "title": "Approximation",
       "href": "/app/grammar?tab=writing&book=wr-020",
       "weights": [
         [
@@ -5235,7 +5235,7 @@
       "id": "wr-021",
       "source": "writing",
       "level": "B2",
-      "title": "Taqqoslash iboralari: compared with, whereas, as opposed to",
+      "title": "Comparison phrases",
       "href": "/app/grammar?tab=writing&book=wr-021",
       "weights": [
         [
@@ -5265,7 +5265,7 @@
       "id": "wr-022",
       "source": "writing",
       "level": "B2",
-      "title": "Foiz va foiz punkti: percentage points",
+      "title": "Percentage points",
       "href": "/app/grammar?tab=writing&book=wr-022",
       "weights": [
         [
@@ -5295,7 +5295,7 @@
       "id": "wr-023",
       "source": "writing",
       "level": "B2",
-      "title": "So'rovnoma natijasini yozish",
+      "title": "Survey reporting",
       "href": "/app/grammar?tab=writing&book=wr-023",
       "weights": [
         [
@@ -5325,7 +5325,7 @@
       "id": "wr-024",
       "source": "writing",
       "level": "B2",
-      "title": "Ikki diagrammani bog'lash: while, whereas, in contrast",
+      "title": "Connecting two charts",
       "href": "/app/grammar?tab=writing&book=wr-024",
       "weights": [
         [
@@ -5355,7 +5355,7 @@
       "id": "wr-025",
       "source": "writing",
       "level": "B2",
-      "title": "Jadvalni yozish: ma'lumotni guruhlash",
+      "title": "Grouping table data",
       "href": "/app/grammar?tab=writing&book=wr-025",
       "weights": [
         [
@@ -5385,7 +5385,7 @@
       "id": "wr-026",
       "source": "writing",
       "level": "B2",
-      "title": "Xarita va jarayon",
+      "title": "Map introduction",
       "href": "/app/grammar?tab=writing&book=wr-026",
       "weights": [
         [
@@ -5415,7 +5415,7 @@
       "id": "wr-027",
       "source": "writing",
       "level": "B2",
-      "title": "Xarita: joylashuv va o'zgarish iboralari",
+      "title": "Spatial relationships and redevelopment",
       "href": "/app/grammar?tab=writing&book=wr-027",
       "weights": [
         [
@@ -5445,7 +5445,7 @@
       "id": "wr-028",
       "source": "writing",
       "level": "B2",
-      "title": "Jarayon: ketma-ketlik va passive",
+      "title": "Process sequencing",
       "href": "/app/grammar?tab=writing&book=wr-028",
       "weights": [
         [
@@ -5475,7 +5475,7 @@
       "id": "wr-029",
       "source": "writing",
       "level": "B2",
-      "title": "Tabiiy tsikl: present simple active va passive",
+      "title": "Natural cycles: active and passive",
       "href": "/app/grammar?tab=writing&book=wr-029",
       "weights": [
         [
@@ -5505,7 +5505,7 @@
       "id": "wr-030",
       "source": "writing",
       "level": "B2",
-      "title": "Diagramma va asbob: consists of, is located, is used to",
+      "title": "Components and functions",
       "href": "/app/grammar?tab=writing&book=wr-030",
       "weights": [
         [
@@ -5535,7 +5535,7 @@
       "id": "wr-031",
       "source": "writing",
       "level": "B1",
-      "title": "Uslub darajalari: rasmiy, yarim rasmiy, norasmiy",
+      "title": "Formal, semi-formal and informal register",
       "href": "/app/grammar?tab=writing&book=wr-031",
       "weights": [
         [
@@ -5565,7 +5565,7 @@
       "id": "wr-032",
       "source": "writing",
       "level": "B1",
-      "title": "Maqsad jumlalari: I am writing to + V",
+      "title": "Purpose sentences",
       "href": "/app/grammar?tab=writing&book=wr-032",
       "weights": [
         [
@@ -5595,7 +5595,7 @@
       "id": "wr-033",
       "source": "writing",
       "level": "B1",
-      "title": "Muloyim iltimos: I would be grateful if you could...",
+      "title": "Polite requests",
       "href": "/app/grammar?tab=writing&book=wr-033",
       "weights": [
         [
@@ -5625,7 +5625,7 @@
       "id": "wr-034",
       "source": "writing",
       "level": "B1",
-      "title": "Taxminiy savollar: Could you tell me whether...",
+      "title": "Indirect questions",
       "href": "/app/grammar?tab=writing&book=wr-034",
       "weights": [
         [
@@ -5655,7 +5655,7 @@
       "id": "wr-035",
       "source": "writing",
       "level": "B1",
-      "title": "Rasmiy iltimos va shikoyat",
+      "title": "Formal enquiries and complaints",
       "href": "/app/grammar?tab=writing&book=wr-035",
       "weights": [
         [
@@ -5685,7 +5685,7 @@
       "id": "wr-036",
       "source": "writing",
       "level": "B1",
-      "title": "Shikoyat: muammo, sana, oqibat",
+      "title": "Complaint: facts and consequence",
       "href": "/app/grammar?tab=writing&book=wr-036",
       "weights": [
         [
@@ -5715,7 +5715,7 @@
       "id": "wr-037",
       "source": "writing",
       "level": "B1",
-      "title": "Talab va hal qilish: I expect / I would like you to",
+      "title": "Requested remedies",
       "href": "/app/grammar?tab=writing&book=wr-037",
       "weights": [
         [
@@ -5745,7 +5745,7 @@
       "id": "wr-038",
       "source": "writing",
       "level": "B1",
-      "title": "Ariza: tajriba va sifat ko'rsatish",
+      "title": "Applications and skills",
       "href": "/app/grammar?tab=writing&book=wr-038",
       "weights": [
         [
@@ -5775,7 +5775,7 @@
       "id": "wr-039",
       "source": "writing",
       "level": "B1",
-      "title": "Uzr va tushuntirish: I apologise for + -ing",
+      "title": "Apologies",
       "href": "/app/grammar?tab=writing&book=wr-039",
       "weights": [
         [
@@ -5805,7 +5805,7 @@
       "id": "wr-040",
       "source": "writing",
       "level": "B1",
-      "title": "Norasmiy xat",
+      "title": "Informal letters",
       "href": "/app/grammar?tab=writing&book=wr-040",
       "weights": [
         [
@@ -5835,7 +5835,7 @@
       "id": "wr-041",
       "source": "writing",
       "level": "B1",
-      "title": "Maslahat berish: should, why don't you, if I were you",
+      "title": "Giving advice",
       "href": "/app/grammar?tab=writing&book=wr-041",
       "weights": [
         [
@@ -5865,7 +5865,7 @@
       "id": "wr-042",
       "source": "writing",
       "level": "B1",
-      "title": "Taklif, qabul va rad: I'd love to, but...",
+      "title": "Invitations, acceptance and refusal",
       "href": "/app/grammar?tab=writing&book=wr-042",
       "weights": [
         [
@@ -5895,7 +5895,7 @@
       "id": "wr-043",
       "source": "writing",
       "level": "B1",
-      "title": "Xabar va his-tuyg'u: I was thrilled to hear that",
+      "title": "News and reactions",
       "href": "/app/grammar?tab=writing&book=wr-043",
       "weights": [
         [
@@ -5925,7 +5925,7 @@
       "id": "wr-044",
       "source": "writing",
       "level": "B1",
-      "title": "Xat bandlarini qamrab olish: bullet points",
+      "title": "Covering all bullet points",
       "href": "/app/grammar?tab=writing&book=wr-044",
       "weights": [
         [
@@ -5955,7 +5955,7 @@
       "id": "wr-045",
       "source": "writing",
       "level": "B1",
-      "title": "Xat boshlash va tugatish: salomlashish va xayrlashish",
+      "title": "Openings and closings",
       "href": "/app/grammar?tab=writing&book=wr-045",
       "weights": [
         [
@@ -5985,7 +5985,7 @@
       "id": "wr-046",
       "source": "writing",
       "level": "B2",
-      "title": "Kirish: mavzuni umumiy fon bilan boshlash",
+      "title": "Introduction background",
       "href": "/app/grammar?tab=writing&book=wr-046",
       "weights": [
         [
@@ -6015,7 +6015,7 @@
       "id": "wr-047",
       "source": "writing",
       "level": "B2",
-      "title": "Fikr-mulohaza essesi: tezis (opinion)",
+      "title": "Opinion thesis",
       "href": "/app/grammar?tab=writing&book=wr-047",
       "weights": [
         [
@@ -6045,7 +6045,7 @@
       "id": "wr-048",
       "source": "writing",
       "level": "B2",
-      "title": "Ikki tomonni muhokama qilish: tezis",
+      "title": "Discussion thesis",
       "href": "/app/grammar?tab=writing&book=wr-048",
       "weights": [
         [
@@ -6075,7 +6075,7 @@
       "id": "wr-049",
       "source": "writing",
       "level": "B2",
-      "title": "Muammo va yechim: tezis",
+      "title": "Problem and solution thesis",
       "href": "/app/grammar?tab=writing&book=wr-049",
       "weights": [
         [
@@ -6105,7 +6105,7 @@
       "id": "wr-050",
       "source": "writing",
       "level": "B2",
-      "title": "Afzallik va kamchilik: outweigh",
+      "title": "Advantages and disadvantages",
       "href": "/app/grammar?tab=writing&book=wr-050",
       "weights": [
         [
@@ -6135,7 +6135,7 @@
       "id": "wr-051",
       "source": "writing",
       "level": "B2",
-      "title": "Ikki qismli savol: tezis",
+      "title": "Two-part questions",
       "href": "/app/grammar?tab=writing&book=wr-051",
       "weights": [
         [
@@ -6165,7 +6165,7 @@
       "id": "wr-052",
       "source": "writing",
       "level": "B2",
-      "title": "Fikr, yon berish, xulosa",
+      "title": "Claim, concession and conclusion",
       "href": "/app/grammar?tab=writing&book=wr-052",
       "weights": [
         [
@@ -6195,7 +6195,7 @@
       "id": "wr-053",
       "source": "writing",
       "level": "B2",
-      "title": "Muammo, sabab, yechim",
+      "title": "Problem, cause and remedy",
       "href": "/app/grammar?tab=writing&book=wr-053",
       "weights": [
         [
@@ -6225,7 +6225,7 @@
       "id": "wr-054",
       "source": "writing",
       "level": "B2",
-      "title": "Afzallik, kamchilik, misol",
+      "title": "Balanced advantages and drawbacks",
       "href": "/app/grammar?tab=writing&book=wr-054",
       "weights": [
         [
@@ -6255,7 +6255,7 @@
       "id": "wr-055",
       "source": "writing",
       "level": "B2",
-      "title": "Topic sentence: paragrafning birinchi gapi",
+      "title": "Topic sentences",
       "href": "/app/grammar?tab=writing&book=wr-055",
       "weights": [
         [
@@ -6285,7 +6285,7 @@
       "id": "wr-056",
       "source": "writing",
       "level": "B2",
-      "title": "Misol keltirish: for example, a case in point",
+      "title": "Examples and illustrations",
       "href": "/app/grammar?tab=writing&book=wr-056",
       "weights": [
         [
@@ -6315,7 +6315,7 @@
       "id": "wr-057",
       "source": "writing",
       "level": "B2",
-      "title": "Izoh va natija: this means that, as a result",
+      "title": "Explanation and result",
       "href": "/app/grammar?tab=writing&book=wr-057",
       "weights": [
         [
@@ -6345,7 +6345,7 @@
       "id": "wr-058",
       "source": "writing",
       "level": "B2",
-      "title": "Concession: although, admittedly, even though",
+      "title": "Concession markers",
       "href": "/app/grammar?tab=writing&book=wr-058",
       "weights": [
         [
@@ -6375,7 +6375,7 @@
       "id": "wr-059",
       "source": "writing",
       "level": "B2",
-      "title": "Qarshi fikrni rad etish: opponents argue",
+      "title": "Counterargument and rebuttal",
       "href": "/app/grammar?tab=writing&book=wr-059",
       "weights": [
         [
@@ -6405,7 +6405,7 @@
       "id": "wr-060",
       "source": "writing",
       "level": "B2",
-      "title": "Sabab va oqibat: leads to, stems from, results in",
+      "title": "Cause and effect collocations",
       "href": "/app/grammar?tab=writing&book=wr-060",
       "weights": [
         [
@@ -6435,7 +6435,7 @@
       "id": "wr-061",
       "source": "writing",
       "level": "B2",
-      "title": "Yechim takliflari: should, measures, one way to",
+      "title": "Proposing solutions",
       "href": "/app/grammar?tab=writing&book=wr-061",
       "weights": [
         [
@@ -6465,7 +6465,7 @@
       "id": "wr-062",
       "source": "writing",
       "level": "B2",
-      "title": "Ehtiyotkor ifoda (hedging): tend to, may, arguably",
+      "title": "Hedging",
       "href": "/app/grammar?tab=writing&book=wr-062",
       "weights": [
         [
@@ -6495,7 +6495,7 @@
       "id": "wr-063",
       "source": "writing",
       "level": "B2",
-      "title": "Shartli gaplar essada: if bilan natija va taxmin",
+      "title": "Conditional arguments",
       "href": "/app/grammar?tab=writing&book=wr-063",
       "weights": [
         [
@@ -6525,7 +6525,7 @@
       "id": "wr-064",
       "source": "writing",
       "level": "B2",
-      "title": "Relative clauses: who, which, whose, which-comment",
+      "title": "Relative clauses",
       "href": "/app/grammar?tab=writing&book=wr-064",
       "weights": [
         [
@@ -6555,7 +6555,7 @@
       "id": "wr-065",
       "source": "writing",
       "level": "B2",
-      "title": "Participle clauses: -ing / -ed, Having + V3",
+      "title": "Participle clauses",
       "href": "/app/grammar?tab=writing&book=wr-065",
       "weights": [
         [
@@ -6585,7 +6585,7 @@
       "id": "wr-066",
       "source": "writing",
       "level": "B2",
-      "title": "Passive: ob'ektiv ohang, agentsiz",
+      "title": "Passive voice for objective style",
       "href": "/app/grammar?tab=writing&book=wr-066",
       "weights": [
         [
@@ -6615,7 +6615,7 @@
       "id": "wr-067",
       "source": "writing",
       "level": "B2",
-      "title": "Nominalizatsiya: fe'l → ot",
+      "title": "Nominalisation",
       "href": "/app/grammar?tab=writing&book=wr-067",
       "weights": [
         [
@@ -6645,7 +6645,7 @@
       "id": "wr-068",
       "source": "writing",
       "level": "B2",
-      "title": "Inversiya: Not only..., Rarely, Only when",
+      "title": "Inversion",
       "href": "/app/grammar?tab=writing&book=wr-068",
       "weights": [
         [
@@ -6675,7 +6675,7 @@
       "id": "wr-069",
       "source": "writing",
       "level": "B2",
-      "title": "Cleft: What matters is..., It is ... that",
+      "title": "Cleft sentences",
       "href": "/app/grammar?tab=writing&book=wr-069",
       "weights": [
         [
@@ -6705,7 +6705,7 @@
       "id": "wr-070",
       "source": "writing",
       "level": "B2",
-      "title": "Noun clauses: the fact that, whether, what",
+      "title": "Noun clauses",
       "href": "/app/grammar?tab=writing&book=wr-070",
       "weights": [
         [
@@ -6735,7 +6735,7 @@
       "id": "wr-071",
       "source": "writing",
       "level": "B2",
-      "title": "Taqqoslash: far more than, the more... the more",
+      "title": "Comparatives and correlative comparatives",
       "href": "/app/grammar?tab=writing&book=wr-071",
       "weights": [
         [
@@ -6765,7 +6765,7 @@
       "id": "wr-072",
       "source": "writing",
       "level": "B2",
-      "title": "Parallelism: bir xil shakl ro'yxatda",
+      "title": "Parallelism",
       "href": "/app/grammar?tab=writing&book=wr-072",
       "weights": [
         [
@@ -6795,7 +6795,7 @@
       "id": "wr-073",
       "source": "writing",
       "level": "B2",
-      "title": "Ellipsis va oldini olish: so do, the same, do so",
+      "title": "Ellipsis and substitution",
       "href": "/app/grammar?tab=writing&book=wr-073",
       "weights": [
         [
@@ -6825,7 +6825,7 @@
       "id": "wr-074",
       "source": "writing",
       "level": "B2",
-      "title": "Vaqt va o'zgarish: over the past decades, has become",
+      "title": "Time and present relevance",
       "href": "/app/grammar?tab=writing&book=wr-074",
       "weights": [
         [
@@ -6855,7 +6855,7 @@
       "id": "wr-075",
       "source": "writing",
       "level": "B2",
-      "title": "Ta'kidlash: undoubtedly, it is essential that",
+      "title": "Emphasis and essential requirements",
       "href": "/app/grammar?tab=writing&book=wr-075",
       "weights": [
         [
@@ -6885,7 +6885,7 @@
       "id": "wr-076",
       "source": "writing",
       "level": "B2",
-      "title": "Reference: this, such, the former, the latter",
+      "title": "Clear reference",
       "href": "/app/grammar?tab=writing&book=wr-076",
       "weights": [
         [
@@ -6915,7 +6915,7 @@
       "id": "wr-077",
       "source": "writing",
       "level": "B2",
-      "title": "Bog'lovchi so'zlar: joylashuv va xilma-xillik",
+      "title": "Linker placement and variety",
       "href": "/app/grammar?tab=writing&book=wr-077",
       "weights": [
         [
@@ -6945,7 +6945,7 @@
       "id": "wr-078",
       "source": "writing",
       "level": "B2",
-      "title": "Umumlashtirish va miqdor: a growing number of, a significant proportion",
+      "title": "Quantifiers and generalisations",
       "href": "/app/grammar?tab=writing&book=wr-078",
       "weights": [
         [
@@ -6975,7 +6975,7 @@
       "id": "wr-079",
       "source": "writing",
       "level": "B2",
-      "title": "Shaxssiz uslub: it is argued, there is a view that",
+      "title": "Impersonal academic style",
       "href": "/app/grammar?tab=writing&book=wr-079",
       "weights": [
         [
@@ -7005,7 +7005,7 @@
       "id": "wr-080",
       "source": "writing",
       "level": "B2",
-      "title": "Ehtiyot da'vo va bog'lanish",
+      "title": "Cautious claims and association",
       "href": "/app/grammar?tab=writing&book=wr-080",
       "weights": [
         [
@@ -7035,7 +7035,7 @@
       "id": "wr-081",
       "source": "writing",
       "level": "B2",
-      "title": "Predloglar essada: depend on, contribute to, result in",
+      "title": "Academic verb-preposition collocations",
       "href": "/app/grammar?tab=writing&book=wr-081",
       "weights": [
         [
@@ -7065,7 +7065,7 @@
       "id": "wr-082",
       "source": "writing",
       "level": "B2",
-      "title": "Artikllar essada: generic, the, zero",
+      "title": "Generic, definite and zero articles",
       "href": "/app/grammar?tab=writing&book=wr-082",
       "weights": [
         [
@@ -7095,7 +7095,7 @@
       "id": "wr-083",
       "source": "writing",
       "level": "B2",
-      "title": "Kelishuv: subject-verb agreement essada",
+      "title": "Subject-verb agreement: the number of vs a number of",
       "href": "/app/grammar?tab=writing&book=wr-083",
       "weights": [
         [
@@ -7125,7 +7125,7 @@
       "id": "wr-084",
       "source": "writing",
       "level": "B2",
-      "title": "Tinish belgilari: vergul, nuqtali vergul, ikki nuqta",
+      "title": "Punctuation",
       "href": "/app/grammar?tab=writing&book=wr-084",
       "weights": [
         [
@@ -7155,7 +7155,7 @@
       "id": "wr-085",
       "source": "writing",
       "level": "B2",
-      "title": "Gap xilma-xilligi: sodda, qo'shma, murakkab",
+      "title": "Sentence variety",
       "href": "/app/grammar?tab=writing&book=wr-085",
       "weights": [
         [
@@ -7185,7 +7185,7 @@
       "id": "wr-086",
       "source": "writing",
       "level": "B2",
-      "title": "Fragment va run-on: to'liq gap",
+      "title": "Fragments and run-ons",
       "href": "/app/grammar?tab=writing&book=wr-086",
       "weights": [
         [
@@ -7215,7 +7215,7 @@
       "id": "wr-087",
       "source": "writing",
       "level": "B2",
-      "title": "Rasmiy va norasmiy: qisqartma va frazali fe'l",
+      "title": "Formal and informal register",
       "href": "/app/grammar?tab=writing&book=wr-087",
       "weights": [
         [
@@ -7245,7 +7245,7 @@
       "id": "wr-088",
       "source": "writing",
       "level": "B2",
-      "title": "Qisman rozilik: to a certain extent, partly",
+      "title": "Partial agreement",
       "href": "/app/grammar?tab=writing&book=wr-088",
       "weights": [
         [
@@ -7275,7 +7275,7 @@
       "id": "wr-089",
       "source": "writing",
       "level": "B2",
-      "title": "Baholash iboralari: a double-edged sword, far-reaching",
+      "title": "Balanced evaluation of benefits and risks",
       "href": "/app/grammar?tab=writing&book=wr-089",
       "weights": [
         [
@@ -7305,7 +7305,7 @@
       "id": "wr-090",
       "source": "writing",
       "level": "B2",
-      "title": "Kelajak va taxmin: will, is likely to, could",
+      "title": "Future likelihood and cautious predictions",
       "href": "/app/grammar?tab=writing&book=wr-090",
       "weights": [
         [
@@ -7335,7 +7335,7 @@
       "id": "wr-091",
       "source": "writing",
       "level": "B2",
-      "title": "Ta'rif va qayta aytish: that is, in other words",
+      "title": "Clarification and restatement",
       "href": "/app/grammar?tab=writing&book=wr-091",
       "weights": [
         [
@@ -7365,7 +7365,7 @@
       "id": "wr-092",
       "source": "writing",
       "level": "B2",
-      "title": "Xulosa: tezisni qayta aytish + yakuniy fikr",
+      "title": "Conclusion and restated thesis",
       "href": "/app/grammar?tab=writing&book=wr-092",
       "weights": [
         [
@@ -7395,7 +7395,7 @@
       "id": "wr-093",
       "source": "writing",
       "level": "B2",
-      "title": "Xulosa essa turiga qarab",
+      "title": "Conclusions for different essay types",
       "href": "/app/grammar?tab=writing&book=wr-093",
       "weights": [
         [
@@ -7425,7 +7425,7 @@
       "id": "wr-094",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #1: Negative Adverbial: Not only... but also (Inversiya)",
+      "title": "Not only at the beginning of a clause",
       "href": "/app/grammar?tab=writing&book=wr-094",
       "weights": [
         [
@@ -7449,13 +7449,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-095",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #2: Limiting Adverbial: Rarely / Seldom",
+      "title": "Rarely and seldom: negative adverbial inversion",
       "href": "/app/grammar?tab=writing&book=wr-095",
       "weights": [
         [
@@ -7479,13 +7479,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-096",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #4: Exclusive Focus: Only by + Gerund",
+      "title": "Only by + gerund",
       "href": "/app/grammar?tab=writing&book=wr-096",
       "weights": [
         [
@@ -7509,13 +7509,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-097",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #5: Temporal Limitation: Only when / Only after",
+      "title": "Only when and only after: inversion in the main clause",
       "href": "/app/grammar?tab=writing&book=wr-097",
       "weights": [
         [
@@ -7539,13 +7539,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-098",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #6: Cognitive Inversion: Little did / Little do",
+      "title": "Little did / little do: unexpected knowledge",
       "href": "/app/grammar?tab=writing&book=wr-098",
       "weights": [
         [
@@ -7569,13 +7569,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-099",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #7: Proportional Result: So + Adjective... that",
+      "title": "So + adjective: emphatic result inversion",
       "href": "/app/grammar?tab=writing&book=wr-099",
       "weights": [
         [
@@ -7599,13 +7599,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-100",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #11: Present Participle (Sabab bildiruvchi)",
+      "title": "Present participle expressing reason",
       "href": "/app/grammar?tab=writing&book=wr-100",
       "weights": [
         [
@@ -7629,13 +7629,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-101",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #12: Present Participle (Natija bildiruvchi: Resultative)",
+      "title": "Resultative participle",
       "href": "/app/grammar?tab=writing&book=wr-101",
       "weights": [
         [
@@ -7659,13 +7659,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-102",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #14: Perfect Participle Active (Ketma-ketlik)",
+      "title": "Perfect participle active",
       "href": "/app/grammar?tab=writing&book=wr-102",
       "weights": [
         [
@@ -7689,13 +7689,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-103",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #17: Absolute Participle Construction (Mustaqil ega)",
+      "title": "With + independent subject",
       "href": "/app/grammar?tab=writing&book=wr-103",
       "weights": [
         [
@@ -7719,13 +7719,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-104",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #21: Inverted First Conditional (Should)",
+      "title": "Should-inversion: tentative future condition",
       "href": "/app/grammar?tab=writing&book=wr-104",
       "weights": [
         [
@@ -7749,13 +7749,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-105",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #22: Inverted Second Conditional (Action: Were + to-inf)",
+      "title": "Were-inversion: hypothetical present or future",
       "href": "/app/grammar?tab=writing&book=wr-105",
       "weights": [
         [
@@ -7779,13 +7779,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-106",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #24: Inverted Third Conditional (Had + Subject + V3)",
+      "title": "Had-inversion: unreal past condition",
       "href": "/app/grammar?tab=writing&book=wr-106",
       "weights": [
         [
@@ -7809,13 +7809,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-107",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #25: Mixed Conditional 1 (O'tmish sharti -> Hozirgi natija)",
+      "title": "Mixed conditional: past condition, present result",
       "href": "/app/grammar?tab=writing&book=wr-107",
       "weights": [
         [
@@ -7839,13 +7839,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-108",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #28: Conditional Conjunction: Provided / Providing that",
+      "title": "Provided / providing that",
       "href": "/app/grammar?tab=writing&book=wr-108",
       "weights": [
         [
@@ -7869,13 +7869,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-109",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #31: It-Cleft (Egani bo'rttirish)",
+      "title": "It-cleft: focus on one element",
       "href": "/app/grammar?tab=writing&book=wr-109",
       "weights": [
         [
@@ -7899,13 +7899,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-110",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #33: Wh-Cleft / Pseudo-Cleft with 'What'",
+      "title": "What-cleft: focus and specification",
       "href": "/app/grammar?tab=writing&book=wr-110",
       "weights": [
         [
@@ -7929,13 +7929,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-111",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #36: Causal Cleft: The reason why... is that",
+      "title": "Reason clauses: the reason (why) ... is that",
       "href": "/app/grammar?tab=writing&book=wr-111",
       "weights": [
         [
@@ -7959,13 +7959,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-112",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #41: Impersonal Passive with Anticipatory 'It'",
+      "title": "Impersonal reporting passive",
       "href": "/app/grammar?tab=writing&book=wr-112",
       "weights": [
         [
@@ -7989,13 +7989,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-113",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #42: Personal Passive of Reporting (Present Infinitive)",
+      "title": "Personal reporting passive",
       "href": "/app/grammar?tab=writing&book=wr-113",
       "weights": [
         [
@@ -8019,13 +8019,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-114",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #51: Inverted Concession: Adjective + As / Though + Subject + Verb",
+      "title": "Inverted concession: adjective + as / though",
       "href": "/app/grammar?tab=writing&book=wr-114",
       "weights": [
         [
@@ -8049,13 +8049,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-115",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #53: Much as + Clause",
+      "title": "Much as: acknowledging a competing consideration",
       "href": "/app/grammar?tab=writing&book=wr-115",
       "weights": [
         [
@@ -8079,13 +8079,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-116",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #57: Substitutive Contrast: Rather than + Bare Inf / V-ing",
+      "title": "Rather than",
       "href": "/app/grammar?tab=writing&book=wr-116",
       "weights": [
         [
@@ -8109,13 +8109,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-117",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #61: Preposition + Relative Pronoun (Formal style)",
+      "title": "Formal relative prepositions",
       "href": "/app/grammar?tab=writing&book=wr-117",
       "weights": [
         [
@@ -8139,13 +8139,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-118",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #71: Mandative Subjunctive with Verbs (recommend that)",
+      "title": "Mandative subjunctive",
       "href": "/app/grammar?tab=writing&book=wr-118",
       "weights": [
         [
@@ -8169,13 +8169,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-119",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #81: Proportional Comparative: The more... the more...",
+      "title": "Correlative comparatives: the more ... the more",
       "href": "/app/grammar?tab=writing&book=wr-119",
       "weights": [
         [
@@ -8199,13 +8199,13 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     },
     {
       "id": "wr-120",
       "source": "writing",
       "level": "C1",
-      "title": "Advanced #91: Nominalised Cause-and-Effect",
+      "title": "Nominalised cause and effect",
       "href": "/app/grammar?tab=writing&book=wr-120",
       "weights": [
         [
@@ -8229,7 +8229,7 @@
           1
         ]
       ],
-      "group": "advanced"
+      "group": "task2"
     }
   ],
   "days": 30,

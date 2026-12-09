@@ -14,3 +14,5 @@
  .grammar-skill-groups .grammar-book-level{white-space:nowrap;flex:0 0 auto}
  .grammar-skill-detail .grammar-book-detail-title{overflow-wrap:anywhere}
 }
+
+.grammar-skill-groups[hidden]{display:none!important}

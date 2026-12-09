@@ -117,15 +117,8 @@ PRACTICE = {
 }
 CATALOG_PATH = Path(__file__).with_name("data") / "study_plan_30_grammar_catalog.json"
 
-# Previously published Writing lessons now covered by a more practical lesson.
-RETIRED_WRITING_GRAMMAR = {
-    "wr-089": "wr-057", "wr-090": "wr-062",
-    "wr-094": "wr-068", "wr-095": "wr-068", "wr-097": "wr-068",
-    "wr-098": "wr-069", "wr-099": "wr-057",
-    "wr-104": "wr-063", "wr-105": "wr-063", "wr-106": "wr-107",
-    "wr-109": "wr-069", "wr-110": "wr-069", "wr-111": "wr-057",
-    "wr-114": "wr-058", "wr-115": "wr-058", "wr-119": "wr-071",
-}
+# Writing v2 restores all 120 independently authored rules; their stable IDs are retained.
+RETIRED_WRITING_GRAMMAR: dict[str, str] = {}
 CONVERSATION_GRAMMAR = ("c1-3", "c2-4")
 
 
@@ -219,8 +212,11 @@ def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
         source = f"grammar-book:{book}:{unit['id']}:{stage}"
     else:
         source = f"skill-grammar:{unit['source']}:{unit['group']}:{unit['id']}:{stage}"
+    writing_label = {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}.get(unit.get("group"), "") if unit["source"] == "writing" else ""
     title = (f"IELTS 7+ Grammar — {unit['title']} · {focus} · {stage_name}" if focus else
              f"{'Writing grammar' if kind == 'writing' else 'Grammar'} — {unit['title']} · {stage_name}")
+    if writing_label:
+        title = f"{writing_label} · {title}"
     return PlanTask(day, slot, kind, title[:350], unit["href"], source, minutes,
                     stage, tuple(unit["weights"][stage]))
 
