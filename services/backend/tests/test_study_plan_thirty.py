@@ -97,6 +97,7 @@ def test_small_curriculum_uses_additional_verified_legacy_stages():
 def test_server_scores_skill_grammar_answer_keys_not_client_reported_scores():
     bank = _skill_answer_bank()
     assert len(bank) == 197
+    assert _score_skill_stage("skill-grammar:writing:advanced:wr-098:0", bank["writing", "task2", "wr-098"])["passed"]
     track, group, unit = next(key for key in bank if key[0] == "speaking" and key[1] == "upper")
     source = f"skill-grammar:{track}:{group}:{unit}:0"
     perfect = [list(items) for items in bank[track,group,unit]]
@@ -225,7 +226,23 @@ def test_grammar_answer_manifest_matches_authored_skill_curriculum():
         if unit["source"] != "legacy":
             by_group.setdefault((unit["source"], unit["group"]), []).append(unit)
     answers = _skill_answer_bank()
+    writing_index = json.loads((source_root / "writing-v2" / "index.json").read_text())
+    writing_rules = {}
+    for shard in {c["shard"] for c in writing_index["chapters"]}:
+        for chapter in json.loads((source_root / "writing-v2" / shard).read_text()):
+            for rule in chapter["rules"]:
+                assert rule["id"] not in writing_rules
+                writing_rules[rule["id"]] = rule
+    assert len(writing_rules) == 120
     for (track, group), metadata in by_group.items():
+        if track == "writing":
+            for unit in metadata:
+                rule = writing_rules[unit["id"]]
+                actual = [[item["answer"] for item in rule["practice"] if item["stage"] == 1 and item["kind"] == kind] for kind in ("mcq", "judge", "match")]
+                assert answers[(track,group,unit["id"])] == actual
+                assert _score_skill_stage(f"skill-grammar:writing:{group}:{unit['id']}:0", actual)["passed"]
+                assert _score_skill_stage(f"skill-grammar:writing:{group}:{unit['id']}:0", [["wrong"] * len(block) for block in actual])["passed"] is False
+            continue
         original = json.loads((source_root / f"book-skill-source-{track}-{group}.json").read_text())
         source_units = {item["id"]: item for item in original["units"]}
         assert set(unit["id"] for unit in metadata) <= set(source_units)
@@ -629,7 +646,7 @@ def test_writing_grammar_replacements_keep_the_day_and_grading_route():
          "href": "/app/grammar?tab=writing&book=wr-098", "source_key": "skill-grammar:writing:advanced:wr-098:0"},
     ]
     planned = list(writing_grammar_replacements(cycle, rows, owner=True))
-    for replacement, (day, slot, group, unit) in zip(planned, ((15, 0, "task2", "wr-071"), (18, 3, "task2", "wr-069"))):
+    for replacement, (day, slot, group, unit) in zip(planned, ((15, 0, "task2", "wr-071"), (18, 3, "task2", "wr-098"))):
         assert replacement[:2] == (day, slot)
         assert replacement[3] == "/app/grammar?tab=writing&book=" + unit
         assert replacement[4] == f"skill-grammar:writing:{group}:{unit}:0"

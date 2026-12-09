@@ -193,3 +193,29 @@ html[data-theme="night"] #root [data-owner-academic-filters] input[type="search"
   background: #274564;
   color: #fff !important;
 }
+
+/* TED Talks: a solid, compact search surface instead of the shell-wide input. */
+html[data-theme] #root [data-video-filters] [data-video-search-form]{
+ box-sizing:border-box;width:100%;max-width:360px;min-width:0;align-self:flex-start;
+}
+html[data-theme] #root [data-video-filters] input[data-video-search]{
+ box-sizing:border-box;display:block;width:100%;max-width:360px;min-width:0;
+ min-height:44px;height:44px;padding:.65rem .85rem;
+ background:#f2f7ff!important;background-image:none!important;color:#122743!important;
+ border:2px solid #3976d9!important;border-radius:12px!important;
+ caret-color:#174ab8!important;box-shadow:0 2px 8px #173f8620!important;
+ color-scheme:light;
+}
+html[data-theme] #root [data-video-filters] input[data-video-search]::placeholder{
+ color:#536681!important;opacity:1!important;
+}
+html[data-theme="night"] #root [data-video-filters] input[data-video-search]{
+ background:#102640!important;color:#f4f8ff!important;border-color:#7ebaff!important;
+ caret-color:#b2ddff!important;box-shadow:0 2px 12px #0005!important;color-scheme:dark;
+}
+html[data-theme="night"] #root [data-video-filters] input[data-video-search]::placeholder{
+ color:#bfcee2!important;
+}
+html[data-theme] #root [data-video-filters] input[data-video-search]:focus-visible{
+ outline:2px solid #49cddd!important;outline-offset:2px;
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {retiredWritingGrammar, skillBookIndex} from '../modules/grammar/book-skill-index.js';
-import {mountSkillBookDetail} from '../modules/grammar/book-skill.js';
+import {resolveWritingEntry,filterWritingChapters} from '../modules/grammar/writing-v2.js';
 import {adaptSkillUnit} from '../modules/grammar/book-skill-adapter.js';
 import {renderInteractiveBook} from '../modules/grammar/book-runtime.js';
 
@@ -79,24 +79,37 @@ test('Grammar plan proof preserves actual incorrect choices and all three first-
 });
 
 
-test('Writing index has no retired units and redirects old writing lesson links',async()=>{
+test('Writing v2 preserves all rule IDs and resolves them to exact chapters',()=>{
+ const index=JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/index.json',import.meta.url),'utf8'));
  const writing=skillBookIndex.filter(unit=>unit.track==='writing');
- assert.equal(writing.length,104);
- assert(skillBookIndex.some(unit=>unit.track==='speaking'&&unit.id==='spk-64'));
- for(const [old,replacement] of Object.entries(retiredWritingGrammar)){
-  assert(!writing.some(unit=>unit.id===old));
-  assert(writing.some(unit=>unit.id===replacement));
+ assert.equal(writing.length,120);
+ assert.equal(index.chapters.length,51);
+ assert.deepEqual(Object.fromEntries(['academic','general','task2'].map(group=>[group,index.chapters.filter(c=>c.group===group).length])),{academic:13,general:8,task2:30});
+ assert.deepEqual(retiredWritingGrammar,{});
+ for(const unit of writing){
+  const match=resolveWritingEntry(index,unit.id);
+  assert.equal(match.rule.id,unit.id);
+  assert.equal(match.chapter.group,unit.group);
+  assert(match.chapter.rules.includes(unit.id));
  }
- const url=new URL('https://fixture.invalid/app/grammar/practice?track=writing&book=wr-098&from=plan');
- const dom=new JSDOM('<div id="host"></div>',{url});
- const previous=globalThis.document;
- const routes=[];
- try{
-  globalThis.document=dom.window.document;
-  const ctx={url,navigate:(route,options)=>routes.push({route,options})};
-  await mountSkillBookDetail(ctx,dom.window.document.querySelector('#host'),'writing','wr-098');
-  assert.deepEqual(routes,[{
-   route:'/app/grammar/practice?track=writing&book=wr-069&from=plan',options:{replace:true},
-  }]);
- }finally{globalThis.document=previous;dom.window.close();}
+ assert.equal(resolveWritingEntry(index,'wr-098').chapter.id,'T11');
+ assert.equal(resolveWritingEntry(index,'A01').chapter.id,'A01');
+ assert.equal(resolveWritingEntry(index,'nonexistent'),null);
+});
+
+test('Writing v2 search spans all chapters and combines with the task filter',()=>{
+ const index=JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/index.json',import.meta.url),'utf8'));
+ assert.equal(filterWritingChapters(index,'all','').length,51);
+ for(const [group,count] of Object.entries({academic:13,general:8,task2:30})){
+  assert.equal(filterWritingChapters(index,group,'').length,count);
+ }
+ for(const rule of index.rules){
+  const results=filterWritingChapters(index,'all',rule.id.toUpperCase());
+  assert.deepEqual(results.map(c=>c.id),[rule.chapter]);
+  assert.deepEqual(filterWritingChapters(index,rule.group,rule.id).map(c=>c.id),[rule.chapter]);
+  const wrong=['academic','general','task2'].find(g=>g!==rule.group);
+  assert.equal(filterWritingChapters(index,wrong,rule.id).length,0);
+ }
+ assert.deepEqual(filterWritingChapters(index,'all','WR-098').map(c=>c.id),['T11']);
+ assert.equal(filterWritingChapters(index,'all','no-such-grammar-topic-12345').length,0);
 });

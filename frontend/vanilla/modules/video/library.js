@@ -84,9 +84,9 @@ export function mount(context){
   const input=el('input',{type:'search',name:'q',class:'input h-[var(--control-h)]',placeholder:labels.searchPlaceholder,'aria-label':dict.shell.search,'data-video-search':''});
   const submit=el('button',{type:'submit',class:'btn-secondary h-[var(--control-h-sm)]','data-video-search-submit':''},dict.shell.search);
   const clear=el('button',{type:'button',class:'btn-ghost h-[var(--control-h-sm)]','data-video-search-clear':''},dict.shell.clear);
-  const form=el('form',{class:'flex flex-col gap-1.5',role:'search'},
+  const form=el('form',{class:'flex flex-col gap-1.5',role:'search','data-video-search-form':''},
     el('label',{class:'flex flex-col gap-1.5'},el('span',{class:'field-label'},t.standaloneHeading),input),
-    el('div',{class:'flex items-center gap-2'},submit,clear));
+    el('div',{class:'flex flex-wrap items-center gap-2'},submit,clear));
   const buttons=STATUS.map((status,i)=>el('button',{type:'button',class:'chip','aria-pressed':String(status==='all'),'data-video-status':status},statusLabels[i]));
   const reset=el('button',{type:'button',class:'btn-ghost ml-auto h-[var(--control-h-sm)]','data-video-reset':''},labels.filterReset);
   panel.append(form,el('div',{class:'flex flex-wrap items-center gap-2',role:'group','aria-label':labels.filterStatus},el('span',{class:'field-label mr-1'},labels.filterStatus),buttons,reset));

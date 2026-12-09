@@ -474,7 +474,7 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
             pools[kind].append({
                 "source_key": "skill-grammar:" + ":".join((
                     unit["source"], unit["group"], unit["id"], "0")),
-                "title": ("Writing lesson — " if kind == "writing_lesson"
+                "title": (("Writing lesson · " + {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}[unit["group"]] + " — ") if kind == "writing_lesson"
                           else "Speaking lesson — ") + str(unit["title"]),
                 "href": unit["href"],
                 "level": unit["level"],

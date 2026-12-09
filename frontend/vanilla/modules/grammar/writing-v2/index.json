@@ -1,0 +1,1555 @@
+{
+  "version": 2,
+  "source": "Grammar-for-Writing-v2-Final.html",
+  "chapters": [
+    {
+      "id": "A01",
+      "group": "academic",
+      "title": "Introduction and overview",
+      "description": "Savolni boshqa so'zlar bilan xolis ifodalang. Overview asosiy tendensiya va taqqoslashni beradi; har bir raqamni keltirmaydi.",
+      "shard": "academic-01.json",
+      "rules": [
+        "wr-001",
+        "wr-002"
+      ]
+    },
+    {
+      "id": "A02",
+      "group": "academic",
+      "title": "Trends, movement and stability",
+      "description": "Trend yo'nalishi, o'zgarish miqdori, darajasi, boshlanish va yakun qiymatlari. Fe'l va ot shakllarini to'g'ri farqlang.",
+      "shard": "academic-01.json",
+      "rules": [
+        "wr-003",
+        "wr-004",
+        "wr-005",
+        "wr-008",
+        "wr-014"
+      ]
+    },
+    {
+      "id": "A10",
+      "group": "academic",
+      "title": "Reporting subjects and figure phrases",
+      "description": "The figure for, the number of va X recorded kabi ifodalar orqali bir xil ma'lumotni turli ega bilan aniq bayon qiling.",
+      "shard": "academic-01.json",
+      "rules": [
+        "wr-009"
+      ]
+    },
+    {
+      "id": "A03",
+      "group": "academic",
+      "title": "Time expressions and tense selection",
+      "description": "In, by, between, from ... to hamda vaqtga mos zamon: tugagan davr, hozirgi holat, prognoz.",
+      "shard": "academic-01.json",
+      "rules": [
+        "wr-006",
+        "wr-010"
+      ]
+    },
+    {
+      "id": "A11",
+      "group": "academic",
+      "title": "Forecasts and projected figures",
+      "description": "Haqiqiy qiymatlar bilan prognozlarni ajrating; is projected to, is expected to va forecast ifodalarini qo'llang.",
+      "shard": "academic-01.json",
+      "rules": [
+        "wr-007"
+      ]
+    },
+    {
+      "id": "A04",
+      "group": "academic",
+      "title": "Comparisons and ratios",
+      "description": "Bir xil birlik va davrga tegishli qiymatlarni solishtiring; not as ... as, times as ... as va compared with yordamida nisbat bering.",
+      "shard": "academic-02.json",
+      "rules": [
+        "wr-011",
+        "wr-012",
+        "wr-016",
+        "wr-021"
+      ]
+    },
+    {
+      "id": "A12",
+      "group": "academic",
+      "title": "Rankings and superlatives",
+      "description": "The highest, the second highest, ranked first kabi birliklarda daraja va o'rinni ifodalang.",
+      "shard": "academic-02.json",
+      "rules": [
+        "wr-017",
+        "wr-019"
+      ]
+    },
+    {
+      "id": "A05",
+      "group": "academic",
+      "title": "Numbers, shares and percentage points",
+      "description": "Foiz, foiz punkti, ulush, kasr va taxminiy sonni aniq ajrating. 20% dan 30% ga o'sish 10 foiz punkti, nisbatan 50% o'sishdir.",
+      "shard": "academic-02.json",
+      "rules": [
+        "wr-013",
+        "wr-015",
+        "wr-020",
+        "wr-022"
+      ]
+    },
+    {
+      "id": "A06",
+      "group": "academic",
+      "title": "Contrast and connecting visual datasets",
+      "description": "While va whereas ikki to'liq gapni bog'laydi. In contrast mustaqil gap boshida kelishi mumkin. Faqat taqqoslanadigan ma'lumotni bog'lang.",
+      "shard": "academic-02.json",
+      "rules": [
+        "wr-018",
+        "wr-024"
+      ]
+    },
+    {
+      "id": "A07",
+      "group": "academic",
+      "title": "Tables, surveys and grouping information",
+      "description": "Jadvaldagi o'xshash toifalarni guruhlang, so'rov natijasini manbaga bog'lang. Combined jamlangan ulushni ifodalaydi.",
+      "shard": "academic-03.json",
+      "rules": [
+        "wr-023",
+        "wr-025"
+      ]
+    },
+    {
+      "id": "A08",
+      "group": "academic",
+      "title": "Maps and spatial changes",
+      "description": "Joylashuvni to the north of, adjacent to va between bilan ifodalang. Xaritalar uchun built, replaced, relocated kabi passive shakllar foydali.",
+      "shard": "academic-03.json",
+      "rules": [
+        "wr-026",
+        "wr-027"
+      ]
+    },
+    {
+      "id": "A09",
+      "group": "academic",
+      "title": "Processes and natural cycles",
+      "description": "Jarayon bosqichlari, active/passive tanlovi va tabiiy sikllardagi takrorlanish. Asbob tarkibi alohida keyingi bobda.",
+      "shard": "academic-03.json",
+      "rules": [
+        "wr-028",
+        "wr-029"
+      ]
+    },
+    {
+      "id": "A13",
+      "group": "academic",
+      "title": "Components, locations and functions",
+      "description": "Consists of, is located va is used to bilan qurilmaning qismlari, joylashuvi va vazifasini tushuntiring.",
+      "shard": "academic-03.json",
+      "rules": [
+        "wr-030"
+      ]
+    },
+    {
+      "id": "G01",
+      "group": "general",
+      "title": "Letter openings, purpose and register",
+      "description": "Qabul qiluvchi bilan munosabat va xat maqsadi ohangni belgilaydi. An’anaviy Britaniya rasmiy xatida ism noma’lum bo‘lsa Dear Sir or Madam / Yours faithfully, ism ma’lum bo‘lsa Dear Mr/Ms + familiya / Yours sincerely ishlatiladi.",
+      "shard": "general-04.json",
+      "rules": [
+        "wr-031",
+        "wr-032",
+        "wr-045"
+      ]
+    },
+    {
+      "id": "G02",
+      "group": "general",
+      "title": "Polite requests and indirect questions",
+      "description": "Muloyim so'rov va bilvosita savollarda modal fe'llar hamda embedded clause so'z tartibini farqlang.",
+      "shard": "general-04.json",
+      "rules": [
+        "wr-033",
+        "wr-034"
+      ]
+    },
+    {
+      "id": "G03",
+      "group": "general",
+      "title": "Formal complaints and requested remedies",
+      "description": "Shikoyat maqsadini ayting, muammo va oqibatni aniq yozing, mos yechim so'rang.",
+      "shard": "general-04.json",
+      "rules": [
+        "wr-035",
+        "wr-036",
+        "wr-037"
+      ]
+    },
+    {
+      "id": "G07",
+      "group": "general",
+      "title": "Apologies and explanations",
+      "description": "Apologise for + ot yoki -ing, regret that + gap va muloyim izoh. Kechirim sababini va keyingi harakatni aniq ko'rsating.",
+      "shard": "general-04.json",
+      "rules": [
+        "wr-039"
+      ]
+    },
+    {
+      "id": "G04",
+      "group": "general",
+      "title": "Applications, qualifications and experience",
+      "description": "Have experience in, be skilled at va have worked as orqali aniq malaka va tegishli tajribani ko'rsating.",
+      "shard": "general-04.json",
+      "rules": [
+        "wr-038"
+      ]
+    },
+    {
+      "id": "G05",
+      "group": "general",
+      "title": "Informal letters, invitations and reactions",
+      "description": "Do'stona xatlarda qisqartmalar va shaxsiy ohang tabiiy. Taklifni muloyim qabul qiling yoki sabab bilan rad eting.",
+      "shard": "general-04.json",
+      "rules": [
+        "wr-040",
+        "wr-042",
+        "wr-043"
+      ]
+    },
+    {
+      "id": "G06",
+      "group": "general",
+      "title": "Advice and recommendations in letters",
+      "description": "Should, why don't you va if I were you orqali maslahat bering; munosabatga mos ohangni tanlang.",
+      "shard": "general-05.json",
+      "rules": [
+        "wr-041"
+      ]
+    },
+    {
+      "id": "G08",
+      "group": "general",
+      "title": "Covering all letter bullet points",
+      "description": "Xat vazifasidagi har bir talabni mos paragrafda to'liq bajaring. Bu grammatika emas, Task Achievement va tashkil etish ko'nikmasi.",
+      "shard": "general-05.json",
+      "rules": [
+        "wr-044"
+      ]
+    },
+    {
+      "id": "T01",
+      "group": "task2",
+      "title": "Introductions and thesis statements",
+      "description": "Kirish savolga javob beradigan tezis bilan tugasin. Essay turi o'zgarganda tezis vazifasi ham o'zgaradi.",
+      "shard": "task2-06.json",
+      "rules": [
+        "wr-046",
+        "wr-047",
+        "wr-048",
+        "wr-049",
+        "wr-050",
+        "wr-051"
+      ]
+    },
+    {
+      "id": "T02",
+      "group": "task2",
+      "title": "Paragraph development: claim, evidence and explanation",
+      "description": "Topic sentence, misol, izoh va mantiqiy natijani birlashtiring. Qarshi fikrni adolatli bayon qiling va nima uchun yetarli emasligini tushuntiring.",
+      "shard": "task2-07.json",
+      "rules": [
+        "wr-052",
+        "wr-053",
+        "wr-054",
+        "wr-055",
+        "wr-056",
+        "wr-057",
+        "wr-059"
+      ]
+    },
+    {
+      "id": "T03",
+      "group": "task2",
+      "title": "Concession, contrast and partial agreement",
+      "description": "Although va even though clause bilan keladi. Rather than dan keyin grammatik parallel shaklni tanlang; qisman rozilikda fikringiz chegarasini aniq ko'rsating.",
+      "shard": "task2-08.json",
+      "rules": [
+        "wr-058",
+        "wr-088",
+        "wr-089",
+        "wr-116",
+        "wr-114",
+        "wr-115"
+      ]
+    },
+    {
+      "id": "T04",
+      "group": "task2",
+      "title": "Cause and effect, including nominalisation",
+      "description": "Lead to, result in natija; stem from, result from sababni bildiradi. Nominalisation orqali sabab-oqibatni ixcham yozing.",
+      "shard": "task2-08.json",
+      "rules": [
+        "wr-060",
+        "wr-120"
+      ]
+    },
+    {
+      "id": "T05",
+      "group": "task2",
+      "title": "Proposing solutions",
+      "description": "Should, measures, one way to va boshqa tuzilmalar bilan muammoga mos amaliy yechim taklif qiling.",
+      "shard": "task2-08.json",
+      "rules": [
+        "wr-061"
+      ]
+    },
+    {
+      "id": "T22",
+      "group": "task2",
+      "title": "Conditional reasoning and constraints",
+      "description": "Haqiqiy va faraziy shartlar: if + present, if + past, provided that. Oddiy shartlarni inversiondan ajrating.",
+      "shard": "task2-08.json",
+      "rules": [
+        "wr-063",
+        "wr-108"
+      ]
+    },
+    {
+      "id": "T23",
+      "group": "task2",
+      "title": "Mixed conditionals and time relationships",
+      "description": "O'tmishdagi sodir bo'lmagan shart va hozirgi taxminiy natijani ajrating; past perfect + would + V. Teskari vaqt munosabati keyin chuqurlashtiriladi.",
+      "shard": "task2-09.json",
+      "rules": [
+        "wr-107"
+      ]
+    },
+    {
+      "id": "T24",
+      "group": "task2",
+      "title": "Conditional inversion: should, were and had",
+      "description": "If ishlatmasdan yoziladigan uchta formal shart tuzilmasi: should, were to va had. Bularning vaqt va ehtimol ma'nolari bir xil emas.",
+      "shard": "task2-09.json",
+      "rules": [
+        "wr-104",
+        "wr-105",
+        "wr-106"
+      ]
+    },
+    {
+      "id": "T06",
+      "group": "task2",
+      "title": "Hedging, evidence and cautious claims",
+      "description": "May, might, tend to, appears to va be associated with orqali dalil kuchiga mos ehtiyotkor fikr bering. Bog'liqlik sababni isbotlamaydi.",
+      "shard": "task2-09.json",
+      "rules": [
+        "wr-062",
+        "wr-080",
+        "wr-090"
+      ]
+    },
+    {
+      "id": "T07",
+      "group": "task2",
+      "title": "Relative clauses and formal prepositions",
+      "description": "Defining clause zarur ma'lumot, non-defining clause qo'shimcha ma'lumot beradi. Formal uslubda preposition + which/whom ishlatilishi mumkin.",
+      "shard": "task2-09.json",
+      "rules": [
+        "wr-064",
+        "wr-117"
+      ]
+    },
+    {
+      "id": "T08",
+      "group": "task2",
+      "title": "Participle clauses: time, cause and result",
+      "description": "Participle clause egasi bosh gap egasi bilan mos bo'lsin; having + V3 oldingi hodisani bildiradi. With + noun + participle mustaqil egali tuzilma yaratadi.",
+      "shard": "task2-10.json",
+      "rules": [
+        "wr-065",
+        "wr-100",
+        "wr-101",
+        "wr-102",
+        "wr-103"
+      ]
+    },
+    {
+      "id": "T09",
+      "group": "task2",
+      "title": "Passive voice and reporting structures",
+      "description": "Passive obyekt yoki natijani oldinga chiqaradi. It is argued that va is believed to tuzilmalari da'voni manba nuqtai nazaridan ifodalaydi, dalil o'rnini bosmaydi.",
+      "shard": "task2-10.json",
+      "rules": [
+        "wr-066",
+        "wr-079",
+        "wr-112",
+        "wr-113"
+      ]
+    },
+    {
+      "id": "T10",
+      "group": "task2",
+      "title": "Nominalisation and formal information structure",
+      "description": "Fe'l yoki sifatni otga aylantirish akademik matnni ixchamlashtirishi mumkin, ammo ortiqcha nominalisation tushunarlilikni kamaytiradi.",
+      "shard": "task2-10.json",
+      "rules": [
+        "wr-067"
+      ]
+    },
+    {
+      "id": "T11",
+      "group": "task2",
+      "title": "Inversion and focused emphasis",
+      "description": "Negative yoki restrictive adverbial boshga chiqsa, asosiy gapda auxiliary + subject tartibi kerak. Only by + -ing usulni ta'kidlaydi.",
+      "shard": "task2-11.json",
+      "rules": [
+        "wr-068",
+        "wr-094",
+        "wr-095",
+        "wr-096",
+        "wr-097",
+        "wr-098",
+        "wr-099"
+      ]
+    },
+    {
+      "id": "T12",
+      "group": "task2",
+      "title": "Cleft sentences and information focus",
+      "description": "It-cleft, what-cleft va sababni ajratuvchi the reason why ... is that shakllari yordamida kerakli qismga urg'u bering.",
+      "shard": "task2-11.json",
+      "rules": [
+        "wr-069",
+        "wr-109",
+        "wr-110",
+        "wr-111"
+      ]
+    },
+    {
+      "id": "T25",
+      "group": "task2",
+      "title": "Noun clauses and embedded questions",
+      "description": "That, whether va what bilan boshlanuvchi ergash gaplar ega, to'ldiruvchi yoki komplement vazifasida keladi; savol tartibini takrorlamang.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-070"
+      ]
+    },
+    {
+      "id": "T13",
+      "group": "task2",
+      "title": "Comparative reasoning and degree",
+      "description": "Far more, considerably less va the more... the more orqali aniq, grammatik parallel taqqoslash bering.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-071",
+        "wr-119"
+      ]
+    },
+    {
+      "id": "T14",
+      "group": "task2",
+      "title": "Parallelism and balanced structures",
+      "description": "Ro'yxat yoki koordinatsiyadagi elementlarni bir xil grammatik shaklda saqlang.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-072"
+      ]
+    },
+    {
+      "id": "T26",
+      "group": "task2",
+      "title": "Ellipsis and substitution",
+      "description": "Takrorni kamaytirish uchun do so, so do, the same va kontekstda tushunarli ellipsisdan foydalaning.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-073"
+      ]
+    },
+    {
+      "id": "T27",
+      "group": "task2",
+      "title": "Reference and clear pronoun links",
+      "description": "This + aniq ot, such, the former va the latter orqali oldingi fikrga ravshan ishora qiling. Noma'lum referentdan qoching.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-076"
+      ]
+    },
+    {
+      "id": "T15",
+      "group": "task2",
+      "title": "Time, change and present relevance",
+      "description": "Over the past decade kabi hozirgacha davom etgan davr Present Perfect bilan mos. Tugagan davrda Past Simple ishlating.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-074"
+      ]
+    },
+    {
+      "id": "T16",
+      "group": "task2",
+      "title": "Recommendations, emphasis and subjunctive",
+      "description": "It is essential that va recommend that dan keyin formal mandative subjunctive (base verb) kelishi mumkin. Kuchli da'voni dalilsiz ishlatmang.",
+      "shard": "task2-12.json",
+      "rules": [
+        "wr-075",
+        "wr-118"
+      ]
+    },
+    {
+      "id": "T17",
+      "group": "task2",
+      "title": "Cohesion, clarification and transitions",
+      "description": "However, therefore, in addition va in other words vazifalari farq qiladi. Bog'lovchini faqat mantiqiy aloqa mavjud bo'lsa qo'shing.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-077",
+        "wr-091"
+      ]
+    },
+    {
+      "id": "T18",
+      "group": "task2",
+      "title": "Quantifiers and subject–verb agreement",
+      "description": "The number of va a number of, proportions, countable/uncountable nouns, miqdor bildiruvchi ega va kesim mosligi.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-078",
+        "wr-083"
+      ]
+    },
+    {
+      "id": "T28",
+      "group": "task2",
+      "title": "Articles in academic writing",
+      "description": "A/an, the va zero article: sanaladigan birlik ot, aniq yoki umumiy referent hamda umumlashgan ko'plik va sanalmaydigan otlar.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-082"
+      ]
+    },
+    {
+      "id": "T19",
+      "group": "task2",
+      "title": "Prepositions and academic collocations",
+      "description": "Depend on, contribute to, result in kabi verb-preposition birikmalarini bir butun sifatida o'rganing. Predlogni tarjimaga qarab tasodifan tanlamang.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-081"
+      ]
+    },
+    {
+      "id": "T20",
+      "group": "task2",
+      "title": "Sentence structure, variety and completeness",
+      "description": "Simple, compound va complex gaplar, to'liq ergash va bosh gap, fragment hamda run-on xatolari. Punktuatsiya va register alohida boblarda.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-085",
+        "wr-086"
+      ]
+    },
+    {
+      "id": "T29",
+      "group": "task2",
+      "title": "Punctuation and clause boundaries",
+      "description": "Vergul, nuqtali vergul va ikki nuqta gap tuzilishi va ma'noga bog'liq. Ikki mustaqil gapni faqat vergul bilan bog'lamang.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-084"
+      ]
+    },
+    {
+      "id": "T30",
+      "group": "task2",
+      "title": "Formal register and precise word choice",
+      "description": "Qisqartmalar, og'zaki iboralar va akademik so'z tanlash: vazifaga mos formal, tabiiy va aniq yozing. Har bir phrasal verb norasmiy emas.",
+      "shard": "task2-13.json",
+      "rules": [
+        "wr-087"
+      ]
+    },
+    {
+      "id": "T21",
+      "group": "task2",
+      "title": "Conclusions for different essay questions",
+      "description": "Xulosa tezisni boshqa so'zlar bilan tasdiqlaydi va asosiy javobni yakunlaydi. Yangi asosiy dalil kiritmang; essay turi bilan mos yozing.",
+      "shard": "task2-14.json",
+      "rules": [
+        "wr-092",
+        "wr-093"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "wr-001",
+      "chapter": "A01",
+      "group": "academic",
+      "title": "Paraphrasing the question",
+      "summary": "Savoldagi ma'lumotni saqlang; har bir so'zni majburan sinonimga almashtirmang.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-002",
+      "chapter": "A01",
+      "group": "academic",
+      "title": "Overview",
+      "summary": "Raqamlarning barchasini emas, eng muhim tendensiya va farqlarni umumlashtiring.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-003",
+      "chapter": "A02",
+      "group": "academic",
+      "title": "Trend and time",
+      "summary": "Davrning ikki chetini between ... and bilan ko'rsating.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-004",
+      "chapter": "A02",
+      "group": "academic",
+      "title": "Verb and noun forms of change",
+      "summary": "Fe'l bilan by, ot shakli bilan of o'zgarish miqdorini ifodalaydi.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-005",
+      "chapter": "A02",
+      "group": "academic",
+      "title": "Peaks, lows and plateaus",
+      "summary": "Peak eng yuqori nuqta; fluctuate tebranish; plateau tekis davr.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-008",
+      "chapter": "A02",
+      "group": "academic",
+      "title": "Starting and ending values",
+      "summary": "At ma'lum bir qiymatni bildiradi.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-014",
+      "chapter": "A02",
+      "group": "academic",
+      "title": "Degree adverbs",
+      "summary": "Ravish harakatning tezligi yoki miqdorini tavsiflaydi. Steadily barqaror o'zgarishni bildiradi.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-009",
+      "chapter": "A10",
+      "group": "academic",
+      "title": "Varying the subject",
+      "summary": "Ega va ko'rsatkich turini bir-biriga moslang; number, proportion, amount va figure farqlarini saqlang.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-006",
+      "chapter": "A03",
+      "group": "academic",
+      "title": "Prepositions of time",
+      "summary": "By oxirgi muddatni; during ichidagi davrni anglatadi.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-010",
+      "chapter": "A03",
+      "group": "academic",
+      "title": "Tense selection",
+      "summary": "Grafikdagi vaqt oralig'iga mos zamon tanlang.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-007",
+      "chapter": "A11",
+      "group": "academic",
+      "title": "Forecasts",
+      "summary": "Prognoz bilan tasdiqlangan ma'lumotni farqlang.",
+      "shard": "academic-01.json"
+    },
+    {
+      "id": "wr-011",
+      "chapter": "A04",
+      "group": "academic",
+      "title": "Like-for-like comparison",
+      "summary": "Foizni odamlar soniga yoki turli vaqt birliklariga bevosita tenglashtirmang.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-012",
+      "chapter": "A04",
+      "group": "academic",
+      "title": "Not as ... as",
+      "summary": "Past bo'lgan narsani not as ... as bilan solishtiring.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-016",
+      "chapter": "A04",
+      "group": "academic",
+      "title": "Multipliers",
+      "summary": "Countable plural uchun many, uncountable uchun much ishlatiladi.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-021",
+      "chapter": "A04",
+      "group": "academic",
+      "title": "Comparison phrases",
+      "summary": "Compared with dan keyin mos o'lchovni keltiring.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-017",
+      "chapter": "A12",
+      "group": "academic",
+      "title": "Rankings",
+      "summary": "Rank tartibni, share ulushni bildiradi.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-019",
+      "chapter": "A12",
+      "group": "academic",
+      "title": "Superlatives and ordering",
+      "summary": "Taqqoslanadigan guruh ichida eng yuqori yoki keyingi o'rinni aniq ko'rsating.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-013",
+      "chapter": "A05",
+      "group": "academic",
+      "title": "Putting figures into sentences",
+      "summary": "Son bilan birlikni yozing; taqqoslashning ikkala tomonini aniqlang.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-015",
+      "chapter": "A05",
+      "group": "academic",
+      "title": "Fractions and shares",
+      "summary": "Ulushni aniq ifodalang; ot birlik yoki ko'plikligiga e'tibor bering.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-020",
+      "chapter": "A05",
+      "group": "academic",
+      "title": "Approximation",
+      "summary": "Nearly odatda belgilangan qiymatga yetmaganini anglatadi; just over undan biroz katta.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-022",
+      "chapter": "A05",
+      "group": "academic",
+      "title": "Percentage points",
+      "summary": "Foiz punkti mutlaq foiz farqi; relative change boshlang'ich qiymatga nisbatan hisoblanadi.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-018",
+      "chapter": "A06",
+      "group": "academic",
+      "title": "Contrasting clauses",
+      "summary": "Whereas va while bu yerda qarama-qarshilikni ko'rsatadi.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-024",
+      "chapter": "A06",
+      "group": "academic",
+      "title": "Connecting two charts",
+      "summary": "Ikki grafik turli birliklarda bo'lsa, farqni ayting; sababni to'qimang.",
+      "shard": "academic-02.json"
+    },
+    {
+      "id": "wr-023",
+      "chapter": "A07",
+      "group": "academic",
+      "title": "Survey reporting",
+      "summary": "Natijani so'rovga nisbat bering; barcha aholiga asossiz umumlashtirmang.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-025",
+      "chapter": "A07",
+      "group": "academic",
+      "title": "Grouping table data",
+      "summary": "O'xshash toifalar yig'indisini hisoblang, eng muhim farqni tanlang.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-026",
+      "chapter": "A08",
+      "group": "academic",
+      "title": "Map introduction",
+      "summary": "Xaritada nima o'zgarganini va vaqtini ayting; shaxsiy fikr kiritmang.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-027",
+      "chapter": "A08",
+      "group": "academic",
+      "title": "Spatial relationships and redevelopment",
+      "summary": "Joylashuv va o'zgarishni aniq belgilash uchun yo'nalishlardan foydalaning.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-028",
+      "chapter": "A09",
+      "group": "academic",
+      "title": "Process sequencing",
+      "summary": "Bajaruvchi muhim bo'lmasa passive, ketma-ketlik uchun linking words.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-029",
+      "chapter": "A09",
+      "group": "academic",
+      "title": "Natural cycles: active and passive",
+      "summary": "Tabiiy jarayonlarda active va passive harakat ma'nosiga mos tanlanadi.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-030",
+      "chapter": "A13",
+      "group": "academic",
+      "title": "Components and functions",
+      "summary": "Consist of odatda passive bo'lmaydi; purpose uchun used to + infinitive.",
+      "shard": "academic-03.json"
+    },
+    {
+      "id": "wr-031",
+      "chapter": "G01",
+      "group": "general",
+      "title": "Formal, semi-formal and informal register",
+      "summary": "Munosabat va xat maqsadiga mos ohang tanlang.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-032",
+      "chapter": "G01",
+      "group": "general",
+      "title": "Purpose sentences",
+      "summary": "Maqsadni birinchi paragrafda aniq ayting.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-045",
+      "chapter": "G01",
+      "group": "general",
+      "title": "Openings and closings",
+      "summary": "British letter convention; boshqa rasmiy variantlar ham kontekstga bog'liq.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-033",
+      "chapter": "G02",
+      "group": "general",
+      "title": "Polite requests",
+      "summary": "Could dan keyin fe'lning asosiy shakli keladi.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-034",
+      "chapter": "G02",
+      "group": "general",
+      "title": "Indirect questions",
+      "summary": "Ichki savolda oddiy darak gap tartibi saqlanadi.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-035",
+      "chapter": "G03",
+      "group": "general",
+      "title": "Formal enquiries and complaints",
+      "summary": "Shikoyat obyektini aniq yozing, so'ng yechimni so'rang.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-036",
+      "chapter": "G03",
+      "group": "general",
+      "title": "Complaint: facts and consequence",
+      "summary": "Vaqt, muammo va ta'sirni mantiqiy tartibda bayon qiling.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-037",
+      "chapter": "G03",
+      "group": "general",
+      "title": "Requested remedies",
+      "summary": "Kerakli yechimni muloyim, aniq va bajariladigan shaklda so'rang.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-039",
+      "chapter": "G07",
+      "group": "general",
+      "title": "Apologies",
+      "summary": "For dan keyin gerund yoki ot; that dan keyin to'liq gap.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-038",
+      "chapter": "G04",
+      "group": "general",
+      "title": "Applications and skills",
+      "summary": "Malakani aniq tajriba bilan asoslang.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-040",
+      "chapter": "G05",
+      "group": "general",
+      "title": "Informal letters",
+      "summary": "Tanish odamga qisqa tabiiy murojaat va do'stona yakun mos.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-042",
+      "chapter": "G05",
+      "group": "general",
+      "title": "Invitations, acceptance and refusal",
+      "summary": "Taklifni qabul yoki rad etish sababini tabiiy ayting.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-043",
+      "chapter": "G05",
+      "group": "general",
+      "title": "News and reactions",
+      "summary": "His-tuyg'uni sabab bilan bog'lang.",
+      "shard": "general-04.json"
+    },
+    {
+      "id": "wr-041",
+      "chapter": "G06",
+      "group": "general",
+      "title": "Giving advice",
+      "summary": "Should dan keyin to kerak emas; if I were you taxminiy maslahat.",
+      "shard": "general-05.json"
+    },
+    {
+      "id": "wr-044",
+      "chapter": "G08",
+      "group": "general",
+      "title": "Covering all bullet points",
+      "summary": "Xatdagi har bir topshiriq bandiga yetarli mazmun bering; mexanik ravishda aynan uch paragraf shart emas.",
+      "shard": "general-05.json"
+    },
+    {
+      "id": "wr-046",
+      "chapter": "T01",
+      "group": "task2",
+      "title": "Introduction background",
+      "summary": "Umumiy fon savol mavzusiga bevosita tegishli bo'lsin; asossiz umumlashtirmang.",
+      "shard": "task2-06.json"
+    },
+    {
+      "id": "wr-047",
+      "chapter": "T01",
+      "group": "task2",
+      "title": "Opinion thesis",
+      "summary": "Fikringiz va asosiy sabab aniq bo'lsin.",
+      "shard": "task2-06.json"
+    },
+    {
+      "id": "wr-048",
+      "chapter": "T01",
+      "group": "task2",
+      "title": "Discussion thesis",
+      "summary": "Ikkala fikrni adolatli ifodalang va pozitsiyangizni bildiring.",
+      "shard": "task2-06.json"
+    },
+    {
+      "id": "wr-049",
+      "chapter": "T01",
+      "group": "task2",
+      "title": "Problem and solution thesis",
+      "summary": "Sabab va yechimni aralashtirmang; savolning talabiga javob bering.",
+      "shard": "task2-06.json"
+    },
+    {
+      "id": "wr-050",
+      "chapter": "T01",
+      "group": "task2",
+      "title": "Advantages and disadvantages",
+      "summary": "Outweigh dan keyin than ishlatilmaydi; taqqoslashga sabab keltiring.",
+      "shard": "task2-06.json"
+    },
+    {
+      "id": "wr-051",
+      "chapter": "T01",
+      "group": "task2",
+      "title": "Two-part questions",
+      "summary": "Har ikki savolga mos javob berilsin; bitta savolga ikki sabab yozish yetmaydi.",
+      "shard": "task2-06.json"
+    },
+    {
+      "id": "wr-052",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Claim, concession and conclusion",
+      "summary": "Yon berish asosiy fikrni yo'qotmasin.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-053",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Problem, cause and remedy",
+      "summary": "Mantiqiy ketma-ketlik: muammo, sabab, yechim.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-054",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Balanced advantages and drawbacks",
+      "summary": "Ikki tomonni bir xil mezon bilan baholang; misol keltiring.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-055",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Topic sentences",
+      "summary": "Paragrafning asosiy fikri aniq va rivojlantirishga yaroqli bo'lsin.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-056",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Examples and illustrations",
+      "summary": "Misol da'voni ko'rsatib bersin; tasdiqlanmagan statistikani to'qimang.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-057",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Explanation and result",
+      "summary": "This means that izoh beradi, as a result oqibatni ko'rsatadi.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-059",
+      "chapter": "T02",
+      "group": "task2",
+      "title": "Counterargument and rebuttal",
+      "summary": "Qarshi fikrni buzib ko'rsatmasdan, aniq cheklov bilan javob bering.",
+      "shard": "task2-07.json"
+    },
+    {
+      "id": "wr-058",
+      "chapter": "T03",
+      "group": "task2",
+      "title": "Concession markers",
+      "summary": "Although dan keyin to'liq gap, despite dan keyin ot yoki gerund ishlatiladi.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-088",
+      "chapter": "T03",
+      "group": "task2",
+      "title": "Partial agreement",
+      "summary": "Qaysi jihatga qo'shilishingiz va chegarani aniq tushuntiring.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-089",
+      "chapter": "T03",
+      "group": "task2",
+      "title": "Balanced evaluation of benefits and risks",
+      "summary": "Iboraning o'zi dalil emas. Double-edged sword metaforasini faqat haqiqiy ikki tomonlama ta'sir mavjud bo'lsa ishlating; formal matnda aniq foyda va xavfni aytish ko'pincha yaxshiroq.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-116",
+      "chapter": "T03",
+      "group": "task2",
+      "title": "Rather than",
+      "summary": "Muqobil elementlarni parallel shaklda taqqoslang. Rather than dan keyingi fe'l shakli kontekstga bog'liq.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-114",
+      "chapter": "T03",
+      "group": "task2",
+      "title": "Inverted concession: adjective + as / though",
+      "summary": "Sifat oldinga chiqarilganda as yoki though yon berish ma'nosini beradi. Bu so'z tartibi formal va ta'kidlovchi; Although + subject + be + adjective oddiyroq variant.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-115",
+      "chapter": "T03",
+      "group": "task2",
+      "title": "Much as: acknowledging a competing consideration",
+      "summary": "Much as bir fikr, istak yoki qadrlashni tan olib, unga qarshi cheklovni keltiradi. U miqdor taqqoslashdagi as much as bilan bir xil emas.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-060",
+      "chapter": "T04",
+      "group": "task2",
+      "title": "Cause and effect collocations",
+      "summary": "Result in oqibatga, result from sababga yo'naladi.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-120",
+      "chapter": "T04",
+      "group": "task2",
+      "title": "Nominalised cause and effect",
+      "summary": "Sabab va natijani otli birikmalar bilan ifodalang; grammatik aniqlikni saqlang.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-061",
+      "chapter": "T05",
+      "group": "task2",
+      "title": "Proposing solutions",
+      "summary": "Yechimni muammo bilan bog'lab, amaliy tarzda izohlang.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-063",
+      "chapter": "T22",
+      "group": "task2",
+      "title": "Conditional arguments",
+      "summary": "Real imkon va taxminiy vaziyatni ajrating.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-108",
+      "chapter": "T22",
+      "group": "task2",
+      "title": "Provided / providing that",
+      "summary": "Provided that faqat shart bajarilsa, natija mumkinligini anglatadi.",
+      "shard": "task2-08.json"
+    },
+    {
+      "id": "wr-107",
+      "chapter": "T23",
+      "group": "task2",
+      "title": "Mixed conditional: past condition, present result",
+      "summary": "O'tmishda yuz bermagan shartning hozirgi taxminiy natijasini ifodalang.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-104",
+      "chapter": "T24",
+      "group": "task2",
+      "title": "Should-inversion: tentative future condition",
+      "summary": "If + subject + should + verb shaklini if ishlatmasdan formal usulda yozish mumkin. Bu kelajakdagi ehtimoliy shart bo'lib, buyruq yoki majburiyatni bildirmaydi.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-105",
+      "chapter": "T24",
+      "group": "task2",
+      "title": "Were-inversion: hypothetical present or future",
+      "summary": "If + subject + were to + verb formal uslubda were inversiyasiga aylanishi mumkin. Bu farazni bildiradi; haqiqiy kelajakni tasdiqlamaydi.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-106",
+      "chapter": "T24",
+      "group": "task2",
+      "title": "Had-inversion: unreal past condition",
+      "summary": "Third conditional dagi if + past perfect o'rniga had + ega + V3 ishlatiladi. O'tmishda sodir bo'lmagan shart va uning taxminiy natijasini ifodalaydi.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-062",
+      "chapter": "T06",
+      "group": "task2",
+      "title": "Hedging",
+      "summary": "Dalilga mos ehtimol darajasini bildiring.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-080",
+      "chapter": "T06",
+      "group": "task2",
+      "title": "Cautious claims and association",
+      "summary": "Bog'liqlikni sabab sifatida taqdim etmang.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-090",
+      "chapter": "T06",
+      "group": "task2",
+      "title": "Future likelihood and cautious predictions",
+      "summary": "May, might va could imkoniyatni, be likely to ehtimolni bildiradi. Will ko'proq ishonch yoki prognoz ifodalaydi; dalil yetarli bo'lmasa qat'iy bashorat qilmang.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-064",
+      "chapter": "T07",
+      "group": "task2",
+      "title": "Relative clauses",
+      "summary": "Zarur va qo'shimcha ma'lumotni farqlang; non-defining clause vergul bilan ajratiladi.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-117",
+      "chapter": "T07",
+      "group": "task2",
+      "title": "Formal relative prepositions",
+      "summary": "Predlog relative pronoun oldidan kelishi mumkin; bu formal uslubga xos.",
+      "shard": "task2-09.json"
+    },
+    {
+      "id": "wr-065",
+      "chapter": "T08",
+      "group": "task2",
+      "title": "Participle clauses",
+      "summary": "Har ikkala harakat egasi bir xil bo'lishi kerak, mustaqil ega tuzilmasi bundan mustasno.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-100",
+      "chapter": "T08",
+      "group": "task2",
+      "title": "Present participle expressing reason",
+      "summary": "Sabab ifodalovchi -ing clause bosh gap egasiga mos bo'lsin.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-101",
+      "chapter": "T08",
+      "group": "task2",
+      "title": "Resultative participle",
+      "summary": "Thereby + -ing oldingi harakatdan kelib chiqqan natijani bildiradi.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-102",
+      "chapter": "T08",
+      "group": "task2",
+      "title": "Perfect participle active",
+      "summary": "Oldin tugagan harakatni having + V3 yordamida ixcham ifodalang.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-103",
+      "chapter": "T08",
+      "group": "task2",
+      "title": "With + independent subject",
+      "summary": "With tuzilmasida participle o'z egasiga ega bo'lishi mumkin.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-066",
+      "chapter": "T09",
+      "group": "task2",
+      "title": "Passive voice for objective style",
+      "summary": "Bajaruvchidan ko'ra obyekt muhim bo'lganda passive ishlating.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-079",
+      "chapter": "T09",
+      "group": "task2",
+      "title": "Impersonal academic style",
+      "summary": "Manbaga tegishli da'vo bilan o'z fikringizni ajrating.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-112",
+      "chapter": "T09",
+      "group": "task2",
+      "title": "Impersonal reporting passive",
+      "summary": "It bilan shaxssiz da'vo tuziladi; widely kabi so'zlar dalil talab qiladi.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-113",
+      "chapter": "T09",
+      "group": "task2",
+      "title": "Personal reporting passive",
+      "summary": "Ega da'voning mavzusi bo'ladi; infinitive nisbiy vaqtga mos tanlanadi.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-067",
+      "chapter": "T10",
+      "group": "task2",
+      "title": "Nominalisation",
+      "summary": "Fe'lni otga aylantirish ma'lumot tuzilishini o'zgartiradi; yangi ma'no qo'shmang.",
+      "shard": "task2-10.json"
+    },
+    {
+      "id": "wr-068",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "Inversion",
+      "summary": "Fronted negative adverbial asosiy gapda inversiyani talab qiladi.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-094",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "Not only at the beginning of a clause",
+      "summary": "Not only gap boshida turganda birinchi qismda yordamchi fe'l egadan oldin keladi. Agar not only egadan keyin kelsa, odatiy tartib saqlanadi. Ikki qism grammatik jihatdan parallel bo'lsin.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-095",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "Rarely and seldom: negative adverbial inversion",
+      "summary": "Rarely va seldom gap boshiga urg'u uchun chiqarilganda inversiya ishlatiladi. Oddiy gapda esa ravish odatda asosiy fe'ldan oldin keladi.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-096",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "Only by + gerund",
+      "summary": "Only by boshda kelsa, asosiy gapda inversiya ishlatiladi.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-097",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "Only when and only after: inversion in the main clause",
+      "summary": "When yoki after dan keyingi ergash gapda so'z tartibi o'zgarmaydi. Inversiya asosiy gapda qo'llanadi; vaqt va sababni bir-biriga aralashtirmang.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-098",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "Little did / little do: unexpected knowledge",
+      "summary": "Bu inversiya kimdir nimanidir deyarli bilmagan yoki kutmaganini ta'kidlaydi. Little miqdor bildiruvchi sifat vazifasida bo'lsa, bu qoida ishlamaydi. Akademik matnda dramatik ohangni me'yorida ishlating.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-099",
+      "chapter": "T11",
+      "group": "task2",
+      "title": "So + adjective: emphatic result inversion",
+      "summary": "Oddiy so ... that gapida ega odatiy joyida keladi. So + sifat gap boshiga olib chiqilsa, be fe'li egadan oldin keladi. Bu kuchli, ko'pincha badiiy yoki ta'kidlovchi uslubdir.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-069",
+      "chapter": "T12",
+      "group": "task2",
+      "title": "Cleft sentences",
+      "summary": "Diqqatni tanlangan ma'lumotga qarating, keraksiz ta'kidni kamaytiring.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-109",
+      "chapter": "T12",
+      "group": "task2",
+      "title": "It-cleft: focus on one element",
+      "summary": "It-cleft ma'lum ega, to'ldiruvchi yoki holni ajratib ko'rsatadi. Boshqa ma'lumotni o'zgartirmang; who odam uchun, that esa ko'p turdagi fokus uchun ishlaydi.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-110",
+      "chapter": "T12",
+      "group": "task2",
+      "title": "What-cleft: focus and specification",
+      "summary": "What-clause avval mavzuni ochadi, be dan keyingi qism esa kerakli ma'lumotni ajratadi. What bu yerda savol so'zi emas, birlashgan relative construction vazifasida.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-111",
+      "chapter": "T12",
+      "group": "task2",
+      "title": "Reason clauses: the reason (why) ... is that",
+      "summary": "Reason sababni nomlaydi, that-clause esa sabab mazmunini beradi. Formal matnda the reason is because shaklidan ko'ra the reason is that ko'pincha aniqroq.",
+      "shard": "task2-11.json"
+    },
+    {
+      "id": "wr-070",
+      "chapter": "T25",
+      "group": "task2",
+      "title": "Noun clauses",
+      "summary": "Noun clause gapda ega yoki to'ldiruvchi vazifasini bajaradi.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-071",
+      "chapter": "T13",
+      "group": "task2",
+      "title": "Comparatives and correlative comparatives",
+      "summary": "Taqqoslash elementlari mos bo'lsin; two-sided comparative uchun ikki the kerak.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-119",
+      "chapter": "T13",
+      "group": "task2",
+      "title": "Correlative comparatives: the more ... the more",
+      "summary": "Ikki o'zgarish o'rtasidagi bog'liqlikni bildiradi. Har ikkala qism comparative shakl bilan boshlanadi; bunday gap o'z-o'zidan sababiy aloqani isbotlamaydi.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-072",
+      "chapter": "T14",
+      "group": "task2",
+      "title": "Parallelism",
+      "summary": "Bir xil vazifali ro'yxat qismlarini bir xil grammatik shaklda yozing.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-073",
+      "chapter": "T26",
+      "group": "task2",
+      "title": "Ellipsis and substitution",
+      "summary": "Takrorni olib tashlang, ammo oldingi harakat aniq bo'lsin.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-076",
+      "chapter": "T27",
+      "group": "task2",
+      "title": "Clear reference",
+      "summary": "This va such nimaga ishora qilayotganini aniqlang; former/latter faqat ikki narsa uchun ishlatiladi.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-074",
+      "chapter": "T15",
+      "group": "task2",
+      "title": "Time and present relevance",
+      "summary": "Hozirgacha davom etgan davrda Present Perfect; tugagan vaqt bilan Past Simple.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-075",
+      "chapter": "T16",
+      "group": "task2",
+      "title": "Emphasis and essential requirements",
+      "summary": "Essential kabi so'zlar zaruratni bildiradi; formal mandative base verb mumkin.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-118",
+      "chapter": "T16",
+      "group": "task2",
+      "title": "Mandative subjunctive",
+      "summary": "Formal mandative clause da base verb uchinchi shaxsda ham -s olmaydi; should varianti ham mumkin.",
+      "shard": "task2-12.json"
+    },
+    {
+      "id": "wr-077",
+      "chapter": "T17",
+      "group": "task2",
+      "title": "Linker placement and variety",
+      "summary": "Conjunctive adverb ikki mustaqil gapni yolg'iz vergul bilan bog'lamaydi.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-091",
+      "chapter": "T17",
+      "group": "task2",
+      "title": "Clarification and restatement",
+      "summary": "Yangi dalil emas, avvalgi fikrni aniqroq ifodalang.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-078",
+      "chapter": "T18",
+      "group": "task2",
+      "title": "Quantifiers and generalisations",
+      "summary": "Aniq miqdor bo'lmasa, ehtiyotkor umumlashtiring. Number countable nouns, amount uncountable nouns uchun.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-083",
+      "chapter": "T18",
+      "group": "task2",
+      "title": "Subject-verb agreement: the number of vs a number of",
+      "summary": "The number of miqdorning o'ziga, a number of bir nechta odam yoki narsaga ishora qiladi.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-082",
+      "chapter": "T28",
+      "group": "task2",
+      "title": "Generic, definite and zero articles",
+      "summary": "Umumiy ko'plik va sanalmaydigan otlar oldida ko'pincha artikl ishlatilmaydi.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-081",
+      "chapter": "T19",
+      "group": "task2",
+      "title": "Academic verb-preposition collocations",
+      "summary": "Fe'l va predlogni birikma sifatida yodlang.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-085",
+      "chapter": "T20",
+      "group": "task2",
+      "title": "Sentence variety",
+      "summary": "Uzun gap har doim yaxshi emas; tuzilma ma'no va mantiqqa mos bo'lsin.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-086",
+      "chapter": "T20",
+      "group": "task2",
+      "title": "Fragments and run-ons",
+      "summary": "Ergash gap yolg'iz qolmasin; mustaqil gaplarni bog'lash uchun to'g'ri usul tanlang.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-084",
+      "chapter": "T29",
+      "group": "task2",
+      "title": "Punctuation",
+      "summary": "Vergul ikki mustaqil gapni yolg'iz bog'lamaydi. Semicolon mustaqil gaplarni bog'lashi mumkin.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-087",
+      "chapter": "T30",
+      "group": "task2",
+      "title": "Formal and informal register",
+      "summary": "Formal writingda aniq, tabiiy so'z tanlang; barcha phrasal verbsni taqiqlamang.",
+      "shard": "task2-13.json"
+    },
+    {
+      "id": "wr-092",
+      "chapter": "T21",
+      "group": "task2",
+      "title": "Conclusion and restated thesis",
+      "summary": "Xulosa yangi asosiy fikr emas, savolga yakuniy javob beradi.",
+      "shard": "task2-14.json"
+    },
+    {
+      "id": "wr-093",
+      "chapter": "T21",
+      "group": "task2",
+      "title": "Conclusions for different essay types",
+      "summary": "Xulosa savol turiga mos bo'lsin, yangi mavzu boshlamang.",
+      "shard": "task2-14.json"
+    }
+  ],
+  "counts": {
+    "chapters": 51,
+    "rules": 120,
+    "practice": 6000,
+    "models": 24,
+    "activities": 6342
+  },
+  "models": "models.json"
+}
