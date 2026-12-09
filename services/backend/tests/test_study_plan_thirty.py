@@ -17,7 +17,7 @@ from app.study_plan_materials import assign_materials
 from app.study_plan_port import plan_participant
 from app.study_plan_thirty_port import (
     _event_kind, _present, _score_skill_stage, _skill_answer_bank, _sync,
-    writing_grammar_replacements, _typing_minimum_completed, _owner_writing_exercises,
+    writing_grammar_replacements, _repair_writing_grammar, _typing_minimum_completed, _owner_writing_exercises,
 )
 
 START = date(2026, 11, 12)
@@ -764,3 +764,69 @@ def test_speaking_topic_materials_include_all_parts():
     assert pools["part1"][0]["source_key"] == speaking_topic_source_key("part1", "work & study")
     assert "topic=work+%26+study" in pools["part1"][0]["href"]
     assert "promptId" not in pools["part1"][0]["href"]
+
+def test_saved_writing_plan_refreshes_every_group_without_losing_owner_focus():
+    cycle = {"id": "fixture", "cefr_level": "B2", "started_on": START,
+             "revision": 1, "duration_days": 30, "current_day": 1}
+    rows = [
+        {"day_number": 2, "slot": 0, "kind": "grammar", "minutes": 20,
+         "href": "/app/grammar?tab=writing&book=wr-083",
+         "source_key": "skill-grammar:writing:task2:wr-083:0"},
+        {"day_number": 3, "slot": 3, "kind": "writing", "minutes": 20,
+         "href": "/app/grammar?tab=writing&book=wr-001",
+         "source_key": "skill-grammar:writing:academic:wr-001:0"},
+        {"day_number": 4, "slot": 3, "kind": "writing", "minutes": 20,
+         "href": "/app/grammar?tab=writing&book=wr-032",
+         "source_key": "skill-grammar:writing:general:wr-032:0"},
+        {"day_number": 5, "slot": 3, "kind": "writing", "minutes": 20,
+         "href": "/app/grammar?tab=writing&book=wr-078",
+         "source_key": "skill-grammar:writing:task2:wr-078:0"},
+    ]
+    class Connection:
+        async def fetch(self, query, *args):
+            assert "source_key LIKE 'skill-grammar:writing:%'" in query
+            assert "completed_at IS NULL" in query
+            assert args[:2] == ("fixture", 1)
+            return rows
+
+        async def executemany(self, query, records):
+            assert "completed_at IS NULL" in query
+            assert "IS DISTINCT FROM" in query
+            assert "proof=" not in query and "minutes=" not in query
+            self.records = records
+
+    con = Connection()
+    asyncio.run(_repair_writing_grammar(con, cycle, owner=True))
+    assert len(con.records) == 4
+    titles = [r[3] for r in con.records]
+    assert "Quantifiers and subject–verb agreement" in titles[0]
+    assert "Subject-verb agreement inside long academic sentences" in titles[0]
+    assert "Task 1 Academic" in titles[1] and "Introduction and overview" in titles[1]
+    assert "Task 1 General" in titles[2] and "Purpose sentences" in titles[2]
+    assert "Task 2" in titles[3] and "Quantifiers and generalisations" in titles[3]
+    for row, record in zip(rows, con.records):
+        assert record[1:3] == (row["day_number"], row["slot"])
+        assert record[4] == row["href"]
+        assert record[5] == row["source_key"]
+    owner_plan = make_thirty_day_schedule("B2", START, intensive=True)
+    assert owner_plan[1]["tasks"][0].title == titles[0]
+
+
+def test_new_writing_plan_names_match_chapters_and_rules():
+    from app.study_plan_thirty import grammar_plan_task, writing_grammar_title
+    catalog = read_grammar_catalog()
+    index = json.loads((Path(__file__).resolve().parents[3] / "frontend" / "vanilla" /
+                        "modules" / "grammar" / "writing-v2" / "index.json").read_text())
+    rules = {r["id"]: r for r in index["rules"]}
+    chapters = {c["id"]: c for c in index["chapters"]}
+    writing = [u for u in catalog if u["source"] == "writing"]
+    assert len(writing) == 120
+    for unit in writing:
+        assert unit["chapter_id"] == rules[unit["id"]]["chapter"]
+        assert unit["chapter_title"] == chapters[unit["chapter_id"]]["title"]
+        assert unit["title"] == rules[unit["id"]]["title"]
+        for kind in ("grammar", "writing"):
+            task = grammar_plan_task(unit, 1, 0, kind, 20)
+            assert task.title == writing_grammar_title(unit, kind)
+            assert unit["chapter_title"] in task.title
+            assert unit["title"] in task.title

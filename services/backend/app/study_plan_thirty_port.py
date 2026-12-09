@@ -630,7 +630,14 @@ def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
         old_id = units[-2] if len(units) >= 4 else book
         replacement = RETIRED_WRITING_GRAMMAR.get(old_id) or RETIRED_WRITING_GRAMMAR.get(book)
         if row["source_key"].startswith("skill-grammar:writing:") and old_id in writing:
-            task = grammar_plan_task(writing[old_id], day, slot, kind, row["minutes"])
+            # Keep the exact assigned rule even if the previous title or group is stale.
+            # If this is the owner's original authored slot, retain its coaching focus.
+            authored = schedule[day - 1]["tasks"][0]
+            canonical = grammar_plan_task(writing[old_id], day, slot, kind, row["minutes"])
+            if owner and kind == "grammar" and authored.source_key == canonical.source_key:
+                task = replace(authored, minutes=row["minutes"])
+            else:
+                task = canonical
         elif replacement:
             task = grammar_plan_task(writing[replacement], day, slot, kind, row["minutes"])
         elif kind == "writing":
@@ -649,7 +656,7 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
         WHERE cycle_id=$1 AND day_number >= $2 AND kind IN ('grammar','writing')
           AND completed_at IS NULL AND (
             source_key LIKE 'skill-grammar:speaking:%'
-            OR source_key LIKE 'skill-grammar:writing:advanced:%'
+            OR source_key LIKE 'skill-grammar:writing:%'
             OR split_part(source_key, ':', 4)=ANY($3::text[])
             OR split_part(source_key, ':', 3)=ANY($4::text[])
             OR substring(href from '[?&]book=([^&]+)')=ANY($3::text[])
@@ -661,7 +668,9 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
     replacements = writing_grammar_replacements(cycle, rows, owner=owner)
     await con.executemany("""UPDATE study_plan_30_tasks
         SET title=$4,href=$5,source_key=$6,stage_index=$7,block_weights=$8
-        WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL""",
+        WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL
+          AND (title,href,source_key,stage_index,block_weights)
+              IS DISTINCT FROM ($4,$5,$6,$7,$8)""",
         [(cycle["id"], *task) for task in replacements])
 
 

@@ -19,7 +19,7 @@ from .study_plan_owner_curriculum import (owner_listening_mcq_ordinal,
     owner_speaking_part, owner_writing_assignments)
 from .study_plan_personalization import Personalization, essay_day
 from .study_plan_speaking import load_speaking_topics
-from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog
+from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog, writing_grammar_title
 from .vocabulary_packs_port import available_topic_packs
 
 LOG = logging.getLogger(__name__)
@@ -474,8 +474,8 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
             pools[kind].append({
                 "source_key": "skill-grammar:" + ":".join((
                     unit["source"], unit["group"], unit["id"], "0")),
-                "title": (("Writing lesson · " + {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}[unit["group"]] + " — ") if kind == "writing_lesson"
-                          else "Speaking lesson — ") + str(unit["title"]),
+                "title": (writing_grammar_title(unit, "writing") if kind == "writing_lesson"
+                          else "Speaking lesson — " + str(unit["title"])),
                 "href": unit["href"],
                 "level": unit["level"],
             })
