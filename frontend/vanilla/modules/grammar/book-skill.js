@@ -14,6 +14,18 @@ const TRACKS={
  writing:{title:'Grammar for Writing',subtitle:'Academic Task 1, General Task 1 va Task 2 uchun yozma grammatika va uslub.',groups:[['academic','Academic Task 1'],['general','General Task 1'],['task2','Task 2'],['advanced','Advanced Task 2']]}
 };
 
+// Recommended practice difficulty, not an official CEFR certification.
+ // Keep task groups, source IDs and evidence keys independent of the display filter.
+const WRITING_LEVELS={
+ A2:[6,31,32,40,42,45],
+ B1:[1,2,3,4,5,8,10,12,13,14,15,17,19,20,26,29,30,35,36,37,38,39,41,43,44,47,49,55,56,57,61,66,81,82,83,85,86,87,92],
+ B2:[7,9,11,16,18,21,22,23,24,25,27,28,33,34,46,48,50,51,52,53,54,58,59,60,62,63,64,70,71,72,74,76,77,78,84,88,91,93,108,116],
+ C1:[65,67,68,69,73,75,79,80,96,100,101,102,103,107,112,113,117,118,120]
+};
+const writingLevelById=new Map(Object.entries(WRITING_LEVELS).flatMap(([level,ids])=>
+ ids.map(id=>['wr-'+String(id).padStart(3,'0'),level])));
+export function writingPracticeLevel(id){return writingLevelById.get(id)??null;}
+
 const sourceCache = new Map();
 function readSkillSource(track, group) {
   const key = track + ':' + group;
@@ -76,8 +88,10 @@ function courseCard(meta,progress,context,track){
  const count=countProgress(meta,progress);
  const action=count.done===count.total?localized(context,'Tugallangan','Completed'):count.done?localized(context,'Davom etish','Continue'):localized(context,'Boshlash','Start');
  const href=grammarPracticeHref('/app/grammar?tab='+encodeURIComponent(track)+'&book='+encodeURIComponent(meta.id));
- return h('article',{class:'grammar-book-card grammar-skill-card','data-grammar-skill-unit':meta.id},
-  h('div',{class:'grammar-book-card-top'},h('span',{class:'grammar-book-code'},meta.code+' · '+meta.lessons),h('span',{class:'grammar-book-stage'},localized(context,'4 bosqich','4 stages'))),
+ const level=track==='writing'?writingPracticeLevel(meta.id):null;
+ const code=(level?level+' · ':'')+meta.code+' · '+meta.lessons;
+ return h('article',{class:'grammar-book-card grammar-skill-card','data-grammar-skill-unit':meta.id,...(level?{'data-writing-practice-level':level}:{})},
+  h('div',{class:'grammar-book-card-top'},h('span',{class:'grammar-book-code'},code),h('span',{class:'grammar-book-stage'},localized(context,'4 bosqich','4 stages'))),
   h('h2',{class:'grammar-book-card-title'},meta.title),
   h('p',{class:'grammar-book-card-summary'},meta.summary),
   h('div',{class:'grammar-book-card-bottom'},
@@ -99,16 +113,29 @@ export function mountSkillBookCatalog(context,host,track){
  }
  const search=h('input',{type:'search',class:'grammar-book-search',placeholder:localized(context,'Mavzuni qidiring…','Search grammar…'),'aria-label':localized(context,'Qidiruv','Search'),'data-grammar-skill-search':track});
  const searchBox=h('label',{class:'grammar-book-search-box'},h('span',{class:'grammar-book-search-icon','aria-hidden':'true'},'⌕'),search);
- const buttons=config.groups.map(([key,label])=>h('button',{type:'button',class:'btn-secondary grammar-book-level','data-grammar-skill-group':key,'aria-pressed':String(key===config.groups[0][0])},label));
- const groupBox=h('div',{class:'grammar-book-level-group grammar-skill-groups',role:'group','aria-label':localized(context,'Darajalar','Groups')},buttons);
+ const writing=track==='writing';
+ const groups=writing?[['all',localized(context,'Barcha Tasklar','All tasks')],...config.groups]:config.groups;
+ const buttons=groups.map(([key,label])=>h('button',{type:'button',class:'btn-secondary grammar-book-level','data-grammar-skill-group':key,'aria-pressed':String(key===groups[0][0])},label));
+ const groupBox=h('div',{class:'grammar-book-level-group grammar-skill-groups',role:'group','aria-label':writing?localized(context,'Writing topshiriqlari','Writing task types'):localized(context,'Darajalar','Groups')},buttons);
+ const levelButtons=writing?['all',...Object.keys(WRITING_LEVELS)].map(level=>h('button',{
+  type:'button',class:'btn-secondary grammar-book-level','data-grammar-writing-level':level,
+  'aria-pressed':String(level==='all')
+ },level==='all'?localized(context,'Barcha darajalar','All levels'):level)):[];
+ const levelLabel=localized(context,'Tavsiya etiladigan mashq darajasi','Recommended practice level');
+ const levelBox=writing?h('div',{class:'flex w-full flex-col gap-2','data-grammar-writing-levels':''},
+  h('span',{class:'field-label'},levelLabel),
+  h('div',{class:'grammar-book-level-group grammar-skill-groups',role:'group','aria-label':levelLabel},levelButtons)):null;
  const grid=h('div',{class:'grammar-book-grid','data-grammar-skill-grid':track},entries.map(entry=>entry.node));
  const count=h('p',{class:'grammar-book-count',role:'status'});
  const empty=h('p',{class:'grammar-book-empty',hidden:true},localized(context,'Hech qanday dars topilmadi.','No lesson matched the search.'));
- let selected=config.groups[0][0];
+ let selected=groups[0][0],selectedLevel='all';
  const refresh=()=>{
   const needle=search.value.trim().toLocaleLowerCase();let visible=0;
   for(const entry of entries){
-   const matches=entry.meta.group===selected&&(entry.meta.title+' '+entry.meta.summary+' '+entry.meta.code).toLocaleLowerCase().includes(needle);
+   const level=writing?writingPracticeLevel(entry.meta.id):null;
+   const matches=(!writing?entry.meta.group===selected:selected==='all'||entry.meta.group===selected)
+    &&(!writing||selectedLevel==='all'||level===selectedLevel)
+    &&(entry.meta.title+' '+entry.meta.summary+' '+entry.meta.code+' '+(level??'')).toLocaleLowerCase().includes(needle);
    entry.node.hidden=!matches;if(matches)visible++;
   }
   for(const button of buttons){
@@ -117,13 +144,20 @@ export function mountSkillBookCatalog(context,host,track){
    button.classList.toggle('btn-primary',active);
    button.classList.toggle('btn-secondary',!active);
   }
+  for(const button of levelButtons){
+   const active=button.dataset.grammarWritingLevel===selectedLevel;
+   button.setAttribute('aria-pressed',String(active));
+   button.classList.toggle('btn-primary',active);
+   button.classList.toggle('btn-secondary',!active);
+  }
   count.textContent=visible+' '+localized(context,'ta dars','lessons');empty.hidden=visible>0;
  };
  search.addEventListener('input',refresh,{signal:context.signal});
  for(const button of buttons)button.addEventListener('click',()=>{selected=button.dataset.grammarSkillGroup;refresh()},{signal:context.signal});
+ for(const button of levelButtons)button.addEventListener('click',()=>{selectedLevel=button.dataset.grammarWritingLevel;refresh()},{signal:context.signal});
  host.append(h('section',{class:'grammar-book-catalog grammar-skill-catalog','data-grammar-skill-catalog':track,'data-route-usable':'grammar-skill-'+track},
   h('header',{class:'grammar-book-heading'},h('h1',{},config.title),h('p',{},config.subtitle)),
-  h('div',{class:'grammar-book-controls'},searchBox,groupBox),count,grid,empty));
+  h('div',{class:'grammar-book-controls'},searchBox,groupBox),levelBox,count,grid,empty));
  refresh();
 }
 export async function mountSkillBookDetail(context,host,track,unitId){
