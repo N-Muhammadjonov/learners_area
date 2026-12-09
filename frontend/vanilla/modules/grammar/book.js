@@ -5,7 +5,9 @@ import {renderInteractiveBook} from './book-runtime.js';
 import {grammarPracticeHref, isConversationBook} from './practice-route.js';
 import {BackLink} from '../shared/presentation.js';
 
-const LEVELS = ['B1', 'B2', 'C1', 'C2'];
+const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+// Content storage and backend evidence use the existing four book groups.
+// Catalogue filters must use each unit's actual CEFR code instead.
 const GROUP = code => ['A0', 'A1', 'A2', 'B1'].includes(code) ? 'B1' : code;
 const LOADERS = {
   B1: () => import('./book-content-b1.js'),
@@ -85,19 +87,19 @@ export function mountBookCatalog(ctx, host) {
     h('span', {class: 'grammar-book-search-icon', 'aria-hidden': 'true'}, '⌕'), search);
   const buttons = LEVELS.map(level => h('button', {
     type: 'button', class: 'btn-secondary grammar-book-level',
-    'data-grammar-book-level': level, 'aria-pressed': String(level === 'B1'),
+    'data-grammar-book-level': level, 'aria-pressed': String(level === 'A0'),
   }, level));
   const entries = bookIndex.filter(unit => !isConversationBook(unit.id))
     .map(unit => ({unit, node: card(unit, saved, t)}));
   const grid = h('div', {class: 'grammar-book-grid', 'data-grammar-book-grid': ''}, entries.map(x => x.node));
   const count = h('p', {class: 'grammar-book-count', role: 'status'});
   const empty = h('p', {class: 'grammar-book-empty', hidden: true}, t.empty);
-  let selected = 'B1';
+  let selected = 'A0';
   const refresh = () => {
     const query = search.value.trim().toLocaleLowerCase();
     let visible = 0;
     for (const {unit, node} of entries) {
-      const found = GROUP(unit.code) === selected
+      const found = unit.code === selected
         && (unit.title + ' ' + unit.summary + ' ' + unit.code).toLocaleLowerCase().includes(query);
       node.hidden = !found;
       if (found) visible++;
