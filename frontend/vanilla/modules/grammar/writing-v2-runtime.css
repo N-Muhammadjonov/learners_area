@@ -27,8 +27,8 @@
  --good:rgb(var(--workspace-good, 127 225 174));
  --bad:rgb(var(--workspace-bad, 255 146 154));
  --warn:rgb(var(--workspace-warn, 239 206 133));
- --writing-button-bg:rgb(var(--accent, 49 103 203));
- --writing-button-ink:rgb(var(--accent-contrast, 255 255 255));
+ --writing-button-bg:#3167cb;
+ --writing-button-ink:#fff;
  color:var(--text);
 }
 .writing-book{font:15px/1.55 var(--font-sans,system-ui,sans-serif);width:100%;min-width:0;color:var(--text)}

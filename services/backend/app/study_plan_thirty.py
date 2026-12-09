@@ -210,7 +210,7 @@ def writing_grammar_title(unit: dict, kind: str, *, stage: int = 0, focus: str |
     rule = unit["title"]
     chapter = unit.get("chapter_title") or rule
     label = chapter if chapter == rule else f"{chapter} — {rule}"
-    prefix = "Writing lesson" if kind == "writing" else "Grammar"
+    prefix = "Writing lesson" if kind == "writing" else "IELTS 7+ Grammar" if focus else "Grammar"
     objective = f" · {focus}" if focus else ""
     return f"{group} · {prefix} — {label}{objective} · {STAGE_NAMES[stage]}"[:350]
 

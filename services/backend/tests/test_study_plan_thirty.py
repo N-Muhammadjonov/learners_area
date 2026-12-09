@@ -810,6 +810,13 @@ def test_saved_writing_plan_refreshes_every_group_without_losing_owner_focus():
         assert record[5] == row["source_key"]
     owner_plan = make_thirty_day_schedule("B2", START, intensive=True)
     assert owner_plan[1]["tasks"][0].title == titles[0]
+    assert "IELTS 7+ Grammar" in titles[0]
+    # Reopening the already repaired plan must not issue any writes.
+    for row, record in zip(rows, con.records):
+        row.update(zip(("title", "href", "source_key", "stage_index", "block_weights"), record[3:]))
+    con.records = []
+    asyncio.run(_repair_writing_grammar(con, cycle, owner=True))
+    assert con.records == []
 
 
 def test_new_writing_plan_names_match_chapters_and_rules():
@@ -830,3 +837,18 @@ def test_new_writing_plan_names_match_chapters_and_rules():
             assert task.title == writing_grammar_title(unit, kind)
             assert unit["chapter_title"] in task.title
             assert unit["title"] in task.title
+
+def test_saved_writing_plan_uses_known_rule_id_and_does_not_guess_unknown_ids():
+    cycle = {"cefr_level": "B2", "started_on": START, "revision": 1, "duration_days": 30}
+    rows = [
+        {"day_number": 1, "slot": 0, "kind": "grammar", "minutes": 20,
+         "href": "/app/grammar/practice?book=wr-078&track=writing&from=plan",
+         "source_key": "old-writing-key"},
+        {"day_number": 2, "slot": 0, "kind": "grammar", "minutes": 20,
+         "href": "/app/grammar?tab=writing&book=wr-999",
+         "source_key": "skill-grammar:writing:task2:wr-999:0"},
+    ]
+    replacements = list(writing_grammar_replacements(cycle, rows))
+    assert len(replacements) == 1
+    assert replacements[0][3:5] == ("/app/grammar?tab=writing&book=wr-078",
+                                    "skill-grammar:writing:task2:wr-078:0")
