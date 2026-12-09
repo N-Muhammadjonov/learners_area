@@ -2168,7 +2168,7 @@
     "frontend/vanilla/modules/unavailable.js": "513206635a5987d77a997c39ed7b004ba076bbafa4e171db4d2f4b342d2993d6",
     "frontend/vanilla/modules/video/detail.js": "99cef086968b93d0ceedf5ad6d825bfa00c418c93ca12d1b6014c01db0002516",
     "frontend/vanilla/modules/video/direct-player.js": "c8c710b4e46bd2260c901fde8efc9abb9458bb7189f93aff0d86f57d8b7ee88e",
-    "frontend/vanilla/modules/video/library.js": "5e462c5fbf5cb2f53c7093fbc884ffa6f9d5def532282fa69256f73ff50aa055",
+    "frontend/vanilla/modules/video/library.js": "867a303f49e2c0f79223640113f48a699d5f80579cc0fe84ef0bf6369f3394d4",
     "frontend/vanilla/modules/video/provider.js": "460f21fd969c680d4dc3072c8182594c3a6c09485462bc3c0d8003b45d02d3e9",
     "frontend/vanilla/modules/video/reflection-recorder.js": "ec7f635ab6ea952d2858a8c041f312daa257455ecd5b1364bfb4712e75ff85f3",
     "frontend/vanilla/modules/video/studio.js": "14d8d0e8dd561488d26a88f231b19516207e24f38cd86f3b3381334a48ec749a",
