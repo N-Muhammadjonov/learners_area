@@ -38,12 +38,12 @@ def test_requires_a_real_cefr_level_from_the_profile():
 
 def test_grammar_catalog_reuses_authored_lessons_and_their_real_links():
     content = read_grammar_catalog()
-    assert len(content) == 667
+    assert len(content) == 761
     assert sum(unit["source"] == "mastery" for unit in content) == 390
     assert len({(unit["source"], unit["id"]) for unit in content}) == len(content)
     assert sum(unit["source"] == "legacy" for unit in content) == 80
     assert sum(unit["source"] == "speaking" for unit in content) == 77
-    assert sum(unit["source"] == "writing" for unit in content) == 120
+    assert sum(unit["source"] == "writing" for unit in content) == 214
     for unit in content:
         assert unit["href"].startswith("/app/grammar")
         if unit["source"] in ("speaking", "writing"):
@@ -235,9 +235,22 @@ def test_grammar_answer_manifest_matches_authored_skill_curriculum():
                 assert rule["id"] not in writing_rules
                 writing_rules[rule["id"]] = rule
     assert len(writing_rules) == 120
+    writing_course = {}
+    for group in ("A", "GT", "E", "G", "L"):
+        for lesson in json.loads((source_root / "writing-course" / f"{group}.json").read_text()):
+            writing_course["wc-" + lesson["id"]] = lesson
+    assert len(writing_course) == 94
     for (track, group), metadata in by_group.items():
         if track == "writing":
             for unit in metadata:
+                if unit["id"] in writing_course:
+                    lesson = writing_course[unit["id"]]
+                    source = f"skill-grammar:writing:{group}:{unit['id']}:0"
+                    exercises = lesson["exercises"]
+                    choices = [[str(exercises[key]["right"])] for key in ("focus", "concept", "probe")]
+                    assert _score_skill_stage(source, choices, writing_course=True)["passed"]
+                    assert not _score_skill_stage(source, [["wrong"]] * 3, writing_course=True)["passed"]
+                    continue
                 rule = writing_rules[unit["id"]]
                 actual = [[item["answer"] for item in rule["practice"] if item["stage"] == 1 and item["kind"] == kind] for kind in ("mcq", "judge", "match")]
                 assert answers[(track,group,unit["id"])] == actual
@@ -765,7 +778,7 @@ def test_speaking_topic_materials_include_all_parts():
     assert "topic=work+%26+study" in pools["part1"][0]["href"]
     assert "promptId" not in pools["part1"][0]["href"]
 
-def test_saved_writing_plan_refreshes_every_group_without_losing_owner_focus():
+def test_saved_writing_plan_refreshes_every_group_to_current_topic_titles():
     cycle = {"id": "fixture", "cefr_level": "B2", "started_on": START,
              "revision": 1, "duration_days": 30, "current_day": 1}
     rows = [
@@ -799,11 +812,9 @@ def test_saved_writing_plan_refreshes_every_group_without_losing_owner_focus():
     asyncio.run(_repair_writing_grammar(con, cycle, owner=True))
     assert len(con.records) == 4
     titles = [r[3] for r in con.records]
-    assert "Quantifiers and subject–verb agreement" in titles[0]
-    assert "Subject-verb agreement inside long academic sentences" in titles[0]
-    assert "Task 1 Academic" in titles[1] and "Introduction and overview" in titles[1]
-    assert "Task 1 General" in titles[2] and "Purpose sentences" in titles[2]
-    assert "Task 2" in titles[3] and "Quantifiers and generalisations" in titles[3]
+    from app.writing_course import topic_for
+    for title, old_id in zip(titles, ("wr-083", "wr-001", "wr-032", "wr-078")):
+        assert topic_for(old_id)["title"] in title
     for row, record in zip(rows, con.records):
         assert record[1:3] == (row["day_number"], row["slot"])
         assert record[4] == row["href"]
@@ -819,24 +830,31 @@ def test_saved_writing_plan_refreshes_every_group_without_losing_owner_focus():
     assert con.records == []
 
 
-def test_new_writing_plan_names_match_chapters_and_rules():
-    from app.study_plan_thirty import grammar_plan_task, writing_grammar_title
+def test_new_writing_plan_uses_current_topics_and_scores_their_choices():
+    from app.writing_course import topic_for
     catalog = read_grammar_catalog()
-    index = json.loads((Path(__file__).resolve().parents[3] / "frontend" / "vanilla" /
-                        "modules" / "grammar" / "writing-v2" / "index.json").read_text())
-    rules = {r["id"]: r for r in index["rules"]}
-    chapters = {c["id"]: c for c in index["chapters"]}
-    writing = [u for u in catalog if u["source"] == "writing"]
-    assert len(writing) == 120
-    for unit in writing:
-        assert unit["chapter_id"] == rules[unit["id"]]["chapter"]
-        assert unit["chapter_title"] == chapters[unit["chapter_id"]]["title"]
-        assert unit["title"] == rules[unit["id"]]["title"]
-        for kind in ("grammar", "writing"):
-            task = grammar_plan_task(unit, 1, 0, kind, 20)
-            assert task.title == writing_grammar_title(unit, kind)
-            assert unit["chapter_title"] in task.title
-            assert unit["title"] in task.title
+    current = [u for u in catalog if u["source"] == "writing" and u["id"].startswith("wc-")]
+    assert len(current) == 94
+    for unit in current:
+        assert unit["title"] == topic_for(unit["id"])["title"]
+        assert unit["href"].endswith("book=" + unit["id"])
+        source = f"skill-grammar:writing:{unit['group']}:{unit['id']}:0"
+        correct = topic_for(unit["id"])["answers"]
+        assert _score_skill_stage(source, correct, writing_course=True)["passed"]
+        wrong = [[str((int(block[0]) + 1) % 3)] for block in correct]
+        assert not _score_skill_stage(source, wrong, writing_course=True)["passed"]
+
+    for level in ("B1", "B2", "C1"):
+        plan = make_thirty_day_schedule(level, START)
+        writing = [task for day in plan for task in day["tasks"][:1]
+                   if task.source_key.startswith("skill-grammar:writing:")]
+        assert writing
+        assert all("book=wc-" in task.href for task in writing)
+
+    source = "skill-grammar:writing:task2:wr-083:0"
+    assert _score_skill_stage(source, topic_for("wr-083")["answers"], writing_course=True)["passed"]
+    assert not _score_skill_stage(source, [["99"], ["98"], ["97"]], writing_course=True)["passed"]
+
 
 def test_saved_writing_plan_uses_known_rule_id_and_does_not_guess_unknown_ids():
     cycle = {"cefr_level": "B2", "started_on": START, "revision": 1, "duration_days": 30}

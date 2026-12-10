@@ -28,6 +28,7 @@ from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
     enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
     owner_foundation_exercises, owner_retention_target)
+from .writing_course import topic_for
 
 router = APIRouter(prefix="/api/study-plan/monthly/sequence")
 OWNER_BASELINE_BANDS = {"listening": 6.5, "reading": 7.0, "writing": 5.5, "speaking": 6.0}
@@ -108,13 +109,17 @@ def _skill_answer_bank() -> dict[tuple[str, str, str], list[list[str]]]:
     return _SKILL_ANSWERS
 
 
-def _score_skill_stage(source_key: str, answers: object) -> dict | None:
+def _score_skill_stage(source_key: str, answers: object, *, writing_course: bool = False) -> dict | None:
     """Grade actual first-stage choices using the backend's source-owned key."""
     parts = source_key.split(":")
     if len(parts) != 5 or parts[0] != "skill-grammar" or parts[4] != "0":
         return None
     group = "task2" if parts[1] == "writing" and parts[2] == "advanced" else parts[2]
-    expected = _skill_answer_bank().get((parts[1], group, parts[3]))
+    if writing_course or parts[3].startswith("wc-"):
+        topic = topic_for(parts[3]) if parts[1] == "writing" else None
+        expected = topic["answers"] if topic else None
+    else:
+        expected = _skill_answer_bank().get((parts[1], group, parts[3]))
     if not expected or not isinstance(answers, list) or len(answers) != 3:
         return None
     grades = []
@@ -965,7 +970,8 @@ async def verify_skill_grammar(req: Request) -> JSONResponse:
         return error
     body = await core.payload(req)
     if (not isinstance(body, dict) or not {"day", "answers"} <= set(body)
-            or set(body) - {"day", "answers", "kind"}):
+            or set(body) - {"day", "answers", "kind", "course"}
+            or body.get("course") not in (None, "writing-course")):
         return failure("invalid_evidence", 400)
     day, answers = body.get("day"), body.get("answers")
     kind = body.get("kind", "grammar")
@@ -990,7 +996,8 @@ async def verify_skill_grammar(req: Request) -> JSONResponse:
             return failure("invalid_evidence", 409)
         if task["completed_at"]:
             return response(await _current(con, user["id"], now, owner=owner))
-        result = _score_skill_stage(task["source_key"], answers)
+        result = _score_skill_stage(task["source_key"], answers,
+                                    writing_course=body.get("course") == "writing-course")
         if result is None:
             return failure("invalid_evidence", 400)
         if not result["passed"]:

@@ -2,7 +2,8 @@ import {h} from '../../js/native.js';
 import {BackLink} from '../shared/presentation.js';
 import {renderInteractiveBook} from './book-runtime.js';
 import {skillBookIndex} from './book-skill-index.js';
-import {mountWritingV2Catalog,mountWritingV2Detail,loadWritingAsset} from './writing-v2.js';
+import {mountWritingV2Catalog,mountWritingV2Detail} from './writing-v2.js';
+import {warmWritingCourseIndex} from './writing-course/site.js';
 import {bookIndex} from './book-index.js';
 import {storedBookProgress} from './book.js';
 import {adaptSkillUnit} from './book-skill-adapter.js';
@@ -48,7 +49,7 @@ export async function warmSkillBooks(allowed = () => true) {
       catch { /* A failed optional warm is retried when the lesson is opened. */ }
     }
   };
-  await Promise.all([worker(),worker(),allowed()?loadWritingAsset('index.json').catch(()=>{}):Promise.resolve()]);
+  await Promise.all([worker(),worker(),allowed()?warmWritingCourseIndex().catch(()=>{}):Promise.resolve()]);
 }
 
 const localized=(context,uz,en)=>context.locale==='en'?en:uz;

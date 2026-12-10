@@ -4,7 +4,7 @@ import {BackLink} from '../shared/presentation.js';
 import {api} from '../../js/api-client.js';
 import {SEQUENCE_API} from '../study-plan/sequence-view.js';
 import {grammarPracticeHref} from './practice-route.js';
-import {mountWritingV3Book} from './writing-v3-runtime.js';
+import {mountSiteWritingCourse,writingPracticeHref} from './writing-course/site.js';
 
 const PATH='/modules/grammar/writing-v2/';
 const GROUPS={academic:'Academic Task 1',general:'General Task 1',task2:'Task 2'};
@@ -74,7 +74,7 @@ async function verifyWritingPlan(context,ruleId,answers){
   if(context.signal?.aborted)return '';
   const task=data?.days?.[data.currentDay-1]?.tasks?.find(t=>isWritingPlanTask(t,ruleId));
   if(data?.state!=='active'||!task)return tr(context,'Mashqlar brauzerda saqlandi. Joriy rejada bu qoida belgilanmagan.','Exercises saved in this browser; this rule is not assigned in the current plan.');
-  const result=await api.request(SEQUENCE_API+'/grammar/verify',{method:'POST',signal:context.signal,body:{day:data.currentDay,answers,kind:task.kind}});
+  const result=await api.request(SEQUENCE_API+'/grammar/verify',{method:'POST',signal:context.signal,body:{day:data.currentDay,answers,kind:task.kind,course:"writing-course"}});
   if(context.signal?.aborted)return '';
   if(!result?.days)throw Error('invalid_plan_response');
   return tr(context,'Rejadagi dars serverda tasdiqlandi.','Plan lesson verified by the server.');
@@ -96,25 +96,18 @@ async function mountWritingBook(context,host,id=null){
  const status=h('p',{role:'status',class:'grammar-book-count'},tr(context,'Kitob yuklanmoqda…','Loading book…'));
  const retry=h('button',{type:'button',class:'btn-secondary',hidden:true},tr(context,'Qayta urinish','Try again'));
  const target=h('div',{class:'grammar-book-exercise-host','data-grammar-skill-exercise':id||'writing'});
+ const backHref=id?.startsWith('wp-')&&id!=='wp-practice'?writingPracticeHref():'/app/grammar?tab=writing';
  const section=id?h('section',{class:'grammar-book-detail grammar-skill-detail','data-route-usable':'grammar-skill-writing-detail','data-grammar-skill-detail':id},
-  BackLink({fallbackHref:'/app/grammar?tab=writing',label:'Back',className:'btn-ghost grammar-book-back','data-grammar-skill-back':''}),status,retry,target):
+  BackLink({fallbackHref:backHref,label:'Back',className:'btn-ghost grammar-book-back','data-grammar-skill-back':''}),status,retry,target):
   h('section',{class:'grammar-book-catalog grammar-skill-catalog','data-grammar-skill-catalog':'writing','data-route-usable':'grammar-skill-writing'},status,retry,target);
  host.replaceChildren(section);
  async function load(){
   retry.hidden=true;status.hidden=false;
   try{
-   const data=await loadWritingCurriculum();
+   const mounted=await mountSiteWritingCourse(context,target,id,
+    answers=>verifyWritingPlan(context,id,answers));
    if(context.signal?.aborted)return;
-   if(id&&!resolveWritingEntry(data.index,id)){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return}
-   const shadow=target.shadowRoot||target.attachShadow({mode:'open'});
-   const doc=document.documentElement;
-   const siteTheme=doc.dataset.theme;
-   const initialTheme=siteTheme==='day'||siteTheme==='light'?'light':siteTheme==='night'||siteTheme==='dark'?'dark':doc.classList.contains('light')?'light':doc.classList.contains('dark')?'dark':(window.matchMedia?.('(prefers-color-scheme: light)').matches?'light':'dark');
-   mountWritingV3Book(shadow,{chapters:data.chapters,models:data.models,foundation:data.foundation,learningRoute:data.learningRoute,
-    storageKey:writingBookStorageKey(context),legacyStorageKeys:data.chapters.map(c=>writingChapterStorageKey(context,c.id)),
-    initialRule:id,initialTheme,signal:context.signal,
-    onNavigate:chapterId=>void context.navigate(grammarPracticeHref('/app/grammar?tab=writing&book='+encodeURIComponent(chapterId))),
-    onVerify:(ruleId,answers)=>verifyWritingPlan(context,ruleId,answers)});
+   if(!mounted){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return;}
    status.hidden=true;
   }catch(error){
    if(!context.signal?.aborted){status.textContent=tr(context,'Kitob yuklanmadi.','Could not load book.');retry.hidden=false}
