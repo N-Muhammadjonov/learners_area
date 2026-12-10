@@ -1,11 +1,13 @@
 
 import {h} from '../../js/native.js';
 import {bookIndex} from './book-index.js';
+import {masteryIndex} from './mastery-v62/index.js';
+import {mountMasteryDetail, masteryProgress} from './mastery-v62/native.js';
 import {renderInteractiveBook} from './book-runtime.js';
 import {grammarPracticeHref, isConversationBook} from './practice-route.js';
 import {BackLink} from '../shared/presentation.js';
 
-const LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVELS = ['Pre-A1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 // Content storage and backend evidence use the existing four book groups.
 // Catalogue filters must use each unit's actual CEFR code instead.
 const GROUP = code => ['A0', 'A1', 'A2', 'B1'].includes(code) ? 'B1' : code;
@@ -78,7 +80,7 @@ function card(unit, progress, t) {
 }
 export function mountBookCatalog(ctx, host) {
   ensureStyle();
-  const t = translation(ctx), saved = storedBookProgress(ctx);
+  const t = translation(ctx), saved = masteryProgress(ctx);
   const search = h('input', {
     type: 'search', class: 'grammar-book-search',
     placeholder: t.searchHint, 'aria-label': t.search, 'data-grammar-book-search': '',
@@ -87,20 +89,19 @@ export function mountBookCatalog(ctx, host) {
     h('span', {class: 'grammar-book-search-icon', 'aria-hidden': 'true'}, '⌕'), search);
   const buttons = LEVELS.map(level => h('button', {
     type: 'button', class: 'btn-secondary grammar-book-level',
-    'data-grammar-book-level': level, 'aria-pressed': String(level === 'A0'),
+    'data-grammar-book-level': level, 'aria-pressed': String(level === 'Pre-A1'),
   }, level));
-  const entries = bookIndex.filter(unit => !isConversationBook(unit.id))
+  const entries = masteryIndex
     .map(unit => ({unit, node: card(unit, saved, t)}));
   const grid = h('div', {class: 'grammar-book-grid', 'data-grammar-book-grid': ''}, entries.map(x => x.node));
   const count = h('p', {class: 'grammar-book-count', role: 'status'});
   const empty = h('p', {class: 'grammar-book-empty', hidden: true}, t.empty);
-  let selected = 'A0';
+  let selected = 'Pre-A1';
   const refresh = () => {
     const query = search.value.trim().toLocaleLowerCase();
     let visible = 0;
     for (const {unit, node} of entries) {
-      const found = unit.code === selected
-        && (unit.title + ' ' + unit.summary + ' ' + unit.code).toLocaleLowerCase().includes(query);
+      const found = (!query ? unit.code === selected : (unit.title + ' ' + unit.summary + ' ' + unit.code + ' ' + unit.id + ' ' + unit.lessons).toLocaleLowerCase().includes(query));
       node.hidden = !found;
       if (found) visible++;
     }
@@ -130,6 +131,8 @@ export function mountBookCatalog(ctx, host) {
   refresh();
 }
 export async function mountBookDetail(ctx, host, id) {
+  ensureStyle();
+  if (masteryIndex.some(unit => unit.id === id)) return mountMasteryDetail(ctx, host, id);
   const catalogue = isConversationBook(id) ? '/app/grammar?tab=speaking' : '/app/grammar/lessons';
   const back = () => BackLink({fallbackHref: catalogue, label: 'Back',
     className: 'btn-ghost grammar-book-back', 'data-grammar-book-back': ''});
