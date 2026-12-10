@@ -101,7 +101,7 @@ async def grammar_book(req: Request):
     stage = body.get("stage")
     exercise = body.get("exercise")
     answers = body.get("answers")
-    if level not in ("b1", "b2", "c1", "c2") or not isinstance(unit_id, str) or len(unit_id) > 40:
+    if level not in ("b1", "b2", "c1", "c2", "v62") or not isinstance(unit_id, str) or len(unit_id) > 40:
         return core.j({"error": "invalid_input"}, 400, PRIVATE)
     if type(stage) is not int or type(exercise) is not int or stage < 0 or exercise < 0 or stage > 6 or exercise > 40:
         return core.j({"error": "invalid_input"}, 400, PRIVATE)
