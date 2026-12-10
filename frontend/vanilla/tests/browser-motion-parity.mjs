@@ -107,12 +107,13 @@ async function compareState(theme,width,preference){
   // Writing chapter's offline tokens must resolve in the embedded ShadowRoot.
   // Check the real lesson in both themes and at both viewport sizes.
   await page.goto(origin+'/app/grammar/practice?book=wr-078&track=writing&from=plan');
-  const writing=page.locator('.writing-book');
+  const writing=page.locator('[data-grammar-skill-exercise="wr-078"]').locator('.writing-book-surface');
   await writing.waitFor();
   await page.waitForFunction(()=>{
    const root=document.querySelector('[data-grammar-skill-exercise="wr-078"]')?.shadowRoot;
-   return !!root?.querySelector('link[rel="stylesheet"]')?.sheet;
+   return !!root?.querySelector('link[href="/modules/grammar/writing-v3-runtime.css"]')?.sheet;
   });
+  assert.equal(await writing.evaluate(node=>getComputedStyle(node).colorScheme),theme==='day'?'light':'dark');
   const stageTabs=writing.locator('.tabs button');
   assert.equal(await stageTabs.count(),5);
   const style=async locator=>locator.evaluate(n=>{
@@ -126,7 +127,7 @@ async function compareState(theme,width,preference){
   assert.notEqual(active.border,inactive.border);
   assert.notEqual(inactive.background,'rgba(0, 0, 0, 0)');
   assert.notEqual(rule.background,'rgba(0, 0, 0, 0)');
-  assert.equal(rule.radius,'18px');
+  assert.equal(rule.radius,'15px');
   await stageTabs.nth(1).click();
   assert.equal(await stageTabs.nth(1).getAttribute('aria-pressed'),'true');
   assert.equal(await stageTabs.nth(0).getAttribute('aria-pressed'),'false');
@@ -135,7 +136,7 @@ async function compareState(theme,width,preference){
   assert.equal(practice.width,'1px');
   assert.notEqual(practice.background,'rgba(0, 0, 0, 0)');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
-  return {companion,dockStyle,calendar,examBack,scrollable};
+  return {companion,dockStyle,calendar,examBack,scrollable,writing:{inactive,active,rule,practice}};
  }finally{await context.close();}
 }
 
