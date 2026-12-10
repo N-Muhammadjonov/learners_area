@@ -239,14 +239,24 @@ def owner_retention_target(day: int) -> tuple[str, str, str]:
     )
 
 
+OWNER_MASTERY_REPLACEMENTS = {
+    "b2-9": "GM-T286", "b2-13": "GM-T358", "b2-1": "GM-T255",
+    "b2-6": "GM-T292", "b2-10": "GM-T301", "c1-8": "GM-T329",
+    "c1-5": "GM-T348", "c1-7": "GM-T356", "c1-11": "GM-T358",
+    "c1-2": "GM-T363",
+}
+
+
 def select_owner_grammar(level: str, day: int, catalog: list[dict]) -> tuple[dict, str] | None:
     """Use source-authored B2/C1 material; never invent exam content."""
     if level != "B2" or day < 1 or day > len(OWNER_GRAMMAR_SEQUENCE):
         return None
     unit_id, focus = OWNER_GRAMMAR_SEQUENCE[day - 1]
+    if any(candidate.get("source") == "mastery" for candidate in catalog):
+        unit_id = OWNER_MASTERY_REPLACEMENTS.get(unit_id, unit_id)
     unit = next((candidate for candidate in catalog
                  if candidate.get("id") == unit_id and candidate.get("level") in ("B2", "C1")
-                 and candidate.get("source") in ("legacy", "writing")), None)
+                 and candidate.get("source") in ("legacy", "mastery", "writing")), None)
     if not unit:
         raise ValueError(f"owner_grammar_missing:{unit_id}")
     return unit, focus

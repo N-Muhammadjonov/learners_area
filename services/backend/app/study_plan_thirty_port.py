@@ -694,6 +694,52 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
         [(cycle["id"], *task) for task in replacements])
 
 
+def mastery_grammar_replacements(cycle, rows, *, owner: bool = False):
+    """Remap only pending legacy Grammar assignments to the authored new schedule."""
+    schedule = make_thirty_day_schedule(
+        cycle["cefr_level"], cycle["started_on"], revision=cycle["revision"],
+        days=cycle["duration_days"], intensive=owner)
+    for row in rows:
+        day, slot = row["day_number"], row["slot"]
+        source = row["source_key"]
+        if not source.startswith("grammar-book:") or source.startswith("grammar-book:v62:"):
+            continue
+        if not 1 <= day <= len(schedule):
+            continue
+        task = schedule[day - 1]["tasks"][0]
+        if not task.source_key.startswith("grammar-book:v62:"):
+            # The general replacement must remain general, even when the
+            # normal interleaved schedule selects a Writing Grammar rule.
+            from .study_plan_thirty import eligible_grammar
+            choices = [unit for unit in eligible_grammar(cycle["cefr_level"], read_grammar_catalog())
+                       if unit["source"] == "mastery"]
+            if not choices:
+                raise ValueError("insufficient_mastery_grammar")
+            foundation = [unit for unit in choices if unit["level"] == normalize_level(cycle["cefr_level"])]
+            pool = foundation if day <= 14 and foundation else choices
+            unit = pool[(day - 1 + (cycle["revision"] - 1) * 7) % len(pool)]
+            task = grammar_plan_task(unit, day, slot, "grammar", row["minutes"])
+        yield (day, slot, task.title, task.href, task.source_key, task.stage, list(task.blocks))
+
+
+async def _repair_mastery_grammar(con, cycle, *, owner: bool = False) -> None:
+    rows = await con.fetch("""SELECT day_number,slot,source_key,minutes
+        FROM study_plan_30_tasks
+        WHERE cycle_id=$1 AND day_number >= $2 AND kind='grammar'
+          AND completed_at IS NULL AND source_key LIKE 'grammar-book:%'
+          AND source_key NOT LIKE 'grammar-book:v62:%'
+        ORDER BY day_number,slot""", cycle["id"], cycle["current_day"])
+    if not rows:
+        return
+    replacements = list(mastery_grammar_replacements(cycle, rows, owner=owner))
+    if replacements:
+        await con.executemany("""UPDATE study_plan_30_tasks
+            SET title=$4,href=$5,source_key=$6,stage_index=$7,block_weights=$8
+            WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL
+              AND source_key LIKE 'grammar-book:%' AND source_key NOT LIKE 'grammar-book:v62:%'""",
+            [(cycle["id"], *task) for task in replacements])
+
+
 async def _repair_saved_general_reading_routes(con, cycle) -> None:
     """Rebind unfinished General Reading links to their exact published passage, never its copy."""
     await con.execute(f"""UPDATE study_plan_30_tasks AS task
@@ -769,6 +815,8 @@ async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
                         IS DISTINCT FROM (target.title, target.href, target.source_key)""",
                 state['id'], days, [item[0] for item in targets],
                 [item[1] for item in targets], [item[2] for item in targets])
+        if state["status"] == "active":
+            await _repair_mastery_grammar(con, state, owner=owner)
         payload = await _present(con, state, now, owner=owner)
         return {**payload, "baselineBands": OWNER_BASELINE_BANDS,
                 "targetBand": OWNER_TARGET_BAND} if owner else payload

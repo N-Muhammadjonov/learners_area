@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {bookIndex} from '../modules/grammar/book-index.js';
+import {masteryIndex} from '../modules/grammar/mastery-v62/index.js';
 import {mountBookCatalog, mountBookDetail} from '../modules/grammar/book.js';
 import {mountSkillBookCatalog} from '../modules/grammar/book-skill.js';
 import {mount as mountFocusedBook} from '../modules/grammar/focus-book.js';
@@ -34,7 +34,7 @@ test('the book has prominent search, seven individually styled level buttons, an
     const input = context.root.querySelector('[data-grammar-book-search]');
     assert.equal(input.getAttribute('aria-label'), 'Qidiruv');
     assert.ok(context.root.querySelector('.grammar-book-search-box'));
-    const expected = {A0: 8, A1: 10, A2: 13, B1: 15, B2: 13, C1: 10, C2: 9};
+    const expected = {'Pre-A1': 40, A1: 41, A2: 80, B1: 92, B2: 59, C1: 57, C2: 21};
     const buttons = [...context.root.querySelectorAll('[data-grammar-book-level]')];
     assert.deepEqual(buttons.map(button => button.dataset.grammarBookLevel), Object.keys(expected));
     assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
@@ -49,8 +49,8 @@ test('the book has prominent search, seven individually styled level buttons, an
       }
       const visible = [...context.root.querySelectorAll('[data-grammar-book-unit]:not([hidden])')];
       assert.equal(visible.length, expected[level]);
-      assert.ok(visible.every(card => bookIndex.find(unit => unit.id === card.dataset.grammarBookUnit).code === level));
-      const first = bookIndex.find(unit => unit.id === visible[0].dataset.grammarBookUnit);
+      assert.ok(visible.every(card => masteryIndex.find(unit => unit.id === card.dataset.grammarBookUnit).code === level));
+      const first = masteryIndex.find(unit => unit.id === visible[0].dataset.grammarBookUnit);
       input.value = first.title;
       input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
       assert.ok(!visible[0].hidden);
@@ -61,7 +61,7 @@ test('the book has prominent search, seven individually styled level buttons, an
     input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
     assert.equal(context.root.querySelectorAll('[data-grammar-book-unit]:not([hidden])').length, 0);
     assert.equal(context.root.querySelector('.grammar-book-empty').hidden, false);
-    assert.equal(bookIndex.length, 80);
+    assert.equal(masteryIndex.length, 390);
   } finally {
     controller.abort();
     dom.window.close();

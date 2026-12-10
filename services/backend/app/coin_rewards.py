@@ -16,6 +16,7 @@ from pathlib import Path
 
 from asyncpg import UndefinedTableError
 
+from .grammar_mastery_evidence import mastery_submission_ok
 from .coin_policy import (POLICY_VERSION, answers_complete, cap_allows, coin_level,
                           grammar_submission_ok, next_level_at, vocab_milestone_coins)
 
@@ -94,9 +95,33 @@ def _grammar_catalog(level: str):
     return _GRAMMAR[level]
 
 
+def _mastery_unit(unit_id: str):
+    """Load the exact authored v62 unit; cache each content shard."""
+    if "v62:index" not in _GRAMMAR:
+        parsed = _frontend_array("modules/grammar/mastery-v62/index.js",
+                                 r"\bexport\s+const\s+masteryIndex\s*=\s*")
+        _GRAMMAR["v62:index"] = {row["id"]: row["file"] for row in parsed
+                                 if isinstance(row, dict) and isinstance(row.get("id"), str)
+                                 and isinstance(row.get("file"), str)}
+    shard = _GRAMMAR["v62:index"].get(unit_id)
+    if not shard or not re.fullmatch(r"part-[0-9]{2}\.json", shard):
+        return None
+    key = "v62:" + shard
+    if key not in _GRAMMAR:
+        source = ROOT / "frontend/vanilla"
+        built = Path(os.environ.get("FRONTEND_DIST", str(source / "build")))
+        for base in (source, built):
+            try:
+                rows = json.loads((base / "modules/grammar/mastery-v62" / shard).read_text(encoding="utf-8"))
+                _GRAMMAR[key] = {row["unit"]["id"]: row["unit"] for row in rows}
+                break
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+    return _GRAMMAR.get(key, {}).get(unit_id)
+
+
 def grammar_exercise(level: str, unit_id: str, stage: int, exercise: int):
-    units = _grammar_catalog(level)
-    unit = units.get(unit_id)
+    unit = _mastery_unit(unit_id) if level == "v62" else _grammar_catalog(level).get(unit_id)
     if not unit:
         return None
     stages = unit.get("stages") or []
@@ -251,7 +276,8 @@ async def award_grammar_book(con, user_id, *, level: str, unit_id: str, stage: i
         return {"ok": False, "error": "not_found"}
     if block.get("kind") == "speak":
         return {"ok": True, "awarded": False, "reason": "audio_not_verified"}
-    if not grammar_submission_ok(block, answers):
+    validator = mastery_submission_ok if level == "v62" else grammar_submission_ok
+    if not validator(block, answers):
         return {"ok": True, "awarded": False, "reason": "incomplete"}
     key = f"grammar-book:{level}:{unit_id}:{stage}:{exercise}"
     try:
@@ -259,7 +285,8 @@ async def award_grammar_book(con, user_id, *, level: str, unit_id: str, stage: i
             await con.execute(
                 """INSERT INTO grammar_book_evidence(user_id,event_key,level,unit_id,stage,exercise,answer_count,content_kind)
                    VALUES($1,$2,$3,$4,$5,$6,$7,$8)
-                   ON CONFLICT(user_id,event_key) DO NOTHING""",
+                   ON CONFLICT(user_id,event_key) DO UPDATE SET created_at=now()
+                   WHERE EXCLUDED.level = 'v62'""",
                 user_id, key, level, unit_id, stage, exercise, len(answers), str(block.get("kind")))
     except Exception:
         return {"ok": False, "error": "unavailable"}

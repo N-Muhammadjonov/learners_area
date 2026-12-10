@@ -1,0 +1,11315 @@
+{
+  "version": 2,
+  "units": [
+    {
+      "id": "GM-T001",
+      "source": "mastery",
+      "level": "A0",
+      "title": "The English alphabet",
+      "href": "/app/grammar/lessons?book=GM-T001",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T002",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Uppercase and lowercase",
+      "href": "/app/grammar/lessons?book=GM-T002",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T003",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Vowels and consonants",
+      "href": "/app/grammar/lessons?book=GM-T003",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T004",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Alphabetical sorting",
+      "href": "/app/grammar/lessons?book=GM-T004",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T005",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Spelling aloud",
+      "href": "/app/grammar/lessons?book=GM-T005",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T006",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Sound blending",
+      "href": "/app/grammar/lessons?book=GM-T006",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T007",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Common letter combinations",
+      "href": "/app/grammar/lessons?book=GM-T007",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T008",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Silent letters and final e",
+      "href": "/app/grammar/lessons?book=GM-T008",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T009",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Irregular common spellings",
+      "href": "/app/grammar/lessons?book=GM-T009",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T010",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Numbers 0–20",
+      "href": "/app/grammar/lessons?book=GM-T010",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T011",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Numbers 21–100",
+      "href": "/app/grammar/lessons?book=GM-T011",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T012",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Greetings and courtesy",
+      "href": "/app/grammar/lessons?book=GM-T012",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T013",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Days of the week",
+      "href": "/app/grammar/lessons?book=GM-T013",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T014",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Nouns, verbs and adjectives",
+      "href": "/app/grammar/lessons?book=GM-T014",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T015",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Basic word order",
+      "href": "/app/grammar/lessons?book=GM-T015",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T016",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Capitalization in sentences",
+      "href": "/app/grammar/lessons?book=GM-T016",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T017",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Sentence-ending punctuation",
+      "href": "/app/grammar/lessons?book=GM-T017",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T018",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Subject pronouns",
+      "href": "/app/grammar/lessons?book=GM-T018",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T019",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Present be: statements",
+      "href": "/app/grammar/lessons?book=GM-T019",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T020",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Contractions",
+      "href": "/app/grammar/lessons?book=GM-T020",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T021",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Present be: negatives",
+      "href": "/app/grammar/lessons?book=GM-T021",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T022",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Be: yes/no questions",
+      "href": "/app/grammar/lessons?book=GM-T022",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T023",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Be: information questions",
+      "href": "/app/grammar/lessons?book=GM-T023",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T024",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Personal information with be",
+      "href": "/app/grammar/lessons?book=GM-T024",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T025",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Regular plurals",
+      "href": "/app/grammar/lessons?book=GM-T025",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T026",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Irregular plurals",
+      "href": "/app/grammar/lessons?book=GM-T026",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T027",
+      "source": "mastery",
+      "level": "A0",
+      "title": "A and an",
+      "href": "/app/grammar/lessons?book=GM-T027",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T028",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Demonstratives",
+      "href": "/app/grammar/lessons?book=GM-T028",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T029",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Basic adjectives",
+      "href": "/app/grammar/lessons?book=GM-T029",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T030",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Possessive determiners",
+      "href": "/app/grammar/lessons?book=GM-T030",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T031",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Imperatives",
+      "href": "/app/grammar/lessons?book=GM-T031",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T032",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Let's suggestions",
+      "href": "/app/grammar/lessons?book=GM-T032",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T033",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Existential there is/are",
+      "href": "/app/grammar/lessons?book=GM-T033",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T034",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Prepositions of place",
+      "href": "/app/grammar/lessons?book=GM-T034",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T035",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Have got",
+      "href": "/app/grammar/lessons?book=GM-T035",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T036",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Can for ability",
+      "href": "/app/grammar/lessons?book=GM-T036",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T037",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Can and could for requests",
+      "href": "/app/grammar/lessons?book=GM-T037",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T038",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Would like",
+      "href": "/app/grammar/lessons?book=GM-T038",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T039",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Like, love and hate",
+      "href": "/app/grammar/lessons?book=GM-T039",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T040",
+      "source": "mastery",
+      "level": "A0",
+      "title": "Starter review",
+      "href": "/app/grammar/lessons?book=GM-T040",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T041",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Word classes: pronouns, adverbs and more",
+      "href": "/app/grammar/lessons?book=GM-T041",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T042",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Commas in lists",
+      "href": "/app/grammar/lessons?book=GM-T042",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T043",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Large numbers and prices",
+      "href": "/app/grammar/lessons?book=GM-T043",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T044",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Ordinal numbers",
+      "href": "/app/grammar/lessons?book=GM-T044",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T045",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Months and seasons",
+      "href": "/app/grammar/lessons?book=GM-T045",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T046",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Dates",
+      "href": "/app/grammar/lessons?book=GM-T046",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T047",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Telling the time",
+      "href": "/app/grammar/lessons?book=GM-T047",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T048",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Object pronouns",
+      "href": "/app/grammar/lessons?book=GM-T048",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T049",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Possessive nouns",
+      "href": "/app/grammar/lessons?book=GM-T049",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T050",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Possessive pronouns",
+      "href": "/app/grammar/lessons?book=GM-T050",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T051",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Pronouns and possessives: contrast",
+      "href": "/app/grammar/lessons?book=GM-T051",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T052",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Simple: affirmative",
+      "href": "/app/grammar/lessons?book=GM-T052",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T053",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Simple: negatives",
+      "href": "/app/grammar/lessons?book=GM-T053",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T054",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Simple: yes/no questions",
+      "href": "/app/grammar/lessons?book=GM-T054",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T055",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Have and have got",
+      "href": "/app/grammar/lessons?book=GM-T055",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T056",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Simple: wh-questions",
+      "href": "/app/grammar/lessons?book=GM-T056",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T057",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Adverbs of frequency",
+      "href": "/app/grammar/lessons?book=GM-T057",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T058",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Prepositions of time",
+      "href": "/app/grammar/lessons?book=GM-T058",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T059",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Continuous: affirmative",
+      "href": "/app/grammar/lessons?book=GM-T059",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T060",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Continuous: negatives and questions",
+      "href": "/app/grammar/lessons?book=GM-T060",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T061",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Present Simple or present continuous?",
+      "href": "/app/grammar/lessons?book=GM-T061",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T062",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Question words",
+      "href": "/app/grammar/lessons?book=GM-T062",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T063",
+      "source": "mastery",
+      "level": "A1",
+      "title": "And, but, or",
+      "href": "/app/grammar/lessons?book=GM-T063",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T064",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Because and so",
+      "href": "/app/grammar/lessons?book=GM-T064",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T065",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Countable and uncountable nouns",
+      "href": "/app/grammar/lessons?book=GM-T065",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T066",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Some and any",
+      "href": "/app/grammar/lessons?book=GM-T066",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T067",
+      "source": "mastery",
+      "level": "A1",
+      "title": "How much, how many and a lot of",
+      "href": "/app/grammar/lessons?book=GM-T067",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T068",
+      "source": "mastery",
+      "level": "A1",
+      "title": "The: definite reference",
+      "href": "/app/grammar/lessons?book=GM-T068",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T069",
+      "source": "mastery",
+      "level": "A1",
+      "title": "More prepositions of place",
+      "href": "/app/grammar/lessons?book=GM-T069",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T070",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Past Simple of be: was and were",
+      "href": "/app/grammar/lessons?book=GM-T070",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T071",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Past Simple: regular verbs",
+      "href": "/app/grammar/lessons?book=GM-T071",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T072",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Irregular verbs: base and past forms",
+      "href": "/app/grammar/lessons?book=GM-T072",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T073",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Past Simple: negatives and questions",
+      "href": "/app/grammar/lessons?book=GM-T073",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T074",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Past time expressions",
+      "href": "/app/grammar/lessons?book=GM-T074",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T075",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Could for past ability",
+      "href": "/app/grammar/lessons?book=GM-T075",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T076",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Be going to: plans and predictions",
+      "href": "/app/grammar/lessons?book=GM-T076",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T077",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Comparative adjectives",
+      "href": "/app/grammar/lessons?book=GM-T077",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T078",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Superlative adjectives",
+      "href": "/app/grammar/lessons?book=GM-T078",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T079",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Its/it's, your/you're, their/there/they're",
+      "href": "/app/grammar/lessons?book=GM-T079",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T080",
+      "source": "mastery",
+      "level": "A1",
+      "title": "Choosing auxiliaries in questions",
+      "href": "/app/grammar/lessons?book=GM-T080",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T081",
+      "source": "mastery",
+      "level": "A1",
+      "title": "A1 review: basic tenses and structures",
+      "href": "/app/grammar/lessons?book=GM-T081",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T082",
+      "source": "mastery",
+      "level": "A2",
+      "title": "State Verbs",
+      "href": "/app/grammar/lessons?book=GM-T082",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T083",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Past wh-questions",
+      "href": "/app/grammar/lessons?book=GM-T083",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T084",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Subject and object questions",
+      "href": "/app/grammar/lessons?book=GM-T084",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T085",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Prepositions in questions; what is it like?",
+      "href": "/app/grammar/lessons?book=GM-T085",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T086",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Sequencing a story",
+      "href": "/app/grammar/lessons?book=GM-T086",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T087",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Past Continuous",
+      "href": "/app/grammar/lessons?book=GM-T087",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T088",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Past Continuous and past simple",
+      "href": "/app/grammar/lessons?book=GM-T088",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T089",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Used to",
+      "href": "/app/grammar/lessons?book=GM-T089",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T090",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Present Continuous for arrangements",
+      "href": "/app/grammar/lessons?book=GM-T090",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T091",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Will and won't",
+      "href": "/app/grammar/lessons?book=GM-T091",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T092",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Shall I? Shall we?",
+      "href": "/app/grammar/lessons?book=GM-T092",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T093",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Present Simple for timetables",
+      "href": "/app/grammar/lessons?book=GM-T093",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T094",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Will or going to?",
+      "href": "/app/grammar/lessons?book=GM-T094",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T095",
+      "source": "mastery",
+      "level": "A2",
+      "title": "As ... as and not as ... as",
+      "href": "/app/grammar/lessons?book=GM-T095",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T096",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Comparative degree modifiers",
+      "href": "/app/grammar/lessons?book=GM-T096",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T097",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Adverbs of manner",
+      "href": "/app/grammar/lessons?book=GM-T097",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T098",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Comparing adverbs",
+      "href": "/app/grammar/lessons?book=GM-T098",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T099",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Too and enough",
+      "href": "/app/grammar/lessons?book=GM-T099",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T100",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Very, really, quite, a bit, so",
+      "href": "/app/grammar/lessons?book=GM-T100",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T101",
+      "source": "mastery",
+      "level": "A2",
+      "title": "-ed and -ing adjectives",
+      "href": "/app/grammar/lessons?book=GM-T101",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T102",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Adjective order",
+      "href": "/app/grammar/lessons?book=GM-T102",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T103",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Sensory linking verbs",
+      "href": "/app/grammar/lessons?book=GM-T103",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T104",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Adjective and preposition",
+      "href": "/app/grammar/lessons?book=GM-T104",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T105",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Much, many and a lot of",
+      "href": "/app/grammar/lessons?book=GM-T105",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T106",
+      "source": "mastery",
+      "level": "A2",
+      "title": "A few, a little, few, little",
+      "href": "/app/grammar/lessons?book=GM-T106",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T107",
+      "source": "mastery",
+      "level": "A2",
+      "title": "No, none and not any",
+      "href": "/app/grammar/lessons?book=GM-T107",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T108",
+      "source": "mastery",
+      "level": "A2",
+      "title": "All, every and most",
+      "href": "/app/grammar/lessons?book=GM-T108",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T109",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Indefinite pronouns and adverbs",
+      "href": "/app/grammar/lessons?book=GM-T109",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T110",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Some and any in offers and requests",
+      "href": "/app/grammar/lessons?book=GM-T110",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T111",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Zero article: general and fixed uses",
+      "href": "/app/grammar/lessons?book=GM-T111",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T112",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Articles with geographical names",
+      "href": "/app/grammar/lessons?book=GM-T112",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T113",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Article review",
+      "href": "/app/grammar/lessons?book=GM-T113",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T114",
+      "source": "mastery",
+      "level": "A2",
+      "title": "One, ones, other and another",
+      "href": "/app/grammar/lessons?book=GM-T114",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T115",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Compound nouns and double genitives",
+      "href": "/app/grammar/lessons?book=GM-T115",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T116",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Prepositions of movement",
+      "href": "/app/grammar/lessons?book=GM-T116",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T117",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Time boundaries and intervals",
+      "href": "/app/grammar/lessons?book=GM-T117",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T118",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Other common prepositions and phrases",
+      "href": "/app/grammar/lessons?book=GM-T118",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T119",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Verb and preposition combinations",
+      "href": "/app/grammar/lessons?book=GM-T119",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T120",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Verb, object, place and time",
+      "href": "/app/grammar/lessons?book=GM-T120",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T121",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Two-object verbs",
+      "href": "/app/grammar/lessons?book=GM-T121",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T122",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Present Perfect: form",
+      "href": "/app/grammar/lessons?book=GM-T122",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T123",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Experience: ever, never, been and gone",
+      "href": "/app/grammar/lessons?book=GM-T123",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T124",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Just, already and yet",
+      "href": "/app/grammar/lessons?book=GM-T124",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T125",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Present Perfect with for and since",
+      "href": "/app/grammar/lessons?book=GM-T125",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T126",
+      "source": "mastery",
+      "level": "A2",
+      "title": "For, since and ago",
+      "href": "/app/grammar/lessons?book=GM-T126",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T127",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Past Simple or present perfect?",
+      "href": "/app/grammar/lessons?book=GM-T127",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T128",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Must and mustn't",
+      "href": "/app/grammar/lessons?book=GM-T128",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T129",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Have to across tenses",
+      "href": "/app/grammar/lessons?book=GM-T129",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T130",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Mustn't vs don't have to",
+      "href": "/app/grammar/lessons?book=GM-T130",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T131",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Need, needn't and don't need to",
+      "href": "/app/grammar/lessons?book=GM-T131",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T132",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Should and shouldn't",
+      "href": "/app/grammar/lessons?book=GM-T132",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T133",
+      "source": "mastery",
+      "level": "A2",
+      "title": "May and might",
+      "href": "/app/grammar/lessons?book=GM-T133",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T134",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Probably, perhaps, maybe and possibly",
+      "href": "/app/grammar/lessons?book=GM-T134",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T135",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Requests, offers, invitations and suggestions",
+      "href": "/app/grammar/lessons?book=GM-T135",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T136",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Verb + to-infinitive",
+      "href": "/app/grammar/lessons?book=GM-T136",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T137",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Verb + -ing",
+      "href": "/app/grammar/lessons?book=GM-T137",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T138",
+      "source": "mastery",
+      "level": "A2",
+      "title": "-ing as subject and after prepositions",
+      "href": "/app/grammar/lessons?book=GM-T138",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T139",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Infinitive of purpose",
+      "href": "/app/grammar/lessons?book=GM-T139",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T140",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Verb + object + to-infinitive",
+      "href": "/app/grammar/lessons?book=GM-T140",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T141",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Make or do?",
+      "href": "/app/grammar/lessons?book=GM-T141",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T142",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Get, have and go",
+      "href": "/app/grammar/lessons?book=GM-T142",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T143",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Phrasal verbs: first steps",
+      "href": "/app/grammar/lessons?book=GM-T143",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T144",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Short answers with auxiliaries",
+      "href": "/app/grammar/lessons?book=GM-T144",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T145",
+      "source": "mastery",
+      "level": "A2",
+      "title": "So do I and neither do I",
+      "href": "/app/grammar/lessons?book=GM-T145",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T146",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Basic question tags",
+      "href": "/app/grammar/lessons?book=GM-T146",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T147",
+      "source": "mastery",
+      "level": "A2",
+      "title": "There was, there will be, there has been",
+      "href": "/app/grammar/lessons?book=GM-T147",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T148",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Dummy it or existential there?",
+      "href": "/app/grammar/lessons?book=GM-T148",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T149",
+      "source": "mastery",
+      "level": "A2",
+      "title": "When clauses",
+      "href": "/app/grammar/lessons?book=GM-T149",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T150",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Before, after and while",
+      "href": "/app/grammar/lessons?book=GM-T150",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T151",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Zero conditional",
+      "href": "/app/grammar/lessons?book=GM-T151",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T152",
+      "source": "mastery",
+      "level": "A2",
+      "title": "First conditional",
+      "href": "/app/grammar/lessons?book=GM-T152",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T153",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Defining relative clauses",
+      "href": "/app/grammar/lessons?book=GM-T153",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T154",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Omitting object relative pronouns",
+      "href": "/app/grammar/lessons?book=GM-T154",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T155",
+      "source": "mastery",
+      "level": "A2",
+      "title": "I think that and I'm sure that",
+      "href": "/app/grammar/lessons?book=GM-T155",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T156",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Basic reported speech",
+      "href": "/app/grammar/lessons?book=GM-T156",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T157",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Say and tell",
+      "href": "/app/grammar/lessons?book=GM-T157",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T158",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Present and past simple passive",
+      "href": "/app/grammar/lessons?book=GM-T158",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T159",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Reflexive pronouns",
+      "href": "/app/grammar/lessons?book=GM-T159",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T160",
+      "source": "mastery",
+      "level": "A2",
+      "title": "Both, either and neither",
+      "href": "/app/grammar/lessons?book=GM-T160",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T161",
+      "source": "mastery",
+      "level": "A2",
+      "title": "A2 tense map review",
+      "href": "/app/grammar/lessons?book=GM-T161",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T162",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Present Simple and progressive: wider uses",
+      "href": "/app/grammar/lessons?book=GM-T162",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T163",
+      "source": "mastery",
+      "level": "B1",
+      "title": "State Verbs with two meanings",
+      "href": "/app/grammar/lessons?book=GM-T163",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T164",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Narrative past: events and background",
+      "href": "/app/grammar/lessons?book=GM-T164",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T165",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Present Perfect: wider uses",
+      "href": "/app/grammar/lessons?book=GM-T165",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T166",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Present Perfect versus past simple",
+      "href": "/app/grammar/lessons?book=GM-T166",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T167",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Present Perfect continuous",
+      "href": "/app/grammar/lessons?book=GM-T167",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T168",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Perfect simple versus progressive",
+      "href": "/app/grammar/lessons?book=GM-T168",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T169",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Past Perfect",
+      "href": "/app/grammar/lessons?book=GM-T169",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T170",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Have: possession and activities",
+      "href": "/app/grammar/lessons?book=GM-T170",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T171",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Future forms compared",
+      "href": "/app/grammar/lessons?book=GM-T171",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T172",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Future time clauses",
+      "href": "/app/grammar/lessons?book=GM-T172",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T173",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Future Continuous",
+      "href": "/app/grammar/lessons?book=GM-T173",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T174",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Future in the past",
+      "href": "/app/grammar/lessons?book=GM-T174",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T175",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Degrees of future certainty",
+      "href": "/app/grammar/lessons?book=GM-T175",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T176",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Ability and past achievement",
+      "href": "/app/grammar/lessons?book=GM-T176",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T177",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Obligation and necessity",
+      "href": "/app/grammar/lessons?book=GM-T177",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T178",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Advice, expectation and warning",
+      "href": "/app/grammar/lessons?book=GM-T178",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T179",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Permission at different times",
+      "href": "/app/grammar/lessons?book=GM-T179",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T180",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Permission versus possibility",
+      "href": "/app/grammar/lessons?book=GM-T180",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T181",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Polite requests with mind",
+      "href": "/app/grammar/lessons?book=GM-T181",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T182",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Present deduction",
+      "href": "/app/grammar/lessons?book=GM-T182",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T183",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Be supposed to",
+      "href": "/app/grammar/lessons?book=GM-T183",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T184",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Introductory modal perfects",
+      "href": "/app/grammar/lessons?book=GM-T184",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T185",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Modal meanings review",
+      "href": "/app/grammar/lessons?book=GM-T185",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T186",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Wider open conditions",
+      "href": "/app/grammar/lessons?book=GM-T186",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T187",
+      "source": "mastery",
+      "level": "B1",
+      "title": "If versus when",
+      "href": "/app/grammar/lessons?book=GM-T187",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T188",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Second conditional",
+      "href": "/app/grammar/lessons?book=GM-T188",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T189",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Open versus remote conditions",
+      "href": "/app/grammar/lessons?book=GM-T189",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T190",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Third conditional",
+      "href": "/app/grammar/lessons?book=GM-T190",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T191",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Wish about the present",
+      "href": "/app/grammar/lessons?book=GM-T191",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T192",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Passive purpose and agent choice",
+      "href": "/app/grammar/lessons?book=GM-T192",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T193",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Future and modal passive",
+      "href": "/app/grammar/lessons?book=GM-T193",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T194",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Causative services",
+      "href": "/app/grammar/lessons?book=GM-T194",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T195",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Reported statements and backshift",
+      "href": "/app/grammar/lessons?book=GM-T195",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T196",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Reported questions",
+      "href": "/app/grammar/lessons?book=GM-T196",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T197",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Reported requests and orders",
+      "href": "/app/grammar/lessons?book=GM-T197",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T198",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Indirect questions",
+      "href": "/app/grammar/lessons?book=GM-T198",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T199",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Negative questions and replies",
+      "href": "/app/grammar/lessons?book=GM-T199",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T200",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Question tags: polarity and intonation",
+      "href": "/app/grammar/lessons?book=GM-T200",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T201",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Propositional so and not",
+      "href": "/app/grammar/lessons?book=GM-T201",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T202",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Gerund and infinitive selection",
+      "href": "/app/grammar/lessons?book=GM-T202",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T203",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Make, let and help",
+      "href": "/app/grammar/lessons?book=GM-T203",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T204",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Permission versus causation",
+      "href": "/app/grammar/lessons?book=GM-T204",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T205",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Prepositions followed by gerunds",
+      "href": "/app/grammar/lessons?book=GM-T205",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T206",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Purpose clauses and phrases",
+      "href": "/app/grammar/lessons?book=GM-T206",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T207",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Too and enough with infinitives",
+      "href": "/app/grammar/lessons?book=GM-T207",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T208",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Phrasal verb categories",
+      "href": "/app/grammar/lessons?book=GM-T208",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T209",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Three-part multiword verbs",
+      "href": "/app/grammar/lessons?book=GM-T209",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T210",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Dependent prepositions",
+      "href": "/app/grammar/lessons?book=GM-T210",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T211",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Prepositions review",
+      "href": "/app/grammar/lessons?book=GM-T211",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T212",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Used to, be used to and get used to",
+      "href": "/app/grammar/lessons?book=GM-T212",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T213",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Countability shifts and measures",
+      "href": "/app/grammar/lessons?book=GM-T213",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T214",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Articles: general, specific and institutional use",
+      "href": "/app/grammar/lessons?book=GM-T214",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T215",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Articles with names and places",
+      "href": "/app/grammar/lessons?book=GM-T215",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T216",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Quantifiers: quantity and small amounts",
+      "href": "/app/grammar/lessons?book=GM-T216",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T217",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Specified-set quantifiers",
+      "href": "/app/grammar/lessons?book=GM-T217",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T218",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Each, every, all and whole",
+      "href": "/app/grammar/lessons?book=GM-T218",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T219",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Determiners review",
+      "href": "/app/grammar/lessons?book=GM-T219",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T220",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Fewer and less",
+      "href": "/app/grammar/lessons?book=GM-T220",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T221",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Genitive versus of-phrase",
+      "href": "/app/grammar/lessons?book=GM-T221",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T222",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Noun compounds and measure modifiers",
+      "href": "/app/grammar/lessons?book=GM-T222",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T223",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Collective nouns and agreement",
+      "href": "/app/grammar/lessons?book=GM-T223",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T224",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Agreement with complex subjects",
+      "href": "/app/grammar/lessons?book=GM-T224",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T225",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Reciprocal, reflexive and emphatic pronouns",
+      "href": "/app/grammar/lessons?book=GM-T225",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T226",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Postmodified indefinite pronouns",
+      "href": "/app/grammar/lessons?book=GM-T226",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T227",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Empty subjects it and there",
+      "href": "/app/grammar/lessons?book=GM-T227",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T228",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Defining relative whose, when and why",
+      "href": "/app/grammar/lessons?book=GM-T228",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T229",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Non-defining relative clauses",
+      "href": "/app/grammar/lessons?book=GM-T229",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T230",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Restrictive which and that",
+      "href": "/app/grammar/lessons?book=GM-T230",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T231",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Hard/hardly, late/lately and flat adverbs",
+      "href": "/app/grammar/lessons?book=GM-T231",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T232",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Adverb positions",
+      "href": "/app/grammar/lessons?book=GM-T232",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T233",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Extended comparatives",
+      "href": "/app/grammar/lessons?book=GM-T233",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T234",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Extended superlatives",
+      "href": "/app/grammar/lessons?book=GM-T234",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T235",
+      "source": "mastery",
+      "level": "B1",
+      "title": "So and such with result clauses",
+      "href": "/app/grammar/lessons?book=GM-T235",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T236",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Quite, rather, pretty and fairly",
+      "href": "/app/grammar/lessons?book=GM-T236",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T237",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Still, yet, already, any more, no longer",
+      "href": "/app/grammar/lessons?book=GM-T237",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T238",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Even and focus",
+      "href": "/app/grammar/lessons?book=GM-T238",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T239",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Attitude adverbs",
+      "href": "/app/grammar/lessons?book=GM-T239",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T240",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Contrast and concession connectors",
+      "href": "/app/grammar/lessons?book=GM-T240",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T241",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Despite and in spite of versus although",
+      "href": "/app/grammar/lessons?book=GM-T241",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T242",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Reason and result connectors",
+      "href": "/app/grammar/lessons?book=GM-T242",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T243",
+      "source": "mastery",
+      "level": "B1",
+      "title": "During, for and while",
+      "href": "/app/grammar/lessons?book=GM-T243",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T244",
+      "source": "mastery",
+      "level": "B1",
+      "title": "By and until",
+      "href": "/app/grammar/lessons?book=GM-T244",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T245",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Punctuality and endpoint expressions",
+      "href": "/app/grammar/lessons?book=GM-T245",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T246",
+      "source": "mastery",
+      "level": "B1",
+      "title": "As and like; role and resemblance",
+      "href": "/app/grammar/lessons?book=GM-T246",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T247",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Correlative coordination",
+      "href": "/app/grammar/lessons?book=GM-T247",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T248",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Emphatic do and exclamations",
+      "href": "/app/grammar/lessons?book=GM-T248",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T249",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Conversation markers",
+      "href": "/app/grammar/lessons?book=GM-T249",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T250",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Short conversational responses",
+      "href": "/app/grammar/lessons?book=GM-T250",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T251",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Pronoun case and register",
+      "href": "/app/grammar/lessons?book=GM-T251",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T252",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Narrative and perfect tense review",
+      "href": "/app/grammar/lessons?book=GM-T252",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T253",
+      "source": "mastery",
+      "level": "B1",
+      "title": "Zero to third conditional review",
+      "href": "/app/grammar/lessons?book=GM-T253",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T254",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Past Perfect continuous",
+      "href": "/app/grammar/lessons?book=GM-T254",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T255",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Narrative tense combinations",
+      "href": "/app/grammar/lessons?book=GM-T255",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T256",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Would and used to for past habits",
+      "href": "/app/grammar/lessons?book=GM-T256",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T257",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Expressive continuous forms",
+      "href": "/app/grammar/lessons?book=GM-T257",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T258",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Past forms for polite distance",
+      "href": "/app/grammar/lessons?book=GM-T258",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T259",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Future Perfect simple",
+      "href": "/app/grammar/lessons?book=GM-T259",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T260",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Future Perfect continuous",
+      "href": "/app/grammar/lessons?book=GM-T260",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T261",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Be about to, due to and be to",
+      "href": "/app/grammar/lessons?book=GM-T261",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T262",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Will for assumptions",
+      "href": "/app/grammar/lessons?book=GM-T262",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T263",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Modal perfect deductions",
+      "href": "/app/grammar/lessons?book=GM-T263",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T264",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Should, could and would have",
+      "href": "/app/grammar/lessons?book=GM-T264",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T265",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Needn't have and didn't need to",
+      "href": "/app/grammar/lessons?book=GM-T265",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T266",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Likely, bound and meant to",
+      "href": "/app/grammar/lessons?book=GM-T266",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T267",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Continuous and passive modals",
+      "href": "/app/grammar/lessons?book=GM-T267",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T268",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Dare and Need",
+      "href": "/app/grammar/lessons?book=GM-T268",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T269",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Would rather, had better and it's time",
+      "href": "/app/grammar/lessons?book=GM-T269",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T270",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Conditional Alternatives",
+      "href": "/app/grammar/lessons?book=GM-T270",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T271",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Mixed Conditionals",
+      "href": "/app/grammar/lessons?book=GM-T271",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T272",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Wish and If Only",
+      "href": "/app/grammar/lessons?book=GM-T272",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T273",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Passive voice across tenses",
+      "href": "/app/grammar/lessons?book=GM-T273",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T274",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Passive infinitive and gerund",
+      "href": "/app/grammar/lessons?book=GM-T274",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T275",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Passive with two objects",
+      "href": "/app/grammar/lessons?book=GM-T275",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T276",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Get passive",
+      "href": "/app/grammar/lessons?book=GM-T276",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T277",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Extended causative constructions",
+      "href": "/app/grammar/lessons?book=GM-T277",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T278",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Reporting passives",
+      "href": "/app/grammar/lessons?book=GM-T278",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T279",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Reporting verb patterns",
+      "href": "/app/grammar/lessons?book=GM-T279",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T280",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Backshift and retained tenses",
+      "href": "/app/grammar/lessons?book=GM-T280",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T281",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Verb patterns with changed meanings",
+      "href": "/app/grammar/lessons?book=GM-T281",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T282",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Perception verbs: complete event or process",
+      "href": "/app/grammar/lessons?book=GM-T282",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T283",
+      "source": "mastery",
+      "level": "B2",
+      "title": "The subject of an -ing complement",
+      "href": "/app/grammar/lessons?book=GM-T283",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T284",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Linking verbs and complements",
+      "href": "/app/grammar/lessons?book=GM-T284",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T285",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Lie and lay; rise and raise",
+      "href": "/app/grammar/lessons?book=GM-T285",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T286",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Articles with abstract nouns and social groups",
+      "href": "/app/grammar/lessons?book=GM-T286",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T287",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Agreement with quantifier expressions",
+      "href": "/app/grammar/lessons?book=GM-T287",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T288",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Singular they",
+      "href": "/app/grammar/lessons?book=GM-T288",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T289",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Supplementary relative clauses and quantifiers",
+      "href": "/app/grammar/lessons?book=GM-T289",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T290",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Prepositions in relative clauses",
+      "href": "/app/grammar/lessons?book=GM-T290",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T291",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Who and whom",
+      "href": "/app/grammar/lessons?book=GM-T291",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T292",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Participle clauses and reduced relatives",
+      "href": "/app/grammar/lessons?book=GM-T292",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T293",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Nominal subordinate clauses",
+      "href": "/app/grammar/lessons?book=GM-T293",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T294",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Whatever, whoever and however",
+      "href": "/app/grammar/lessons?book=GM-T294",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T295",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Compound adjectives",
+      "href": "/app/grammar/lessons?book=GM-T295",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T296",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Gradable and non-gradable adjectives",
+      "href": "/app/grammar/lessons?book=GM-T296",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T297",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Correlated and ratio comparisons",
+      "href": "/app/grammar/lessons?book=GM-T297",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T298",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Focusing adverbs: only, even and just",
+      "href": "/app/grammar/lessons?book=GM-T298",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T299",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Formal text connectors",
+      "href": "/app/grammar/lessons?book=GM-T299",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T300",
+      "source": "mastery",
+      "level": "B2",
+      "title": "But, however and though",
+      "href": "/app/grammar/lessons?book=GM-T300",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T301",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Paired connectors and parallelism",
+      "href": "/app/grammar/lessons?book=GM-T301",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T302",
+      "source": "mastery",
+      "level": "B2",
+      "title": "As if and as though",
+      "href": "/app/grammar/lessons?book=GM-T302",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T303",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Adverbial clauses: integrated review",
+      "href": "/app/grammar/lessons?book=GM-T303",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T304",
+      "source": "mastery",
+      "level": "B2",
+      "title": "The thing is and the reason is",
+      "href": "/app/grammar/lessons?book=GM-T304",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T305",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Introductory inversion",
+      "href": "/app/grammar/lessons?book=GM-T305",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T306",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Ellipsis after infinitives and auxiliaries",
+      "href": "/app/grammar/lessons?book=GM-T306",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T307",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Heads and tails in conversation",
+      "href": "/app/grammar/lessons?book=GM-T307",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T308",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Approximation and vague language",
+      "href": "/app/grammar/lessons?book=GM-T308",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T309",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Tags with directives and suggestions",
+      "href": "/app/grammar/lessons?book=GM-T309",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T310",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Informal quotation in conversation",
+      "href": "/app/grammar/lessons?book=GM-T310",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T311",
+      "source": "mastery",
+      "level": "B2",
+      "title": "British and American grammar",
+      "href": "/app/grammar/lessons?book=GM-T311",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T312",
+      "source": "mastery",
+      "level": "B2",
+      "title": "Upper-intermediate transformations",
+      "href": "/app/grammar/lessons?book=GM-T312",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T313",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced present tense and aspect",
+      "href": "/app/grammar/lessons?book=GM-T313",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T314",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Perfect aspect, evidence and background",
+      "href": "/app/grammar/lessons?book=GM-T314",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T315",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Emphatic auxiliaries in affirmative clauses",
+      "href": "/app/grammar/lessons?book=GM-T315",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T316",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Will and would for characteristic behaviour",
+      "href": "/app/grammar/lessons?book=GM-T316",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T317",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Be to, be set to and be on the verge of",
+      "href": "/app/grammar/lessons?book=GM-T317",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T318",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Past perspectives on planned futures",
+      "href": "/app/grammar/lessons?book=GM-T318",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T319",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Modal idioms for likelihood and choice",
+      "href": "/app/grammar/lessons?book=GM-T319",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T320",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Concessive may and speaker stance",
+      "href": "/app/grammar/lessons?book=GM-T320",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T321",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Passive voice for information flow",
+      "href": "/app/grammar/lessons?book=GM-T321",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T322",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Reporting passives with relative time",
+      "href": "/app/grammar/lessons?book=GM-T322",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T323",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Prepositional passives",
+      "href": "/app/grammar/lessons?book=GM-T323",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T324",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced question structures",
+      "href": "/app/grammar/lessons?book=GM-T324",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T325",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Negation scope and negative raising",
+      "href": "/app/grammar/lessons?book=GM-T325",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T326",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Object complements and anticipatory object it",
+      "href": "/app/grammar/lessons?book=GM-T326",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T327",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Perfect and passive nonfinite verb forms",
+      "href": "/app/grammar/lessons?book=GM-T327",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T328",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Embedded wh-clauses and interrogative infinitives",
+      "href": "/app/grammar/lessons?book=GM-T328",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T329",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Tense and attribution in reporting",
+      "href": "/app/grammar/lessons?book=GM-T329",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T330",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Mandative subjunctive and should",
+      "href": "/app/grammar/lessons?book=GM-T330",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T331",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Remote past in preference and urgency",
+      "href": "/app/grammar/lessons?book=GM-T331",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T332",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Irrealis were and remote future",
+      "href": "/app/grammar/lessons?book=GM-T332",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T333",
+      "source": "mastery",
+      "level": "C1",
+      "title": "The full conditional range",
+      "href": "/app/grammar/lessons?book=GM-T333",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T334",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Alternative conditional linkers",
+      "href": "/app/grammar/lessons?book=GM-T334",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T335",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Conditional inversion",
+      "href": "/app/grammar/lessons?book=GM-T335",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T336",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Implicit conditions and but for",
+      "href": "/app/grammar/lessons?book=GM-T336",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T337",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced subject–verb agreement",
+      "href": "/app/grammar/lessons?book=GM-T337",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T338",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Complex noun phrases",
+      "href": "/app/grammar/lessons?book=GM-T338",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T339",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Indefinite articles with abstract nouns",
+      "href": "/app/grammar/lessons?book=GM-T339",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T340",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Generic reference",
+      "href": "/app/grammar/lessons?book=GM-T340",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T341",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Articles with institutions and topics",
+      "href": "/app/grammar/lessons?book=GM-T341",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T342",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced quantifier meanings",
+      "href": "/app/grammar/lessons?book=GM-T342",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T343",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Anaphoric reference in texts",
+      "href": "/app/grammar/lessons?book=GM-T343",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T344",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Substitution and ellipsis with so, not and do",
+      "href": "/app/grammar/lessons?book=GM-T344",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T345",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Formal relative constructions",
+      "href": "/app/grammar/lessons?book=GM-T345",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T346",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Fused and free relative clauses",
+      "href": "/app/grammar/lessons?book=GM-T346",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T347",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Reduced relative clauses",
+      "href": "/app/grammar/lessons?book=GM-T347",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T348",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced participle clauses",
+      "href": "/app/grammar/lessons?book=GM-T348",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T349",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Postpositive adjectives and meaning",
+      "href": "/app/grammar/lessons?book=GM-T349",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T350",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Adjective complements",
+      "href": "/app/grammar/lessons?book=GM-T350",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T351",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced comparison and degree",
+      "href": "/app/grammar/lessons?book=GM-T351",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T352",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced adverb placement",
+      "href": "/app/grammar/lessons?book=GM-T352",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T353",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Comment and viewpoint adverbs",
+      "href": "/app/grammar/lessons?book=GM-T353",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T354",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Immediate time links and event sequence",
+      "href": "/app/grammar/lessons?book=GM-T354",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T355",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Formal reason, purpose and result clauses",
+      "href": "/app/grammar/lessons?book=GM-T355",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T356",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Formal concessive structures",
+      "href": "/app/grammar/lessons?book=GM-T356",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T357",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Conjunctions and conjunctive adverbs",
+      "href": "/app/grammar/lessons?book=GM-T357",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T358",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Punctuation and grammatical meaning",
+      "href": "/app/grammar/lessons?book=GM-T358",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T359",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Between, among and exception expressions",
+      "href": "/app/grammar/lessons?book=GM-T359",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T360",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced dependent prepositions",
+      "href": "/app/grammar/lessons?book=GM-T360",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T361",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Existential there with other verbs",
+      "href": "/app/grammar/lessons?book=GM-T361",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T362",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Anticipatory subject and object it",
+      "href": "/app/grammar/lessons?book=GM-T362",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T363",
+      "source": "mastery",
+      "level": "C1",
+      "title": "It-cleft sentences",
+      "href": "/app/grammar/lessons?book=GM-T363",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T364",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Wh-clefts and all-clefts",
+      "href": "/app/grammar/lessons?book=GM-T364",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T365",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Negative and restrictive fronting",
+      "href": "/app/grammar/lessons?book=GM-T365",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T366",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Lexical emphasis and polarity",
+      "href": "/app/grammar/lessons?book=GM-T366",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T367",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Hedging and boosting claims",
+      "href": "/app/grammar/lessons?book=GM-T367",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T368",
+      "source": "mastery",
+      "level": "C1",
+      "title": "Advanced spoken discourse markers",
+      "href": "/app/grammar/lessons?book=GM-T368",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T369",
+      "source": "mastery",
+      "level": "C1",
+      "title": "C1 review: precision transformations",
+      "href": "/app/grammar/lessons?book=GM-T369",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T370",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Advanced modal meanings and ellipsis",
+      "href": "/app/grammar/lessons?book=GM-T370",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T371",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Fixed subjunctive expressions",
+      "href": "/app/grammar/lessons?book=GM-T371",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T372",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Inversion beyond negative adverbials",
+      "href": "/app/grammar/lessons?book=GM-T372",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T373",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Marked and concessive fronting",
+      "href": "/app/grammar/lessons?book=GM-T373",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T374",
+      "source": "mastery",
+      "level": "C2",
+      "title": "End-weight and end-focus",
+      "href": "/app/grammar/lessons?book=GM-T374",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T375",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Nominalisation and agency",
+      "href": "/app/grammar/lessons?book=GM-T375",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T376",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Agreement: meaning and structure",
+      "href": "/app/grammar/lessons?book=GM-T376",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T377",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Gapping and comparative ellipsis",
+      "href": "/app/grammar/lessons?book=GM-T377",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T378",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Compressed grammar in headlines and notes",
+      "href": "/app/grammar/lessons?book=GM-T378",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T379",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Articles with proper names and titles",
+      "href": "/app/grammar/lessons?book=GM-T379",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T380",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Emphatic determiners and quantifiers",
+      "href": "/app/grammar/lessons?book=GM-T380",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T381",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Absolute clauses and with-phrases",
+      "href": "/app/grammar/lessons?book=GM-T381",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T382",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Verbless subordinate clauses",
+      "href": "/app/grammar/lessons?book=GM-T382",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T383",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Complex prepositions",
+      "href": "/app/grammar/lessons?book=GM-T383",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T384",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Formal conjunctions and concessive linkers",
+      "href": "/app/grammar/lessons?book=GM-T384",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T385",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Adverb–adjective collocations",
+      "href": "/app/grammar/lessons?book=GM-T385",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T386",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Reporting through nouns and adjectives",
+      "href": "/app/grammar/lessons?book=GM-T386",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T387",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Impersonal academic expression",
+      "href": "/app/grammar/lessons?book=GM-T387",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T388",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Text cohesion and reference chains",
+      "href": "/app/grammar/lessons?book=GM-T388",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T389",
+      "source": "mastery",
+      "level": "C2",
+      "title": "Register switching between speech and writing",
+      "href": "/app/grammar/lessons?book=GM-T389",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "GM-T390",
+      "source": "mastery",
+      "level": "C2",
+      "title": "C2 precision and meaning-preserving transformations",
+      "href": "/app/grammar/lessons?book=GM-T390",
+      "weights": [
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          10,
+          6,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          8,
+          1
+        ]
+      ]
+    }
+  ]
+}

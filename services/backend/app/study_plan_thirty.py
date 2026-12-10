@@ -116,6 +116,7 @@ PRACTICE = {
                    "/app/vocabulary?tab=revision", "vocab"),
 }
 CATALOG_PATH = Path(__file__).with_name("data") / "study_plan_30_grammar_catalog.json"
+MASTERY_CATALOG_PATH = CATALOG_PATH.with_name("study_plan_30_mastery_catalog.json")
 
 # Writing v2 restores all 120 independently authored rules; their stable IDs are retained.
 RETIRED_WRITING_GRAMMAR: dict[str, str] = {}
@@ -161,6 +162,11 @@ def read_grammar_catalog(path: Path = CATALOG_PATH) -> list[dict]:
     units = payload.get("units") if payload.get("version") == 2 else None
     if not isinstance(units, list):
         raise ValueError("invalid_grammar_catalog")
+    if path == CATALOG_PATH:
+        mastery = json.loads(MASTERY_CATALOG_PATH.read_text(encoding="utf-8"))
+        if mastery.get("version") != 2 or not isinstance(mastery.get("units"), list):
+            raise ValueError("invalid_mastery_catalog")
+        units = units + mastery["units"]
     result = []
     seen = set()
     for unit in units:
@@ -186,7 +192,8 @@ def read_grammar_catalog(path: Path = CATALOG_PATH) -> list[dict]:
 def eligible_grammar(level: str, catalog: list[dict]) -> list[dict]:
     """Interleave levels and authored lessons suitable for written practice."""
     allowed = level_range(level)
-    tracks = ("legacy", "writing")
+    general_track = "mastery" if any(unit["source"] == "mastery" for unit in catalog) else "legacy"
+    tracks = (general_track, "writing")
     excluded = {*CONVERSATION_GRAMMAR, *RETIRED_WRITING_GRAMMAR}
     buckets = {(difficulty, source): [] for difficulty in allowed for source in tracks}
     for unit in catalog:
@@ -221,6 +228,8 @@ def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
     if unit["source"] == "legacy":
         book = "b1" if unit["level"] in ("A0", "A1", "A2", "B1") else unit["level"].lower()
         source = f"grammar-book:{book}:{unit['id']}:{stage}"
+    elif unit["source"] == "mastery":
+        source = f"grammar-book:v62:{unit['id']}:{stage}"
     else:
         source = f"skill-grammar:{unit['source']}:{unit['group']}:{unit['id']}:{stage}"
     if unit["source"] == "writing":
@@ -228,7 +237,8 @@ def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
     else:
         title = (f"IELTS 7+ Grammar — {unit['title']} · {focus} · {stage_name}" if focus else
                  f"{'Writing grammar' if kind == 'writing' else 'Grammar'} — {unit['title']} · {stage_name}")
-    return PlanTask(day, slot, kind, title[:350], unit["href"], source, minutes,
+    href = unit["href"] + f"&stage={stage}" if unit["source"] == "mastery" else unit["href"]
+    return PlanTask(day, slot, kind, title[:350], href, source, minutes,
                     stage, tuple(unit["weights"][stage]))
 
 
@@ -269,10 +279,10 @@ def make_thirty_day_schedule(level: str, start: date,
                 unit, owner_focus = authored
         # Keep the existing server-assessed stage for normal student plans.
         stage = 0 if owner_focus is not None else (position // len(units)) % 3
-        if unit["source"] != "legacy" and stage != 0:
+        if unit["source"] not in ("legacy", "mastery") and stage != 0:
             # Skill-book server grading currently covers its first stage only.
             # Use an authored legacy Grammar unit for later stages instead.
-            legacy = [candidate for candidate in units if candidate["source"] == "legacy"]
+            legacy = [candidate for candidate in units if candidate["source"] in ("legacy", "mastery")]
             if not legacy:
                 raise ValueError("insufficient_verified_grammar")
             unit = legacy[(position + (revision - 1) * 7) % len(legacy)]

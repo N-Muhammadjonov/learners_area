@@ -21,6 +21,8 @@ export function grammarPracticeHref(href, {fromPlan = false} = {}) {
   if (isLegacy && isConversationBook(book)) target.searchParams.set('track', 'speaking');
   else if (isSkill) target.searchParams.set('track', track);
   if (fromPlan) target.searchParams.set('from', 'plan');
+  const stage = url.searchParams.get('stage');
+  if (fromPlan && /^GM-T\d{3}$/.test(book) && /^[0-2]$/.test(stage ?? '')) target.searchParams.set('stage', stage);
   return target.pathname + target.search;
 }
 
