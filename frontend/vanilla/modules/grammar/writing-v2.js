@@ -108,7 +108,8 @@ async function mountWritingBook(context,host,id=null){
    if(id&&!resolveWritingEntry(data.index,id)){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return}
    const shadow=target.shadowRoot||target.attachShadow({mode:'open'});
    const doc=document.documentElement;
-   const initialTheme=doc.dataset.theme==='light'||doc.classList.contains('light')?'light':doc.dataset.theme==='dark'||doc.classList.contains('dark')?'dark':(window.matchMedia?.('(prefers-color-scheme: light)').matches?'light':'dark');
+   const siteTheme=doc.dataset.theme;
+   const initialTheme=siteTheme==='day'||siteTheme==='light'?'light':siteTheme==='night'||siteTheme==='dark'?'dark':doc.classList.contains('light')?'light':doc.classList.contains('dark')?'dark':(window.matchMedia?.('(prefers-color-scheme: light)').matches?'light':'dark');
    mountWritingV3Book(shadow,{chapters:data.chapters,models:data.models,foundation:data.foundation,learningRoute:data.learningRoute,
     storageKey:writingBookStorageKey(context),legacyStorageKeys:data.chapters.map(c=>writingChapterStorageKey(context,c.id)),
     initialRule:id,initialTheme,signal:context.signal,
