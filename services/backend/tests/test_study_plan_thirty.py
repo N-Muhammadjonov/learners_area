@@ -235,9 +235,22 @@ def test_grammar_answer_manifest_matches_authored_skill_curriculum():
                 assert rule["id"] not in writing_rules
                 writing_rules[rule["id"]] = rule
     assert len(writing_rules) == 120
+    writing_course = {}
+    for group in ("A", "GT", "E", "G", "L"):
+        for lesson in json.loads((source_root / "writing-course" / f"{group}.json").read_text()):
+            writing_course["wc-" + lesson["id"]] = lesson
+    assert len(writing_course) == 94
     for (track, group), metadata in by_group.items():
         if track == "writing":
             for unit in metadata:
+                if unit["id"] in writing_course:
+                    lesson = writing_course[unit["id"]]
+                    source = f"skill-grammar:writing:{group}:{unit['id']}:0"
+                    exercises = lesson["exercises"]
+                    choices = [[str(exercises[key]["right"])] for key in ("focus", "concept", "probe")]
+                    assert _score_skill_stage(source, choices, writing_course=True)["passed"]
+                    assert not _score_skill_stage(source, [["wrong"]] * 3, writing_course=True)["passed"]
+                    continue
                 rule = writing_rules[unit["id"]]
                 actual = [[item["answer"] for item in rule["practice"] if item["stage"] == 1 and item["kind"] == kind] for kind in ("mcq", "judge", "match")]
                 assert answers[(track,group,unit["id"])] == actual
