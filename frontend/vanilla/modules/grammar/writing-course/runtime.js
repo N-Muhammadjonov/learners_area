@@ -1,9 +1,9 @@
 /* Interactive Grammar for Writing workbook inside the site shell. */
-export function mountWritingCourse(host, data, {lessonId, initialStage, storageKey, signal, hrefForTopic, openTopic, openCatalog, verifyPlan}) {
+export function mountWritingCourse(host, data, {lessonId, initialStage, storageKey, signal, hrefForTopic, openTopic, openCatalog, practiceView, hrefForPractice, openPractice, verifyPlan}) {
 const main = document.createElement("section");
 main.className = "shell";
 host.append(main);
-let view = lessonId ? "#" + lessonId + (Number.isInteger(initialStage) ? "/" + (initialStage + 1) : "") : "#course";
+let view = lessonId ? "#" + lessonId + (Number.isInteger(initialStage) ? "/" + (initialStage + 1) : "") : practiceView ?? "#course";
 const sections = {
   A: {label:"Academic Task 1"},
   GT: {label:"General Training Task 1"},
@@ -13,8 +13,9 @@ const sections = {
 };
 const stages = ["Tushunish", "Mustahkamlash", "Yordam bilan qo‘llash", "Mustaqil qo‘llash"];
 const lessonIndex = new Map(data.lessons.map(lesson => [lesson.id, lesson]));
+const labIndex = new Map(data.labs.map(item=>[item.id, item]));
 const colors = ["#4f46e5", "#a9492e", "#745319", "#19775f"];
-let state = {lessons:{}, workshops:{}, clocks:{}};
+let state = {lessons:{}, workshops:{}, clocks:{}, labs:{}};
 let storageWorks = true;
 let searchQuery = "";
 let clockInterval;
@@ -23,7 +24,7 @@ let catalogHref = "#course";
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (saved && typeof saved === "object") {
-    for (const key of ["lessons", "workshops", "clocks"]) {
+    for (const key of ["lessons", "workshops", "clocks", "labs"]) {
       if (saved[key] && typeof saved[key] === "object") state[key] = saved[key];
     }
   }
@@ -54,17 +55,20 @@ function el(tag, attributes = {}, ...content) {
   return node;
 }
 function link(label, href, className, topic) {
+  if (href.startsWith("https://")) return el("a", {href, class:className}, label);
+  const practice = href === "#lab" || href.startsWith("#lab/");
   const destination = href.slice(1).split("/")[0];
   const remote = lessonIndex.has(destination) && !href.includes("/");
   const catalogLink = lessonId && (href === "#course" || href.startsWith("#section/"));
   const control = el("a", {
-    href: remote ? hrefForTopic(destination) : catalogLink ? "/app/grammar?tab=writing" : href,
+    href: practice ? hrefForPractice(href) : remote ? hrefForTopic(destination) : catalogLink ? "/app/grammar?tab=writing" : href,
     class:className, "aria-label":topic ? label+" · "+topic : null
   },label);
   control.addEventListener("click",event=>{
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (remote) openTopic(destination);
+    if (practice) openPractice(href);
+    else if (remote) openTopic(destination);
     else if (catalogLink) openCatalog();
     else show(href);
   });
@@ -116,7 +120,8 @@ function displayHTML(markup) {
 
 function currentRoute() {
   const path = view.slice(1);
-  const [key, argument] = path.split("/");
+  const [key, argument, step] = path.split("/");
+  if (key === "lab") return {key, detail:argument, stage:step ? Number(step) - 1 : 0};
   if (lessonIndex.has(key)) return {lesson:lessonIndex.get(key), stage:argument ? Number(argument)-1 : null, key:"course"};
   if (key === "section" && Object.hasOwn(sections,argument)) return {section:argument, key:"course"};
   if (key === "models") return {key, detail:argument};
@@ -145,7 +150,9 @@ function renderCatalog(route) {
   const complete = fullCount();
   const heading = el("header",{class:"grammar-book-heading"},
     el("h1",{},"Grammar for Writing"),
-    link("Namunalar","#models","button ghost"));
+    el("div",{class:"course-tools"},
+      link("Yozish amaliyoti","#lab","button primary"),
+      link("Namunalar","#models","button ghost")));
   const controls = el("div",{class:"grammar-book-controls"},
     el("label",{class:"grammar-book-search-box"},
       el("span",{class:"grammar-book-search-icon","aria-hidden":"true"},"⌕"),search),
@@ -157,7 +164,8 @@ function renderCatalog(route) {
     results);
   if (activeSection==="L") catalog.append(el("section",{class:"resource-card glossary"},
     el("h2",{},"Tezkor lug‘at"),
-    ...data.vocabulary.map(item=>makeDetails(item.title,displayHTML(item.html)))));
+    ...data.vocabulary.map(item=>makeDetails(item.title,displayHTML(item.html))),
+    link("Xarita iboralari va misollar",labPath("maps"),"button ghost")));
   main.append(catalog);
   search.value = searchQuery;
   const normalize = value => value.normalize("NFKC").toLocaleLowerCase("uz").replace(/[ʻʼ‘’]/g,"'");
@@ -278,6 +286,18 @@ function renderExplanation(panel,lesson) {
       el("article",{class:"example false"},el("h4",{},"Qayeri ochilmay qolgan?"),paragraph(lesson.weak,"preline","en")),
       el("article",{class:"example true"},el("h4",{},"Ishlangan misol"),paragraph(lesson.worked,"preline","en"))),
     paragraph(lesson.reason,"translation-note"));
+  if (lesson.fieldNote || lesson.labLinks) {
+    const practical = el("section",{class:"callout lesson-connection"});
+    if (lesson.fieldNote) {
+      const [title,description] = lesson.fieldNote;
+      practical.append(el("h3",{},title),paragraph(description));
+    }
+    if (lesson.labLinks) {
+      practical.append(el("nav",{class:"lab-links","aria-label":"Ushbu darsga mos amaliyot"},
+        ...lesson.labLinks.map(id=>link(labIndex.get(id).title,labPath(id),"button ghost"))));
+    }
+    panel.append(practical);
+  }
 }
 
 function renderStage(panel,lesson,progress,stage) {
@@ -381,7 +401,7 @@ function renderStage(panel,lesson,progress,stage) {
 }
 
 function renderChoice(panel,question,progress,key,finish) {
-  const field = el("fieldset",{class:"options"},el("legend",{lang:"en"},question.prompt));
+  const field = el("fieldset",{class:"options"},el("legend",{lang:question.lang || "en"},question.prompt));
   const status = el("p",{class:"status",role:"status"});
   const done = Boolean(progress.completed[key]);
   question.options.forEach((option,index) => {
@@ -496,6 +516,11 @@ function compareRequirement(task) {
 function renderModelExercise(panel,task,progress,key,finish,{timerKey,promptLang = "en"} = {}) {
   const done = Boolean(progress.completed[key]);
   const firstAnswer = el("p",{class:"preline",lang:"en"});
+  const sample = task.paragraphNotes ? el("div",{class:"lab-annotated-answer"},
+    ...task.model.split("\n\n").map((part,index)=>el("section",{class:"lab-model-paragraph"},
+      paragraph(part,"preline","en"),
+      makeDetails((index+1)+"-paragraf tahlili",paragraph(task.paragraphNotes[index])))))
+    : paragraph(task.model,"preline","en");
   if (task.minutes) panel.append(makeTimer(timerKey,task.minutes,Boolean(progress.compared[key])));
   if (task.visual) panel.append(renderVisual(task.visual));
   panel.append(paragraph(task.prompt,"callout prompt",promptLang));
@@ -504,8 +529,9 @@ function renderModelExercise(panel,task,progress,key,finish,{timerKey,promptLang
     el("h4",{},"Javobingiz va namuna"),
     el("div",{class:"case-grid"},
       el("div",{class:"example"},el("h5",{},"Birinchi javobingiz"),firstAnswer),
-      el("div",{class:"example true"},el("h5",{},"Namuna"),paragraph(task.model,"preline","en"))),
+      el("div",{class:"example true"},el("h5",{},"Namuna"),sample)),
     paragraph("Topshiriqdagi ma’no, dalil va gap tuzilishini solishtiring.","status"));
+  if (task.analysis) model.append(makeDetails("Namuna tahlili",listed(task.analysis)));
   const status = el("p",{class:"status",role:"status"});
   const input = writingField(key+"-answer","Javobingizni yozing",progress.drafts[key],value=>{
     progress.drafts[key]=value;
@@ -578,7 +604,13 @@ function makeTimer(key, minutes, submitted = false) {
 
 function renderVisual(visual) {
   const figure = el("figure",{class:"diagram"},el("figcaption",{lang:"en"},visual.caption));
-  if (visual.type === "flow") {
+  if (visual.type === "table") {
+    const table = el("table",{lang:"en"},
+      el("thead",{},el("tr",{},...visual.labels.map(label=>el("th",{scope:"col"},label)))),
+      el("tbody",{},...visual.series.map(([label,...row])=>el("tr",{},
+        el("th",{scope:"row"},label),...row.map(value=>el("td",{},String(value)))))));
+    figure.append(el("div",{class:"scroll-table",tabindex:0,role:"region","aria-label":visual.caption},table));
+  } else if (visual.type === "flow") {
     const flow = el("div",{class:"flow",lang:"en"});
     visual.nodes.forEach((node,index) => {
       if (index) flow.append(el("span",{"aria-hidden":"true"},"→"));
@@ -693,7 +725,8 @@ function renderModels() {
     paragraph("Avval savolga javob yozing. Keyin modeldagi qarorlar va to‘rtta mezon bo‘yicha izohni o‘qing.")));
   const models=el("section",{class:"resource-card"},el("h2",{},"To‘liq javob namunalari"));
   for (const item of data.models) models.append(makeDetails(item.title,displayHTML(item.html)));
-  main.append(models);
+  main.append(el("div",{class:"lab-links"},link("15 ta yangi yozish darsi","#lab","button primary"),
+    link("Gap va paragraf tahriri",labPath("editing"),"button ghost")),models);
   renderAdvancedModels();
   const practice=el("section",{class:"resource-card",style:"margin-top:14px"},el("h2",{},"Qo‘shimcha mashqlar"));
   for (const item of data.practice) practice.append(makeDetails(item.title,displayHTML(item.html)));
@@ -732,6 +765,223 @@ function renderAdvancedModels() {
   main.append(advanced);
 }
 
+function ownProgress(id) {
+  return state.labs[id] ??= {completed:{}, chosen:{}, drafts:{}, compared:{}};
+}
+
+function labPath(id, stage) {
+  return "#lab/" + id + (stage === undefined ? "" : "/" + (stage+1));
+}
+
+function listed(items, lang = "uz") {
+  return el("ul",{class:"lab-list",lang},...items.map(value=>el("li",{},value)));
+}
+
+function labHeading(title, description) {
+  return el("header",{class:"resource-head lab-heading"},el("h1",{},title),paragraph(description));
+}
+
+function resourceNav() {
+  return el("nav",{class:"lab-links","aria-label":"Yozish amaliyoti bo‘limlari"},
+    link("Gap va paragraf tahriri",labPath("editing"),"button ghost"),
+    link("Task 2 g‘oyalar banki",labPath("ideas"),"button ghost"),
+    link("Xarita iboralari",labPath("maps"),"button ghost"),
+    link("Tekshirish mezonlari",labPath("review"),"button ghost"));
+}
+
+function renderLabCatalog() {
+  main.append(labHeading("Yozish amaliyoti",
+    "Har bir darsda savolni tahlil qiling, qisqa tahrir bajaring, paragraf yozing va to‘liq javobingizni namuna bilan solishtiring."),
+    resourceNav());
+  const groups = [
+    ["A","Academic Task 1","Raqam, birlik, davr, jarayon va xaritadagi o‘zgarishlar."],
+    ["E","Task 2","Savol turiga mos reja, dalil va pozitsiya."]
+  ];
+  for (const [group,title,description] of groups) {
+    const cards = data.labs.filter(item=>item.group===group).map(item=>{
+      const completed = Object.values(state.labs[item.id]?.completed ?? {}).filter(Boolean).length;
+      return el("article",{class:"grammar-book-card lab-card"},
+        el("span",{class:"grammar-book-code"},item.skill),
+        el("h3",{class:"grammar-book-card-title"},item.title),
+        el("div",{class:"grammar-book-card-bottom"},
+          el("span",{class:"grammar-book-progress"},completed+" / 5 mashq"),
+          link(completed===5 ? "Takrorlash" : completed ? "Davom etish" : "Boshlash",
+            labPath(item.id),"button primary grammar-book-card-link",item.title)),
+        el("progress",{max:5,value:completed,"aria-label":item.title+" · bajarilgan mashqlar"}));
+    });
+    main.append(el("section",{class:"lab-catalog-group"},el("h2",{},title),paragraph(description,"lab-muted"),
+      el("div",{class:"grammar-book-grid"},...cards)));
+  }
+}
+
+function labReading(caseData) {
+  return el("section",{class:"resource-card lab-prompt"},
+    el("h2",{},"Savol"),paragraph(caseData.prompt,"callout prompt","en"),
+    ...caseData.visuals.map(renderVisual));
+}
+
+function renderLabCase(caseData, stage) {
+  const saved = ownProgress(caseData.id);
+  const stepKeys = [["check-0"],["check-1","repair"],["guided"],["full"]];
+  const hasStep = index=>stepKeys[index].every(key=>Boolean(saved.completed[key]));
+  const header = labHeading(caseData.title,caseData.skill);
+  const tabList = el("ol",{class:"steps","aria-label":"Mashq bosqichlari"});
+  stages.forEach((name,index)=>{
+    const tab = button("",()=>openPractice(labPath(caseData.id,index)),{
+      "aria-current":index===stage ? "step" : null,"data-complete":hasStep(index) ? "true" : "false"
+    });
+    tab.append(el("span",{class:"step-number","aria-hidden":"true"},hasStep(index) ? "✓" : String(index+1)),
+      el("span",{class:"step-text"},name));
+    tabList.append(el("li",{},tab));
+  });
+  const panel = el("section",{class:"stage lab-stage","aria-labelledby":"lab-stage-heading"},
+    el("h2",{id:"lab-stage-heading",tabindex:"-1"},stages[stage]));
+  main.append(header,tabList,labReading(caseData),panel);
+
+  function done(key) {
+    saved.completed[key] = true;
+    persist();
+    render(false);
+    host.getElementById("lab-stage-heading")?.focus({preventScroll:true});
+  }
+
+  function showChoice(index) {
+    const key = "check-"+index;
+    const exercise = el("div",{class:"exercise"});
+    renderChoice(exercise,{...caseData.questions[index],lang:"uz"},saved,key,()=>done(key));
+    panel.append(exercise);
+  }
+
+  if (stage===0) {
+    const decisions = el("div",{class:"lab-decisions"});
+    for (const [title,description] of caseData.notes) {
+      decisions.append(el("article",{class:"example"},el("h3",{},title),paragraph(description)));
+    }
+    const walkthrough = el("section",{class:"lab-walkthrough"},el("h3",{},"Savoldan rejagacha"));
+    const steps = el("div",{class:"lab-walkthrough-steps"});
+    for (const [title,body] of caseData.walkthrough) {
+      steps.append(el("article",{},el("h4",{},title),paragraph(body)));
+    }
+    walkthrough.append(steps);
+    panel.append(decisions,walkthrough,el("h3",{},"Asosiy belgini tekshiring"));
+    showChoice(0);
+  } else if (stage===1) {
+    panel.append(el("div",{class:"callout"},
+      el("h3",{},"Qaysi xatolarga e’tibor berish kerak?"),listed(caseData.traps)),
+      el("h3",{},"Aniqlikni tekshiring"));
+    showChoice(1);
+    const repair = el("div",{class:"exercise"},el("h3",{},"Gapni tahrir qiling"));
+    renderModelExercise(repair,caseData.repair,saved,"repair",()=>done("repair"),{promptLang:"uz"});
+    panel.append(repair);
+  } else if (stage===2) {
+    panel.append(paragraph("Savolga mos bitta paragraf yoki bir necha bog‘langan gap yozing. Keyin tanlagan tafsilotlaringizni namuna bilan qiyoslang.","lab-muted"));
+    renderModelExercise(panel,caseData.guided,saved,"guided",()=>done("guided"),{promptLang:"uz"});
+  } else {
+    const task = {...caseData.full,analysis:caseData.checks,paragraphNotes:caseData.modelNotes};
+    panel.append(paragraph("Matnni yozib bo‘lgach, namuna bilan qiyoslang va tahrirlash uchun bitta aniq jihatni tanlang.","lab-muted"));
+    renderModelExercise(panel,task,saved,"full",()=>done("full"),{timerKey:"lab:"+caseData.id,promptLang:"uz"});
+    const selfReview = writingField("lab-note","Tahrirda nimani o‘zgartirasiz?",saved.drafts.review,
+      value=>{ saved.drafts.review=value; persist(); },{lang:"uz"});
+    if (saved.compared.full) panel.append(...selfReview.elements);
+  }
+
+  if (stage<stages.length-1) {
+    panel.append(el("div",{class:"actions lab-next"},
+      link(stages[stage+1]+" →",labPath(caseData.id,stage+1),"button ghost")));
+  }
+  const related = caseData.related.map(id=>link(lessonIndex.get(id).title,lessonHash(id),"button ghost"));
+  main.append(el("nav",{class:"lab-links lab-related","aria-label":"Bog‘liq darslar"},...related));
+}
+
+function renderEditingLab() {
+  main.append(labHeading("Gap va paragraf tahriri",
+    "Har misolda bitta sifatni yaxshilang. O‘z matningizni yozib, keyin yechimni namuna bilan solishtiring."));
+  for (const item of data.clinic) {
+    const key = "edit-"+item.id;
+    const saved = ownProgress(key);
+    const card = el("section",{class:"resource-card lab-resource","aria-labelledby":key+"-title"},
+      el("h2",{id:key+"-title",tabindex:"-1"},item.title),
+      paragraph(item.before,"callout","en"),paragraph(item.instruction));
+    renderModelExercise(card,{...item.exercise,analysis:[item.check]},saved,key,()=>{
+      saved.completed[key]=true;
+      persist();
+      render(false);
+      host.getElementById(key+"-title")?.focus({preventScroll:true});
+    },{promptLang:"uz"});
+    card.append(link(lessonIndex.get(item.lesson).title,lessonHash(item.lesson),"lab-lesson-ref"));
+    main.append(card);
+  }
+}
+
+function renderIdeaBank() {
+  main.append(labHeading("Task 2 g‘oyalar banki",
+    "G‘oyani savolga moslang. Avval sabab va ta’sirni yozing, keyin qaysi sharoitda bu dalil kuchsizlanishini tekshiring."));
+  const cards = data.ideas.map(([group,title,chain,limit,example],index)=>{
+    const id = "idea-"+index;
+    const saved = ownProgress(id);
+    const editor = writingField(id,"O‘z misolingiz yoki e’tirozingiz",saved.drafts.idea,
+      value=>{ saved.drafts.idea=value; persist(); },{count:true});
+    const card = el("article",{class:"grammar-book-card"},
+      el("span",{class:"grammar-book-code",lang:"en"},group),
+      el("h2",{class:"grammar-book-card-title"},title),
+      paragraph(chain,"lab-chain"),paragraph(limit,"grammar-book-card-summary"),
+      makeDetails("Misolni ochish",paragraph(example,"preline","en"),...editor.elements));
+    return {card, searchable:[group,title,chain,example].join(" ").toLocaleLowerCase("uz")};
+  });
+  const search = el("input",{type:"search",class:"grammar-book-search",placeholder:"Mavzu yoki so‘z bo‘yicha qidiring…",
+     "aria-label":"G‘oya qidirish",maxlength:100});
+  const result = el("p",{class:"status",role:"status"});
+  function filter() {
+    const terms=search.value.trim().toLocaleLowerCase("uz").split(/\s+/).filter(Boolean);
+    for (const item of cards) item.card.hidden = !terms.every(term=>item.searchable.includes(term));
+    const count = cards.filter(item=>!item.card.hidden).length;
+    result.textContent = count ? count+" ta g‘oya" : "Mos g‘oya topilmadi.";
+  }
+  search.addEventListener("input",filter);
+  main.append(el("label",{class:"grammar-book-search-box"},el("span",{class:"grammar-book-search-icon","aria-hidden":"true"},"⌕"),search),
+    result,el("div",{class:"grammar-book-grid lab-resource"},...cards.map(item=>item.card)));
+  filter();
+}
+
+function renderMapReference() {
+  main.append(labHeading("Xarita iboralari","Joylashuv, yo‘nalish va o‘zgarishni misol gap bilan o‘rganing."));
+  const table = el("table",{class:"lab-visible-table"},
+    el("thead",{},el("tr",{},...["Inglizcha ibora","O‘zbekcha ma’no","Misol"].map(value=>el("th",{scope:"col"},value)))),
+    el("tbody",{},...data.mapWords.map(([phrase,meaning,example])=>el("tr",{},
+      el("th",{scope:"row",lang:"en"},phrase),el("td",{},meaning),el("td",{lang:"en"},example)))));
+  main.append(el("section",{class:"resource-card"},el("div",{class:"scroll-table",tabindex:0,
+    role:"region","aria-label":"Xarita iboralari jadvali"},table),
+    el("div",{class:"actions"},link("Xarita bo‘yicha mashq qilish",labPath("AC07"),"button primary"))));
+}
+
+function renderReviewGuide() {
+  main.append(labHeading("Javobni to‘rtta mezon bilan tekshiring",
+    "Avval mazmunni tekshiring, keyin tuzilish, so‘z tanlash va grammatika ustida ishlang."));
+  const criteria = [
+    ["Task Achievement / Task Response","Task 1 da asosiy belgi va raqamlarni tekshiring. Task 2 da savolning har bir bandiga javob, aniq fikr va unga tegishli dalil toping."],
+    ["Coherence and Cohesion","Har paragrafning vazifasini bitta jumlada ayting. Gaplar orasidagi sabab va natija o‘quvchiga tushunarlimi?"],
+    ["Lexical Resource","Umumiy so‘zlarni aniqroq qiling. Masalan, a problem o‘rniga qanday muammo ekanini ayting. Tanlagan so‘zning tabiiy birikmasini tekshiring."],
+    ["Grammatical Range and Accuracy","Zamon, birlik-ko‘plik, artikl va gap chegaralarini tekshiring. Murakkab gap ishlatilsa, har qismi bir-biriga to‘g‘ri bog‘lansin."]
+  ];
+  main.append(el("section",{class:"resource-card"},el("h2",{},"Nimani tekshirish kerak?"),
+    ...criteria.map(([title,value])=>el("article",{class:"exercise"},el("h3",{},title),paragraph(value)))),
+    el("section",{class:"resource-card lab-resource"},el("h2",{},"Mustaqil mashq tartibi"),
+      listed(["Savol talablarini ajrating. Qisqa reja tuzing va inglizcha javob yozing.",
+        "Academic Task 1 uchun kamida 150 so‘z, taxminan 20 daqiqa ajrating. Task 2 uchun kamida 250 so‘z va taxminan 40 daqiqa.",
+        "Namuna bilan bitta mazmuniy va bitta til xatosini qiyoslang. Zaif paragrafni qayta yozib, boshqa savolda shu usulni sinang."]),
+      link("Rasmiy Writing baholash mezonlari","https://ielts.org/take-a-test/preparation-resources/writing-test-resources/","lab-lesson-ref")));
+}
+
+function renderLab(route) {
+  const item = labIndex.get(route.detail);
+  if (item) renderLabCase(item,route.stage);
+  else if (route.detail==="editing") renderEditingLab();
+  else if (route.detail==="ideas") renderIdeaBank();
+  else if (route.detail==="maps") renderMapReference();
+  else if (route.detail==="review") renderReviewGuide();
+  else renderLabCatalog();
+}
+
 function render(moveFocus) {
   clearInterval(clockInterval);
   const route=currentRoute();
@@ -741,6 +991,7 @@ function render(moveFocus) {
   },"Bu brauzer javoblarni shu fayl uchun doimiy saqlashga ruxsat bermadi. Javoblar joriy ochiq oynada ishlaydi."));
   if (route.lesson) renderLesson(route);
   else if (route.key==="models") renderModels();
+  else if (route.key==="lab") renderLab(route);
   else renderCatalog(route);
   if (route.key==="models" && route.detail==="advanced") {
     host.getElementById("advanced-models")?.scrollIntoView({block:"start"});

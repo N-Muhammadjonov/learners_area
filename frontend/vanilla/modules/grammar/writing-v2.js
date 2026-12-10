@@ -4,7 +4,7 @@ import {BackLink} from '../shared/presentation.js';
 import {api} from '../../js/api-client.js';
 import {SEQUENCE_API} from '../study-plan/sequence-view.js';
 import {grammarPracticeHref} from './practice-route.js';
-import {mountSiteWritingCourse} from './writing-course/site.js';
+import {mountSiteWritingCourse,writingPracticeHref} from './writing-course/site.js';
 
 const PATH='/modules/grammar/writing-v2/';
 const GROUPS={academic:'Academic Task 1',general:'General Task 1',task2:'Task 2'};
@@ -96,8 +96,9 @@ async function mountWritingBook(context,host,id=null){
  const status=h('p',{role:'status',class:'grammar-book-count'},tr(context,'Kitob yuklanmoqda…','Loading book…'));
  const retry=h('button',{type:'button',class:'btn-secondary',hidden:true},tr(context,'Qayta urinish','Try again'));
  const target=h('div',{class:'grammar-book-exercise-host','data-grammar-skill-exercise':id||'writing'});
+ const backHref=id?.startsWith('wp-')&&id!=='wp-practice'?writingPracticeHref():'/app/grammar?tab=writing';
  const section=id?h('section',{class:'grammar-book-detail grammar-skill-detail','data-route-usable':'grammar-skill-writing-detail','data-grammar-skill-detail':id},
-  BackLink({fallbackHref:'/app/grammar?tab=writing',label:'Back',className:'btn-ghost grammar-book-back','data-grammar-skill-back':''}),status,retry,target):
+  BackLink({fallbackHref:backHref,label:'Back',className:'btn-ghost grammar-book-back','data-grammar-skill-back':''}),status,retry,target):
   h('section',{class:'grammar-book-catalog grammar-skill-catalog','data-grammar-skill-catalog':'writing','data-route-usable':'grammar-skill-writing'},status,retry,target);
  host.replaceChildren(section);
  async function load(){
