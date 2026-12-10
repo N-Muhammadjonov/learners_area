@@ -1,5 +1,5 @@
 /* Grammar Mastery v62: supplied interactive runtime, scoped to a native lesson. */
-export function mountMasteryRuntime(host,D,IMAGES,storageKey,signal,id){
+export function mountMasteryRuntime(host,D,IMAGES,storageKey,signal,id,initialStage=null){
 const TOP=new Map(D.topics.map(t=>[t.topic_id,t])), U=new Map(D.units.map(u=>[u.id,u]));
 const $=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}, B=(cls,label,fn)=>{const b=$('button',cls,label);b.type='button';if(fn)b.addEventListener('click',fn);return b};
 const key=storageKey;let S={};try{S=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};if(typeof S!=='object'||Array.isArray(S))S={};S.units??={};let storageOK=true;function save(){try{localStorage.setItem(key,JSON.stringify(S))}catch{storageOK=false;const e=host.querySelector('#storage-note');if(e)e.textContent='Progress ushbu seansda saqlanadi; brauzer mahalliy saqlashga ruxsat bermadi.'}}
@@ -107,5 +107,5 @@ body.append(check,retry,status,proofStatus,proofRetry);paintProof();if(b.kind===
 
 signal.addEventListener('abort',()=>{dispose();clearClips('');},{once:true});
 if(!U.has(id))throw Error('Unknown mastery topic');
-openUnit(id);
+openUnit(id,initialStage);
 }

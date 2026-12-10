@@ -31,10 +31,10 @@ def test_grammar_is_source_authored_and_exam_accuracy_first():
     curriculum = make_thirty_day_schedule("B2", START, intensive=True)
     assert len(OWNER_GRAMMAR_SEQUENCE) == 30
     ids = [day["tasks"][0].source_key.split(":")[-2] for day in curriculum]
-    assert ids[:7] == ["b2-9", "wr-083", "wr-086", "b2-13",
-                        "wr-082", "b2-1", "wr-085"]
-    assert ids[20] == "c1-8"
-    assert ids[29] == "c1-2"
+    assert ids[:7] == ["GM-T286", "wr-083", "wr-086", "GM-T358",
+                        "wr-082", "GM-T255", "wr-085"]
+    assert ids[20] == "GM-T329"
+    assert ids[29] == "GM-T363"
     assert all("IELTS 7+ Grammar" in day["tasks"][0].title for day in curriculum)
     assert all(day["tasks"][0].stage == 0 for day in curriculum)
     assert select_owner_grammar("B1", 1, []) is None

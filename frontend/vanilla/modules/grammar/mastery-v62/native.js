@@ -47,7 +47,9 @@ export async function mountMasteryDetail(ctx, host, id) {
       const css=document.createElement('link');css.rel='stylesheet';css.href='/modules/grammar/mastery-v62/runtime.css';
       const mount=document.createElement('div');
       shadow.replaceChildren(css,mount);
-      mountMasteryRuntime(mount,{topics:[row.topic],units:[row.unit],levels:['Pre-A1','A1','A2','B1','B2','C1','C2']},row.image?{[row.topic.visual.id]:row.image}:{},storageKey(ctx),ctx.signal,id);
+      const requestedStage = ctx.url.searchParams.get('from') === 'plan' ? ctx.url.searchParams.get('stage') : null;
+      const initialStage = requestedStage !== null && /^[0-2]$/.test(requestedStage) ? Number(requestedStage) : null;
+      mountMasteryRuntime(mount,{topics:[row.topic],units:[row.unit],levels:['Pre-A1','A1','A2','B1','B2','C1','C2']},row.image?{[row.topic.visual.id]:row.image}:{},storageKey(ctx),ctx.signal,id,initialStage);
       status.hidden=true;
     } catch (error) {
       if(ctx.signal.aborted)return;

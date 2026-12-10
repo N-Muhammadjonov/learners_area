@@ -53,3 +53,8 @@ test('non-book routes and untrusted identifiers never turn into focus lesson lin
   assert(isValidPracticeBook('a0-1'));
   assert(isValidPracticeTrack('writing'));
 });
+
+test('Mastery plan preserves the assigned stage in the native route',()=>{
+  assert.equal(grammarPracticeHref('/app/grammar/lessons?book=GM-T001&stage=1',{fromPlan:true}),'/app/grammar/practice?book=GM-T001&from=plan&stage=1');
+  assert.equal(grammarPracticeHref('/app/grammar/lessons?book=GM-T001&stage=9',{fromPlan:true}),'/app/grammar/practice?book=GM-T001&from=plan');
+});

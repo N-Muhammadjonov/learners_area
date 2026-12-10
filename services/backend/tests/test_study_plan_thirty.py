@@ -38,14 +38,15 @@ def test_requires_a_real_cefr_level_from_the_profile():
 
 def test_grammar_catalog_reuses_authored_lessons_and_their_real_links():
     content = read_grammar_catalog()
-    assert len(content) == 277
+    assert len(content) == 667
+    assert sum(unit["source"] == "mastery" for unit in content) == 390
     assert len({(unit["source"], unit["id"]) for unit in content}) == len(content)
     assert sum(unit["source"] == "legacy" for unit in content) == 80
     assert sum(unit["source"] == "speaking" for unit in content) == 77
     assert sum(unit["source"] == "writing" for unit in content) == 120
     for unit in content:
         assert unit["href"].startswith("/app/grammar")
-        if unit["source"] != "legacy":
+        if unit["source"] in ("speaking", "writing"):
             assert unit["group"] in ("pre","inter","upper","advanced","academic","general","task2")
         assert all(len(stage) == 3 for stage in unit["weights"])
 
@@ -54,7 +55,7 @@ def test_b2_to_c1_grammar_is_interleaved_across_old_and_new_lessons():
     chosen = eligible_grammar("B2", read_grammar_catalog())
     assert len(chosen) >= 30
     assert {unit["level"] for unit in chosen} == {"B2", "C1"}
-    assert {unit["source"] for unit in chosen} == {"legacy", "writing"}
+    assert {unit["source"] for unit in chosen} == {"mastery", "writing"}
     assert all(unit["id"] not in RETIRED_WRITING_GRAMMAR for unit in chosen)
 
 
@@ -89,8 +90,8 @@ def test_thirty_days_each_have_six_exercises_and_120_minute_budget():
 def test_small_curriculum_uses_additional_verified_legacy_stages():
     plan = make_thirty_day_schedule("C2", START)
     assert len(plan) == 30
-    assert {day["tasks"][0].stage for day in plan} == {0, 1, 2}
-    assert all(day["tasks"][0].source_key.startswith("grammar-book:c2:")
+    assert {day["tasks"][0].stage for day in plan} == {0, 1}
+    assert all(day["tasks"][0].source_key.startswith("grammar-book:v62:")
                for day in plan)
 
 
@@ -223,7 +224,7 @@ def test_grammar_answer_manifest_matches_authored_skill_curriculum():
     catalog = read_grammar_catalog()
     by_group = {}
     for unit in catalog:
-        if unit["source"] != "legacy":
+        if unit["source"] in ("speaking", "writing"):
             by_group.setdefault((unit["source"], unit["group"]), []).append(unit)
     answers = _skill_answer_bank()
     writing_index = json.loads((source_root / "writing-v2" / "index.json").read_text())
@@ -259,7 +260,7 @@ def test_early_cefr_lessons_use_existing_b1_book_evidence_provider():
         for day in days:
             task = day["tasks"][0]
             if task.source_key.startswith("grammar-book:"):
-                assert task.source_key.startswith("grammar-book:b1:")
+                assert task.source_key.startswith("grammar-book:v62:")
     for level in ("B2", "C1", "C2"):
         days = make_thirty_day_schedule(level, START)
         for day in days:
@@ -367,9 +368,8 @@ def test_full_reading_only_on_sundays_and_general_passages_do_not_repeat():
 
 def test_first_two_weeks_stay_at_the_learner_level():
     plan = make_thirty_day_schedule("B2", START)
-    assert all(":b2:" in day["tasks"][0].source_key.lower()
-               or day["tasks"][0].source_key.startswith("skill-grammar:")
-               for day in plan[:14])
+    b2 = {unit["id"] for unit in read_grammar_catalog() if unit["level"] == "B2"}
+    assert all(day["tasks"][0].source_key.split(":")[-2] in b2 for day in plan[:14])
     assert all(day["tasks"][0].minutes == (10 if date.fromisoformat(day["date"]).weekday() == 6
                                           else day["tasks"][0].minutes)
                for day in plan[:14])

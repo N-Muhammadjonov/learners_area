@@ -285,7 +285,8 @@ async def award_grammar_book(con, user_id, *, level: str, unit_id: str, stage: i
             await con.execute(
                 """INSERT INTO grammar_book_evidence(user_id,event_key,level,unit_id,stage,exercise,answer_count,content_kind)
                    VALUES($1,$2,$3,$4,$5,$6,$7,$8)
-                   ON CONFLICT(user_id,event_key) DO NOTHING""",
+                   ON CONFLICT(user_id,event_key) DO UPDATE SET created_at=now()
+                   WHERE EXCLUDED.level = 'v62'""",
                 user_id, key, level, unit_id, stage, exercise, len(answers), str(block.get("kind")))
     except Exception:
         return {"ok": False, "error": "unavailable"}
