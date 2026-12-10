@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "source": "Grammar-for-Writing-v2-Final.html",
+  "source": "Grammar-for-Writing(1).html",
   "chapters": [
     {
       "id": "A01",
@@ -11,7 +11,8 @@
       "rules": [
         "wr-001",
         "wr-002"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A02",
@@ -25,7 +26,8 @@
         "wr-005",
         "wr-008",
         "wr-014"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A10",
@@ -35,7 +37,8 @@
       "shard": "academic-01.json",
       "rules": [
         "wr-009"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A03",
@@ -46,7 +49,8 @@
       "rules": [
         "wr-006",
         "wr-010"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A11",
@@ -56,7 +60,8 @@
       "shard": "academic-01.json",
       "rules": [
         "wr-007"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A04",
@@ -69,7 +74,8 @@
         "wr-012",
         "wr-016",
         "wr-021"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A12",
@@ -80,7 +86,8 @@
       "rules": [
         "wr-017",
         "wr-019"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A05",
@@ -93,7 +100,8 @@
         "wr-015",
         "wr-020",
         "wr-022"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A06",
@@ -104,7 +112,8 @@
       "rules": [
         "wr-018",
         "wr-024"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A07",
@@ -115,7 +124,8 @@
       "rules": [
         "wr-023",
         "wr-025"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A08",
@@ -126,7 +136,8 @@
       "rules": [
         "wr-026",
         "wr-027"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A09",
@@ -137,7 +148,8 @@
       "rules": [
         "wr-028",
         "wr-029"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "A13",
@@ -147,7 +159,8 @@
       "shard": "academic-03.json",
       "rules": [
         "wr-030"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G01",
@@ -159,7 +172,8 @@
         "wr-031",
         "wr-032",
         "wr-045"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G02",
@@ -170,7 +184,8 @@
       "rules": [
         "wr-033",
         "wr-034"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G03",
@@ -182,7 +197,8 @@
         "wr-035",
         "wr-036",
         "wr-037"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G07",
@@ -192,7 +208,8 @@
       "shard": "general-04.json",
       "rules": [
         "wr-039"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G04",
@@ -202,7 +219,8 @@
       "shard": "general-04.json",
       "rules": [
         "wr-038"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G05",
@@ -214,7 +232,8 @@
         "wr-040",
         "wr-042",
         "wr-043"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G06",
@@ -224,7 +243,8 @@
       "shard": "general-05.json",
       "rules": [
         "wr-041"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "G08",
@@ -234,7 +254,8 @@
       "shard": "general-05.json",
       "rules": [
         "wr-044"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T01",
@@ -249,7 +270,8 @@
         "wr-049",
         "wr-050",
         "wr-051"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T02",
@@ -265,7 +287,8 @@
         "wr-056",
         "wr-057",
         "wr-059"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T03",
@@ -280,7 +303,8 @@
         "wr-116",
         "wr-114",
         "wr-115"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T04",
@@ -291,7 +315,8 @@
       "rules": [
         "wr-060",
         "wr-120"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T05",
@@ -301,7 +326,8 @@
       "shard": "task2-08.json",
       "rules": [
         "wr-061"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T22",
@@ -312,7 +338,8 @@
       "rules": [
         "wr-063",
         "wr-108"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T23",
@@ -322,7 +349,8 @@
       "shard": "task2-09.json",
       "rules": [
         "wr-107"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T24",
@@ -334,7 +362,8 @@
         "wr-104",
         "wr-105",
         "wr-106"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T06",
@@ -346,7 +375,8 @@
         "wr-062",
         "wr-080",
         "wr-090"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T07",
@@ -357,7 +387,8 @@
       "rules": [
         "wr-064",
         "wr-117"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T08",
@@ -371,7 +402,8 @@
         "wr-101",
         "wr-102",
         "wr-103"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T09",
@@ -384,7 +416,8 @@
         "wr-079",
         "wr-112",
         "wr-113"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T10",
@@ -394,7 +427,8 @@
       "shard": "task2-10.json",
       "rules": [
         "wr-067"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T11",
@@ -410,7 +444,8 @@
         "wr-097",
         "wr-098",
         "wr-099"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T12",
@@ -423,7 +458,8 @@
         "wr-109",
         "wr-110",
         "wr-111"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T25",
@@ -433,7 +469,8 @@
       "shard": "task2-12.json",
       "rules": [
         "wr-070"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T13",
@@ -444,7 +481,8 @@
       "rules": [
         "wr-071",
         "wr-119"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T14",
@@ -454,7 +492,8 @@
       "shard": "task2-12.json",
       "rules": [
         "wr-072"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T26",
@@ -464,7 +503,8 @@
       "shard": "task2-12.json",
       "rules": [
         "wr-073"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T27",
@@ -474,7 +514,8 @@
       "shard": "task2-12.json",
       "rules": [
         "wr-076"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T15",
@@ -484,7 +525,8 @@
       "shard": "task2-12.json",
       "rules": [
         "wr-074"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T16",
@@ -495,7 +537,8 @@
       "rules": [
         "wr-075",
         "wr-118"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T17",
@@ -506,7 +549,8 @@
       "rules": [
         "wr-077",
         "wr-091"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T18",
@@ -517,7 +561,8 @@
       "rules": [
         "wr-078",
         "wr-083"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T28",
@@ -527,7 +572,8 @@
       "shard": "task2-13.json",
       "rules": [
         "wr-082"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T19",
@@ -537,7 +583,8 @@
       "shard": "task2-13.json",
       "rules": [
         "wr-081"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T20",
@@ -548,7 +595,8 @@
       "rules": [
         "wr-085",
         "wr-086"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T29",
@@ -558,7 +606,8 @@
       "shard": "task2-13.json",
       "rules": [
         "wr-084"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T30",
@@ -568,7 +617,8 @@
       "shard": "task2-13.json",
       "rules": [
         "wr-087"
-      ]
+      ],
+      "aliases": []
     },
     {
       "id": "T21",
@@ -579,7 +629,8 @@
       "rules": [
         "wr-092",
         "wr-093"
-      ]
+      ],
+      "aliases": []
     }
   ],
   "rules": [
@@ -589,6 +640,7 @@
       "group": "academic",
       "title": "Paraphrasing the question",
       "summary": "Savoldagi ma'lumotni saqlang; har bir so'zni majburan sinonimga almashtirmang.",
+      "formula": "The chart/table/map + shows/compares/illustrates + [measure or change] + [place/time, if given].",
       "shard": "academic-01.json"
     },
     {
@@ -597,6 +649,7 @@
       "group": "academic",
       "title": "Overview",
       "summary": "Raqamlarning barchasini emas, eng muhim tendensiya va farqlarni umumlashtiring.",
+      "formula": "Overall, [main feature] (+ while/whereas + [contrasting feature]).",
       "shard": "academic-01.json"
     },
     {
@@ -605,6 +658,7 @@
       "group": "academic",
       "title": "Trend and time",
       "summary": "Davrning ikki chetini between ... and bilan ko'rsating.",
+      "formula": "Between [start year] and [end year], [subject] + [past trend verb] (+ [manner adverb]).",
       "shard": "academic-01.json"
     },
     {
@@ -613,6 +667,7 @@
       "group": "academic",
       "title": "Verb and noun forms of change",
       "summary": "Fe'l bilan by, ot shakli bilan of o'zgarish miqdorini ifodalaydi.",
+      "formula": "[X] rose/fell by [amount]; There was a rise/fall of [amount] in [X].",
       "shard": "academic-01.json"
     },
     {
@@ -621,6 +676,7 @@
       "group": "academic",
       "title": "Peaks, lows and plateaus",
       "summary": "Peak eng yuqori nuqta; fluctuate tebranish; plateau tekis davr.",
+      "formula": "[X] peaked at [value]; [X] reached a low of [value]; [X] remained stable at [value]; [X] fluctuated between [A] and [B].",
       "shard": "academic-01.json"
     },
     {
@@ -629,6 +685,7 @@
       "group": "academic",
       "title": "Starting and ending values",
       "summary": "At ma'lum bir qiymatni bildiradi.",
+      "formula": "[Subject] + began/ended/stood at + [value] (+ [time]).",
       "shard": "academic-01.json"
     },
     {
@@ -637,6 +694,7 @@
       "group": "academic",
       "title": "Degree adverbs",
       "summary": "Ravish harakatning tezligi yoki miqdorini tavsiflaydi. Steadily barqaror o'zgarishni bildiradi.",
+      "formula": "[S] + rose/fell + sharply/slightly/steadily/considerably; a sharp/slight/steady/considerable + rise/fall.",
       "shard": "academic-01.json"
     },
     {
@@ -645,6 +703,7 @@
       "group": "academic",
       "title": "Varying the subject",
       "summary": "Ega va ko'rsatkich turini bir-biriga moslang; number, proportion, amount va figure farqlarini saqlang.",
+      "formula": "The figure for [category] + [trend verb] + [value]; [category] + recorded + [measure/value].",
       "shard": "academic-01.json"
     },
     {
@@ -653,6 +712,7 @@
       "group": "academic",
       "title": "Prepositions of time",
       "summary": "By oxirgi muddatni; during ichidagi davrni anglatadi.",
+      "formula": "in [year/month]; by [deadline]; during [period]; from [start] to [end]; over/for [duration].",
       "shard": "academic-01.json"
     },
     {
@@ -661,6 +721,7 @@
       "group": "academic",
       "title": "Tense selection",
       "summary": "Grafikdagi vaqt oralig'iga mos zamon tanlang.",
+      "formula": "Finished past: S + V2; current state: S + V1(-s)/am/is/are; forecast: S + will + V1 or be projected to + V1.",
       "shard": "academic-01.json"
     },
     {
@@ -669,6 +730,7 @@
       "group": "academic",
       "title": "Forecasts",
       "summary": "Prognoz bilan tasdiqlangan ma'lumotni farqlang.",
+      "formula": "[Subject] + is/are expected/projected/forecast + to + [V1] (+ by/in [year]).",
       "shard": "academic-01.json"
     },
     {
@@ -677,6 +739,7 @@
       "group": "academic",
       "title": "Like-for-like comparison",
       "summary": "Foizni odamlar soniga yoki turli vaqt birliklariga bevosita tenglashtirmang.",
+      "formula": "In [same period], [A] + [same measure] + [value X], compared with [value Y] for/in [B].",
       "shard": "academic-02.json"
     },
     {
@@ -685,6 +748,7 @@
       "group": "academic",
       "title": "Not as ... as",
       "summary": "Past bo'lgan narsani not as ... as bilan solishtiring.",
+      "formula": "[A] + is/was not + as + [adjective] + as + [B].",
       "shard": "academic-02.json"
     },
     {
@@ -693,6 +757,7 @@
       "group": "academic",
       "title": "Multipliers",
       "summary": "Countable plural uchun many, uncountable uchun much ishlatiladi.",
+      "formula": "[A] has twice/three times as many + [plural noun] + as [B]; as much + [uncountable noun] + as; as + [adjective/adverb] + as.",
       "shard": "academic-02.json"
     },
     {
@@ -701,6 +766,7 @@
       "group": "academic",
       "title": "Comparison phrases",
       "summary": "Compared with dan keyin mos o'lchovni keltiring.",
+      "formula": "Compared with [reference], [subject] + [comparative form]; [A] + [value/description], as opposed to [parallel B].",
       "shard": "academic-02.json"
     },
     {
@@ -709,6 +775,7 @@
       "group": "academic",
       "title": "Rankings",
       "summary": "Rank tartibni, share ulushni bildiradi.",
+      "formula": "[A] ranked first/second/third in [comparison]; [A] had the largest/smallest share of [total].",
       "shard": "academic-02.json"
     },
     {
@@ -717,6 +784,7 @@
       "group": "academic",
       "title": "Superlatives and ordering",
       "summary": "Taqqoslanadigan guruh ichida eng yuqori yoki keyingi o'rinni aniq ko'rsating.",
+      "formula": "[A] recorded/had the + [ordinal, if needed] + highest/lowest + [measure].",
       "shard": "academic-02.json"
     },
     {
@@ -725,6 +793,7 @@
       "group": "academic",
       "title": "Putting figures into sentences",
       "summary": "Son bilan birlikni yozing; taqqoslashning ikkala tomonini aniqlang.",
+      "formula": "In [year], [measure A] stood at [X + unit], compared with [Y + same unit] for [B].",
       "shard": "academic-02.json"
     },
     {
@@ -733,6 +802,7 @@
       "group": "academic",
       "title": "Fractions and shares",
       "summary": "Ulushni aniq ifodalang; ot birlik yoki ko'plikligiga e'tibor bering.",
+      "formula": "[Fraction/percentage] of + [noun] + [agreeing verb]; [noun] accounted for + [share].",
       "shard": "academic-02.json"
     },
     {
@@ -741,6 +811,7 @@
       "group": "academic",
       "title": "Approximation",
       "summary": "Nearly odatda belgilangan qiymatga yetmaganini anglatadi; just over undan biroz katta.",
+      "formula": "approximately/around + [value]; just over + [value]; just under/nearly + [value].",
       "shard": "academic-02.json"
     },
     {
@@ -749,6 +820,7 @@
       "group": "academic",
       "title": "Percentage points",
       "summary": "Foiz punkti mutlaq foiz farqi; relative change boshlang'ich qiymatga nisbatan hisoblanadi.",
+      "formula": "from [old %] to [new %] = [new − old] percentage points; relative change = (new − old) / old × 100%.",
       "shard": "academic-02.json"
     },
     {
@@ -757,6 +829,7 @@
       "group": "academic",
       "title": "Contrasting clauses",
       "summary": "Whereas va while bu yerda qarama-qarshilikni ko'rsatadi.",
+      "formula": "[Clause A], whereas/while [clause B].",
       "shard": "academic-02.json"
     },
     {
@@ -765,6 +838,7 @@
       "group": "academic",
       "title": "Connecting two charts",
       "summary": "Ikki grafik turli birliklarda bo'lsa, farqni ayting; sababni to'qimang.",
+      "formula": "While [chart A] shows [measure A], [chart B] illustrates [measure B].",
       "shard": "academic-02.json"
     },
     {
@@ -773,6 +847,7 @@
       "group": "academic",
       "title": "Survey reporting",
       "summary": "Natijani so'rovga nisbat bering; barcha aholiga asossiz umumlashtirmang.",
+      "formula": "According to [source], [subject] + [reporting verb] + [choice/measure].",
       "shard": "academic-03.json"
     },
     {
@@ -781,6 +856,7 @@
       "group": "academic",
       "title": "Grouping table data",
       "summary": "O'xshash toifalar yig'indisini hisoblang, eng muhim farqni tanlang.",
+      "formula": "[Categories] accounted for [total share] combined; together, [A and B] represented [share].",
       "shard": "academic-03.json"
     },
     {
@@ -789,6 +865,7 @@
       "group": "academic",
       "title": "Map introduction",
       "summary": "Xaritada nima o'zgarganini va vaqtini ayting; shaxsiy fikr kiritmang.",
+      "formula": "The [two] maps show/illustrate changes to [place] between [year A] and [year B].",
       "shard": "academic-03.json"
     },
     {
@@ -797,6 +874,7 @@
       "group": "academic",
       "title": "Spatial relationships and redevelopment",
       "summary": "Joylashuv va o'zgarishni aniq belgilash uchun yo'nalishlardan foydalaning.",
+      "formula": "[A] was built to the [direction] of [B]; [A] is adjacent to [B]; [old feature] was replaced by [new feature].",
       "shard": "academic-03.json"
     },
     {
@@ -805,6 +883,7 @@
       "group": "academic",
       "title": "Process sequencing",
       "summary": "Bajaruvchi muhim bo'lmasa passive, ketma-ketlik uchun linking words.",
+      "formula": "First/Then/Subsequently/Finally, [object] + am/is/are + [V3]; before/after + [being + V3 or full clause].",
       "shard": "academic-03.json"
     },
     {
@@ -813,6 +892,7 @@
       "group": "academic",
       "title": "Natural cycles: active and passive",
       "summary": "Tabiiy jarayonlarda active va passive harakat ma'nosiga mos tanlanadi.",
+      "formula": "[Natural subject] + [present active verb]; [affected subject] + is/are + [V3] (+ by [agent]).",
       "shard": "academic-03.json"
     },
     {
@@ -821,6 +901,7 @@
       "group": "academic",
       "title": "Components and functions",
       "summary": "Consist of odatda passive bo'lmaydi; purpose uchun used to + infinitive.",
+      "formula": "[A] consists of + [components]; [A] is located + [place]; [A] is used to + [V1] or for + [noun/V-ing].",
       "shard": "academic-03.json"
     },
     {
@@ -829,6 +910,7 @@
       "group": "general",
       "title": "Formal, semi-formal and informal register",
       "summary": "Munosabat va xat maqsadiga mos ohang tanlang.",
+      "formula": "Formal: Dear Sir or Madam, | Dear Ms [surname], | Semi-formal: Dear [known name], | Informal: Hi [first name],",
       "shard": "general-04.json"
     },
     {
@@ -837,6 +919,7 @@
       "group": "general",
       "title": "Purpose sentences",
       "summary": "Maqsadni birinchi paragrafda aniq ayting.",
+      "formula": "I + am writing + to + [V1] + [purpose details].",
       "shard": "general-04.json"
     },
     {
@@ -845,6 +928,7 @@
       "group": "general",
       "title": "Openings and closings",
       "summary": "British letter convention; boshqa rasmiy variantlar ham kontekstga bog'liq.",
+      "formula": "Dear Sir or Madam, → Yours faithfully,; Dear Mr/Ms [surname], → Yours sincerely,; informal → Best wishes, / All the best,.",
       "shard": "general-04.json"
     },
     {
@@ -853,6 +937,7 @@
       "group": "general",
       "title": "Polite requests",
       "summary": "Could dan keyin fe'lning asosiy shakli keladi.",
+      "formula": "I would be grateful if you could + [V1] + [requested action].",
       "shard": "general-04.json"
     },
     {
@@ -861,6 +946,7 @@
       "group": "general",
       "title": "Indirect questions",
       "summary": "Ichki savolda oddiy darak gap tartibi saqlanadi.",
+      "formula": "Could you tell me + whether/if + [S + verb]?; Could you tell me + [wh-word] + [S + verb]?",
       "shard": "general-04.json"
     },
     {
@@ -869,6 +955,7 @@
       "group": "general",
       "title": "Formal enquiries and complaints",
       "summary": "Shikoyat obyektini aniq yozing, so'ng yechimni so'rang.",
+      "formula": "I am writing to complain about + [noun/V-ing]; I am writing to request + [noun]; I would like to enquire about + [noun].",
       "shard": "general-04.json"
     },
     {
@@ -877,6 +964,7 @@
       "group": "general",
       "title": "Complaint: facts and consequence",
       "summary": "Vaqt, muammo va ta'sirni mantiqiy tartibda bayon qiling.",
+      "formula": "On [date], [past event]. As a result, [consequence]. / [event]; as a result, [consequence].",
       "shard": "general-04.json"
     },
     {
@@ -885,6 +973,7 @@
       "group": "general",
       "title": "Requested remedies",
       "summary": "Kerakli yechimni muloyim, aniq va bajariladigan shaklda so'rang.",
+      "formula": "I would like + [person] + to + [V1]; I request + [remedy noun].",
       "shard": "general-04.json"
     },
     {
@@ -893,6 +982,7 @@
       "group": "general",
       "title": "Apologies",
       "summary": "For dan keyin gerund yoki ot; that dan keyin to'liq gap.",
+      "formula": "I apologise for + [noun/V-ing]; I regret that + [S + verb].",
       "shard": "general-04.json"
     },
     {
@@ -901,6 +991,7 @@
       "group": "general",
       "title": "Applications and skills",
       "summary": "Malakani aniq tajriba bilan asoslang.",
+      "formula": "I have experience in + [V-ing/noun]; I am skilled at + [V-ing/noun].",
       "shard": "general-04.json"
     },
     {
@@ -909,6 +1000,7 @@
       "group": "general",
       "title": "Informal letters",
       "summary": "Tanish odamga qisqa tabiiy murojaat va do'stona yakun mos.",
+      "formula": "Hi/Dear + [first name], → [natural greeting] → [message] → Best wishes/See you soon, + [your name].",
       "shard": "general-04.json"
     },
     {
@@ -917,6 +1009,7 @@
       "group": "general",
       "title": "Invitations, acceptance and refusal",
       "summary": "Taklifni qabul yoki rad etish sababini tabiiy ayting.",
+      "formula": "Would you like to + [V1]?; I'd love to + [V1], but + [reason clause].",
       "shard": "general-04.json"
     },
     {
@@ -925,6 +1018,7 @@
       "group": "general",
       "title": "News and reactions",
       "summary": "His-tuyg'uni sabab bilan bog'lang.",
+      "formula": "I was delighted/thrilled to hear that + [clause].",
       "shard": "general-04.json"
     },
     {
@@ -933,6 +1027,7 @@
       "group": "general",
       "title": "Giving advice",
       "summary": "Should dan keyin to kerak emas; if I were you taxminiy maslahat.",
+      "formula": "You should + [V1]; If I were you, I would + [V1].",
       "shard": "general-05.json"
     },
     {
@@ -941,6 +1036,7 @@
       "group": "general",
       "title": "Covering all bullet points",
       "summary": "Xatdagi har bir topshiriq bandiga yetarli mazmun bering; mexanik ravishda aynan uch paragraf shart emas.",
+      "formula": "For each prompt bullet: [clear answer] + [specific relevant detail] (in a suitable paragraph).",
       "shard": "general-05.json"
     },
     {
@@ -949,6 +1045,7 @@
       "group": "task2",
       "title": "Introduction background",
       "summary": "Umumiy fon savol mavzusiga bevosita tegishli bo'lsin; asossiz umumlashtirmang.",
+      "formula": "It is increasingly common for + [noun/object pronoun] + to + [V1].",
       "shard": "task2-06.json"
     },
     {
@@ -957,6 +1054,7 @@
       "group": "task2",
       "title": "Opinion thesis",
       "summary": "Fikringiz va asosiy sabab aniq bo'lsin.",
+      "formula": "I agree/disagree that + [claim clause] + because + [reason clause].",
       "shard": "task2-06.json"
     },
     {
@@ -965,6 +1063,7 @@
       "group": "task2",
       "title": "Discussion thesis",
       "summary": "Ikkala fikrni adolatli ifodalang va pozitsiyangizni bildiring.",
+      "formula": "Some argue that + [view A], whereas others believe that + [view B]. [Your position].",
       "shard": "task2-06.json"
     },
     {
@@ -973,6 +1072,7 @@
       "group": "task2",
       "title": "Problem and solution thesis",
       "summary": "Sabab va yechimni aralashtirmang; savolning talabiga javob bering.",
+      "formula": "The main causes of + [problem] + are + [parallel causes]; possible solutions include + [parallel remedies].",
       "shard": "task2-06.json"
     },
     {
@@ -981,6 +1081,7 @@
       "group": "task2",
       "title": "Advantages and disadvantages",
       "summary": "Outweigh dan keyin than ishlatilmaydi; taqqoslashga sabab keltiring.",
+      "formula": "The advantages/benefits of + [X] + outweigh + its/the disadvantages/costs (+ [condition]).",
       "shard": "task2-06.json"
     },
     {
@@ -989,6 +1090,7 @@
       "group": "task2",
       "title": "Two-part questions",
       "summary": "Har ikki savolga mos javob berilsin; bitta savolga ikki sabab yozish yetmaydi.",
+      "formula": "Question 1 → [answer A]; question 2 → [answer B]. Introduction and body must address both.",
       "shard": "task2-06.json"
     },
     {
@@ -997,6 +1099,7 @@
       "group": "task2",
       "title": "Claim, concession and conclusion",
       "summary": "Yon berish asosiy fikrni yo'qotmasin.",
+      "formula": "Although + [conceded clause], [main claim]. Therefore, [supported conclusion].",
       "shard": "task2-07.json"
     },
     {
@@ -1005,6 +1108,7 @@
       "group": "task2",
       "title": "Problem, cause and remedy",
       "summary": "Mantiqiy ketma-ketlik: muammo, sabab, yechim.",
+      "formula": "[Problem] + stems/results from + [cause]; one possible solution is to + [V1].",
       "shard": "task2-07.json"
     },
     {
@@ -1013,6 +1117,7 @@
       "group": "task2",
       "title": "Balanced advantages and drawbacks",
       "summary": "Ikki tomonni bir xil mezon bilan baholang; misol keltiring.",
+      "formula": "A key advantage is + [benefit]; however, one drawback is + [cost/risk].",
       "shard": "task2-07.json"
     },
     {
@@ -1021,6 +1126,7 @@
       "group": "task2",
       "title": "Topic sentences",
       "summary": "Paragrafning asosiy fikri aniq va rivojlantirishga yaroqli bo'lsin.",
+      "formula": "One important reason for + [noun/V-ing] + is that + [supporting clause]; One reason to + [V1] + is that + [clause].",
       "shard": "task2-07.json"
     },
     {
@@ -1029,6 +1135,7 @@
       "group": "task2",
       "title": "Examples and illustrations",
       "summary": "Misol da'voni ko'rsatib bersin; tasdiqlanmagan statistikani to'qimang.",
+      "formula": "For example, + [complete illustration]; A case in point is + [specific example].",
       "shard": "task2-07.json"
     },
     {
@@ -1037,6 +1144,7 @@
       "group": "task2",
       "title": "Explanation and result",
       "summary": "This means that izoh beradi, as a result oqibatni ko'rsatadi.",
+      "formula": "[Fact/claim]. This means that + [explanation clause]. As a result, + [effect clause].",
       "shard": "task2-07.json"
     },
     {
@@ -1045,6 +1153,7 @@
       "group": "task2",
       "title": "Counterargument and rebuttal",
       "summary": "Qarshi fikrni buzib ko'rsatmasdan, aniq cheklov bilan javob bering.",
+      "formula": "[Critics] argue that + [counterclaim]; however, this overlooks + [missing factor].",
       "shard": "task2-07.json"
     },
     {
@@ -1053,6 +1162,7 @@
       "group": "task2",
       "title": "Concession markers",
       "summary": "Although dan keyin to'liq gap, despite dan keyin ot yoki gerund ishlatiladi.",
+      "formula": "Although/Even though + [S + verb], [main clause]; Admittedly, + [clause]. However, + [response].",
       "shard": "task2-08.json"
     },
     {
@@ -1061,6 +1171,7 @@
       "group": "task2",
       "title": "Partial agreement",
       "summary": "Qaysi jihatga qo'shilishingiz va chegarani aniq tushuntiring.",
+      "formula": "I partly agree that + [claim], but + [specific limitation]; I agree to the extent that + [condition].",
       "shard": "task2-08.json"
     },
     {
@@ -1069,6 +1180,7 @@
       "group": "task2",
       "title": "Balanced evaluation of benefits and risks",
       "summary": "Iboraning o'zi dalil emas. Double-edged sword metaforasini faqat haqiqiy ikki tomonlama ta'sir mavjud bo'lsa ishlating; formal matnda aniq foyda va xavfni aytish ko'pincha yaxshiroq.",
+      "formula": "[X] + can/may be beneficial, but + [X] also poses/pose + [risk]; [benefit] must be weighed against [risk].",
       "shard": "task2-08.json"
     },
     {
@@ -1077,6 +1189,7 @@
       "group": "task2",
       "title": "Rather than",
       "summary": "Muqobil elementlarni parallel shaklda taqqoslang. Rather than dan keyingi fe'l shakli kontekstga bog'liq.",
+      "formula": "Rather than + V-ing / V1 / noun phrase, [main clause]; [parallel X] rather than [parallel Y].",
       "shard": "task2-08.json"
     },
     {
@@ -1085,6 +1198,7 @@
       "group": "task2",
       "title": "Inverted concession: adjective + as / though",
       "summary": "Sifat oldinga chiqarilganda as yoki though yon berish ma'nosini beradi. Bu so'z tartibi formal va ta'kidlovchi; Although + subject + be + adjective oddiyroq variant.",
+      "formula": "Adjective + as/though + S + be (or modal + be), [main clause].",
       "shard": "task2-08.json"
     },
     {
@@ -1093,6 +1207,7 @@
       "group": "task2",
       "title": "Much as: acknowledging a competing consideration",
       "summary": "Much as bir fikr, istak yoki qadrlashni tan olib, unga qarshi cheklovni keltiradi. U miqdor taqqoslashdagi as much as bilan bir xil emas.",
+      "formula": "Much as + S + finite verb, [contrasting main clause].",
       "shard": "task2-08.json"
     },
     {
@@ -1101,6 +1216,7 @@
       "group": "task2",
       "title": "Cause and effect collocations",
       "summary": "Result in oqibatga, result from sababga yo'naladi.",
+      "formula": "[Cause] + leads to/results in + [effect]; [Effect] + stems from/results from + [cause].",
       "shard": "task2-08.json"
     },
     {
@@ -1109,6 +1225,7 @@
       "group": "task2",
       "title": "Nominalised cause and effect",
       "summary": "Sabab va natijani otli birikmalar bilan ifodalang; grammatik aniqlikni saqlang.",
+      "formula": "[Cause noun phrase] + lead(s) to/result(s) in/contribute(s) to + [effect noun phrase]; [effect] + result(s) from/stem(s) from + [cause].",
       "shard": "task2-08.json"
     },
     {
@@ -1117,6 +1234,7 @@
       "group": "task2",
       "title": "Proposing solutions",
       "summary": "Yechimni muammo bilan bog'lab, amaliy tarzda izohlang.",
+      "formula": "One possible solution is to + [V1]; [responsible actor] + should/could + [V1].",
       "shard": "task2-08.json"
     },
     {
@@ -1125,6 +1243,7 @@
       "group": "task2",
       "title": "Conditional arguments",
       "summary": "Real imkon va taxminiy vaziyatni ajrating.",
+      "formula": "If + S + present simple, S + will/may/can + V1; If + S + past simple/were, S + would/could/might + V1.",
       "shard": "task2-08.json"
     },
     {
@@ -1133,6 +1252,7 @@
       "group": "task2",
       "title": "Provided / providing that",
       "summary": "Provided that faqat shart bajarilsa, natija mumkinligini anglatadi.",
+      "formula": "Provided/Providing (that) + S + finite verb, [main clause]; [main clause], provided (that) + S + finite verb.",
       "shard": "task2-08.json"
     },
     {
@@ -1141,6 +1261,7 @@
       "group": "task2",
       "title": "Mixed conditional: past condition, present result",
       "summary": "O'tmishda yuz bermagan shartning hozirgi taxminiy natijasini ifodalang.",
+      "formula": "Past → present: If + S + had + V3, S + would/could/might + V1; present state → past: If + S + past simple/were, S + would/could/might have + V3.",
       "shard": "task2-09.json"
     },
     {
@@ -1149,6 +1270,7 @@
       "group": "task2",
       "title": "Should-inversion: tentative future condition",
       "summary": "If + subject + should + verb shaklini if ishlatmasdan formal usulda yozish mumkin. Bu kelajakdagi ehtimoliy shart bo'lib, buyruq yoki majburiyatni bildirmaydi.",
+      "formula": "Should + S + V1, [main clause with will/may/can/imperative as appropriate].",
       "shard": "task2-09.json"
     },
     {
@@ -1157,6 +1279,7 @@
       "group": "task2",
       "title": "Were-inversion: hypothetical present or future",
       "summary": "If + subject + were to + verb formal uslubda were inversiyasiga aylanishi mumkin. Bu farazni bildiradi; haqiqiy kelajakni tasdiqlamaydi.",
+      "formula": "Were + S + to + V1 (or complement), S + would/could/might + V1.",
       "shard": "task2-09.json"
     },
     {
@@ -1165,6 +1288,7 @@
       "group": "task2",
       "title": "Had-inversion: unreal past condition",
       "summary": "Third conditional dagi if + past perfect o'rniga had + ega + V3 ishlatiladi. O'tmishda sodir bo'lmagan shart va uning taxminiy natijasini ifodalaydi.",
+      "formula": "Had + S + V3, S + would/could/might have + V3 (past result) OR would/could/might + V1 (present result).",
       "shard": "task2-09.json"
     },
     {
@@ -1173,6 +1297,7 @@
       "group": "task2",
       "title": "Hedging",
       "summary": "Dalilga mos ehtimol darajasini bildiring.",
+      "formula": "S + may/might + V1; S + tend(s) to + V1; S + appear(s) to + V1.",
       "shard": "task2-09.json"
     },
     {
@@ -1181,6 +1306,7 @@
       "group": "task2",
       "title": "Cautious claims and association",
       "summary": "Bog'liqlikni sabab sifatida taqdim etmang.",
+      "formula": "[X] + may/might + be associated with + [Y]; [X] + is correlated with + [Y] (if supported).",
       "shard": "task2-09.json"
     },
     {
@@ -1189,6 +1315,7 @@
       "group": "task2",
       "title": "Future likelihood and cautious predictions",
       "summary": "May, might va could imkoniyatni, be likely to ehtimolni bildiradi. Will ko'proq ishonch yoki prognoz ifodalaydi; dalil yetarli bo'lmasa qat'iy bashorat qilmang.",
+      "formula": "S + may/might/could + V1; S + am/is/are likely to + V1; S + will + V1.",
       "shard": "task2-09.json"
     },
     {
@@ -1197,6 +1324,7 @@
       "group": "task2",
       "title": "Relative clauses",
       "summary": "Zarur va qo'shimcha ma'lumotni farqlang; non-defining clause vergul bilan ajratiladi.",
+      "formula": "[Noun] + who/which/that + [defining clause]; [noun], who/which + [extra information], ...",
       "shard": "task2-09.json"
     },
     {
@@ -1205,6 +1333,7 @@
       "group": "task2",
       "title": "Formal relative prepositions",
       "summary": "Predlog relative pronoun oldidan kelishi mumkin; bu formal uslubga xos.",
+      "formula": "[Antecedent] + preposition + which/whom + [S + verb]; preposition + whose + noun + [S + verb].",
       "shard": "task2-09.json"
     },
     {
@@ -1213,6 +1342,7 @@
       "group": "task2",
       "title": "Participle clauses",
       "summary": "Har ikkala harakat egasi bir xil bo'lishi kerak, mustaqil ega tuzilmasi bundan mustasno.",
+      "formula": "V-ing + [details], S + finite verb; Having + V3 + [details], S + finite verb.",
       "shard": "task2-10.json"
     },
     {
@@ -1221,6 +1351,7 @@
       "group": "task2",
       "title": "Present participle expressing reason",
       "summary": "Sabab ifodalovchi -ing clause bosh gap egasiga mos bo'lsin.",
+      "formula": "V-ing + [reason/context], S + [finite verb + rest].",
       "shard": "task2-10.json"
     },
     {
@@ -1229,6 +1360,7 @@
       "group": "task2",
       "title": "Resultative participle",
       "summary": "Thereby + -ing oldingi harakatdan kelib chiqqan natijani bildiradi.",
+      "formula": "[Complete main clause], thereby + V-ing + [result details].",
       "shard": "task2-10.json"
     },
     {
@@ -1237,6 +1369,7 @@
       "group": "task2",
       "title": "Perfect participle active",
       "summary": "Oldin tugagan harakatni having + V3 yordamida ixcham ifodalang.",
+      "formula": "Active: Having + V3, S + finite verb; passive: Having been + V3, S + finite verb.",
       "shard": "task2-10.json"
     },
     {
@@ -1245,6 +1378,7 @@
       "group": "task2",
       "title": "With + independent subject",
       "summary": "With tuzilmasida participle o'z egasiga ega bo'lishi mumkin.",
+      "formula": "With + noun/object pronoun + [V-ing / V3 / adjective / prepositional phrase], S + [finite verb].",
       "shard": "task2-10.json"
     },
     {
@@ -1253,6 +1387,7 @@
       "group": "task2",
       "title": "Passive voice for objective style",
       "summary": "Bajaruvchidan ko'ra obyekt muhim bo'lganda passive ishlating.",
+      "formula": "[Original object → new subject] + [tense-appropriate be] + V3 (+ by [agent]).",
       "shard": "task2-10.json"
     },
     {
@@ -1261,6 +1396,7 @@
       "group": "task2",
       "title": "Impersonal academic style",
       "summary": "Manbaga tegishli da'vo bilan o'z fikringizni ajrating.",
+      "formula": "It + be + [reporting V3] + that + [claim clause]; Some commentators + suggest/argue + that + [claim].",
       "shard": "task2-10.json"
     },
     {
@@ -1269,6 +1405,7 @@
       "group": "task2",
       "title": "Impersonal reporting passive",
       "summary": "It bilan shaxssiz da'vo tuziladi; widely kabi so'zlar dalil talab qiladi.",
+      "formula": "It + is/was/has been + reporting V3 + that + [reported clause].",
       "shard": "task2-10.json"
     },
     {
@@ -1277,6 +1414,7 @@
       "group": "task2",
       "title": "Personal reporting passive",
       "summary": "Ega da'voning mavzusi bo'ladi; infinitive nisbiy vaqtga mos tanlanadi.",
+      "formula": "S + be + reporting V3 + to V1 / to be V-ing / to have V3 / to have been V-ing / to be V3 / to have been V3.",
       "shard": "task2-10.json"
     },
     {
@@ -1285,6 +1423,7 @@
       "group": "task2",
       "title": "Nominalisation",
       "summary": "Fe'lni otga aylantirish ma'lumot tuzilishini o'zgartiradi; yangi ma'no qo'shmang.",
+      "formula": "[Verb → related noun] + of/by/in + [noun phrase]; [new noun phrase] + [finite verb].",
       "shard": "task2-10.json"
     },
     {
@@ -1293,6 +1432,7 @@
       "group": "task2",
       "title": "Inversion",
       "summary": "Fronted negative adverbial asosiy gapda inversiyani talab qiladi.",
+      "formula": "Negative/restrictive opener + auxiliary/modal/be + S + [remaining verb]; present/past simple without auxiliary → do/does/did + S + V1.",
       "shard": "task2-11.json"
     },
     {
@@ -1301,6 +1441,7 @@
       "group": "task2",
       "title": "Not only at the beginning of a clause",
       "summary": "Not only gap boshida turganda birinchi qismda yordamchi fe'l egadan oldin keladi. Agar not only egadan keyin kelsa, odatiy tartib saqlanadi. Ikki qism grammatik jihatdan parallel bo'lsin.",
+      "formula": "Not only + auxiliary/modal/be + S + [rest of verb], but + S + also + [verb]; S + verb + not only [A] but also [B] (no inversion).",
       "shard": "task2-11.json"
     },
     {
@@ -1309,6 +1450,7 @@
       "group": "task2",
       "title": "Rarely and seldom: negative adverbial inversion",
       "summary": "Rarely va seldom gap boshiga urg'u uchun chiqarilganda inversiya ishlatiladi. Oddiy gapda esa ravish odatda asosiy fe'ldan oldin keladi.",
+      "formula": "Rarely/Seldom + [existing auxiliary/modal/be] + S + [rest of verb]; or do/does/did + S + V1.",
       "shard": "task2-11.json"
     },
     {
@@ -1317,6 +1459,7 @@
       "group": "task2",
       "title": "Only by + gerund",
       "summary": "Only by boshda kelsa, asosiy gapda inversiya ishlatiladi.",
+      "formula": "Only by + V-ing / Only through + noun phrase, + modal/auxiliary + S + [verb remainder].",
       "shard": "task2-11.json"
     },
     {
@@ -1325,6 +1468,7 @@
       "group": "task2",
       "title": "Only when and only after: inversion in the main clause",
       "summary": "When yoki after dan keyingi ergash gapda so'z tartibi o'zgarmaydi. Inversiya asosiy gapda qo'llanadi; vaqt va sababni bir-biriga aralashtirmang.",
+      "formula": "Only when/after + [S1 + normal verb] / Only after + [noun phrase], + auxiliary/modal/be + S2 + [rest of verb].",
       "shard": "task2-11.json"
     },
     {
@@ -1333,6 +1477,7 @@
       "group": "task2",
       "title": "Little did / little do: unexpected knowledge",
       "summary": "Bu inversiya kimdir nimanidir deyarli bilmagan yoki kutmaganini ta'kidlaydi. Little miqdor bildiruvchi sifat vazifasida bo'lsa, bu qoida ishlamaydi. Akademik matnda dramatik ohangni me'yorida ishlating.",
+      "formula": "Little + did/do/does/had + S + [know/realise/expect or appropriate remaining verb] (+ [clause]).",
       "shard": "task2-11.json"
     },
     {
@@ -1341,6 +1486,7 @@
       "group": "task2",
       "title": "So + adjective: emphatic result inversion",
       "summary": "Oddiy so ... that gapida ega odatiy joyida keladi. So + sifat gap boshiga olib chiqilsa, be fe'li egadan oldin keladi. Bu kuchli, ko'pincha badiiy yoki ta'kidlovchi uslubdir.",
+      "formula": "So + adjective + be + S + that + [result clause]; So + adverb + auxiliary/modal + S + [rest of verb] + that + [result clause].",
       "shard": "task2-11.json"
     },
     {
@@ -1349,6 +1495,7 @@
       "group": "task2",
       "title": "Cleft sentences",
       "summary": "Diqqatni tanlangan ma'lumotga qarating, keraksiz ta'kidni kamaytiring.",
+      "formula": "It is/was + [focused element] + that/who + [remainder]; What + [clause] + be + [focus].",
       "shard": "task2-11.json"
     },
     {
@@ -1357,6 +1504,7 @@
       "group": "task2",
       "title": "It-cleft: focus on one element",
       "summary": "It-cleft ma'lum ega, to'ldiruvchi yoki holni ajratib ko'rsatadi. Boshqa ma'lumotni o'zgartirmang; who odam uchun, that esa ko'p turdagi fokus uchun ishlaydi.",
+      "formula": "It + is/was + [focus] + that/who + [remainder].",
       "shard": "task2-11.json"
     },
     {
@@ -1365,6 +1513,7 @@
       "group": "task2",
       "title": "What-cleft: focus and specification",
       "summary": "What-clause avval mavzuni ochadi, be dan keyingi qism esa kerakli ma'lumotni ajratadi. What bu yerda savol so'zi emas, birlashgan relative construction vazifasida.",
+      "formula": "What + [S + verb / verb + complement] + be + [focus noun phrase/clause].",
       "shard": "task2-11.json"
     },
     {
@@ -1373,6 +1522,7 @@
       "group": "task2",
       "title": "Reason clauses: the reason (why) ... is that",
       "summary": "Reason sababni nomlaydi, that-clause esa sabab mazmunini beradi. Formal matnda the reason is because shaklidan ko'ra the reason is that ko'pincha aniqroq.",
+      "formula": "The (main) reason (why) + [S + finite verb] + is that + [cause clause].",
       "shard": "task2-11.json"
     },
     {
@@ -1381,6 +1531,7 @@
       "group": "task2",
       "title": "Noun clauses",
       "summary": "Noun clause gapda ega yoki to'ldiruvchi vazifasini bajaradi.",
+      "formula": "The fact that + [S + verb]; Whether + [S + verb]; What + [clause] — as a noun-like unit in a larger sentence.",
       "shard": "task2-12.json"
     },
     {
@@ -1389,6 +1540,7 @@
       "group": "task2",
       "title": "Comparatives and correlative comparatives",
       "summary": "Taqqoslash elementlari mos bo'lsin; two-sided comparative uchun ikki the kerak.",
+      "formula": "A + be + far/much + more [adjective] + than B; The + comparative + [clause], the + comparative + [clause].",
       "shard": "task2-12.json"
     },
     {
@@ -1397,6 +1549,7 @@
       "group": "task2",
       "title": "Correlative comparatives: the more ... the more",
       "summary": "Ikki o'zgarish o'rtasidagi bog'liqlikni bildiradi. Har ikkala qism comparative shakl bilan boshlanadi; bunday gap o'z-o'zidan sababiy aloqani isbotlamaydi.",
+      "formula": "The + comparative + [S + verb], the + comparative + [S + verb].",
       "shard": "task2-12.json"
     },
     {
@@ -1405,6 +1558,7 @@
       "group": "task2",
       "title": "Parallelism",
       "summary": "Bir xil vazifali ro'yxat qismlarini bir xil grammatik shaklda yozing.",
+      "formula": "[Same grammatical pattern A], [same pattern B] and [same pattern C].",
       "shard": "task2-12.json"
     },
     {
@@ -1413,6 +1567,7 @@
       "group": "task2",
       "title": "Ellipsis and substitution",
       "summary": "Takrorni olib tashlang, ammo oldingi harakat aniq bo'lsin.",
+      "formula": "[A performs action]; [B] + do/does/did + so/the same; so + auxiliary + [B].",
       "shard": "task2-12.json"
     },
     {
@@ -1421,6 +1576,7 @@
       "group": "task2",
       "title": "Clear reference",
       "summary": "This va such nimaga ishora qilayotganini aniqlang; former/latter faqat ikki narsa uchun ishlatiladi.",
+      "formula": "this/these + [specific noun]; such + [a/an + singular noun OR plural/uncountable noun]; the former / the latter.",
       "shard": "task2-12.json"
     },
     {
@@ -1429,6 +1585,7 @@
       "group": "task2",
       "title": "Time and present relevance",
       "summary": "Hozirgacha davom etgan davrda Present Perfect; tugagan vaqt bilan Past Simple.",
+      "formula": "Over the past/last + [duration], S + has/have + V3 (+ [complement]).",
       "shard": "task2-12.json"
     },
     {
@@ -1437,6 +1594,7 @@
       "group": "task2",
       "title": "Emphasis and essential requirements",
       "summary": "Essential kabi so'zlar zaruratni bildiradi; formal mandative base verb mumkin.",
+      "formula": "It is essential/important + that + S + V1; British variant: that + S + should + V1.",
       "shard": "task2-12.json"
     },
     {
@@ -1445,6 +1603,7 @@
       "group": "task2",
       "title": "Mandative subjunctive",
       "summary": "Formal mandative clause da base verb uchinchi shaxsda ham -s olmaydi; should varianti ham mumkin.",
+      "formula": "[Mandative verb/adjective] + that + S + (not) V1; alternative: that + S + should + (not) V1.",
       "shard": "task2-12.json"
     },
     {
@@ -1453,6 +1612,7 @@
       "group": "task2",
       "title": "Linker placement and variety",
       "summary": "Conjunctive adverb ikki mustaqil gapni yolg'iz vergul bilan bog'lamaydi.",
+      "formula": "[Sentence]. In addition/Moreover/However/Therefore, [new sentence]. / [Sentence]; however, [sentence].",
       "shard": "task2-13.json"
     },
     {
@@ -1461,6 +1621,7 @@
       "group": "task2",
       "title": "Clarification and restatement",
       "summary": "Yangi dalil emas, avvalgi fikrni aniqroq ifodalang.",
+      "formula": "[Statement]; in other words, [equivalent clarification]. / [Statement]. That is, [clarification].",
       "shard": "task2-13.json"
     },
     {
@@ -1469,6 +1630,7 @@
       "group": "task2",
       "title": "Quantifiers and generalisations",
       "summary": "Aniq miqdor bo'lmasa, ehtiyotkor umumlashtiring. Number countable nouns, amount uncountable nouns uchun.",
+      "formula": "many/few/a few + plural countable noun; much/little/a little + uncountable noun; a growing number of + plural noun + plural verb; an amount of + uncountable noun; [fraction/proportion] of + noun + agreeing verb.",
       "shard": "task2-13.json"
     },
     {
@@ -1477,6 +1639,7 @@
       "group": "task2",
       "title": "Subject-verb agreement: the number of vs a number of",
       "summary": "The number of miqdorning o'ziga, a number of bir nechta odam yoki narsaga ishora qiladi.",
+      "formula": "The number of + plural noun + singular verb; A number of + plural noun + plural verb.",
       "shard": "task2-13.json"
     },
     {
@@ -1485,6 +1648,7 @@
       "group": "task2",
       "title": "Generic, definite and zero articles",
       "summary": "Umumiy ko'plik va sanalmaydigan otlar oldida ko'pincha artikl ishlatilmaydi.",
+      "formula": "a/an + singular countable noun; the + identifiable noun; zero article + general plural/uncountable noun.",
       "shard": "task2-13.json"
     },
     {
@@ -1493,6 +1657,7 @@
       "group": "task2",
       "title": "Academic verb-preposition collocations",
       "summary": "Fe'l va predlogni birikma sifatida yodlang.",
+      "formula": "depend on + noun/V-ing; contribute to + noun/V-ing; result in + noun/V-ing; be responsible for + noun/V-ing.",
       "shard": "task2-13.json"
     },
     {
@@ -1501,6 +1666,7 @@
       "group": "task2",
       "title": "Sentence variety",
       "summary": "Uzun gap har doim yaxshi emas; tuzilma ma'no va mantiqqa mos bo'lsin.",
+      "formula": "Simple = one independent clause; compound = independent clause + and/but/or + independent clause; complex = dependent clause + independent clause.",
       "shard": "task2-13.json"
     },
     {
@@ -1509,6 +1675,7 @@
       "group": "task2",
       "title": "Fragments and run-ons",
       "summary": "Ergash gap yolg'iz qolmasin; mustaqil gaplarni bog'lash uchun to'g'ri usul tanlang.",
+      "formula": "Complete statement: S + finite verb (+ required complement); Because/Although + dependent clause, independent clause; join independent clauses with punctuation or conjunction.",
       "shard": "task2-13.json"
     },
     {
@@ -1517,6 +1684,7 @@
       "group": "task2",
       "title": "Punctuation",
       "summary": "Vergul ikki mustaqil gapni yolg'iz bog'lamaydi. Semicolon mustaqil gaplarni bog'lashi mumkin.",
+      "formula": "[Independent clause]. [Independent clause]. / [Independent clause]; [independent clause]. / [Complete clause]: [list/explanation].",
       "shard": "task2-13.json"
     },
     {
@@ -1525,6 +1693,7 @@
       "group": "task2",
       "title": "Formal and informal register",
       "summary": "Formal writingda aniq, tabiiy so'z tanlang; barcha phrasal verbsni taqiqlamang.",
+      "formula": "Meaning + context → choose precise register; e.g. don't → do not; kids → children; go up → increase (where meaning matches).",
       "shard": "task2-13.json"
     },
     {
@@ -1533,6 +1702,7 @@
       "group": "task2",
       "title": "Conclusion and restated thesis",
       "summary": "Xulosa yangi asosiy fikr emas, savolga yakuniy javob beradi.",
+      "formula": "In conclusion, + [restated position] (+ [implication supported by the essay]).",
       "shard": "task2-14.json"
     },
     {
@@ -1541,6 +1711,7 @@
       "group": "task2",
       "title": "Conclusions for different essay types",
       "summary": "Xulosa savol turiga mos bo'lsin, yangi mavzu boshlamang.",
+      "formula": "Opinion: [restated stance]; discussion: [weighed views + own position if asked]; problem/solution: [key problems/solutions as requested].",
       "shard": "task2-14.json"
     }
   ],

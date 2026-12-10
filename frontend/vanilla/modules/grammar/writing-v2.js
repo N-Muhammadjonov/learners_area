@@ -10,7 +10,7 @@ const PATH='/modules/grammar/writing-v2/';
 const GROUPS={academic:'Academic Task 1',general:'General Task 1',task2:'Task 2'};
 const cache=new Map();
 export function loadWritingAsset(name){
- if(!/^(?:index|models|(?:academic|general|task2)-[0-9]{2})\.json$/.test(name))return Promise.reject(Error('Invalid Writing asset'));
+ if(!/^(?:index|models|foundation|learning-route|(?:academic|general|task2)-[0-9]{2})\.json$/.test(name))return Promise.reject(Error('Invalid Writing asset'));
  if(cache.has(name))return cache.get(name);
  const pending=fetch(PATH+name,{credentials:'same-origin',cache:'force-cache',headers:{Accept:'application/json'}})
   .then(r=>{if(!r.ok)throw Error('Writing content request failed: '+r.status);return r.json()})
@@ -23,13 +23,13 @@ export function filterWritingChapters(index,group,query){
  return index.chapters.filter(c=>{
   if(group!=='all'&&c.group!==group)return false;
   const rules=index.rules.filter(r=>r.chapter===c.id);
-  const haystack=searchText([c.title,c.description,c.id,GROUPS[c.group],...rules.flatMap(r=>[r.id,r.title,r.summary])].join(' '));
+  const haystack=searchText([c.title,c.description,c.id,GROUPS[c.group],...rules.flatMap(r=>[r.id,r.title,r.summary,r.formula])].join(' '));
   return terms.every(term=>haystack.includes(term));
  });
 }
 export function resolveWritingEntry(index,id){
  const rule=index.rules.find(r=>r.id===id);
- const chapter=index.chapters.find(c=>c.id===(rule?.chapter||id));
+ const chapter=index.chapters.find(c=>c.id===(rule?.chapter||id)||c.aliases?.includes(id));
  return chapter?{chapter,rule}:null;
 }
 export function writingChapterStorageKey(context,id){
@@ -85,7 +85,7 @@ export async function mountWritingV2Catalog(context,host){
    tasks.forEach(b=>b.addEventListener('click',()=>{task=b.dataset.writingTask;refresh()},{signal:context.signal}));
    types.forEach(b=>b.addEventListener('click',()=>{track=b.dataset.writingTrack;refresh()},{signal:context.signal}));
    host.append(h('section',{class:'grammar-book-catalog grammar-skill-catalog','data-grammar-skill-catalog':'writing','data-route-usable':'grammar-skill-writing'},
-    h('header',{class:'grammar-book-heading'},h('h1',{},'Grammar for Writing'),h('p',{},tr(context,'51 bob · 120 qoida · 6 342 topshiriq · 24 ta Writing namunasi','51 chapters · 120 rules · 6,342 activities · 24 Writing models'))),
+    h('header',{class:'grammar-book-heading'},h('h1',{},'Grammar for Writing'),h('div',{class:'grammar-book-level-group'},h('a',{class:'btn-secondary',href:grammarPracticeHref('/app/grammar?tab=writing&book=guide')},tr(context,'O‘rganish yo‘li','Learning path')),h('a',{class:'btn-secondary',href:grammarPracticeHref('/app/grammar?tab=writing&book=glossary')},tr(context,'Atamalar','Glossary')))),
     h('div',{class:'grammar-book-controls'},h('label',{class:'grammar-book-search-box','data-writing-grammar-search-box':''},h('span',{class:'grammar-book-search-icon','aria-hidden':'true'},'⌕'),search),
     h('div',{class:'grammar-book-level-group grammar-skill-groups',role:'group','aria-label':'Writing task'},tasks),typeBox),count,grid,empty));
    refresh();
@@ -106,13 +106,14 @@ export async function mountWritingV2Detail(context,host,id){
   retry.hidden=true;
   try{
    const index=await loadWritingAsset('index.json');if(context.signal?.aborted)return;
-   const match=resolveWritingEntry(index,id);if(!match){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return;}
-   const [chapters,models]=await Promise.all([loadWritingAsset(match.chapter.shard),loadWritingAsset(index.models)]);
+   const initialView=['guide','glossary'].includes(id)?id:null;const match=resolveWritingEntry(index,initialView?index.chapters[0].id:id);if(!match){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return;}
+   const [chapters,models,foundation,learningRoute]=await Promise.all([loadWritingAsset(match.chapter.shard),loadWritingAsset(index.models),loadWritingAsset('foundation.json'),loadWritingAsset('learning-route.json')]);
    if(context.signal?.aborted)return;
    const chapter=chapters.find(c=>c.id===match.chapter.id);if(!chapter)throw Error('Writing chapter missing');
    const shadow=target.shadowRoot||target.attachShadow({mode:'open'});
    shadow.replaceChildren(h('link',{rel:'stylesheet',href:'/modules/grammar/writing-v2-runtime.css'}));
-   mountWritingChapter(shadow,{chapter,models,storageKey:writingChapterStorageKey(context,chapter.id),initialRule:match.rule?.id,signal:context.signal,
+   mountWritingChapter(shadow,{chapter,models,foundation,learningRoute,index,storageKey:writingChapterStorageKey(context,chapter.id),prepStorageKey:writingChapterStorageKey(context,'prerequisites:v1'),initialRule:match.rule?.id,initialView,signal:context.signal,
+    onNavigate:next=>void context.navigate(grammarPracticeHref('/app/grammar?tab=writing&book='+encodeURIComponent(next))),
     onBack:()=>void context.navigate('/app/grammar?tab=writing'),
     onVerify:async(ruleId,answers)=>{
      const data=await api.request(SEQUENCE_API,{signal:context.signal,fresh:true});

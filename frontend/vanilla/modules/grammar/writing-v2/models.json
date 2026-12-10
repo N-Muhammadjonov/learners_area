@@ -1,1 +1,1258 @@
-[{"id":"AC01","chapters":["A01","A02"],"group":"academic","title":"Changes in transport use","prompt":"The line chart and accompanying data show the percentage of journeys made by bus, car and other modes in a fictional town in 2010, 2015, 2020 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.","model":"The line chart compares the proportions of journeys made by three different modes of transport in a town over the period from 2010 to 2025.\n\nOverall, the share of bus journeys rose substantially, while the proportion made by car declined. The use of other modes accounted for a relatively small share throughout the period. By the final year, buses had overtaken cars as the most common means of travel.\n\nIn 2010, cars accounted for 70% of all journeys, considerably more than the 20% made by bus. Five years later, car use had fallen to 60%, whereas the corresponding figure for buses had increased to 30%. The proportion of journeys made by other means remained unchanged at 10% in both years.\n\nThe gap between the two principal modes continued to narrow in 2020, when cars and buses represented 50% and 45% of journeys, respectively. By 2025, the pattern had reversed: buses accounted for 52%, compared with 43% for cars. Other modes fell to 5% in 2020 and remained at that level in 2025.","notes":["Kirish savolni boshqa so‘zlar bilan ifodalaydi; overview raqamlarni birma-bir sanamaydi.","While, whereas va respectively qarama-qarshi tendensiyalarni bog‘laydi.","Past perfect (had fallen, had overtaken) keyingi o‘tmish nuqtasigacha sodir bo‘lgan o‘zgarishni ko‘rsatadi."],"minimum":150,"words":172,"headers":["Year","Bus (%)","Car (%)","Other (%)"],"rows":[[2010,20,70,10],[2015,30,60,10],[2020,45,50,5],[2025,52,43,5]],"diagram":"line","bodyWords":172,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Changes in transport use\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Changes in transport use</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Share (%)</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"245.0\" x2=\"710\" y2=\"245.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"250.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">25</text><line x1=\"78\" y1=\"188.0\" x2=\"710\" y2=\"188.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"193.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">50</text><line x1=\"78\" y1=\"131.0\" x2=\"710\" y2=\"131.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"136.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">75</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">100</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"113.0\" y1=\"256.4\" x2=\"300.33333333333337\" y2=\"233.6\" stroke=\"#2563a6\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"233.6\" x2=\"487.6666666666667\" y2=\"199.4\" stroke=\"#2563a6\" stroke-width=\"3\" /><line x1=\"487.6666666666667\" y1=\"199.4\" x2=\"675.0\" y2=\"183.44\" stroke=\"#2563a6\" stroke-width=\"3\" /><circle cx=\"113.0\" cy=\"256.4\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"300.33333333333337\" cy=\"233.6\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"487.6666666666667\" cy=\"199.4\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"675.0\" cy=\"183.44\" r=\"4.6\" fill=\"#2563a6\"/><line x1=\"113.0\" y1=\"142.4\" x2=\"300.33333333333337\" y2=\"165.2\" stroke=\"#c47327\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"165.2\" x2=\"487.6666666666667\" y2=\"188.0\" stroke=\"#c47327\" stroke-width=\"3\" /><line x1=\"487.6666666666667\" y1=\"188.0\" x2=\"675.0\" y2=\"203.95999999999998\" stroke=\"#c47327\" stroke-width=\"3\" /><circle cx=\"113.0\" cy=\"142.4\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"300.33333333333337\" cy=\"165.2\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"487.6666666666667\" cy=\"188.0\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"675.0\" cy=\"203.95999999999998\" r=\"4.6\" fill=\"#c47327\"/><line x1=\"113.0\" y1=\"279.2\" x2=\"300.33333333333337\" y2=\"279.2\" stroke=\"#208168\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"279.2\" x2=\"487.6666666666667\" y2=\"290.6\" stroke=\"#208168\" stroke-width=\"3\" /><line x1=\"487.6666666666667\" y1=\"290.6\" x2=\"675.0\" y2=\"290.6\" stroke=\"#208168\" stroke-width=\"3\" /><circle cx=\"113.0\" cy=\"279.2\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"300.33333333333337\" cy=\"279.2\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"487.6666666666667\" cy=\"290.6\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"675.0\" cy=\"290.6\" r=\"4.6\" fill=\"#208168\"/><text x=\"113.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2010</text><text x=\"300.33333333333337\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2015</text><text x=\"487.6666666666667\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2020</text><text x=\"675.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2025</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Bus (%)</text><rect x=\"278.33333333333337\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"299.33333333333337\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Car (%)</text><rect x=\"491.6666666666667\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#208168\"/><text x=\"512.6666666666667\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Other (%)</text></g></svg>","tables":[{"headers":["Year","Bus (%)","Car (%)","Other (%)"],"rows":[[2010,20,70,10],[2015,30,60,10],[2020,45,50,5],[2025,52,43,5]]}]},{"id":"AC02","chapters":["A10","A05"],"group":"academic","title":"Electricity generation shares","prompt":"The table shows the percentage of electricity generated from four sources in a fictional country in 2010 and 2025. Summarise the main features and make comparisons.","model":"The table presents the percentage contribution of four energy sources to electricity generation in a country in 2010 and 2025.\n\nOverall, coal lost a substantial share of electricity production, whereas the contributions of wind and solar power and natural gas increased. The proportion generated by hydropower did not change. Coal was the dominant source at the beginning of the period, but natural gas and the combined wind-and-solar category both accounted for larger shares than coal by the end.\n\nIn 2010, coal provided 50% of electricity, compared with 25% from gas. Hydropower represented a further 20%, leaving only 5% for wind and solar. Thus, the two fossil fuels together accounted for three quarters of total generation.\n\nBy 2025, the figure for coal had dropped to 20%, a fall of 30 percentage points. Gas increased by 5 percentage points to 30%, while the share of wind and solar rose sixfold to 30%. Hydropower remained stable at one fifth of the total. Taken together, renewable sources contributed half of all electricity in 2025, up from a quarter in 2010.","notes":["The figure for + ot ko‘rsatkichning o‘ziga urg‘u beradi.","30 percentage points = 50% − 20%; bu nisbiy 60% kamayish bilan bir xil emas.","Three quarters, one fifth va half ulushlarni tabiiy ifodalaydi."],"minimum":150,"words":176,"headers":["Source","2010 (%)","2025 (%)"],"rows":[["Coal",50,20],["Natural gas",25,30],["Hydropower",20,20],["Wind and solar",5,30]],"diagram":"bar","bodyWords":176,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Electricity generation shares\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Electricity generation shares</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Share (%)</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"245.0\" x2=\"710\" y2=\"245.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"250.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">15</text><line x1=\"78\" y1=\"188.0\" x2=\"710\" y2=\"188.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"193.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">30</text><line x1=\"78\" y1=\"131.0\" x2=\"710\" y2=\"131.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"136.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">45</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">60</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><rect x=\"122.0\" y=\"112.0\" width=\"30\" height=\"190.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"137.0\" y=\"106.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">50</text><rect x=\"162.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"177.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">20</text><text x=\"157.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Coal</text><rect x=\"280.0\" y=\"207.0\" width=\"30\" height=\"95.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"295.0\" y=\"201.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">25</text><rect x=\"320.0\" y=\"188.0\" width=\"30\" height=\"114.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"335.0\" y=\"182.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">30</text><text x=\"315.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Natural gas</text><rect x=\"438.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"453.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">20</text><rect x=\"478.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"493.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">20</text><text x=\"473.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Hydropower</text><rect x=\"596.0\" y=\"283.0\" width=\"30\" height=\"19.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"611.0\" y=\"277.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">5</text><rect x=\"636.0\" y=\"188.0\" width=\"30\" height=\"114.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"651.0\" y=\"182.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">30</text><text x=\"631.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Wind and solar</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2010 (%)</text><rect x=\"385.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"406.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2025 (%)</text></g></svg>","tables":[{"headers":["Source","2010 (%)","2025 (%)"],"rows":[["Coal",50,20],["Natural gas",25,30],["Hydropower",20,20],["Wind and solar",5,30]]}]},{"id":"AC03","chapters":["A03"],"group":"academic","title":"Museum attendance and present arrangements","prompt":"The table compares annual visits to three museums in 2018, 2021 and 2025. All years are completed. A separate note gives their current opening arrangements. Summarise attendance and current arrangements without assuming why attendance changed.","model":"The table compares annual visitor numbers at three museums in 2018, 2021 and 2025, while the note describes their current opening schedules.\n\nOverall, the science museum recorded the highest attendance in the final year, despite not being the most visited institution in 2018. All three museums attracted fewer visitors in 2021 than in 2018, but each subsequently recovered to a level above its initial figure. At present, the science museum has the longest opening week.\n\nThe history museum received 84,000 visits in 2018, ahead of the science museum at 72,000 and the art gallery at 60,000. In 2021, the respective figures fell to 46,000, 48,000 and 35,000. The science museum therefore moved into first place, although its own attendance had also declined.\n\nBy 2025, visits to the science museum had risen to 110,000. The history museum recovered to 96,000, while the art gallery reached 75,000. As regards current arrangements, the science museum opens seven days a week, the history museum opens on six days, and the art gallery opens on five. The information does not establish whether opening hours influenced the recorded changes.","notes":["Past simple: completed years (received, fell, reached).","Past perfect: by 2025, had risen — an earlier change viewed from a past endpoint.","Present simple: opens — a current fact, not a historical figure."],"minimum":150,"words":192,"headers":["Museum","2018 visits","2021 visits","2025 visits","Currently open (days/week)"],"rows":[["History",84000,46000,96000,6],["Science",72000,48000,110000,7],["Art",60000,35000,75000,5]],"diagram":null,"bodyWords":192,"svg":null,"tables":[{"headers":["Museum","2018 visits","2021 visits","2025 visits","Currently open (days/week)"],"rows":[["History",84000,46000,96000,6],["Science",72000,48000,110000,7],["Art",60000,35000,75000,5]]}]},{"id":"AC04","chapters":["A11"],"group":"academic","title":"Observed and projected rail passengers","prompt":"The data show annual passenger numbers (millions) on three fictional rail routes in 2020 and 2025, with projections for 2030 and 2035. Describe the observed data and the projections.","model":"The chart compares annual passenger totals on three rail routes in 2020 and 2025 and presents forecasts for 2030 and 2035. Figures are given in millions.\n\nOverall, Route A carried the most passengers in both recorded years and is expected to retain its lead. Passenger numbers on Routes A and B are projected to increase further, whereas the figure for Route C is forecast to decline after 2025.\n\nIn 2020, Route A served 12 million passengers, compared with 8 million on Route B and 5 million on Route C. By 2025, all three had recorded growth. Route A reached 15 million, Route B increased to 11 million, and Route C rose to 6 million.\n\nLooking ahead, Route A is projected to carry 18 million passengers in 2030 and 21 million in 2035. Route B is expected to reach 14 million and then 17 million, narrowing the gap with Route A to 4 million. In contrast, Route C is forecast to remain at 6 million in 2030 before falling to 4 million in 2035. These final figures are estimates rather than observed passenger totals.","notes":["Forecast va observed data bir-biridan aniq ajratilgan.","Is projected to / is expected to / is forecast to + infinitive.","By + yil va in + yil orasidagi farqni saqlang."],"minimum":150,"words":183,"headers":["Year","Status","Route A (m)","Route B (m)","Route C (m)"],"rows":[[2020,"Observed",12,8,5],[2025,"Observed",15,11,6],[2030,"Projected",18,14,6],[2035,"Projected",21,17,4]],"diagram":"forecast","bodyWords":183,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Observed and projected rail passengers\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Observed and projected rail passengers</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Millions</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"256.4\" x2=\"710\" y2=\"256.4\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"261.4\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">5</text><line x1=\"78\" y1=\"210.8\" x2=\"710\" y2=\"210.8\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"215.8\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">10</text><line x1=\"78\" y1=\"165.2\" x2=\"710\" y2=\"165.2\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"170.2\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">15</text><line x1=\"78\" y1=\"119.6\" x2=\"710\" y2=\"119.6\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"124.6\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">20</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">25</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><rect x=\"394.0\" y=\"74\" width=\"316.0\" height=\"228\" fill=\"#d5e4f5\" opacity=\".48\"/><text x=\"552.0\" y=\"92\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Projected</text><line x1=\"113.0\" y1=\"192.56\" x2=\"300.33333333333337\" y2=\"165.2\" stroke=\"#2563a6\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"165.2\" x2=\"487.6666666666667\" y2=\"137.84\" stroke=\"#2563a6\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"487.6666666666667\" y1=\"137.84\" x2=\"675.0\" y2=\"110.47999999999999\" stroke=\"#2563a6\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><circle cx=\"113.0\" cy=\"192.56\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"300.33333333333337\" cy=\"165.2\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"487.6666666666667\" cy=\"137.84\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"675.0\" cy=\"110.47999999999999\" r=\"4.6\" fill=\"#2563a6\"/><line x1=\"113.0\" y1=\"229.04000000000002\" x2=\"300.33333333333337\" y2=\"201.68\" stroke=\"#c47327\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"201.68\" x2=\"487.6666666666667\" y2=\"174.32\" stroke=\"#c47327\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"487.6666666666667\" y1=\"174.32\" x2=\"675.0\" y2=\"146.96\" stroke=\"#c47327\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><circle cx=\"113.0\" cy=\"229.04000000000002\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"300.33333333333337\" cy=\"201.68\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"487.6666666666667\" cy=\"174.32\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"675.0\" cy=\"146.96\" r=\"4.6\" fill=\"#c47327\"/><line x1=\"113.0\" y1=\"256.4\" x2=\"300.33333333333337\" y2=\"247.28\" stroke=\"#208168\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"247.28\" x2=\"487.6666666666667\" y2=\"247.28\" stroke=\"#208168\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"487.6666666666667\" y1=\"247.28\" x2=\"675.0\" y2=\"265.52\" stroke=\"#208168\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><circle cx=\"113.0\" cy=\"256.4\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"300.33333333333337\" cy=\"247.28\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"487.6666666666667\" cy=\"247.28\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"675.0\" cy=\"265.52\" r=\"4.6\" fill=\"#208168\"/><text x=\"113.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2020</text><text x=\"300.33333333333337\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2025</text><text x=\"487.6666666666667\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2030</text><text x=\"675.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2035</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Route A (m)</text><rect x=\"278.33333333333337\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"299.33333333333337\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Route B (m)</text><rect x=\"491.6666666666667\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#208168\"/><text x=\"512.6666666666667\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Route C (m)</text></g></svg>","tables":[{"headers":["Year","Status","Route A (m)","Route B (m)","Route C (m)"],"rows":[[2020,"Observed",12,8,5],[2025,"Observed",15,11,6],[2030,"Projected",18,14,6],[2035,"Projected",21,17,4]]}]},{"id":"AC05","chapters":["A04","A12"],"group":"academic","title":"Comparing library visits","prompt":"The table gives the number of adult and child visits to four fictional libraries during one month. Summarise the main features and compare totals and age groups.","model":"The table presents the numbers of visits made by adults and children to four libraries during a single month, together with the total for each institution.\n\nOverall, Library A recorded the highest total, while Library D was the least visited. Adults accounted for a greater number of visits at three of the four libraries. Library C was the only institution where child visits outnumbered adult visits.\n\nLibrary A received 8,000 visits, twice as many as Library C, with 5,000 made by adults and 3,000 by children. Library B ranked second with 6,000 visits. Its adult and child totals were 4,000 and 2,000 respectively, both lower than the corresponding figures for Library A.\n\nIn contrast, children made 2,500 visits to Library C, compared with 1,500 by adults. Although Library C was only third in terms of total attendance, it recorded the second-highest number of child visits. Library D had 2,000 visits altogether, a quarter of the figure for Library A. Adults accounted for 1,200 of these, while the remaining 800 were child visits.","notes":["Twice as many as — countable quantities.","Second-highest va ranked second o‘rinlarni ifodalaydi.","Total visits va adult/child visits bir xil birlikda, lekin alohida kategoriyalar sifatida taqqoslanadi."],"minimum":150,"words":182,"headers":["Library","Adult visits","Child visits","Total visits"],"rows":[["A",5000,3000,8000],["B",4000,2000,6000],["C",1500,2500,4000],["D",1200,800,2000]],"diagram":"bar","bodyWords":182,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Comparing library visits\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Comparing library visits</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Visits</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"245.0\" x2=\"710\" y2=\"245.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"250.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">1,500</text><line x1=\"78\" y1=\"188.0\" x2=\"710\" y2=\"188.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"193.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">3,000</text><line x1=\"78\" y1=\"131.0\" x2=\"710\" y2=\"131.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"136.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">4,500</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">6,000</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><rect x=\"122.0\" y=\"112.0\" width=\"30\" height=\"190.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"137.0\" y=\"106.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">5000</text><rect x=\"162.0\" y=\"188.0\" width=\"30\" height=\"114.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"177.0\" y=\"182.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">3000</text><text x=\"157.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">A</text><rect x=\"280.0\" y=\"150.0\" width=\"30\" height=\"152.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"295.0\" y=\"144.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">4000</text><rect x=\"320.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"335.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">2000</text><text x=\"315.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">B</text><rect x=\"438.0\" y=\"245.0\" width=\"30\" height=\"57.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"453.0\" y=\"239.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">1500</text><rect x=\"478.0\" y=\"207.0\" width=\"30\" height=\"95.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"493.0\" y=\"201.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">2500</text><text x=\"473.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">C</text><rect x=\"596.0\" y=\"256.4\" width=\"30\" height=\"45.60000000000002\" rx=\"3\" fill=\"#2563a6\"/><text x=\"611.0\" y=\"250.39999999999998\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">1200</text><rect x=\"636.0\" y=\"271.6\" width=\"30\" height=\"30.399999999999977\" rx=\"3\" fill=\"#c47327\"/><text x=\"651.0\" y=\"265.6\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">800</text><text x=\"631.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">D</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Adult visits</text><rect x=\"385.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"406.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Child visits</text></g></svg>","tables":[{"headers":["Library","Adult visits","Child visits","Total visits"],"rows":[["A",5000,3000,8000],["B",4000,2000,6000],["C",1500,2500,4000],["D",1200,800,2000]]}]},{"id":"AC06","chapters":["A06"],"group":"academic","title":"Transport choices and commuting times","prompt":"Two tables show the percentage of workers using each transport mode and average journey time in three fictional cities. Summarise the main features and make comparisons across the two datasets.","model":"The first table describes how workers travel to work in three cities, and the second gives the average duration of their journeys in minutes.\n\nOverall, City A had the highest share of bus commuters and the shortest average journey time. Car travel was the dominant mode in Cities B and C, while walking and cycling together accounted for the smallest proportion in every city. City C recorded the longest average commute.\n\nIn City A, 55% of workers travelled by bus and 30% by car, with the remaining 15% walking or cycling. By comparison, City B had a lower bus share of 30%, whereas 50% of workers used cars and 20% travelled on foot or by bicycle. In City C, cars accounted for 65% of commutes, compared with 25% for buses and just 10% for active modes.\n\nAverage commuting time ranged from 25 minutes in City A to 45 minutes in City C, with City B in between at 40 minutes. Although the city with the highest car share also had the longest average journey, the tables provide no evidence that the choice of transport caused the difference in travel time.","notes":["While / whereas ikki ma’lumot to‘plamini bog‘laydi.","Foiz bilan vaqtni bevosita taqqoslamang: ular turli birliklar.","Although ikki fakt o‘rtasidagi qarama-qarshilikni bildiradi; sababiy aloqani isbotlamaydi."],"minimum":150,"words":190,"headers":["City","Bus (%)","Car (%)","Walk/cycle (%)","Mean commute (min)"],"rows":[["A",55,30,15,25],["B",30,50,20,40],["C",25,65,10,45]],"diagram":null,"bodyWords":190,"svg":null,"tables":[{"headers":["City","Bus (%)","Car (%)","Walk/cycle (%)"],"rows":[["A",55,30,15],["B",30,50,20],["C",25,65,10]]},{"headers":["City","Mean commute (min)"],"rows":[["A",25],["B",40],["C",45]]}]},{"id":"AC07","chapters":["A07"],"group":"academic","title":"Travel preference survey","prompt":"The table summarises the preferred travel modes of 200 respondents in two districts, 100 in each district. Report the main patterns, grouping active travel and public transport where appropriate.","model":"The table shows the preferred means of transport among 200 survey participants, divided equally between two districts. Respondents chose one of five options.\n\nOverall, public transport attracted more responses than private cars in both districts. However, active travel was the leading combined category in the North district, whereas buses and trains together attracted the largest share in the South. Buses were the most frequently selected individual mode across the full survey.\n\nIn the North, 30 respondents selected cycling and 25 chose walking. These two active modes accounted for 55% of that district's responses. Bus and train travel attracted 25 and 10 respondents respectively, giving public transport a combined share of 35%. The remaining 10% chose cars.\n\nThe pattern differed in the South, where 40 respondents selected buses and 15 preferred trains. Together, these modes represented 55% of responses. Walking was chosen by 15 people, cycling by 20 and cars by 10. Across the two districts, buses received 65 votes, compared with 50 for cycling and 40 for walking. Train travel and car travel were less popular, with 25 and 20 responses respectively.","notes":["Guruhlarni birlashtirishda qo‘shish: North active travel = 30 + 25 = 55.","According to the survey / respondents selected — neytral reporting.","Foizlarni faqat ma’lum denominator bilan ishlating."],"minimum":150,"words":182,"headers":["District (100 each)","Bus","Train","Cycling","Walking","Car"],"rows":[["North",25,10,30,25,10],["South",40,15,20,15,10]],"diagram":null,"bodyWords":182,"svg":null,"tables":[{"headers":["District (100 each)","Bus","Train","Cycling","Walking","Car"],"rows":[["North",25,10,30,25,10],["South",40,15,20,15,10]]}]},{"id":"AC08","chapters":["A08"],"group":"academic","title":"Redevelopment of a library site","prompt":"The before-and-after plans show the redevelopment of a fictional library site between 2000 and 2025. Describe the main changes and features that remained in the same position. North is at the top of each plan.","model":"The two plans illustrate how a library site changed between 2000 and 2025, with the main building at the centre of both layouts.\n\nOverall, the site was transformed from a car-oriented layout into one with more facilities for pedestrians and cyclists. The library itself remained in its original position, but several surrounding areas were either replaced or adapted for new uses.\n\nIn 2000, a large car park occupied the area immediately west of the library, while an unused plot lay to the east. A small entrance hall was attached to the southern side of the building, with a road running along the southern boundary. The northern part of the site was occupied by an open lawn.\n\nBy 2025, the western car park had been replaced by a public garden, and the eastern plot had been converted into a cycle parking area. A footpath was constructed along the eastern boundary, linking the southern entrance to the northern lawn. The entrance hall was enlarged and a reading terrace was added on the northern side of the library. Both the road and the lawn remained in their original locations.","notes":["Past passive: was replaced, was constructed, was enlarged.","To the east of — alohida joylashuv; on the northern side — bir obyektning qismi.","Had been replaced — 2025-yilga kelib yakunlangan o‘zgarish."],"minimum":150,"words":186,"headers":["Location","2000","2025"],"rows":[["Centre","Library","Library"],["West","Car park","Public garden"],["East","Unused plot","Cycle parking"],["East boundary","No path","Footpath"],["South side","Small entrance hall","Larger entrance hall"],["South boundary","Road","Road"],["North side of library","No terrace","Reading terrace"],["North","Lawn","Lawn"]],"diagram":"map","bodyWords":186,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 930 460\" role=\"img\" aria-label=\"Library redevelopment: 2000 and 2025, north at top\"><rect x=\"0\" y=\"0\" width=\"930\" height=\"460\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"28\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Library site: before and after</text><text x=\"225\" y=\"61\" text-anchor=\"middle\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">2000</text><rect x=\"20\" y=\"75\" width=\"430\" height=\"344\" rx=\"10\" fill=\"#fff\" stroke=\"#b5c4d8\"/><rect x=\"70\" y=\"94\" width=\"320\" height=\"50\" rx=\"8\" fill=\"#daecd9\" stroke=\"#8297b1\"/><text x=\"230.0\" y=\"123.95\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#23344c\">Lawn</text><rect x=\"160\" y=\"192\" width=\"140\" height=\"107\" rx=\"8\" fill=\"#dce7f7\" stroke=\"#8297b1\"/><text x=\"230.0\" y=\"251.11\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"bold\" fill=\"#23344c\">Library</text><rect x=\"33\" y=\"193\" width=\"115\" height=\"107\" rx=\"8\" fill=\"#e4e6e9\" stroke=\"#8297b1\"/><text x=\"90.5\" y=\"251.12\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Car park</text><rect x=\"310\" y=\"193\" width=\"114\" height=\"107\" rx=\"8\" fill=\"#ece8da\" stroke=\"#8297b1\"/><text x=\"367.0\" y=\"250.79\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">Unused plot</text><rect x=\"189\" y=\"305\" width=\"82\" height=\"43\" rx=\"8\" fill=\"#ead4b8\" stroke=\"#8297b1\"/><text x=\"230.0\" y=\"323.56\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Entrance</text><text x=\"230.0\" y=\"337.35999999999996\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">hall</text><rect x=\"33\" y=\"365\" width=\"402\" height=\"38\" rx=\"8\" fill=\"#c9d2df\" stroke=\"#8297b1\"/><text x=\"234.0\" y=\"388.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Road</text><text x=\"432\" y=\"98\" text-anchor=\"end\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">N ↑</text><text x=\"685\" y=\"61\" text-anchor=\"middle\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">2025</text><rect x=\"480\" y=\"75\" width=\"430\" height=\"344\" rx=\"10\" fill=\"#fff\" stroke=\"#b5c4d8\"/><rect x=\"530\" y=\"94\" width=\"320\" height=\"50\" rx=\"8\" fill=\"#daecd9\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"123.95\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#23344c\">Lawn</text><rect x=\"620\" y=\"151\" width=\"140\" height=\"35\" rx=\"8\" fill=\"#e7d4b9\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"172.46\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Reading terrace</text><rect x=\"620\" y=\"192\" width=\"140\" height=\"107\" rx=\"8\" fill=\"#dce7f7\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"251.11\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"bold\" fill=\"#23344c\">Library</text><rect x=\"493\" y=\"193\" width=\"115\" height=\"107\" rx=\"8\" fill=\"#cee7cf\" stroke=\"#8297b1\"/><text x=\"550.5\" y=\"251.12\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Public garden</text><rect x=\"770\" y=\"193\" width=\"97\" height=\"107\" rx=\"8\" fill=\"#ece8da\" stroke=\"#8297b1\"/><text x=\"818.5\" y=\"250.79\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">Cycle parking</text><rect x=\"627\" y=\"305\" width=\"126\" height=\"43\" rx=\"8\" fill=\"#ead4b8\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"323.56\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Larger entrance</text><text x=\"690.0\" y=\"337.35999999999996\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">hall</text><path d=\"M885 150 V354 H693\" stroke=\"#a96f37\" stroke-width=\"9\" stroke-dasharray=\"7 5\" fill=\"none\"/><text x=\"877\" y=\"179\" text-anchor=\"end\" font-size=\"10\" font-weight=\"normal\" fill=\"#23344c\">Path</text><rect x=\"493\" y=\"365\" width=\"402\" height=\"38\" rx=\"8\" fill=\"#c9d2df\" stroke=\"#8297b1\"/><text x=\"694.0\" y=\"388.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Road</text><text x=\"892\" y=\"98\" text-anchor=\"end\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">N ↑</text></g></svg>","tables":[{"headers":["Location","2000","2025"],"rows":[["Centre","Library","Library"],["West","Car park","Public garden"],["East","Unused plot","Cycle parking"],["East boundary","No path","Footpath"],["South side","Small entrance hall","Larger entrance hall"],["South boundary","Road","Road"],["North side of library","No terrace","Reading terrace"],["North","Lawn","Lawn"]]}]},{"id":"AC09","chapters":["A09"],"group":"academic","title":"Recycling glass containers","prompt":"The process diagram and stage labels illustrate how used glass bottles are recycled into new containers. Summarise the process, identifying its main stages and the point at which the cycle can begin again.","model":"The diagram shows the stages involved in recycling used glass bottles and producing new containers from the recovered material.\n\nOverall, the process begins with the collection of empty bottles and ends when newly formed containers are distributed. Between these two points, the glass is cleaned, sorted, broken into smaller pieces and heated. The sequence can be repeated after the new bottles have been used.\n\nFirst, empty glass bottles are placed in collection bins. They are subsequently transported to a recycling facility, where unsuitable materials are removed. The remaining bottles are washed and then separated according to colour. Once this preparation has been completed, the sorted glass is crushed into small fragments.\n\nThese fragments are next transferred to a furnace, in which they are melted. The molten glass is poured into moulds to form new containers, which are then allowed to cool. After cooling, the finished bottles are inspected before being sent to distributors. They can then be filled and sold. Following use, the empty containers may be deposited in collection bins again, bringing the material back to the first stage of the recycling process.","notes":["Present simple passive jarayon uchun: are placed, are transported, is crushed.","Once / after / before + clause yoki -ing bosqichlar tartibini ko‘rsatadi.","Diagrammada yo‘q harorat, vaqt yoki sabablar to‘qib chiqarilmagan."],"minimum":150,"words":184,"headers":["Stage","Description"],"rows":[[1,"Collect empty bottles"],[2,"Transport to facility; remove unsuitable materials"],[3,"Wash and sort by colour"],[4,"Crush glass"],[5,"Melt fragments in a furnace"],[6,"Mould new containers and cool"],[7,"Inspect and distribute"],[8,"Fill, sell and use; bottles may be collected again"]],"diagram":"process","bodyWords":184,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 900 460\" role=\"img\" aria-label=\"Recycling glass containers\"><rect x=\"0\" y=\"0\" width=\"900\" height=\"460\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"25\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Recycling glass containers</text><rect x=\"20\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"117.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Collect empty bottles</text><text x=\"32\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">1</text><line x1=\"215\" y1=\"130.0\" x2=\"236\" y2=\"130.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"234\" y=\"136.0\" text-anchor=\"end\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">›</text><rect x=\"240\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"337.5\" y=\"118.52000000000001\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Transport to facility;</text><text x=\"337.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">remove unsuitable</text><text x=\"337.5\" y=\"150.72\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">materials</text><text x=\"252\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">2</text><line x1=\"435\" y1=\"130.0\" x2=\"456\" y2=\"130.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"454\" y=\"136.0\" text-anchor=\"end\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">›</text><rect x=\"460\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"557.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Wash and sort by colour</text><text x=\"472\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">3</text><line x1=\"655\" y1=\"130.0\" x2=\"676\" y2=\"130.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"674\" y=\"136.0\" text-anchor=\"end\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">›</text><rect x=\"680\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"777.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Crush glass</text><text x=\"692\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">4</text><line x1=\"777.5\" y1=\"195\" x2=\"777.5\" y2=\"250\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"777.5\" y=\"249\" text-anchor=\"middle\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">↓</text><rect x=\"680\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"777.5\" y=\"316.57\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Melt fragments in a</text><text x=\"777.5\" y=\"332.67\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">furnace</text><text x=\"692\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">5</text><line x1=\"680\" y1=\"320.0\" x2=\"659\" y2=\"320.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"660\" y=\"326.0\" text-anchor=\"start\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">‹</text><rect x=\"460\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"557.5\" y=\"316.57\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Mould new containers and</text><text x=\"557.5\" y=\"332.67\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">cool</text><text x=\"472\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">6</text><line x1=\"460\" y1=\"320.0\" x2=\"439\" y2=\"320.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"440\" y=\"326.0\" text-anchor=\"start\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">‹</text><rect x=\"240\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"337.5\" y=\"324.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Inspect and distribute</text><text x=\"252\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">7</text><line x1=\"240\" y1=\"320.0\" x2=\"219\" y2=\"320.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"220\" y=\"326.0\" text-anchor=\"start\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">‹</text><rect x=\"20\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"117.5\" y=\"308.52\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Fill, sell and use;</text><text x=\"117.5\" y=\"324.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">bottles may be collected</text><text x=\"117.5\" y=\"340.72\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">again</text><text x=\"32\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">8</text><text x=\"25\" y=\"430\" text-anchor=\"start\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">After use, empty bottles may be returned to the collection stage.</text></g></svg>","tables":[{"headers":["Stage","Description"],"rows":[[1,"Collect empty bottles"],[2,"Transport to facility; remove unsuitable materials"],[3,"Wash and sort by colour"],[4,"Crush glass"],[5,"Melt fragments in a furnace"],[6,"Mould new containers and cool"],[7,"Inspect and distribute"],[8,"Fill, sell and use; bottles may be collected again"]]}]},{"id":"AC10","chapters":["A13"],"group":"academic","title":"A domestic water filter","prompt":"The diagram shows the components of a fictional domestic gravity-fed water filter and the path taken by water. Summarise its structure and operation. The device does not establish that the output is safe to drink.","model":"The diagram illustrates the main components of a gravity-fed domestic water filter and shows how water moves through the device from its upper inlet to the outlet at the bottom.\n\nOverall, the device consists of two chambers separated by a set of filtering materials. Water travels downwards through the filter without the aid of a pump, and the treated water is collected in the lower chamber before being released through a tap.\n\nAt the top of the device, untreated water enters through an inlet and accumulates in the upper chamber. A removable mesh is positioned at the base of this chamber. Its purpose is to retain larger pieces of debris. Beneath the mesh is a filter cartridge containing a layer of fine material and a layer of activated carbon. The fine material retains smaller suspended particles, while the carbon layer is designed to reduce certain dissolved substances and odours.\n\nAfter passing through the cartridge, water enters the lower storage chamber, which is located above the outlet tap. The cartridge can be removed for replacement. The illustration explains the path of the water and the functions of the components, but does not demonstrate that the filtered water is microbiologically safe.","notes":["Consists of — tarkib, is positioned / is located — joylashuv.","Is designed to / is used to — vazifa.","Model xavfsizlik yoki suv sifati haqida diagrammada yo‘q kafolat bermaydi."],"minimum":150,"words":199,"headers":["From top to bottom","Component / role"],"rows":[[1,"Inlet and upper chamber: receive water"],[2,"Removable mesh: retains large debris"],[3,"Removable cartridge: fine material retains suspended particles; activated carbon designed to reduce certain dissolved substances and odours"],[4,"Lower storage chamber: collects filtered water"],[5,"Outlet tap: releases water"]],"diagram":"process","bodyWords":199,"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 900 480\" role=\"img\" aria-label=\"A domestic water filter\"><rect x=\"0\" y=\"0\" width=\"900\" height=\"480\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"25\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">A domestic water filter</text><rect x=\"42\" y=\"54\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#daeafa\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"84.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Inlet / upper chamber</text><text x=\"342\" y=\"83\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Untreated water enters</text><line x1=\"177\" y1=\"107\" x2=\"177\" y2=\"128\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 121 L177 128 L182 121\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"132\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#ecedd9\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"162.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Removable mesh</text><text x=\"342\" y=\"161\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Retains large debris</text><line x1=\"177\" y1=\"185\" x2=\"177\" y2=\"206\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 199 L177 206 L182 199\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"210\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#d9e9e5\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"240.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Fine filter + activated carbon</text><text x=\"342\" y=\"239\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Retains particles; designed to reduce some dissolved substances and odours</text><line x1=\"177\" y1=\"263\" x2=\"177\" y2=\"298\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 291 L177 298 L182 291\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"302\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#d5e9fa\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"332.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Lower storage chamber</text><text x=\"342\" y=\"331\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Collects filtered water</text><line x1=\"177\" y1=\"355\" x2=\"177\" y2=\"376\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 369 L177 376 L182 369\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"380\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#e7e3ed\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"410.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Outlet tap</text><text x=\"342\" y=\"409\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Releases water</text><text x=\"42\" y=\"460\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Gravity-fed flow; the illustration does not establish drinking-water safety.</text></g></svg>","tables":[{"headers":["From top to bottom","Component / role"],"rows":[[1,"Inlet and upper chamber: receive water"],[2,"Removable mesh: retains large debris"],[3,"Removable cartridge: fine material retains suspended particles; activated carbon designed to reduce certain dissolved substances and odours"],[4,"Lower storage chamber: collects filtered water"],[5,"Outlet tap: releases water"]]}]},{"id":"GT01","chapters":["G01"],"group":"general","title":"Formal enquiry about library membership","prompt":"You have recently moved to a new town and wish to join its public library. Write a letter to the library manager. In your letter: explain why you want to join; ask about the membership requirements and facilities; request information about opening hours. You do not know the manager’s name.","model":"Dear Sir or Madam,\n\nI am writing to enquire about membership of your public library. I have recently moved to the area to begin a postgraduate course, and I am looking for a quiet place where I can study and borrow reference books. A colleague has recommended your library, particularly because of its reading rooms.\n\nCould you please let me know what documents are required to register? I would also appreciate information about any annual membership fee and whether members have access to electronic journals, computers and printing facilities. As some of my assignments involve group research, I am particularly interested in whether study rooms can be reserved in advance.\n\nFinally, I would be grateful if you could confirm your current opening hours, including those at weekends. My lectures finish rather late on weekdays, so knowing when the library closes would help me plan my visits. If there is an online application form, please send me a link to it.\n\nThank you for your assistance. I look forward to hearing from you.\n\nYours faithfully,\nAmira Hassan","notes":["Dear Sir or Madam → Yours faithfully (an’anaviy British English).","I am writing to enquire — maqsad; could you let me know what ... — bilvosita savol.","Uch talab ham alohida yoritilgan."],"minimum":150,"words":176,"headers":[],"rows":[],"diagram":null,"bodyWords":168,"svg":null,"tables":[]},{"id":"GT02","chapters":["G02"],"group":"general","title":"Requesting course information","prompt":"You have registered for an evening language course, but the timetable has changed. Write to Ms Chen, the course coordinator. Explain why the change is difficult, ask about fees and alternative sessions, and request a revised timetable.","model":"Dear Ms Chen,\n\nI am writing regarding the evening language course for which I registered last month. When I enrolled, I understood that lessons would take place on Tuesdays and Thursdays. However, the revised schedule appears to include a Wednesday session, which clashes with my regular work commitments. I am keen to complete the course, but I may be unable to attend every lesson under the new arrangement.\n\nCould you tell me whether there are any alternative classes on the original days? I would also like to know whether transferring to another group would involve an additional fee. If an online session is available, I would be happy to consider that option, provided that it covers the same material.\n\nI would be grateful if you could send me a copy of the latest timetable and let me know when a decision about changing groups must be made. This would give me sufficient time to discuss any necessary changes with my employer.\n\nThank you for your help.\n\nYours sincerely,\nDaniel Ruiz","notes":["Known recipient: Dear Ms Chen / Yours sincerely.","Whether + subject + verb; indirect questions do not invert subject and auxiliary.","If an online session is available ... — mavjud variantga bog‘liq haqiqiy shart."],"minimum":150,"words":170,"headers":[],"rows":[],"diagram":null,"bodyWords":163,"svg":null,"tables":[]},{"id":"GT03","chapters":["G03"],"group":"general","title":"A complaint about a damaged parcel","prompt":"You bought a desk lamp online. It arrived two days late and was damaged. Write to the retailer: describe the order and the problem; explain how the problem has affected you; request a suitable remedy.","model":"Dear Sir or Madam,\n\nI am writing to complain about a desk lamp that I ordered from your website last week. The order confirmation stated that the lamp would arrive on Monday, but it was not delivered until Wednesday. When I opened the parcel, I found that the base was cracked and the switch was loose.\n\nI purchased the lamp specifically for my evening study sessions, as the lighting in my room is inadequate. As a result of the damage, I have been unable to use it and have had to move my books to a shared room. I have retained the original packaging and taken photographs of both the damaged product and the parcel.\n\nI would appreciate it if you could arrange a replacement at no additional cost. Please also provide instructions for returning the faulty lamp, preferably using a prepaid return label. If a replacement is not available within the next week, I would like a full refund instead.\n\nI hope this matter can be resolved promptly and look forward to your response.\n\nYours faithfully,\nLinh Tran","notes":["Past simple voqeani, present perfect hozirgi oqibatni ifodalaydi.","I would appreciate it if ... muloyim talab.","If a replacement is not available ... — aniq muqobil yechim."],"minimum":150,"words":179,"headers":[],"rows":[],"diagram":null,"bodyWords":171,"svg":null,"tables":[]},{"id":"GT04","chapters":["G07"],"group":"general","title":"Apologising for missing a meeting","prompt":"You missed a meeting with a colleague, Sam, because your train was cancelled. Write to Sam: apologise; explain what happened; suggest how to catch up and prevent a repeat.","model":"Dear Sam,\n\nI am sorry for missing our meeting yesterday morning. I know that you had set aside time to discuss the new project, and I appreciate that my absence may have delayed your work. I should have contacted you sooner, and I apologise for any inconvenience this caused.\n\nMy usual train was cancelled shortly before departure, and the next service was already full. Although I tried to arrange an alternative way of getting to the office, I did not arrive until after the meeting had ended. Unfortunately, my phone battery had also run out, which prevented me from letting you know immediately.\n\nWould you be available to meet tomorrow at ten? I can prepare the budget notes in advance and send them to you this afternoon so that we can use our time efficiently. If tomorrow is inconvenient, I am happy to arrange a video call at a time that suits you.\n\nIn future, I will check travel updates earlier and keep a portable charger with me. Thank you for your understanding.\n\nBest wishes,\nJordan","notes":["Apologise for + -ing / noun.","Should have + V3 — o‘tgan majburiyatni tan olish.","Past perfect sababning keyingi o‘tgan voqeadan oldin sodir bo‘lganini ko‘rsatadi."],"minimum":150,"words":176,"headers":[],"rows":[],"diagram":null,"bodyWords":171,"svg":null,"tables":[]},{"id":"GT05","chapters":["G04"],"group":"general","title":"Applying for a museum volunteer role","prompt":"A museum is recruiting volunteers to welcome visitors and support educational events. Write to the volunteer coordinator, Mr Evans: explain why you are applying; describe your experience and skills; say when you are available.","model":"Dear Mr Evans,\n\nI am writing to apply for the volunteer position advertised by your museum. I have been interested in local history for several years, and I would welcome the opportunity to help visitors explore the collections. I am especially keen to support the educational activities offered to school groups.\n\nDuring my time at college, I helped organise open days and guided prospective students around the campus. These responsibilities gave me experience in communicating with people of different ages and explaining unfamiliar information clearly. I am also familiar with using basic presentation software and handling simple administrative tasks. As a bilingual speaker of English and Spanish, I would be pleased to assist visitors who require additional language support.\n\nI am available on Saturday mornings and Sunday afternoons throughout the summer. If training is required before I begin, I can attend sessions on weekday evenings. I would be happy to provide references from my former tutor and to discuss my application in an interview.\n\nThank you for considering my application.\n\nYours sincerely,\nCamila Torres","notes":["Experience in organising; familiar with using.","Present perfect — tegishli uzoq muddatli qiziqish; past simple — avvalgi aniq ish.","If training is required — passive condition."],"minimum":150,"words":174,"headers":[],"rows":[],"diagram":null,"bodyWords":167,"svg":null,"tables":[]},{"id":"GT06","chapters":["G05"],"group":"general","title":"Replying to a dinner invitation","prompt":"Your friend Maya has invited you to dinner on Saturday. Write a letter: accept the invitation and express enthusiasm; ask about the arrangements; offer to bring something and explain a dietary preference.","model":"Hi Maya,\n\nThanks so much for inviting me to dinner on Saturday. I'd love to come! It feels like ages since we last had a chance to catch up properly, and I'm really looking forward to hearing about your new job. I was delighted to hear that your first week went well.\n\nCould you let me know what time you'd like me to arrive? I'm visiting my parents earlier that day, but I should be back in town by about five. I can take the bus to your place, so there's no need to pick me up. Is anyone else coming, or will it just be the two of us?\n\nI'd be happy to bring a dessert or something to drink. I make a fairly good apple crumble, although I can pick up a cake instead if that's easier. I've recently stopped eating meat, so I thought I'd mention that in case you're planning the menu. Please don't go to any extra trouble on my account.\n\nSee you on Saturday, and thanks again for thinking of me!\n\nBest wishes,\nElla","notes":["Norasmiy xatda contractions tabiiy: I’d, I’m, there’s.","Look forward to + -ing; would love to + base verb.","Do‘stona savol, taklif va muhim ma’lumot."],"minimum":150,"words":180,"headers":[],"rows":[],"diagram":null,"bodyWords":175,"svg":null,"tables":[]},{"id":"GT07","chapters":["G06"],"group":"general","title":"Travel advice for a friend","prompt":"Your friend Ravi plans to visit your town. His chosen train arrives after the museum closes. Write to him: explain the problem; suggest a different travel plan; recommend other things to do during his visit.","model":"Hi Ravi,\n\nI'm really pleased that you're coming to visit next month. I've checked the timetable you sent me, and there's one small problem with your plan. The train you've chosen arrives at half past five, but the museum closes at five on Saturdays. I wouldn't want you to miss the exhibition you've been looking forward to seeing.\n\nIf I were you, I'd take the earlier train, which arrives just before midday. It might be worth booking a seat soon, as that service can be quite busy at weekends. We could have lunch near the station before walking to the museum. The journey from the station only takes about fifteen minutes, so we'd have plenty of time to look around.\n\nYou should also visit the riverside market while you're here. It has some excellent food stalls, and we could spend Sunday morning exploring the area. If the weather is poor, we could go to the indoor art gallery instead.\n\nLet me know which train you decide to take. I'll meet you at the station either way.\n\nSee you soon,\nAisha","notes":["If I were you, I would — maslahat uchun faraziy shart.","It might be worth booking — to‘g‘ri -ing shakli.","Maslahat bilan do‘stning sayohat sharoiti mos."],"minimum":150,"words":180,"headers":[],"rows":[],"diagram":null,"bodyWords":174,"svg":null,"tables":[]},{"id":"GT08","chapters":["G08"],"group":"general","title":"Helping a friend move house","prompt":"Your friend Oliver is moving house and has asked for help. Write to him: explain your availability; suggest a suitable way of transporting his belongings; offer practical assistance before and during the move.","model":"Hi Oliver,\n\nThanks for letting me know about the move. I'd be glad to help you settle into your new flat. I'm working on Saturday morning, but I'll be free from about one o'clock until the evening. I can also come over on Friday after work if that would be useful.\n\nFor the larger pieces of furniture, I think we should hire a small van rather than try to fit everything into my car. There is a rental company near the station that offers vehicles by the hour. If you send me a list of the bulky items, I can help you work out what size of van we need and check whether one is available.\n\nOn Friday, I could bring some spare boxes and help you pack the books, kitchen equipment and other smaller belongings. I'll also bring labels so that we can identify which boxes belong in each room. On Saturday, we can load the heavier items first and leave fragile objects until the end.\n\nJust let me know the address and the time that suits you best.\n\nBest wishes,\nNoah","notes":["Mavjudlik, transport va amaliy yordam — uchta bullet point to‘liq.","Rather than + base verb / -ing; if + present, can + base verb.","Could / can tabiiy yordam takliflari."],"minimum":150,"words":183,"headers":[],"rows":[],"diagram":null,"bodyWords":178,"svg":null,"tables":[]},{"id":"ES01","chapters":["T01","T02","T03","T13","T21","T27"],"group":"task2","title":"Opinion essay: affordable public transport","prompt":"Some people believe that cities should make public transport free for everyone. Others think that fares are necessary. To what extent do you agree or disagree with making public transport free?","model":"Affordable public transport can improve people's access to employment, education and essential services. However, abolishing fares altogether would create financial challenges that many cities might struggle to overcome. I therefore believe that targeted fare reductions are generally preferable to a universal free travel scheme.\n\nOne important argument in favour of lower fares is that transport costs can prevent people on limited incomes from taking advantage of opportunities. A job seeker who lives far from employment centres, for example, may have to spend a considerable proportion of their income on daily travel. Reducing this expense could make it easier for such individuals to accept suitable work. Similarly, discounted fares for students could improve access to colleges and libraries, particularly in areas where these facilities are not within walking distance.\n\nNevertheless, operating an effective transport network requires sustained investment. Buses need maintenance, drivers must be paid, and additional services may be necessary if passenger numbers increase. Were all fares to be abolished without alternative funding, the quality of the network could deteriorate. This would undermine the very benefits that the policy was intended to deliver. A service that is free but unreliable may be less useful to commuters than one that is reasonably priced and frequent.\n\nA more balanced approach would be to subsidise passengers who are most affected by travel costs while preserving a modest charge for those who can afford it. Revenue from fares could then be used alongside public funding to maintain and improve services. In this way, cities could widen access without placing the entire cost on taxpayers.\n\nIn conclusion, I support making public transport more affordable, but not necessarily free for every passenger. The priority should be a reliable, accessible system whose funding can be maintained over the long term.","notes":["Introduction: aniq pozitsiya va muvozanat.","Relative clauses, concession va Were + subject + to-infinitive.","Conclusion yangi argument kiritmaydi."],"minimum":250,"words":293,"headers":[],"rows":[],"diagram":null,"bodyWords":293,"svg":null,"tables":[]},{"id":"ES02","chapters":["T06","T07","T09","T15","T25","T28","T30"],"group":"task2","title":"Discussion essay: technology in schools","prompt":"Some people think that digital technology should play a central role in school education. Others believe that traditional classroom methods are more effective. Discuss both views and give your opinion.","model":"Digital tools have become increasingly common in classrooms, prompting debate about how extensively they should be used. While some people regard technology as essential to modern education, others argue that conventional teaching provides a stronger foundation for learning. In my view, digital resources are most valuable when they complement rather than replace effective classroom instruction.\n\nSupporters of technology emphasise the flexibility that it can offer. Online materials enable pupils to revisit explanations at their own pace, and interactive exercises may help teachers identify areas in which individual learners need further support. For example, a student who has difficulty understanding a mathematical procedure could watch an explanation again before attempting additional problems. Digital access may also widen the range of resources available to schools that have relatively small libraries. These potential benefits should not, however, be interpreted as proof that greater screen time necessarily improves attainment.\n\nThose who favour traditional methods have legitimate concerns. Learning often depends on sustained attention, discussion and feedback from a knowledgeable teacher. If devices are used without a clear educational purpose, pupils may become distracted or rely on superficial information instead of developing an understanding of the subject. Moreover, unequal access to suitable equipment outside school can create difficulties when homework is designed around online platforms. Whether digital instruction improves outcomes therefore depends partly on the way it is implemented.\n\nI believe schools should choose teaching methods according to the particular learning objective. Printed texts and face-to-face discussion may be especially useful when pupils need to concentrate on a challenging argument, whereas a simulation could make an abstract scientific process easier to visualise. Teachers should be given appropriate training so that the advantages of both approaches can be combined.\n\nIn conclusion, neither digital nor traditional teaching is inherently superior in every situation. A carefully planned combination is more likely to serve pupils' diverse needs.","notes":["Both views: parallel treatment and clear own opinion.","Hedging: may, could, depends partly on.","Passive, relative clause, whether noun clause, present perfect."],"minimum":250,"words":308,"headers":[],"rows":[],"diagram":null,"bodyWords":308,"svg":null,"tables":[]},{"id":"ES03","chapters":["T04","T05","T08","T10","T19","T22","T23","T24"],"group":"task2","title":"Problem and solution essay: food waste","prompt":"In many places, households throw away food that could have been eaten. What are the main causes of household food waste, and what measures could reduce it?","model":"Household food waste is a problem that arises at several points between purchasing groceries and preparing meals. Although individual habits play an important role, confusing information and unsuitable packaging can also contribute to unnecessary disposal. Reducing waste therefore requires both changes in consumer behaviour and practical measures by retailers.\n\nOne major cause is the purchase of more food than a household can consume. Shoppers may be encouraged to buy large quantities by discounts, even when the products are likely to spoil before they are needed. Having purchased these items, consumers may forget what is already stored in their refrigerators and buy the same ingredients again. Another contributing factor is uncertainty about date labels. Some people may discard food because they assume that every printed date indicates an immediate safety risk, rather than recognising the different purposes of date information.\n\nRetailers could help to address these problems by offering a wider range of package sizes and communicating storage instructions more clearly. The introduction of smaller portions would allow customers to purchase quantities that better match their needs. Clearer labels could also help consumers make informed decisions, although food safety guidance must always be followed. Should supermarkets introduce such measures, they would need to ensure that smaller packages do not create disproportionate amounts of packaging waste.\n\nHouseholds themselves could reduce waste by planning meals before shopping and checking existing supplies. Leftover ingredients could be incorporated into subsequent meals where this can be done safely. If people had developed these habits earlier, they might now be accustomed to buying fewer unnecessary items. Public information campaigns could support these changes, provided that their advice is practical and accurate rather than merely urging people to be less wasteful.\n\nIn conclusion, excessive purchasing and uncertainty about food information are important causes of waste. Better retail practices, combined with realistic household planning, could reduce unnecessary disposal without compromising food safety.","notes":["Cause / effect: contribute to, arise from, the introduction of.","Having + V3, passive, Should inversion va mixed conditional.","Provided that shartni cheklaydi; tavsiya xavfsizlikni kafolatlamaydi."],"minimum":250,"words":313,"headers":[],"rows":[],"diagram":null,"bodyWords":313,"svg":null,"tables":[]},{"id":"ES04","chapters":["T11","T12","T14","T16","T18","T26"],"group":"task2","title":"Advantages and disadvantages: flexible working","prompt":"An increasing number of employers allow staff to choose when and where they work. Do the advantages of flexible working outweigh the disadvantages?","model":"Flexible working arrangements have become an important consideration for many employers. Although such arrangements can create difficulties in coordinating teams, I believe that their advantages generally outweigh their disadvantages when they are introduced with clear expectations and appropriate support.\n\nA principal benefit is that employees may be able to organise their working lives around other responsibilities. Parents, for instance, may find it easier to manage school commitments if they are permitted to adjust their starting and finishing times. Not only can flexibility reduce unnecessary travel, but it can also help some workers maintain a more sustainable routine. A number of employers may also find that offering a choice of working arrangements enables them to attract applicants who would otherwise be unable to accept a position. The number of workable options, rather than unrestricted freedom, is what matters in such cases.\n\nThe disadvantages relate chiefly to communication and fairness. When colleagues work at different times or in different places, arranging discussions and sharing information can become more difficult. Furthermore, employees in customer-facing or practical roles may not have the same opportunities to work remotely as office staff. It is the absence of consistent rules that can make these differences appear unfair. Employers should acknowledge such limitations rather than assume that a single policy will suit every department.\n\nIn my view, these challenges can be addressed through careful management. It is essential that each team agree on core communication hours, define responsibilities clearly and assess performance fairly. Some departments may be able to operate remotely, whereas others cannot do so without reducing service quality. Policies should therefore be flexible enough to reflect the requirements of particular jobs.\n\nOverall, the benefits of flexible working are substantial, especially in terms of access to employment and personal organisation. Provided that employers establish transparent rules and maintain effective cooperation, these benefits are likely to outweigh the associated disadvantages.","notes":["Not only + modal + subject; it-cleft.","A number of + plural verb / the number of + singular head noun.","Parallel list, mandative subjunctive (agree), substitution (do so)."],"minimum":250,"words":312,"headers":[],"rows":[],"diagram":null,"bodyWords":312,"svg":null,"tables":[]},{"id":"ES05","chapters":["T17","T20","T29"],"group":"task2","title":"Two-part essay: public green spaces","prompt":"Many cities are investing in public parks and gardens. Why are these spaces important, and what should cities do to ensure that they benefit all residents?","model":"Public parks and gardens can make densely populated cities more pleasant places to live. Their value extends beyond appearance: they provide opportunities for recreation and social contact. To ensure that these benefits are widely available, cities should pay particular attention to where green spaces are located and how they are maintained.\n\nOne reason why public green spaces are important is that they offer residents somewhere to spend time outdoors without having to pay for private facilities. People who live in small apartments may have little opportunity to exercise or relax in a garden of their own. A well-maintained local park can provide walking routes, places to sit and areas where children can play. Such spaces can also encourage interaction between neighbours who might otherwise have few opportunities to meet. In other words, the benefits are both practical and social.\n\nHowever, the existence of a large central park does not mean that every resident can use it easily. Those who live in outer districts may face long journeys, while people with limited mobility may encounter physical barriers. Cities should therefore distribute investment across neighbourhoods rather than concentrate it in the most prominent locations. Where land is limited, smaller gardens or green routes could supplement larger parks. Local residents should be consulted so that facilities reflect their needs.\n\nMaintenance is equally important. A park may be accessible on paper; in practice, damaged paths, inadequate lighting or neglected equipment can discourage people from visiting. Councils could adopt two complementary measures: regular inspections and a straightforward way for residents to report problems. These steps would help keep public spaces useful over time, rather than allowing initial improvements to deteriorate.\n\nIn conclusion, green spaces matter because they support recreation and community life. Equitable distribution, accessible design and continuing maintenance are necessary if cities are to make these advantages available to a broad range of residents.","notes":["Ikki savol: why important va what should cities do.","Semicolon ikki mustaqil gapni, colon ro‘yxatni bog‘laydi.","Reference, transitions va gap tuzilishi xilma-xilligi."],"minimum":250,"words":310,"headers":[],"rows":[],"diagram":null,"bodyWords":310,"svg":null,"tables":[]},{"id":"ES06","chapters":["T30"],"group":"task2","title":"Formal argument: investing in research","prompt":"Some people argue that governments should fund scientific research, while others believe that private companies should be responsible for it. Discuss both views and give your opinion.","model":"Scientific research can contribute to economic development and help societies respond to complex problems. There is disagreement, however, about whether public institutions or private companies should bear primary responsibility for funding it. In my view, a combination of public investment and private participation is necessary because these sources of funding serve different purposes.\n\nThose who support government funding argue that not all valuable research is commercially attractive. Investigations into rare diseases, environmental changes or fundamental scientific questions may take many years to produce practical results. A private company may be reluctant to finance such work if there is no realistic prospect of recovering its costs. Public funding can make it possible for researchers to pursue questions whose benefits are widely shared. Nevertheless, the allocation of public money should be transparent, and research programmes should be evaluated carefully to ensure that resources are used responsibly.\n\nPrivate investment also has important advantages. Companies often possess specialist equipment, experienced technical staff and knowledge of the needs of their customers. By collaborating with researchers, they may be able to turn promising discoveries into useful products more efficiently. There is a risk, however, that commercial priorities could influence which projects receive funding or which findings are published. Appropriate safeguards are therefore needed to protect the integrity of the research process.\n\nA mixed approach could combine the strengths of these two systems. Governments could support fundamental research and projects with significant public benefits, while companies could invest in practical applications and cooperate with universities under clearly defined agreements. It is important that the responsibilities of each partner be established before a project begins, particularly in relation to the publication of results.\n\nIn conclusion, scientific research should not depend exclusively on either public or private funding. A balanced system can support long-term inquiry while encouraging the development of practical innovations.","notes":["Formal register: possess, allocate, evaluate, collaborate.","Commercial priorities may influence — hedged claim.","Mandative passive: responsibilities ... be established."],"minimum":250,"words":303,"headers":[],"rows":[],"diagram":null,"bodyWords":303,"svg":null,"tables":[]}]
+[
+  {
+    "id": "AC01",
+    "chapters": [
+      "A01",
+      "A02"
+    ],
+    "group": "academic",
+    "title": "Changes in transport use",
+    "prompt": "The line chart and accompanying data show the percentage of journeys made by bus, car and other modes in a fictional town in 2010, 2015, 2020 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+    "model": "The line chart compares the proportions of journeys made by three different modes of transport in a town over the period from 2010 to 2025.\n\nOverall, the share of bus journeys rose substantially, while the proportion made by car declined. The use of other modes accounted for a relatively small share throughout the period. By the final year, buses had overtaken cars as the most common means of travel.\n\nIn 2010, cars accounted for 70% of all journeys, considerably more than the 20% made by bus. Five years later, car use had fallen to 60%, whereas the corresponding figure for buses had increased to 30%. The proportion of journeys made by other means remained unchanged at 10% in both years.\n\nThe gap between the two principal modes continued to narrow in 2020, when cars and buses represented 50% and 45% of journeys, respectively. By 2025, the pattern had reversed: buses accounted for 52%, compared with 43% for cars. Other modes fell to 5% in 2020 and remained at that level in 2025.",
+    "notes": [
+      "Kirish savolni boshqa so‘zlar bilan ifodalaydi; overview raqamlarni birma-bir sanamaydi.",
+      "While, whereas va respectively qarama-qarshi tendensiyalarni bog‘laydi.",
+      "Past perfect (had fallen, had overtaken) keyingi o‘tmish nuqtasigacha sodir bo‘lgan o‘zgarishni ko‘rsatadi."
+    ],
+    "minimum": 150,
+    "words": 172,
+    "headers": [
+      "Year",
+      "Bus (%)",
+      "Car (%)",
+      "Other (%)"
+    ],
+    "rows": [
+      [
+        2010,
+        20,
+        70,
+        10
+      ],
+      [
+        2015,
+        30,
+        60,
+        10
+      ],
+      [
+        2020,
+        45,
+        50,
+        5
+      ],
+      [
+        2025,
+        52,
+        43,
+        5
+      ]
+    ],
+    "diagram": "line",
+    "bodyWords": 172,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Changes in transport use\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Changes in transport use</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Share (%)</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"245.0\" x2=\"710\" y2=\"245.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"250.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">25</text><line x1=\"78\" y1=\"188.0\" x2=\"710\" y2=\"188.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"193.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">50</text><line x1=\"78\" y1=\"131.0\" x2=\"710\" y2=\"131.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"136.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">75</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">100</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"113.0\" y1=\"256.4\" x2=\"300.33333333333337\" y2=\"233.6\" stroke=\"#2563a6\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"233.6\" x2=\"487.6666666666667\" y2=\"199.4\" stroke=\"#2563a6\" stroke-width=\"3\" /><line x1=\"487.6666666666667\" y1=\"199.4\" x2=\"675.0\" y2=\"183.44\" stroke=\"#2563a6\" stroke-width=\"3\" /><circle cx=\"113.0\" cy=\"256.4\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"300.33333333333337\" cy=\"233.6\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"487.6666666666667\" cy=\"199.4\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"675.0\" cy=\"183.44\" r=\"4.6\" fill=\"#2563a6\"/><line x1=\"113.0\" y1=\"142.4\" x2=\"300.33333333333337\" y2=\"165.2\" stroke=\"#c47327\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"165.2\" x2=\"487.6666666666667\" y2=\"188.0\" stroke=\"#c47327\" stroke-width=\"3\" /><line x1=\"487.6666666666667\" y1=\"188.0\" x2=\"675.0\" y2=\"203.95999999999998\" stroke=\"#c47327\" stroke-width=\"3\" /><circle cx=\"113.0\" cy=\"142.4\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"300.33333333333337\" cy=\"165.2\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"487.6666666666667\" cy=\"188.0\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"675.0\" cy=\"203.95999999999998\" r=\"4.6\" fill=\"#c47327\"/><line x1=\"113.0\" y1=\"279.2\" x2=\"300.33333333333337\" y2=\"279.2\" stroke=\"#208168\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"279.2\" x2=\"487.6666666666667\" y2=\"290.6\" stroke=\"#208168\" stroke-width=\"3\" /><line x1=\"487.6666666666667\" y1=\"290.6\" x2=\"675.0\" y2=\"290.6\" stroke=\"#208168\" stroke-width=\"3\" /><circle cx=\"113.0\" cy=\"279.2\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"300.33333333333337\" cy=\"279.2\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"487.6666666666667\" cy=\"290.6\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"675.0\" cy=\"290.6\" r=\"4.6\" fill=\"#208168\"/><text x=\"113.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2010</text><text x=\"300.33333333333337\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2015</text><text x=\"487.6666666666667\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2020</text><text x=\"675.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2025</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Bus (%)</text><rect x=\"278.33333333333337\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"299.33333333333337\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Car (%)</text><rect x=\"491.6666666666667\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#208168\"/><text x=\"512.6666666666667\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Other (%)</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "Year",
+          "Bus (%)",
+          "Car (%)",
+          "Other (%)"
+        ],
+        "rows": [
+          [
+            2010,
+            20,
+            70,
+            10
+          ],
+          [
+            2015,
+            30,
+            60,
+            10
+          ],
+          [
+            2020,
+            45,
+            50,
+            5
+          ],
+          [
+            2025,
+            52,
+            43,
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC02",
+    "chapters": [
+      "A10",
+      "A05"
+    ],
+    "group": "academic",
+    "title": "Electricity generation shares",
+    "prompt": "The table shows the percentage of electricity generated from four sources in a fictional country in 2010 and 2025. Summarise the main features and make comparisons.",
+    "model": "The table presents the percentage contribution of four energy sources to electricity generation in a country in 2010 and 2025.\n\nOverall, coal lost a substantial share of electricity production, whereas the contributions of wind and solar power and natural gas increased. The proportion generated by hydropower did not change. Coal was the dominant source at the beginning of the period, but natural gas and the combined wind-and-solar category both accounted for larger shares than coal by the end.\n\nIn 2010, coal provided 50% of electricity, compared with 25% from gas. Hydropower represented a further 20%, leaving only 5% for wind and solar. Thus, the two fossil fuels together accounted for three quarters of total generation.\n\nBy 2025, the figure for coal had dropped to 20%, a fall of 30 percentage points. Gas increased by 5 percentage points to 30%, while the share of wind and solar rose sixfold to 30%. Hydropower remained stable at one fifth of the total. Taken together, renewable sources contributed half of all electricity in 2025, up from a quarter in 2010.",
+    "notes": [
+      "The figure for + ot ko‘rsatkichning o‘ziga urg‘u beradi.",
+      "30 percentage points = 50% − 20%; bu nisbiy 60% kamayish bilan bir xil emas.",
+      "Three quarters, one fifth va half ulushlarni tabiiy ifodalaydi."
+    ],
+    "minimum": 150,
+    "words": 176,
+    "headers": [
+      "Source",
+      "2010 (%)",
+      "2025 (%)"
+    ],
+    "rows": [
+      [
+        "Coal",
+        50,
+        20
+      ],
+      [
+        "Natural gas",
+        25,
+        30
+      ],
+      [
+        "Hydropower",
+        20,
+        20
+      ],
+      [
+        "Wind and solar",
+        5,
+        30
+      ]
+    ],
+    "diagram": "bar",
+    "bodyWords": 176,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Electricity generation shares\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Electricity generation shares</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Share (%)</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"245.0\" x2=\"710\" y2=\"245.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"250.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">15</text><line x1=\"78\" y1=\"188.0\" x2=\"710\" y2=\"188.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"193.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">30</text><line x1=\"78\" y1=\"131.0\" x2=\"710\" y2=\"131.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"136.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">45</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">60</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><rect x=\"122.0\" y=\"112.0\" width=\"30\" height=\"190.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"137.0\" y=\"106.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">50</text><rect x=\"162.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"177.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">20</text><text x=\"157.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Coal</text><rect x=\"280.0\" y=\"207.0\" width=\"30\" height=\"95.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"295.0\" y=\"201.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">25</text><rect x=\"320.0\" y=\"188.0\" width=\"30\" height=\"114.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"335.0\" y=\"182.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">30</text><text x=\"315.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Natural gas</text><rect x=\"438.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"453.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">20</text><rect x=\"478.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"493.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">20</text><text x=\"473.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Hydropower</text><rect x=\"596.0\" y=\"283.0\" width=\"30\" height=\"19.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"611.0\" y=\"277.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">5</text><rect x=\"636.0\" y=\"188.0\" width=\"30\" height=\"114.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"651.0\" y=\"182.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">30</text><text x=\"631.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">Wind and solar</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2010 (%)</text><rect x=\"385.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"406.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2025 (%)</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "Source",
+          "2010 (%)",
+          "2025 (%)"
+        ],
+        "rows": [
+          [
+            "Coal",
+            50,
+            20
+          ],
+          [
+            "Natural gas",
+            25,
+            30
+          ],
+          [
+            "Hydropower",
+            20,
+            20
+          ],
+          [
+            "Wind and solar",
+            5,
+            30
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC03",
+    "chapters": [
+      "A03"
+    ],
+    "group": "academic",
+    "title": "Museum attendance and present arrangements",
+    "prompt": "The table compares annual visits to three museums in 2018, 2021 and 2025. All years are completed. A separate note gives their current opening arrangements. Summarise attendance and current arrangements without assuming why attendance changed.",
+    "model": "The table compares annual visitor numbers at three museums in 2018, 2021 and 2025, while the note describes their current opening schedules.\n\nOverall, the science museum recorded the highest attendance in the final year, despite not being the most visited institution in 2018. All three museums attracted fewer visitors in 2021 than in 2018, but each subsequently recovered to a level above its initial figure. At present, the science museum has the longest opening week.\n\nThe history museum received 84,000 visits in 2018, ahead of the science museum at 72,000 and the art gallery at 60,000. In 2021, the respective figures fell to 46,000, 48,000 and 35,000. The science museum therefore moved into first place, although its own attendance had also declined.\n\nBy 2025, visits to the science museum had risen to 110,000. The history museum recovered to 96,000, while the art gallery reached 75,000. As regards current arrangements, the science museum opens seven days a week, the history museum opens on six days, and the art gallery opens on five. The information does not establish whether opening hours influenced the recorded changes.",
+    "notes": [
+      "Past simple: completed years (received, fell, reached).",
+      "Past perfect: by 2025, had risen — an earlier change viewed from a past endpoint.",
+      "Present simple: opens — a current fact, not a historical figure."
+    ],
+    "minimum": 150,
+    "words": 183,
+    "headers": [
+      "Museum",
+      "2018 visits",
+      "2021 visits",
+      "2025 visits",
+      "Currently open (days/week)"
+    ],
+    "rows": [
+      [
+        "History",
+        84000,
+        46000,
+        96000,
+        6
+      ],
+      [
+        "Science",
+        72000,
+        48000,
+        110000,
+        7
+      ],
+      [
+        "Art",
+        60000,
+        35000,
+        75000,
+        5
+      ]
+    ],
+    "diagram": null,
+    "bodyWords": 183,
+    "svg": null,
+    "tables": [
+      {
+        "headers": [
+          "Museum",
+          "2018 visits",
+          "2021 visits",
+          "2025 visits",
+          "Currently open (days/week)"
+        ],
+        "rows": [
+          [
+            "History",
+            84000,
+            46000,
+            96000,
+            6
+          ],
+          [
+            "Science",
+            72000,
+            48000,
+            110000,
+            7
+          ],
+          [
+            "Art",
+            60000,
+            35000,
+            75000,
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC04",
+    "chapters": [
+      "A11"
+    ],
+    "group": "academic",
+    "title": "Observed and projected rail passengers",
+    "prompt": "The data show annual passenger numbers (millions) on three fictional rail routes in 2020 and 2025, with projections for 2030 and 2035. Describe the observed data and the projections.",
+    "model": "The chart compares annual passenger totals on three rail routes in 2020 and 2025 and presents forecasts for 2030 and 2035. Figures are given in millions.\n\nOverall, Route A carried the most passengers in both recorded years and is expected to retain its lead. Passenger numbers on Routes A and B are projected to increase further, whereas the figure for Route C is forecast to decline after 2025.\n\nIn 2020, Route A served 12 million passengers, compared with 8 million on Route B and 5 million on Route C. By 2025, all three had recorded growth. Route A reached 15 million, Route B increased to 11 million, and Route C rose to 6 million.\n\nLooking ahead, Route A is projected to carry 18 million passengers in 2030 and 21 million in 2035. Route B is expected to reach 14 million and then 17 million, narrowing the gap with Route A to 4 million. In contrast, Route C is forecast to remain at 6 million in 2030 before falling to 4 million in 2035. These final figures are estimates rather than observed passenger totals.",
+    "notes": [
+      "Forecast va observed data bir-biridan aniq ajratilgan.",
+      "Is projected to / is expected to / is forecast to + infinitive.",
+      "By + yil va in + yil orasidagi farqni saqlang."
+    ],
+    "minimum": 150,
+    "words": 183,
+    "headers": [
+      "Year",
+      "Status",
+      "Route A (m)",
+      "Route B (m)",
+      "Route C (m)"
+    ],
+    "rows": [
+      [
+        2020,
+        "Observed",
+        12,
+        8,
+        5
+      ],
+      [
+        2025,
+        "Observed",
+        15,
+        11,
+        6
+      ],
+      [
+        2030,
+        "Projected",
+        18,
+        14,
+        6
+      ],
+      [
+        2035,
+        "Projected",
+        21,
+        17,
+        4
+      ]
+    ],
+    "diagram": "forecast",
+    "bodyWords": 183,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Observed and projected rail passengers\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Observed and projected rail passengers</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Millions</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"256.4\" x2=\"710\" y2=\"256.4\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"261.4\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">5</text><line x1=\"78\" y1=\"210.8\" x2=\"710\" y2=\"210.8\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"215.8\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">10</text><line x1=\"78\" y1=\"165.2\" x2=\"710\" y2=\"165.2\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"170.2\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">15</text><line x1=\"78\" y1=\"119.6\" x2=\"710\" y2=\"119.6\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"124.6\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">20</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">25</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><rect x=\"394.0\" y=\"74\" width=\"316.0\" height=\"228\" fill=\"#d5e4f5\" opacity=\".48\"/><text x=\"552.0\" y=\"92\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Projected</text><line x1=\"113.0\" y1=\"192.56\" x2=\"300.33333333333337\" y2=\"165.2\" stroke=\"#2563a6\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"165.2\" x2=\"487.6666666666667\" y2=\"137.84\" stroke=\"#2563a6\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"487.6666666666667\" y1=\"137.84\" x2=\"675.0\" y2=\"110.47999999999999\" stroke=\"#2563a6\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><circle cx=\"113.0\" cy=\"192.56\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"300.33333333333337\" cy=\"165.2\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"487.6666666666667\" cy=\"137.84\" r=\"4.6\" fill=\"#2563a6\"/><circle cx=\"675.0\" cy=\"110.47999999999999\" r=\"4.6\" fill=\"#2563a6\"/><line x1=\"113.0\" y1=\"229.04000000000002\" x2=\"300.33333333333337\" y2=\"201.68\" stroke=\"#c47327\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"201.68\" x2=\"487.6666666666667\" y2=\"174.32\" stroke=\"#c47327\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"487.6666666666667\" y1=\"174.32\" x2=\"675.0\" y2=\"146.96\" stroke=\"#c47327\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><circle cx=\"113.0\" cy=\"229.04000000000002\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"300.33333333333337\" cy=\"201.68\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"487.6666666666667\" cy=\"174.32\" r=\"4.6\" fill=\"#c47327\"/><circle cx=\"675.0\" cy=\"146.96\" r=\"4.6\" fill=\"#c47327\"/><line x1=\"113.0\" y1=\"256.4\" x2=\"300.33333333333337\" y2=\"247.28\" stroke=\"#208168\" stroke-width=\"3\" /><line x1=\"300.33333333333337\" y1=\"247.28\" x2=\"487.6666666666667\" y2=\"247.28\" stroke=\"#208168\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><line x1=\"487.6666666666667\" y1=\"247.28\" x2=\"675.0\" y2=\"265.52\" stroke=\"#208168\" stroke-width=\"3\" stroke-dasharray=\"8 5\"/><circle cx=\"113.0\" cy=\"256.4\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"300.33333333333337\" cy=\"247.28\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"487.6666666666667\" cy=\"247.28\" r=\"4.6\" fill=\"#208168\"/><circle cx=\"675.0\" cy=\"265.52\" r=\"4.6\" fill=\"#208168\"/><text x=\"113.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2020</text><text x=\"300.33333333333337\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2025</text><text x=\"487.6666666666667\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2030</text><text x=\"675.0\" y=\"325\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">2035</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Route A (m)</text><rect x=\"278.33333333333337\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"299.33333333333337\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Route B (m)</text><rect x=\"491.6666666666667\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#208168\"/><text x=\"512.6666666666667\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Route C (m)</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "Year",
+          "Status",
+          "Route A (m)",
+          "Route B (m)",
+          "Route C (m)"
+        ],
+        "rows": [
+          [
+            2020,
+            "Observed",
+            12,
+            8,
+            5
+          ],
+          [
+            2025,
+            "Observed",
+            15,
+            11,
+            6
+          ],
+          [
+            2030,
+            "Projected",
+            18,
+            14,
+            6
+          ],
+          [
+            2035,
+            "Projected",
+            21,
+            17,
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC05",
+    "chapters": [
+      "A04",
+      "A12"
+    ],
+    "group": "academic",
+    "title": "Comparing library visits",
+    "prompt": "The table gives the number of adult and child visits to four fictional libraries during one month. Summarise the main features and compare totals and age groups.",
+    "model": "The table presents the numbers of visits made by adults and children to four libraries during a single month, together with the total for each institution.\n\nOverall, Library A recorded the highest total, while Library D was the least visited. Adults accounted for a greater number of visits at three of the four libraries. Library C was the only institution where child visits outnumbered adult visits.\n\nLibrary A received 8,000 visits, twice as many as Library C, with 5,000 made by adults and 3,000 by children. Library B ranked second with 6,000 visits. Its adult and child totals were 4,000 and 2,000 respectively, both lower than the corresponding figures for Library A.\n\nIn contrast, children made 2,500 visits to Library C, compared with 1,500 by adults. Although Library C was only third in terms of total attendance, it recorded the second-highest number of child visits. Library D had 2,000 visits altogether, a quarter of the figure for Library A. Adults accounted for 1,200 of these, while the remaining 800 were child visits.",
+    "notes": [
+      "Twice as many as — countable quantities.",
+      "Second-highest va ranked second o‘rinlarni ifodalaydi.",
+      "Total visits va adult/child visits bir xil birlikda, lekin alohida kategoriyalar sifatida taqqoslanadi."
+    ],
+    "minimum": 150,
+    "words": 172,
+    "headers": [
+      "Library",
+      "Adult visits",
+      "Child visits",
+      "Total visits"
+    ],
+    "rows": [
+      [
+        "A",
+        5000,
+        3000,
+        8000
+      ],
+      [
+        "B",
+        4000,
+        2000,
+        6000
+      ],
+      [
+        "C",
+        1500,
+        2500,
+        4000
+      ],
+      [
+        "D",
+        1200,
+        800,
+        2000
+      ]
+    ],
+    "diagram": "bar",
+    "bodyWords": 172,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 390\" role=\"img\" aria-label=\"Comparing library visits\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"390\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Comparing library visits</text><text x=\"78\" y=\"55\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Visits</text><line x1=\"78\" y1=\"302.0\" x2=\"710\" y2=\"302.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"307.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">0</text><line x1=\"78\" y1=\"245.0\" x2=\"710\" y2=\"245.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"250.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">1,500</text><line x1=\"78\" y1=\"188.0\" x2=\"710\" y2=\"188.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"193.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">3,000</text><line x1=\"78\" y1=\"131.0\" x2=\"710\" y2=\"131.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"136.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">4,500</text><line x1=\"78\" y1=\"74.0\" x2=\"710\" y2=\"74.0\" stroke=\"#b7c7d9\" stroke-width=\"1\" /><text x=\"68\" y=\"79.0\" text-anchor=\"end\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">6,000</text><line x1=\"78\" y1=\"74\" x2=\"78\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><line x1=\"78\" y1=\"302\" x2=\"710\" y2=\"302\" stroke=\"#546985\" stroke-width=\"1.5\" /><rect x=\"122.0\" y=\"112.0\" width=\"30\" height=\"190.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"137.0\" y=\"106.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">5000</text><rect x=\"162.0\" y=\"188.0\" width=\"30\" height=\"114.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"177.0\" y=\"182.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">3000</text><text x=\"157.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">A</text><rect x=\"280.0\" y=\"150.0\" width=\"30\" height=\"152.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"295.0\" y=\"144.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">4000</text><rect x=\"320.0\" y=\"226.0\" width=\"30\" height=\"76.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"335.0\" y=\"220.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">2000</text><text x=\"315.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">B</text><rect x=\"438.0\" y=\"245.0\" width=\"30\" height=\"57.0\" rx=\"3\" fill=\"#2563a6\"/><text x=\"453.0\" y=\"239.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">1500</text><rect x=\"478.0\" y=\"207.0\" width=\"30\" height=\"95.0\" rx=\"3\" fill=\"#c47327\"/><text x=\"493.0\" y=\"201.0\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">2500</text><text x=\"473.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">C</text><rect x=\"596.0\" y=\"256.4\" width=\"30\" height=\"45.60000000000002\" rx=\"3\" fill=\"#2563a6\"/><text x=\"611.0\" y=\"250.39999999999998\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#2563a6\">1200</text><rect x=\"636.0\" y=\"271.6\" width=\"30\" height=\"30.399999999999977\" rx=\"3\" fill=\"#c47327\"/><text x=\"651.0\" y=\"265.6\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#c47327\">800</text><text x=\"631.0\" y=\"325\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"normal\" fill=\"#23344c\">D</text><rect x=\"65.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#2563a6\"/><text x=\"86.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Adult visits</text><rect x=\"385.0\" y=\"348\" width=\"15\" height=\"15\" rx=\"3\" fill=\"#c47327\"/><text x=\"406.0\" y=\"360\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Child visits</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "Library",
+          "Adult visits",
+          "Child visits",
+          "Total visits"
+        ],
+        "rows": [
+          [
+            "A",
+            5000,
+            3000,
+            8000
+          ],
+          [
+            "B",
+            4000,
+            2000,
+            6000
+          ],
+          [
+            "C",
+            1500,
+            2500,
+            4000
+          ],
+          [
+            "D",
+            1200,
+            800,
+            2000
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC06",
+    "chapters": [
+      "A06"
+    ],
+    "group": "academic",
+    "title": "Transport choices and commuting times",
+    "prompt": "Two tables show the percentage of workers using each transport mode and average journey time in three fictional cities. Summarise the main features and make comparisons across the two datasets.",
+    "model": "The first table describes how workers travel to work in three cities, and the second gives the average duration of their journeys in minutes.\n\nOverall, City A had the highest share of bus commuters and the shortest average journey time. Car travel was the dominant mode in Cities B and C, while walking and cycling together accounted for the smallest proportion in every city. City C recorded the longest average commute.\n\nIn City A, 55% of workers travelled by bus and 30% by car, with the remaining 15% walking or cycling. By comparison, City B had a lower bus share of 30%, whereas 50% of workers used cars and 20% travelled on foot or by bicycle. In City C, cars accounted for 65% of commutes, compared with 25% for buses and just 10% for active modes.\n\nAverage commuting time ranged from 25 minutes in City A to 45 minutes in City C, with City B in between at 40 minutes. Although the city with the highest car share also had the longest average journey, the tables provide no evidence that the choice of transport caused the difference in travel time.",
+    "notes": [
+      "While / whereas ikki ma’lumot to‘plamini bog‘laydi.",
+      "Foiz bilan vaqtni bevosita taqqoslamang: ular turli birliklar.",
+      "Although ikki fakt o‘rtasidagi qarama-qarshilikni bildiradi; sababiy aloqani isbotlamaydi."
+    ],
+    "minimum": 150,
+    "words": 190,
+    "headers": [
+      "City",
+      "Bus (%)",
+      "Car (%)",
+      "Walk/cycle (%)",
+      "Mean commute (min)"
+    ],
+    "rows": [
+      [
+        "A",
+        55,
+        30,
+        15,
+        25
+      ],
+      [
+        "B",
+        30,
+        50,
+        20,
+        40
+      ],
+      [
+        "C",
+        25,
+        65,
+        10,
+        45
+      ]
+    ],
+    "diagram": null,
+    "bodyWords": 190,
+    "svg": null,
+    "tables": [
+      {
+        "headers": [
+          "City",
+          "Bus (%)",
+          "Car (%)",
+          "Walk/cycle (%)"
+        ],
+        "rows": [
+          [
+            "A",
+            55,
+            30,
+            15
+          ],
+          [
+            "B",
+            30,
+            50,
+            20
+          ],
+          [
+            "C",
+            25,
+            65,
+            10
+          ]
+        ]
+      },
+      {
+        "headers": [
+          "City",
+          "Mean commute (min)"
+        ],
+        "rows": [
+          [
+            "A",
+            25
+          ],
+          [
+            "B",
+            40
+          ],
+          [
+            "C",
+            45
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC07",
+    "chapters": [
+      "A07"
+    ],
+    "group": "academic",
+    "title": "Travel preference survey",
+    "prompt": "The table summarises the preferred travel modes of 200 respondents in two districts, 100 in each district. Report the main patterns, grouping active travel and public transport where appropriate.",
+    "model": "The table shows the preferred means of transport among 200 survey participants, divided equally between two districts. Respondents chose one of five options.\n\nOverall, public transport attracted more responses than private cars in both districts. However, active travel was the leading combined category in the North district, whereas buses and trains together attracted the largest share in the South. Buses were the most frequently selected individual mode across the full survey.\n\nIn the North, 30 respondents selected cycling and 25 chose walking. These two active modes accounted for 55% of that district's responses. Bus and train travel attracted 25 and 10 respondents respectively, giving public transport a combined share of 35%. The remaining 10% chose cars.\n\nThe pattern differed in the South, where 40 respondents selected buses and 15 preferred trains. Together, these modes represented 55% of responses. Walking was chosen by 15 people, cycling by 20 and cars by 10. Across the two districts, buses received 65 votes, compared with 50 for cycling and 40 for walking. Train travel and car travel were less popular, with 25 and 20 responses respectively.",
+    "notes": [
+      "Guruhlarni birlashtirishda qo‘shish: North active travel = 30 + 25 = 55.",
+      "According to the survey / respondents selected — neytral reporting.",
+      "Foizlarni faqat ma’lum denominator bilan ishlating."
+    ],
+    "minimum": 150,
+    "words": 182,
+    "headers": [
+      "District (100 each)",
+      "Bus",
+      "Train",
+      "Cycling",
+      "Walking",
+      "Car"
+    ],
+    "rows": [
+      [
+        "North",
+        25,
+        10,
+        30,
+        25,
+        10
+      ],
+      [
+        "South",
+        40,
+        15,
+        20,
+        15,
+        10
+      ]
+    ],
+    "diagram": null,
+    "bodyWords": 182,
+    "svg": null,
+    "tables": [
+      {
+        "headers": [
+          "District (100 each)",
+          "Bus",
+          "Train",
+          "Cycling",
+          "Walking",
+          "Car"
+        ],
+        "rows": [
+          [
+            "North",
+            25,
+            10,
+            30,
+            25,
+            10
+          ],
+          [
+            "South",
+            40,
+            15,
+            20,
+            15,
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC08",
+    "chapters": [
+      "A08"
+    ],
+    "group": "academic",
+    "title": "Redevelopment of a library site",
+    "prompt": "The before-and-after plans show the redevelopment of a fictional library site between 2000 and 2025. Describe the main changes and features that remained in the same position. North is at the top of each plan.",
+    "model": "The two plans illustrate how a library site changed between 2000 and 2025, with the main building at the centre of both layouts.\n\nOverall, the site was transformed from a car-oriented layout into one with more facilities for pedestrians and cyclists. The library itself remained in its original position, but several surrounding areas were either replaced or adapted for new uses.\n\nIn 2000, a large car park occupied the area immediately west of the library, while an unused plot lay to the east. A small entrance hall was attached to the southern side of the building, with a road running along the southern boundary. The northern part of the site was occupied by an open lawn.\n\nBy 2025, the western car park had been replaced by a public garden, and the eastern plot had been converted into a cycle parking area. A footpath was constructed along the eastern boundary, linking the southern entrance to the northern lawn. The entrance hall was enlarged and a reading terrace was added on the northern side of the library. Both the road and the lawn remained in their original locations.",
+    "notes": [
+      "Past passive: was replaced, was constructed, was enlarged.",
+      "To the east of — alohida joylashuv; on the northern side — bir obyektning qismi.",
+      "Had been replaced — 2025-yilga kelib yakunlangan o‘zgarish."
+    ],
+    "minimum": 150,
+    "words": 186,
+    "headers": [
+      "Location",
+      "2000",
+      "2025"
+    ],
+    "rows": [
+      [
+        "Centre",
+        "Library",
+        "Library"
+      ],
+      [
+        "West",
+        "Car park",
+        "Public garden"
+      ],
+      [
+        "East",
+        "Unused plot",
+        "Cycle parking"
+      ],
+      [
+        "East boundary",
+        "No path",
+        "Footpath"
+      ],
+      [
+        "South side",
+        "Small entrance hall",
+        "Larger entrance hall"
+      ],
+      [
+        "South boundary",
+        "Road",
+        "Road"
+      ],
+      [
+        "North side of library",
+        "No terrace",
+        "Reading terrace"
+      ],
+      [
+        "North",
+        "Lawn",
+        "Lawn"
+      ]
+    ],
+    "diagram": "map",
+    "bodyWords": 186,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 930 460\" role=\"img\" aria-label=\"Library redevelopment: 2000 and 2025, north at top\"><rect x=\"0\" y=\"0\" width=\"930\" height=\"460\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"28\" y=\"28\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Library site: before and after</text><text x=\"225\" y=\"61\" text-anchor=\"middle\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">2000</text><rect x=\"20\" y=\"75\" width=\"430\" height=\"344\" rx=\"10\" fill=\"#fff\" stroke=\"#b5c4d8\"/><rect x=\"70\" y=\"94\" width=\"320\" height=\"50\" rx=\"8\" fill=\"#daecd9\" stroke=\"#8297b1\"/><text x=\"230.0\" y=\"123.95\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#23344c\">Lawn</text><rect x=\"160\" y=\"192\" width=\"140\" height=\"107\" rx=\"8\" fill=\"#dce7f7\" stroke=\"#8297b1\"/><text x=\"230.0\" y=\"251.11\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"bold\" fill=\"#23344c\">Library</text><rect x=\"33\" y=\"193\" width=\"115\" height=\"107\" rx=\"8\" fill=\"#e4e6e9\" stroke=\"#8297b1\"/><text x=\"90.5\" y=\"251.12\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Car park</text><rect x=\"310\" y=\"193\" width=\"114\" height=\"107\" rx=\"8\" fill=\"#ece8da\" stroke=\"#8297b1\"/><text x=\"367.0\" y=\"250.79\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">Unused plot</text><rect x=\"189\" y=\"305\" width=\"82\" height=\"43\" rx=\"8\" fill=\"#ead4b8\" stroke=\"#8297b1\"/><text x=\"230.0\" y=\"323.56\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Entrance</text><text x=\"230.0\" y=\"337.35999999999996\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">hall</text><rect x=\"33\" y=\"365\" width=\"402\" height=\"38\" rx=\"8\" fill=\"#c9d2df\" stroke=\"#8297b1\"/><text x=\"234.0\" y=\"388.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Road</text><text x=\"432\" y=\"98\" text-anchor=\"end\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">N ↑</text><text x=\"685\" y=\"61\" text-anchor=\"middle\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">2025</text><rect x=\"480\" y=\"75\" width=\"430\" height=\"344\" rx=\"10\" fill=\"#fff\" stroke=\"#b5c4d8\"/><rect x=\"530\" y=\"94\" width=\"320\" height=\"50\" rx=\"8\" fill=\"#daecd9\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"123.95\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#23344c\">Lawn</text><rect x=\"620\" y=\"151\" width=\"140\" height=\"35\" rx=\"8\" fill=\"#e7d4b9\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"172.46\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Reading terrace</text><rect x=\"620\" y=\"192\" width=\"140\" height=\"107\" rx=\"8\" fill=\"#dce7f7\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"251.11\" text-anchor=\"middle\" font-size=\"17\" font-weight=\"bold\" fill=\"#23344c\">Library</text><rect x=\"493\" y=\"193\" width=\"115\" height=\"107\" rx=\"8\" fill=\"#cee7cf\" stroke=\"#8297b1\"/><text x=\"550.5\" y=\"251.12\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Public garden</text><rect x=\"770\" y=\"193\" width=\"97\" height=\"107\" rx=\"8\" fill=\"#ece8da\" stroke=\"#8297b1\"/><text x=\"818.5\" y=\"250.79\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">Cycle parking</text><rect x=\"627\" y=\"305\" width=\"126\" height=\"43\" rx=\"8\" fill=\"#ead4b8\" stroke=\"#8297b1\"/><text x=\"690.0\" y=\"323.56\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">Larger entrance</text><text x=\"690.0\" y=\"337.35999999999996\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"bold\" fill=\"#23344c\">hall</text><path d=\"M885 150 V354 H693\" stroke=\"#a96f37\" stroke-width=\"9\" stroke-dasharray=\"7 5\" fill=\"none\"/><text x=\"877\" y=\"179\" text-anchor=\"end\" font-size=\"10\" font-weight=\"normal\" fill=\"#23344c\">Path</text><rect x=\"493\" y=\"365\" width=\"402\" height=\"38\" rx=\"8\" fill=\"#c9d2df\" stroke=\"#8297b1\"/><text x=\"694.0\" y=\"388.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Road</text><text x=\"892\" y=\"98\" text-anchor=\"end\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">N ↑</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "Location",
+          "2000",
+          "2025"
+        ],
+        "rows": [
+          [
+            "Centre",
+            "Library",
+            "Library"
+          ],
+          [
+            "West",
+            "Car park",
+            "Public garden"
+          ],
+          [
+            "East",
+            "Unused plot",
+            "Cycle parking"
+          ],
+          [
+            "East boundary",
+            "No path",
+            "Footpath"
+          ],
+          [
+            "South side",
+            "Small entrance hall",
+            "Larger entrance hall"
+          ],
+          [
+            "South boundary",
+            "Road",
+            "Road"
+          ],
+          [
+            "North side of library",
+            "No terrace",
+            "Reading terrace"
+          ],
+          [
+            "North",
+            "Lawn",
+            "Lawn"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC09",
+    "chapters": [
+      "A09"
+    ],
+    "group": "academic",
+    "title": "Recycling glass containers",
+    "prompt": "The process diagram and stage labels illustrate how used glass bottles are recycled into new containers. Summarise the process, identifying its main stages and the point at which the cycle can begin again.",
+    "model": "The diagram shows the stages involved in recycling used glass bottles and producing new containers from the recovered material.\n\nOverall, the process begins with the collection of empty bottles and ends when newly formed containers are distributed. Between these two points, the glass is cleaned, sorted, broken into smaller pieces and heated. The sequence can be repeated after the new bottles have been used.\n\nFirst, empty glass bottles are placed in collection bins. They are subsequently transported to a recycling facility, where unsuitable materials are removed. The remaining bottles are washed and then separated according to colour. Once this preparation has been completed, the sorted glass is crushed into small fragments.\n\nThese fragments are next transferred to a furnace, in which they are melted. The molten glass is poured into moulds to form new containers, which are then allowed to cool. After cooling, the finished bottles are inspected before being sent to distributors. They can then be filled and sold. Following use, the empty containers may be deposited in collection bins again, bringing the material back to the first stage of the recycling process.",
+    "notes": [
+      "Present simple passive jarayon uchun: are placed, are transported, is crushed.",
+      "Once / after / before + clause yoki -ing bosqichlar tartibini ko‘rsatadi.",
+      "Diagrammada yo‘q harorat, vaqt yoki sabablar to‘qib chiqarilmagan."
+    ],
+    "minimum": 150,
+    "words": 184,
+    "headers": [
+      "Stage",
+      "Description"
+    ],
+    "rows": [
+      [
+        1,
+        "Collect empty bottles"
+      ],
+      [
+        2,
+        "Transport to facility; remove unsuitable materials"
+      ],
+      [
+        3,
+        "Wash and sort by colour"
+      ],
+      [
+        4,
+        "Crush glass"
+      ],
+      [
+        5,
+        "Melt fragments in a furnace"
+      ],
+      [
+        6,
+        "Mould new containers and cool"
+      ],
+      [
+        7,
+        "Inspect and distribute"
+      ],
+      [
+        8,
+        "Fill, sell and use; bottles may be collected again"
+      ]
+    ],
+    "diagram": "process",
+    "bodyWords": 184,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 900 460\" role=\"img\" aria-label=\"Recycling glass containers\"><rect x=\"0\" y=\"0\" width=\"900\" height=\"460\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"25\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">Recycling glass containers</text><rect x=\"20\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"117.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Collect empty bottles</text><text x=\"32\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">1</text><line x1=\"215\" y1=\"130.0\" x2=\"236\" y2=\"130.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"234\" y=\"136.0\" text-anchor=\"end\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">›</text><rect x=\"240\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"337.5\" y=\"118.52000000000001\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Transport to facility;</text><text x=\"337.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">remove unsuitable</text><text x=\"337.5\" y=\"150.72\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">materials</text><text x=\"252\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">2</text><line x1=\"435\" y1=\"130.0\" x2=\"456\" y2=\"130.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"454\" y=\"136.0\" text-anchor=\"end\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">›</text><rect x=\"460\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"557.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Wash and sort by colour</text><text x=\"472\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">3</text><line x1=\"655\" y1=\"130.0\" x2=\"676\" y2=\"130.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"674\" y=\"136.0\" text-anchor=\"end\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">›</text><rect x=\"680\" y=\"65\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#dbe8f5\" stroke=\"#8297b1\"/><text x=\"777.5\" y=\"134.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Crush glass</text><text x=\"692\" y=\"84\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">4</text><line x1=\"777.5\" y1=\"195\" x2=\"777.5\" y2=\"250\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"777.5\" y=\"249\" text-anchor=\"middle\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">↓</text><rect x=\"680\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"777.5\" y=\"316.57\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Melt fragments in a</text><text x=\"777.5\" y=\"332.67\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">furnace</text><text x=\"692\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">5</text><line x1=\"680\" y1=\"320.0\" x2=\"659\" y2=\"320.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"660\" y=\"326.0\" text-anchor=\"start\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">‹</text><rect x=\"460\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"557.5\" y=\"316.57\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Mould new containers and</text><text x=\"557.5\" y=\"332.67\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">cool</text><text x=\"472\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">6</text><line x1=\"460\" y1=\"320.0\" x2=\"439\" y2=\"320.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"440\" y=\"326.0\" text-anchor=\"start\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">‹</text><rect x=\"240\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"337.5\" y=\"324.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Inspect and distribute</text><text x=\"252\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">7</text><line x1=\"240\" y1=\"320.0\" x2=\"219\" y2=\"320.0\" stroke=\"#53739b\" stroke-width=\"2.5\" /><text x=\"220\" y=\"326.0\" text-anchor=\"start\" font-size=\"19\" font-weight=\"bold\" fill=\"#23344c\">‹</text><rect x=\"20\" y=\"255\" width=\"195\" height=\"130\" rx=\"8\" fill=\"#e4edda\" stroke=\"#8297b1\"/><text x=\"117.5\" y=\"308.52\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Fill, sell and use;</text><text x=\"117.5\" y=\"324.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">bottles may be collected</text><text x=\"117.5\" y=\"340.72\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">again</text><text x=\"32\" y=\"274\" text-anchor=\"start\" font-size=\"13\" font-weight=\"bold\" fill=\"#23344c\">8</text><text x=\"25\" y=\"430\" text-anchor=\"start\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">After use, empty bottles may be returned to the collection stage.</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "Stage",
+          "Description"
+        ],
+        "rows": [
+          [
+            1,
+            "Collect empty bottles"
+          ],
+          [
+            2,
+            "Transport to facility; remove unsuitable materials"
+          ],
+          [
+            3,
+            "Wash and sort by colour"
+          ],
+          [
+            4,
+            "Crush glass"
+          ],
+          [
+            5,
+            "Melt fragments in a furnace"
+          ],
+          [
+            6,
+            "Mould new containers and cool"
+          ],
+          [
+            7,
+            "Inspect and distribute"
+          ],
+          [
+            8,
+            "Fill, sell and use; bottles may be collected again"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AC10",
+    "chapters": [
+      "A13"
+    ],
+    "group": "academic",
+    "title": "A domestic water filter",
+    "prompt": "The diagram shows the components of a fictional domestic gravity-fed water filter and the path taken by water. Summarise its structure and operation. The device does not establish that the output is safe to drink.",
+    "model": "The diagram illustrates the main components of a gravity-fed domestic water filter and shows how water moves through the device from its upper inlet to the outlet at the bottom.\n\nOverall, the device consists of two chambers separated by a set of filtering materials. Water travels downwards through the filter without the aid of a pump, and the treated water is collected in the lower chamber before being released through a tap.\n\nAt the top of the device, untreated water enters through an inlet and accumulates in the upper chamber. A removable mesh is positioned at the base of this chamber. Its purpose is to retain larger pieces of debris. Beneath the mesh is a filter cartridge containing a layer of fine material and a layer of activated carbon. The fine material retains smaller suspended particles, while the carbon layer is designed to reduce certain dissolved substances and odours.\n\nAfter passing through the cartridge, water enters the lower storage chamber, which is located above the outlet tap. The cartridge can be removed for replacement. The illustration explains the path of the water and the functions of the components, but does not demonstrate that the filtered water is microbiologically safe.",
+    "notes": [
+      "Consists of — tarkib, is positioned / is located — joylashuv.",
+      "Is designed to / is used to — vazifa.",
+      "Model xavfsizlik yoki suv sifati haqida diagrammada yo‘q kafolat bermaydi."
+    ],
+    "minimum": 150,
+    "words": 199,
+    "headers": [
+      "From top to bottom",
+      "Component / role"
+    ],
+    "rows": [
+      [
+        1,
+        "Inlet and upper chamber: receive water"
+      ],
+      [
+        2,
+        "Removable mesh: retains large debris"
+      ],
+      [
+        3,
+        "Removable cartridge: fine material retains suspended particles; activated carbon designed to reduce certain dissolved substances and odours"
+      ],
+      [
+        4,
+        "Lower storage chamber: collects filtered water"
+      ],
+      [
+        5,
+        "Outlet tap: releases water"
+      ]
+    ],
+    "diagram": "process",
+    "bodyWords": 199,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 900 480\" role=\"img\" aria-label=\"A domestic water filter\"><rect x=\"0\" y=\"0\" width=\"900\" height=\"480\" rx=\"14\" fill=\"#f5f8fc\"/><g font-family=\"Arial,sans-serif\" fill=\"#23344c\"><text x=\"25\" y=\"30\" text-anchor=\"start\" font-size=\"21\" font-weight=\"bold\" fill=\"#23344c\">A domestic water filter</text><rect x=\"42\" y=\"54\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#daeafa\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"84.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Inlet / upper chamber</text><text x=\"342\" y=\"83\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Untreated water enters</text><line x1=\"177\" y1=\"107\" x2=\"177\" y2=\"128\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 121 L177 128 L182 121\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"132\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#ecedd9\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"162.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Removable mesh</text><text x=\"342\" y=\"161\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Retains large debris</text><line x1=\"177\" y1=\"185\" x2=\"177\" y2=\"206\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 199 L177 206 L182 199\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"210\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#d9e9e5\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"240.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Fine filter + activated carbon</text><text x=\"342\" y=\"239\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Retains particles; designed to reduce some dissolved substances and odours</text><line x1=\"177\" y1=\"263\" x2=\"177\" y2=\"298\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 291 L177 298 L182 291\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"302\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#d5e9fa\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"332.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Lower storage chamber</text><text x=\"342\" y=\"331\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Collects filtered water</text><line x1=\"177\" y1=\"355\" x2=\"177\" y2=\"376\" stroke=\"#6481a5\" stroke-width=\"2.5\" /><path d=\"M172 369 L177 376 L182 369\" fill=\"none\" stroke=\"#6481a5\" stroke-width=\"2.5\"/><rect x=\"42\" y=\"380\" width=\"270\" height=\"52\" rx=\"8\" fill=\"#e7e3ed\" stroke=\"#8297b1\"/><text x=\"177.0\" y=\"410.62\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#23344c\">Outlet tap</text><text x=\"342\" y=\"409\" text-anchor=\"start\" font-size=\"15\" font-weight=\"normal\" fill=\"#23344c\">Releases water</text><text x=\"42\" y=\"460\" text-anchor=\"start\" font-size=\"13\" font-weight=\"normal\" fill=\"#23344c\">Gravity-fed flow; the illustration does not establish drinking-water safety.</text></g></svg>",
+    "tables": [
+      {
+        "headers": [
+          "From top to bottom",
+          "Component / role"
+        ],
+        "rows": [
+          [
+            1,
+            "Inlet and upper chamber: receive water"
+          ],
+          [
+            2,
+            "Removable mesh: retains large debris"
+          ],
+          [
+            3,
+            "Removable cartridge: fine material retains suspended particles; activated carbon designed to reduce certain dissolved substances and odours"
+          ],
+          [
+            4,
+            "Lower storage chamber: collects filtered water"
+          ],
+          [
+            5,
+            "Outlet tap: releases water"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "GT01",
+    "chapters": [
+      "G01"
+    ],
+    "group": "general",
+    "title": "Formal enquiry about library membership",
+    "prompt": "You have recently moved to a new town and wish to join its public library. Write a letter to the library manager. In your letter: explain why you want to join; ask about the membership requirements and facilities; request information about opening hours. You do not know the manager’s name.",
+    "model": "Dear Sir or Madam,\n\nI am writing to enquire about membership of your public library. I have recently moved to the area to begin a postgraduate course, and I am looking for a quiet place where I can study and borrow reference books. A colleague has recommended your library, particularly because of its reading rooms.\n\nCould you please let me know what documents are required to register? I would also appreciate information about any annual membership fee and whether members have access to electronic journals, computers and printing facilities. As some of my assignments involve group research, I am particularly interested in whether study rooms can be reserved in advance.\n\nFinally, I would be grateful if you could confirm your current opening hours, including those at weekends. My lectures finish rather late on weekdays, so knowing when the library closes would help me plan my visits. If there is an online application form, please send me a link to it.\n\nThank you for your assistance. I look forward to hearing from you.\n\nYours faithfully,\nAmira Hassan",
+    "notes": [
+      "Dear Sir or Madam → Yours faithfully (an’anaviy British English).",
+      "I am writing to enquire — maqsad; could you let me know what ... — bilvosita savol.",
+      "Uch talab ham alohida yoritilgan."
+    ],
+    "minimum": 150,
+    "words": 176,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 168,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT02",
+    "chapters": [
+      "G02"
+    ],
+    "group": "general",
+    "title": "Requesting course information",
+    "prompt": "You have registered for an evening language course, but the timetable has changed. Write to Ms Chen, the course coordinator. Explain why the change is difficult, ask about fees and alternative sessions, and request a revised timetable.",
+    "model": "Dear Ms Chen,\n\nI am writing regarding the evening language course for which I registered last month. When I enrolled, I understood that lessons would take place on Tuesdays and Thursdays. However, the revised schedule appears to include a Wednesday session, which clashes with my regular work commitments. I am keen to complete the course, but I may be unable to attend every lesson under the new arrangement.\n\nCould you tell me whether there are any alternative classes on the original days? I would also like to know whether transferring to another group would involve an additional fee. If an online session is available, I would be happy to consider that option, provided that it covers the same material.\n\nI would be grateful if you could send me a copy of the latest timetable and let me know when a decision about changing groups must be made. This would give me sufficient time to discuss any necessary changes with my employer.\n\nThank you for your help.\n\nYours sincerely,\nDaniel Ruiz",
+    "notes": [
+      "Known recipient: Dear Ms Chen / Yours sincerely.",
+      "Whether + subject + verb; indirect questions do not invert subject and auxiliary.",
+      "If an online session is available ... — mavjud variantga bog‘liq haqiqiy shart."
+    ],
+    "minimum": 150,
+    "words": 170,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 163,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT03",
+    "chapters": [
+      "G03"
+    ],
+    "group": "general",
+    "title": "A complaint about a damaged parcel",
+    "prompt": "You bought a desk lamp online. It arrived two days late and was damaged. Write to the retailer: describe the order and the problem; explain how the problem has affected you; request a suitable remedy.",
+    "model": "Dear Sir or Madam,\n\nI am writing to complain about a desk lamp that I ordered from your website last week. The order confirmation stated that the lamp would arrive on Monday, but it was not delivered until Wednesday. When I opened the parcel, I found that the base was cracked and the switch was loose.\n\nI purchased the lamp specifically for my evening study sessions, as the lighting in my room is inadequate. As a result of the damage, I have been unable to use it and have had to move my books to a shared room. I have retained the original packaging and taken photographs of both the damaged product and the parcel.\n\nI would appreciate it if you could arrange a replacement at no additional cost. Please also provide instructions for returning the faulty lamp, preferably using a prepaid return label. If a replacement is not available within the next week, I would like a full refund instead.\n\nI hope this matter can be resolved promptly and look forward to your response.\n\nYours faithfully,\nLinh Tran",
+    "notes": [
+      "Past simple voqeani, present perfect hozirgi oqibatni ifodalaydi.",
+      "I would appreciate it if ... muloyim talab.",
+      "If a replacement is not available ... — aniq muqobil yechim."
+    ],
+    "minimum": 150,
+    "words": 179,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 171,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT04",
+    "chapters": [
+      "G07"
+    ],
+    "group": "general",
+    "title": "Apologising for missing a meeting",
+    "prompt": "You missed a meeting with a colleague, Sam, because your train was cancelled. Write to Sam: apologise; explain what happened; suggest how to catch up and prevent a repeat.",
+    "model": "Dear Sam,\n\nI am sorry for missing our meeting yesterday morning. I know that you had set aside time to discuss the new project, and I appreciate that my absence may have delayed your work. I should have contacted you sooner, and I apologise for any inconvenience this caused.\n\nMy usual train was cancelled shortly before departure, and the next service was already full. Although I tried to arrange an alternative way of getting to the office, I did not arrive until after the meeting had ended. Unfortunately, my phone battery had also run out, which prevented me from letting you know immediately.\n\nWould you be available to meet tomorrow at ten? I can prepare the budget notes in advance and send them to you this afternoon so that we can use our time efficiently. If tomorrow is inconvenient, I am happy to arrange a video call at a time that suits you.\n\nIn future, I will check travel updates earlier and keep a portable charger with me. Thank you for your understanding.\n\nBest wishes,\nJordan",
+    "notes": [
+      "Apologise for + -ing / noun.",
+      "Should have + V3 — o‘tgan majburiyatni tan olish.",
+      "Past perfect sababning keyingi o‘tgan voqeadan oldin sodir bo‘lganini ko‘rsatadi."
+    ],
+    "minimum": 150,
+    "words": 176,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 171,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT05",
+    "chapters": [
+      "G04"
+    ],
+    "group": "general",
+    "title": "Applying for a museum volunteer role",
+    "prompt": "A museum is recruiting volunteers to welcome visitors and support educational events. Write to the volunteer coordinator, Mr Evans: explain why you are applying; describe your experience and skills; say when you are available.",
+    "model": "Dear Mr Evans,\n\nI am writing to apply for the volunteer position advertised by your museum. I have been interested in local history for several years, and I would welcome the opportunity to help visitors explore the collections. I am especially keen to support the educational activities offered to school groups.\n\nDuring my time at college, I helped organise open days and guided prospective students around the campus. These responsibilities gave me experience in communicating with people of different ages and explaining unfamiliar information clearly. I am also familiar with using basic presentation software and handling simple administrative tasks. As a bilingual speaker of English and Spanish, I would be pleased to assist visitors who require additional language support.\n\nI am available on Saturday mornings and Sunday afternoons throughout the summer. If training is required before I begin, I can attend sessions on weekday evenings. I would be happy to provide references from my former tutor and to discuss my application in an interview.\n\nThank you for considering my application.\n\nYours sincerely,\nCamila Torres",
+    "notes": [
+      "Experience in organising; familiar with using.",
+      "Present perfect — tegishli uzoq muddatli qiziqish; past simple — avvalgi aniq ish.",
+      "If training is required — passive condition."
+    ],
+    "minimum": 150,
+    "words": 174,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 167,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT06",
+    "chapters": [
+      "G05"
+    ],
+    "group": "general",
+    "title": "Replying to a dinner invitation",
+    "prompt": "Your friend Maya has invited you to dinner on Saturday. Write a letter: accept the invitation and express enthusiasm; ask about the arrangements; offer to bring something and explain a dietary preference.",
+    "model": "Hi Maya,\n\nThanks so much for inviting me to dinner on Saturday. I'd love to come! It feels like ages since we last had a chance to catch up properly, and I'm really looking forward to hearing about your new job. I was delighted to hear that your first week went well.\n\nCould you let me know what time you'd like me to arrive? I'm visiting my parents earlier that day, but I should be back in town by about five. I can take the bus to your place, so there's no need to pick me up. Is anyone else coming, or will it just be the two of us?\n\nI'd be happy to bring a dessert or something to drink. I make a fairly good apple crumble, although I can pick up a cake instead if that's easier. I've recently stopped eating meat, so I thought I'd mention that in case you're planning the menu. Please don't go to any extra trouble on my account.\n\nSee you on Saturday, and thanks again for thinking of me!\n\nBest wishes,\nElla",
+    "notes": [
+      "Norasmiy xatda contractions tabiiy: I’d, I’m, there’s.",
+      "Look forward to + -ing; would love to + base verb.",
+      "Do‘stona savol, taklif va muhim ma’lumot."
+    ],
+    "minimum": 150,
+    "words": 180,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 175,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT07",
+    "chapters": [
+      "G06"
+    ],
+    "group": "general",
+    "title": "Travel advice for a friend",
+    "prompt": "Your friend Ravi plans to visit your town. His chosen train arrives after the museum closes. Write to him: explain the problem; suggest a different travel plan; recommend other things to do during his visit.",
+    "model": "Hi Ravi,\n\nI'm really pleased that you're coming to visit next month. I've checked the timetable you sent me, and there's one small problem with your plan. The train you've chosen arrives at half past five, but the museum closes at five on Saturdays. I wouldn't want you to miss the exhibition you've been looking forward to seeing.\n\nIf I were you, I'd take the earlier train, which arrives just before midday. It might be worth booking a seat soon, as that service can be quite busy at weekends. We could have lunch near the station before walking to the museum. The journey from the station only takes about fifteen minutes, so we'd have plenty of time to look around.\n\nYou should also visit the riverside market while you're here. It has some excellent food stalls, and we could spend Sunday morning exploring the area. If the weather is poor, we could go to the indoor art gallery instead.\n\nLet me know which train you decide to take. I'll meet you at the station either way.\n\nSee you soon,\nAisha",
+    "notes": [
+      "If I were you, I would — maslahat uchun faraziy shart.",
+      "It might be worth booking — to‘g‘ri -ing shakli.",
+      "Maslahat bilan do‘stning sayohat sharoiti mos."
+    ],
+    "minimum": 150,
+    "words": 180,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 174,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "GT08",
+    "chapters": [
+      "G08"
+    ],
+    "group": "general",
+    "title": "Helping a friend move house",
+    "prompt": "Your friend Oliver is moving house and has asked for help. Write to him: explain your availability; suggest a suitable way of transporting his belongings; offer practical assistance before and during the move.",
+    "model": "Hi Oliver,\n\nThanks for letting me know about the move. I'd be glad to help you settle into your new flat. I'm working on Saturday morning, but I'll be free from about one o'clock until the evening. I can also come over on Friday after work if that would be useful.\n\nFor the larger pieces of furniture, I think we should hire a small van rather than try to fit everything into my car. There is a rental company near the station that offers vehicles by the hour. If you send me a list of the bulky items, I can help you work out what size of van we need and check whether one is available.\n\nOn Friday, I could bring some spare boxes and help you pack the books, kitchen equipment and other smaller belongings. I'll also bring labels so that we can identify which boxes belong in each room. On Saturday, we can load the heavier items first and leave fragile objects until the end.\n\nJust let me know the address and the time that suits you best.\n\nBest wishes,\nNoah",
+    "notes": [
+      "Mavjudlik, transport va amaliy yordam — uchta bullet point to‘liq.",
+      "Rather than + base verb / -ing; if + present, can + base verb.",
+      "Could / can tabiiy yordam takliflari."
+    ],
+    "minimum": 150,
+    "words": 183,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 178,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "ES01",
+    "chapters": [
+      "T01",
+      "T02",
+      "T03",
+      "T13",
+      "T21",
+      "T27"
+    ],
+    "group": "task2",
+    "title": "Opinion essay: affordable public transport",
+    "prompt": "Some people believe that cities should make public transport free for everyone. Others think that fares are necessary. To what extent do you agree or disagree with making public transport free?",
+    "model": "Affordable public transport can improve people's access to employment, education and essential services. However, abolishing fares altogether would create financial challenges that many cities might struggle to overcome. I therefore believe that targeted fare reductions are generally preferable to a universal free travel scheme.\n\nOne important argument in favour of lower fares is that transport costs can prevent people on limited incomes from taking advantage of opportunities. A job seeker who lives far from employment centres, for example, may have to spend a considerable proportion of their income on daily travel. Reducing this expense could make it easier for such individuals to accept suitable work. Similarly, discounted fares for students could improve access to colleges and libraries, particularly in areas where these facilities are not within walking distance.\n\nNevertheless, operating an effective transport network requires sustained investment. Buses need maintenance, drivers must be paid, and additional services may be necessary if passenger numbers increase. Were all fares to be abolished without alternative funding, the quality of the network could deteriorate. This would undermine the very benefits that the policy was intended to deliver. A service that is free but unreliable may be less useful to commuters than one that is reasonably priced and frequent.\n\nA more balanced approach would be to subsidise passengers who are most affected by travel costs while preserving a modest charge for those who can afford it. Revenue from fares could then be used alongside public funding to maintain and improve services. In this way, cities could widen access without placing the entire cost on taxpayers.\n\nIn conclusion, I support making public transport more affordable, but not necessarily free for every passenger. The priority should be a reliable, accessible system whose funding can be maintained over the long term.",
+    "notes": [
+      "Introduction: aniq pozitsiya va muvozanat.",
+      "Relative clauses, concession va Were + subject + to-infinitive.",
+      "Conclusion yangi argument kiritmaydi."
+    ],
+    "minimum": 250,
+    "words": 293,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 293,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "ES02",
+    "chapters": [
+      "T06",
+      "T07",
+      "T09",
+      "T15",
+      "T25",
+      "T28",
+      "T30"
+    ],
+    "group": "task2",
+    "title": "Discussion essay: technology in schools",
+    "prompt": "Some people think that digital technology should play a central role in school education. Others believe that traditional classroom methods are more effective. Discuss both views and give your opinion.",
+    "model": "Digital tools have become increasingly common in classrooms, prompting debate about how extensively they should be used. While some people regard technology as essential to modern education, others argue that conventional teaching provides a stronger foundation for learning. In my view, digital resources are most valuable when they complement rather than replace effective classroom instruction.\n\nSupporters of technology emphasise the flexibility that it can offer. Online materials enable pupils to revisit explanations at their own pace, and interactive exercises may help teachers identify areas in which individual learners need further support. For example, a student who has difficulty understanding a mathematical procedure could watch an explanation again before attempting additional problems. Digital access may also widen the range of resources available to schools that have relatively small libraries. These potential benefits should not, however, be interpreted as proof that greater screen time necessarily improves attainment.\n\nThose who favour traditional methods have legitimate concerns. Learning often depends on sustained attention, discussion and feedback from a knowledgeable teacher. If devices are used without a clear educational purpose, pupils may become distracted or rely on superficial information instead of developing an understanding of the subject. Moreover, unequal access to suitable equipment outside school can create difficulties when homework is designed around online platforms. Whether digital instruction improves outcomes therefore depends partly on the way it is implemented.\n\nI believe schools should choose teaching methods according to the particular learning objective. Printed texts and face-to-face discussion may be especially useful when pupils need to concentrate on a challenging argument, whereas a simulation could make an abstract scientific process easier to visualise. Teachers should be given appropriate training so that the advantages of both approaches can be combined.\n\nIn conclusion, neither digital nor traditional teaching is inherently superior in every situation. A carefully planned combination is more likely to serve pupils' diverse needs.",
+    "notes": [
+      "Both views: parallel treatment and clear own opinion.",
+      "Hedging: may, could, depends partly on.",
+      "Passive, relative clause, whether noun clause, present perfect."
+    ],
+    "minimum": 250,
+    "words": 308,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 308,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "ES03",
+    "chapters": [
+      "T04",
+      "T05",
+      "T08",
+      "T10",
+      "T19",
+      "T22",
+      "T23",
+      "T24"
+    ],
+    "group": "task2",
+    "title": "Problem and solution essay: food waste",
+    "prompt": "In many places, households throw away food that could have been eaten. What are the main causes of household food waste, and what measures could reduce it?",
+    "model": "Household food waste is a problem that arises at several points between purchasing groceries and preparing meals. Although individual habits play an important role, confusing information and unsuitable packaging can also contribute to unnecessary disposal. Reducing waste therefore requires both changes in consumer behaviour and practical measures by retailers.\n\nOne major cause is the purchase of more food than a household can consume. Shoppers may be encouraged to buy large quantities by discounts, even when the products are likely to spoil before they are needed. Having purchased these items, consumers may forget what is already stored in their refrigerators and buy the same ingredients again. Another contributing factor is uncertainty about date labels. Some people may discard food because they assume that every printed date indicates an immediate safety risk, rather than recognising the different purposes of date information.\n\nRetailers could help to address these problems by offering a wider range of package sizes and communicating storage instructions more clearly. The introduction of smaller portions would allow customers to purchase quantities that better match their needs. Clearer labels could also help consumers make informed decisions, although food safety guidance must always be followed. Should supermarkets introduce such measures, they would need to ensure that smaller packages do not create disproportionate amounts of packaging waste.\n\nHouseholds themselves could reduce waste by planning meals before shopping and checking existing supplies. Leftover ingredients could be incorporated into subsequent meals where this can be done safely. If people had developed these habits earlier, they might now be accustomed to buying fewer unnecessary items. Public information campaigns could support these changes, provided that their advice is practical and accurate rather than merely urging people to be less wasteful.\n\nIn conclusion, excessive purchasing and uncertainty about food information are important causes of waste. Better retail practices, combined with realistic household planning, could reduce unnecessary disposal without compromising food safety.",
+    "notes": [
+      "Cause / effect: contribute to, arise from, the introduction of.",
+      "Having + V3, passive, Should inversion va mixed conditional.",
+      "Provided that shartni cheklaydi; tavsiya xavfsizlikni kafolatlamaydi."
+    ],
+    "minimum": 250,
+    "words": 313,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 313,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "ES04",
+    "chapters": [
+      "T11",
+      "T12",
+      "T14",
+      "T16",
+      "T18",
+      "T26"
+    ],
+    "group": "task2",
+    "title": "Advantages and disadvantages: flexible working",
+    "prompt": "An increasing number of employers allow staff to choose when and where they work. Do the advantages of flexible working outweigh the disadvantages?",
+    "model": "Flexible working arrangements have become an important consideration for many employers. Although such arrangements can create difficulties in coordinating teams, I believe that their advantages generally outweigh their disadvantages when they are introduced with clear expectations and appropriate support.\n\nA principal benefit is that employees may be able to organise their working lives around other responsibilities. Parents, for instance, may find it easier to manage school commitments if they are permitted to adjust their starting and finishing times. Not only can flexibility reduce unnecessary travel, but it can also help some workers maintain a more sustainable routine. A number of employers may also find that offering a choice of working arrangements enables them to attract applicants who would otherwise be unable to accept a position. The number of workable options, rather than unrestricted freedom, is what matters in such cases.\n\nThe disadvantages relate chiefly to communication and fairness. When colleagues work at different times or in different places, arranging discussions and sharing information can become more difficult. Furthermore, employees in customer-facing or practical roles may not have the same opportunities to work remotely as office staff. It is the absence of consistent rules that can make these differences appear unfair. Employers should acknowledge such limitations rather than assume that a single policy will suit every department.\n\nIn my view, these challenges can be addressed through careful management. It is essential that each team agree on core communication hours, define responsibilities clearly and assess performance fairly. Some departments may be able to operate remotely, whereas others cannot do so without reducing service quality. Policies should therefore be flexible enough to reflect the requirements of particular jobs.\n\nOverall, the benefits of flexible working are substantial, especially in terms of access to employment and personal organisation. Provided that employers establish transparent rules and maintain effective cooperation, these benefits are likely to outweigh the associated disadvantages.",
+    "notes": [
+      "Not only + modal + subject; it-cleft.",
+      "A number of + plural verb / the number of + singular head noun.",
+      "Parallel list, mandative subjunctive (agree), substitution (do so)."
+    ],
+    "minimum": 250,
+    "words": 312,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 312,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "ES05",
+    "chapters": [
+      "T17",
+      "T20",
+      "T29"
+    ],
+    "group": "task2",
+    "title": "Two-part essay: public green spaces",
+    "prompt": "Many cities are investing in public parks and gardens. Why are these spaces important, and what should cities do to ensure that they benefit all residents?",
+    "model": "Public parks and gardens can make densely populated cities more pleasant places to live. Their value extends beyond appearance: they provide opportunities for recreation and social contact. To ensure that these benefits are widely available, cities should pay particular attention to where green spaces are located and how they are maintained.\n\nOne reason why public green spaces are important is that they offer residents somewhere to spend time outdoors without having to pay for private facilities. People who live in small apartments may have little opportunity to exercise or relax in a garden of their own. A well-maintained local park can provide walking routes, places to sit and areas where children can play. Such spaces can also encourage interaction between neighbours who might otherwise have few opportunities to meet. In other words, the benefits are both practical and social.\n\nHowever, the existence of a large central park does not mean that every resident can use it easily. Those who live in outer districts may face long journeys, while people with limited mobility may encounter physical barriers. Cities should therefore distribute investment across neighbourhoods rather than concentrate it in the most prominent locations. Where land is limited, smaller gardens or green routes could supplement larger parks. Local residents should be consulted so that facilities reflect their needs.\n\nMaintenance is equally important. A park may be accessible on paper; in practice, damaged paths, inadequate lighting or neglected equipment can discourage people from visiting. Councils could adopt two complementary measures: regular inspections and a straightforward way for residents to report problems. These steps would help keep public spaces useful over time, rather than allowing initial improvements to deteriorate.\n\nIn conclusion, green spaces matter because they support recreation and community life. Equitable distribution, accessible design and continuing maintenance are necessary if cities are to make these advantages available to a broad range of residents.",
+    "notes": [
+      "Ikki savol: why important va what should cities do.",
+      "Semicolon ikki mustaqil gapni, colon ro‘yxatni bog‘laydi.",
+      "Reference, transitions va gap tuzilishi xilma-xilligi."
+    ],
+    "minimum": 250,
+    "words": 310,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 310,
+    "svg": null,
+    "tables": []
+  },
+  {
+    "id": "ES06",
+    "chapters": [
+      "T30"
+    ],
+    "group": "task2",
+    "title": "Formal argument: investing in research",
+    "prompt": "Some people argue that governments should fund scientific research, while others believe that private companies should be responsible for it. Discuss both views and give your opinion.",
+    "model": "Scientific research can contribute to economic development and help societies respond to complex problems. There is disagreement, however, about whether public institutions or private companies should bear primary responsibility for funding it. In my view, a combination of public investment and private participation is necessary because these sources of funding serve different purposes.\n\nThose who support government funding argue that not all valuable research is commercially attractive. Investigations into rare diseases, environmental changes or fundamental scientific questions may take many years to produce practical results. A private company may be reluctant to finance such work if there is no realistic prospect of recovering its costs. Public funding can make it possible for researchers to pursue questions whose benefits are widely shared. Nevertheless, the allocation of public money should be transparent, and research programmes should be evaluated carefully to ensure that resources are used responsibly.\n\nPrivate investment also has important advantages. Companies often possess specialist equipment, experienced technical staff and knowledge of the needs of their customers. By collaborating with researchers, they may be able to turn promising discoveries into useful products more efficiently. There is a risk, however, that commercial priorities could influence which projects receive funding or which findings are published. Appropriate safeguards are therefore needed to protect the integrity of the research process.\n\nA mixed approach could combine the strengths of these two systems. Governments could support fundamental research and projects with significant public benefits, while companies could invest in practical applications and cooperate with universities under clearly defined agreements. It is important that the responsibilities of each partner be established before a project begins, particularly in relation to the publication of results.\n\nIn conclusion, scientific research should not depend exclusively on either public or private funding. A balanced system can support long-term inquiry while encouraging the development of practical innovations.",
+    "notes": [
+      "Formal register: possess, allocate, evaluate, collaborate.",
+      "Commercial priorities may influence — hedged claim.",
+      "Mandative passive: responsibilities ... be established."
+    ],
+    "minimum": 250,
+    "words": 303,
+    "headers": [],
+    "rows": [],
+    "diagram": null,
+    "bodyWords": 303,
+    "svg": null,
+    "tables": []
+  }
+]

@@ -124,9 +124,13 @@ test('Writing chapter keeps the assigned rule and all five stage controls access
   const source=JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/task2-13.json',import.meta.url),'utf8'));
   const chapter=source.find(c=>c.id==='T18');
   const shadow=document.querySelector('#host').attachShadow({mode:'open'});
-  mountWritingChapter(shadow,{chapter,models:[],storageKey:'test-writing',initialRule:'wr-078',signal:new AbortController().signal});
+  const asset=name=>JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/'+name,import.meta.url),'utf8'));
+  mountWritingChapter(shadow,{chapter,models:[],foundation:asset('foundation.json'),learningRoute:asset('learning-route.json'),index:asset('index.json'),storageKey:'test-writing',initialRule:'wr-078',signal:new AbortController().signal});
   const tabs=[...shadow.querySelectorAll('.tabs button')];
   assert.equal(tabs.length,5);
+  assert(shadow.querySelector('[data-foundation-rule="wr-078"]'));
+  assert(shadow.querySelector('[data-formula-rule="wr-078"]'));
+  assert.equal(shadow.querySelectorAll('[data-example-rule="wr-078"]').length,5);
   assert.equal(shadow.querySelector('[data-writing-rule-target]').dataset.ruleId,'wr-078');
   assert.match(shadow.querySelector('.writing-assignment-focus').textContent,/Quantifiers and generalisations/);
   for(let i=0;i<tabs.length;i++){
@@ -138,5 +142,21 @@ test('Writing chapter keeps the assigned rule and all five stage controls access
  }finally{
   dom.window.close();
   for(const key of globals){if(old[key]===undefined)delete globalThis[key];else globalThis[key]=old[key]}
+ }
+});
+
+test('Writing v3 authored chapter data, prerequisites and server plan answer keys cover every stable rule',()=>{
+ const asset=name=>JSON.parse(readFileSync(new URL('../modules/grammar/writing-v2/'+name,import.meta.url),'utf8'));
+ const index=asset('index.json'),foundation=asset('foundation.json'),route=asset('learning-route.json');
+ const keys=JSON.parse(readFileSync(new URL('../../../services/backend/app/data/study_plan_30_writing_v2_answers.json',import.meta.url),'utf8')).units;
+ const plan=JSON.parse(readFileSync(new URL('../../../services/backend/app/data/study_plan_30_grammar_catalog.json',import.meta.url),'utf8')).units.filter(u=>u.source==='writing');
+ const chapters=[...new Set(index.chapters.map(c=>c.shard))].flatMap(asset);
+ assert.equal(chapters.length,51);assert.equal(plan.length,120);assert.equal(keys.length,120);
+ for(const c of chapters)for(const r of c.rules){
+  assert(foundation.rules[r.id]);assert(route.routes.some(x=>x.id===r.id));assert(r.formulaGuide);assert(r.transfer);assert.equal(r.exampleAnalysis.length,5);
+  const p=plan.find(u=>u.id===r.id),k=keys.find(u=>u.id===r.id);
+  assert.equal(p.href,'/app/grammar?tab=writing&book='+r.id);assert.equal(p.chapter_id,c.id);assert.equal(p.title,r.title);assert.equal(p.group,c.group);
+  assert.deepEqual(k.answers,['mcq','judge','match'].map(kind=>r.practice.filter(t=>t.stage===1&&t.kind===kind).map(t=>t.answer)));
+  assert.equal(resolveWritingEntry(index,r.id).chapter.id,c.id);
  }
 });
