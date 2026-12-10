@@ -4,7 +4,7 @@ import {BackLink} from '../shared/presentation.js';
 import {api} from '../../js/api-client.js';
 import {SEQUENCE_API} from '../study-plan/sequence-view.js';
 import {grammarPracticeHref} from './practice-route.js';
-import {mountWritingV3Book} from './writing-v3-runtime.js';
+import {mountSiteWritingCourse} from './writing-course/site.js';
 
 const PATH='/modules/grammar/writing-v2/';
 const GROUPS={academic:'Academic Task 1',general:'General Task 1',task2:'Task 2'};
@@ -74,7 +74,7 @@ async function verifyWritingPlan(context,ruleId,answers){
   if(context.signal?.aborted)return '';
   const task=data?.days?.[data.currentDay-1]?.tasks?.find(t=>isWritingPlanTask(t,ruleId));
   if(data?.state!=='active'||!task)return tr(context,'Mashqlar brauzerda saqlandi. Joriy rejada bu qoida belgilanmagan.','Exercises saved in this browser; this rule is not assigned in the current plan.');
-  const result=await api.request(SEQUENCE_API+'/grammar/verify',{method:'POST',signal:context.signal,body:{day:data.currentDay,answers,kind:task.kind}});
+  const result=await api.request(SEQUENCE_API+'/grammar/verify',{method:'POST',signal:context.signal,body:{day:data.currentDay,answers,kind:task.kind,course:"writing-course"}});
   if(context.signal?.aborted)return '';
   if(!result?.days)throw Error('invalid_plan_response');
   return tr(context,'Rejadagi dars serverda tasdiqlandi.','Plan lesson verified by the server.');
@@ -103,18 +103,10 @@ async function mountWritingBook(context,host,id=null){
  async function load(){
   retry.hidden=true;status.hidden=false;
   try{
-   const data=await loadWritingCurriculum();
+   const mounted=await mountSiteWritingCourse(context,target,id,
+    answers=>verifyWritingPlan(context,id,answers));
    if(context.signal?.aborted)return;
-   if(id&&!resolveWritingEntry(data.index,id)){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return}
-   const shadow=target.shadowRoot||target.attachShadow({mode:'open'});
-   const doc=document.documentElement;
-   const siteTheme=doc.dataset.theme;
-   const initialTheme=siteTheme==='day'||siteTheme==='light'?'light':siteTheme==='night'||siteTheme==='dark'?'dark':doc.classList.contains('light')?'light':doc.classList.contains('dark')?'dark':(window.matchMedia?.('(prefers-color-scheme: light)').matches?'light':'dark');
-   mountWritingV3Book(shadow,{chapters:data.chapters,models:data.models,foundation:data.foundation,learningRoute:data.learningRoute,
-    storageKey:writingBookStorageKey(context),legacyStorageKeys:data.chapters.map(c=>writingChapterStorageKey(context,c.id)),
-    initialRule:id,initialTheme,signal:context.signal,
-    onNavigate:chapterId=>void context.navigate(grammarPracticeHref('/app/grammar?tab=writing&book='+encodeURIComponent(chapterId))),
-    onVerify:(ruleId,answers)=>verifyWritingPlan(context,ruleId,answers)});
+   if(!mounted){status.textContent=tr(context,'Dars topilmadi.','Lesson not found.');return;}
    status.hidden=true;
   }catch(error){
    if(!context.signal?.aborted){status.textContent=tr(context,'Kitob yuklanmadi.','Could not load book.');retry.hidden=false}

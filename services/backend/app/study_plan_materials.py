@@ -21,6 +21,7 @@ from .study_plan_personalization import Personalization, essay_day
 from .study_plan_speaking import load_speaking_topics
 from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog, writing_grammar_title
 from .vocabulary_packs_port import available_topic_packs
+from .writing_course import is_current_unit
 
 LOG = logging.getLogger(__name__)
 
@@ -468,6 +469,7 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
         allowed = level_range(level)
         for unit in read_grammar_catalog():
             if (unit["level"] not in allowed or unit["source"] not in ("writing", "speaking")
+                    or not is_current_unit(unit)
                     or unit["source"] == "writing" and unit["id"] in RETIRED_WRITING_GRAMMAR):
                 continue
             kind = str(unit["source"]) + "_lesson"

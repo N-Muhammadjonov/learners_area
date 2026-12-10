@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
+from .writing_course import is_current_unit, plan_units, topic_for
+
 DAYS = 30
 SUPPORTED_DURATIONS = (7, DAYS)
 TARGET_MINUTES = 120
@@ -166,7 +168,7 @@ def read_grammar_catalog(path: Path = CATALOG_PATH) -> list[dict]:
         mastery = json.loads(MASTERY_CATALOG_PATH.read_text(encoding="utf-8"))
         if mastery.get("version") != 2 or not isinstance(mastery.get("units"), list):
             raise ValueError("invalid_mastery_catalog")
-        units = units + mastery["units"]
+        units = units + mastery["units"] + list(plan_units())
     result = []
     seen = set()
     for unit in units:
@@ -198,7 +200,7 @@ def eligible_grammar(level: str, catalog: list[dict]) -> list[dict]:
     buckets = {(difficulty, source): [] for difficulty in allowed for source in tracks}
     for unit in catalog:
         key = (unit["level"], unit["source"])
-        if key in buckets and unit["id"] not in excluded:
+        if key in buckets and unit["id"] not in excluded and is_current_unit(unit):
             buckets[key].append(unit)
     # Preserve the authored curriculum order within every CEFR/track bucket.
     result = []
@@ -213,12 +215,14 @@ def eligible_grammar(level: str, catalog: list[dict]) -> list[dict]:
 
 def writing_grammar_title(unit: dict, kind: str, *, stage: int = 0, focus: str | None = None) -> str:
     """Use the current chapter and rule names, retaining the owner's learning objective."""
-    group = {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}[unit["group"]]
+    topic = topic_for(unit["id"])
+    group_id = topic["group"] if topic else unit["group"]
+    group = {"academic": "Task 1 Academic", "general": "Task 1 General", "task2": "Task 2"}[group_id]
     rule = unit["title"]
     chapter = unit.get("chapter_title") or rule
-    label = chapter if chapter == rule else f"{chapter} — {rule}"
+    label = topic["title"] if topic else (chapter if chapter == rule else f"{chapter} — {rule}")
     prefix = "Writing lesson" if kind == "writing" else "IELTS 7+ Grammar" if focus else "Grammar"
-    objective = f" · {focus}" if focus else ""
+    objective = f" · {focus}" if focus and not topic else ""
     return f"{group} · {prefix} — {label}{objective} · {STAGE_NAMES[stage]}"[:350]
 
 
