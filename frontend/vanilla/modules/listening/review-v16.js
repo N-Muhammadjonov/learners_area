@@ -28,21 +28,23 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
 
  const audio=()=>document.getElementById('sharedAudio'),active=()=>document.getElementById('activity-review')?.classList.contains('active');
  const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
- let trainerEvents;
+ let trainerEvents,renderedTrainer;
  const cleanup=cleanupTrainer;
- cleanupTrainer=function(){trainerEvents?.abort();trainerEvents=null;return cleanup();};
+ cleanupTrainer=function(){trainerEvents?.abort();trainerEvents=null;renderedTrainer=null;return cleanup();};
  const train=renderTrainer;
  renderTrainer=function(el,start,end){
-  if(el?.id==='reviewAudio'&&paintedPart===reviewPart&&trainerCtl&&trainer?.start===start&&trainer?.end===end&&el.querySelector('[data-aplay],[data-audioplay]'))return;
+  if(el?.id==='reviewAudio'&&paintedPart===reviewPart&&trainerCtl&&renderedTrainer?.el===el&&
+   renderedTrainer.start===start&&renderedTrainer.end===end)return;
   const result=train(el,start,end);
-  const player=audio(),range=el?.querySelector('[data-arange],[data-audioseek]'),
-   time=el?.querySelector('[data-atime],[data-audiotime]'),play=el?.querySelector('[data-aplay],[data-audioplay]');
+  const player=audio(),range=el?.querySelector('[data-arange],[data-audioseek],.trainer-range'),
+   time=el?.querySelector('[data-atime],[data-audiotime],.trainer-time'),
+   play=el?.querySelector('[data-aplay],[data-audioplay],.trainer-play');
   if(!player||!range||!time||!play)return result;
   const update=()=>{
    if(!el.isConnected)return;
    const finish=end>=9999?(Number.isFinite(player.duration)?Math.max(start,player.duration):start):end;
    const position=Math.max(start,Math.min(finish,player.currentTime));
-   const relative=range.hasAttribute('data-audioseek');
+   const relative=!range.hasAttribute('data-arange');
    const maximum=String(relative?finish-start:finish);
    if(finish>start&&range.max!==maximum)range.max=maximum;
    range.value=String(relative?position-start:position);
@@ -52,6 +54,12 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
    if(!play.hasAttribute('data-la-audio-pending'))play.textContent=playing?'⏸ Pause':'▶ Play';
    play.classList.toggle('clip-playing',playing);
    play.setAttribute('aria-pressed',String(playing));
+  };
+  renderedTrainer={el,start,end};
+  if(range.matches('.trainer-range'))range.oninput=()=>{
+   stopActiveClip();
+   player.currentTime=start+Number(range.value);
+   update();
   };
   trainerEvents=new AbortController();
   for(const event of ['playing','pause','timeupdate','seeked','loadedmetadata','durationchange','ended','error']){

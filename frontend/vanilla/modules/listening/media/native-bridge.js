@@ -7,7 +7,7 @@ function runtime(token,media,path){
  const nativeSet=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'src');
  const nativeLoad=HTMLMediaElement.prototype.load;
  const nativeAttribute=Element.prototype.setAttribute;
- const playbackButtons='button[data-aplay],button[data-areplay],button[data-audioplay],button[data-audiorestart],button[onclick*="playWindow("]';
+ const playbackButtons='button[data-aplay],button[data-areplay],button[data-audioplay],button[data-audiorestart],button.trainer-play,button.trainer-replay,button[onclick*="playWindow("]';
  function idOf(value){
   const raw=String(value||'');if(raw.startsWith('la-media:'))return media.some(m=>m.id===raw.slice(9))?raw.slice(9):null;
   try{if(/^[a-z]+:|^\//i.test(raw))return null;return media.find(m=>m.path===new URL(raw,'https://authored.invalid/'+path).pathname.slice(1))?.id??null;}catch{return null;}
