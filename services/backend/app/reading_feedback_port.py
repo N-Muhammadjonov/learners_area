@@ -4,7 +4,7 @@ publication scheduler's separate state-transition service is not reimplemented;
 start runs the due timestamp predicate directly, without publishing revisions.
 """
 from __future__ import annotations
-import json,math,re
+import json,re
 from datetime import datetime,timezone
 from fastapi import APIRouter,Request
 from . import main as core
@@ -30,7 +30,8 @@ async def teacher_feedback(req:Request):
         except ValueError:
             return core.j({'error':'invalid_input'},400)
     if value is not None:
-        if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 9:
+        if (type(value) not in (int, float) or not 0 <= value <= 9
+                or value * 2 != int(value * 2)):
             return core.j({'error':'invalid_input'},400)
         overall = value
     db=await core.pool()
@@ -134,7 +135,9 @@ async def save_reading_draft(req:Request,id:str):
                 selected_ids={str(r['question_id']) for r in selected}
                 allowed &=selected_ids
                 if len(allowed)!=40:return core.j({'error':'not_found'},404)
-            answer_map={str(row['questionId']):row['answer'] for row in b['answers'] if str(row['questionId']) in allowed}
+            answer_map = {str(core.uuid_value(row['questionId'])): row['answer'] for row in b['answers']}
+            if len(answer_map) != len(b['answers']) or not answer_map.keys() <= allowed:
+                return core.j({'error':'invalid_input'},400,core.PRIVATE)
             if datetime.now(timezone.utc)>=deadline:return core.j({'error':'expired',**reading_clock(deadline)},410,core.PRIVATE)
             if expected is not None:
                 prior=await con.fetch('SELECT question_id,user_answer FROM reading_answers WHERE attempt_id=$1 AND is_correct IS NULL',id)

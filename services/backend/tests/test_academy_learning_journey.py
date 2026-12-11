@@ -457,11 +457,20 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
     await request(client,learner,'POST','/api/assignments/'+aid+'/evaluate',json={})
     assert [row['status'] for row in (await request(client,teacher,'GET','/api/assignments'))['assignments'][0]['targets']]==['completed']
     assert await conn.fetchval('SELECT count(*) FROM evaluations WHERE source_id=$1',sid)==1
+    first_completed = await conn.fetchval('SELECT completed_at FROM assignment_targets WHERE assignment_id=$1',aid)
+    await request(client,learner,'POST','/api/assignments/'+aid+'/evaluate',json={})
+    assert await conn.fetchval('SELECT completed_at FROM assignment_targets WHERE assignment_id=$1',aid)==first_completed
+
     feedback={'submissionId':sid,'overallBand':6.5,'comment':'Develop your second example.'}
+    await request(client,teacher,'POST','/api/teacher/feedback',400,json={**feedback,'overallBand':6.3})
     await request(client,outsider,'POST','/api/teacher/feedback',404,json=feedback)
     for _ in range(2):
         await request(client,teacher,'POST','/api/teacher/feedback',json=feedback)
     assert await conn.fetchval("SELECT count(*) FROM writing_feedback WHERE submission_id=$1 AND source='teacher'",sid)==1
+    for column in ('overall_band','task_response_band','coherence_band','lexical_band','grammar_band'):
+        with pytest.raises(asyncpg.CheckViolationError):
+            async with conn.transaction():
+                await conn.execute(f'UPDATE writing_feedback SET {column}=6.3 WHERE submission_id=$1',sid)
     assert await conn.fetchval("""SELECT count(*) FROM notifications
         WHERE user_id=$1 AND type='TEACHER_FEEDBACK_RECEIVED'""",learner['id'])==1
     await conn.execute("INSERT INTO onboarding_profiles(user_id,target_band,exam_date) VALUES($1,7.5,now())",
@@ -787,3 +796,24 @@ async def test_coin_daily_claim_with_migrated_user_roles(journey):
     retry = await request(client, owner, 'POST', endpoint)
     assert first['awarded'] == 1 and retry['awarded'] == 0
     assert await conn.fetchval('SELECT count(*) FROM coin_ledger WHERE user_id=$1', owner['id']) == 1
+
+
+@pytest.mark.asyncio
+async def test_fair_score_keeps_published_mock_and_excludes_pending_or_ungraded_runs(journey):
+    from app.fair_scores import averages
+
+    conn, _ = journey
+    learner = await create_actor(conn, 'Fair Score learner', 'student')
+    course = await conn.fetchval("INSERT INTO courses(slug,title) VALUES('fair-mock','IELTS') RETURNING id")
+    test = await conn.fetchval("""INSERT INTO mock_tests(course_id,title,skill,publication_state)
+        VALUES($1,'Fair Score Mock','reading','published') RETURNING id""", course)
+    attempt = await conn.fetchval("""INSERT INTO mock_attempts(user_id,mock_test_id,status,started_at,finished_at,estimated_band)
+        VALUES($1,$2,'submitted',now()-interval '8 days',now()-interval '8 days',6.5) RETURNING id""", learner['id'], test)
+    await conn.execute("""INSERT INTO mock_attempts(user_id,mock_test_id,status,started_at,finished_at,estimated_band)
+        VALUES($1,$2,'awaiting_grading',now()-interval '10 days',now()-interval '10 days',8),
+              ($1,$2,'completed',now()-interval '9 days',now()-interval '9 days',NULL),
+              ($1,$2,'published',now()-interval '2 days',now()-interval '2 days',7.5)""", learner['id'], test)
+    expected = {'band':6.5,'accuracy':None,'eligible':1,'scored':2}
+    assert (await averages(conn, learner['id']))['mocks'] == expected
+    await conn.execute("UPDATE mock_attempts SET status='published' WHERE id=$1", attempt)
+    assert (await averages(conn, learner['id']))['mocks'] == expected

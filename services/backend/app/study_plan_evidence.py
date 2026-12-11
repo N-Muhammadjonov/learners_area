@@ -29,8 +29,8 @@ EVENTS = """
     FROM reading_attempts a LEFT JOIN reading_assessments s ON s.attempt_id=a.id
     WHERE a.user_id=$1 AND a.status='completed' AND a.score IS NOT NULL
       AND a.total_questions>0 AND a.submitted_at >= $2
-      AND EXISTS(SELECT 1 FROM reading_answers answer WHERE answer.attempt_id=a.id
-          AND btrim(coalesce(answer.user_answer,''))<>'')
+      AND a.total_questions=(SELECT count(*) FROM reading_answers answer
+          WHERE answer.attempt_id=a.id AND btrim(coalesce(answer.user_answer,''))<>'')
     UNION ALL
     SELECT 'reading-practice:'||passage_id,'reading-practice:'||passage_id,checked_at,5
     FROM study_reading_practice_evidence WHERE user_id=$1 AND checked_at >= $2
@@ -62,8 +62,9 @@ EVENTS = """
     SELECT 'assignment:'||assignment_id,'assignment:'||assignment_id,completed_at,5
     FROM assignment_targets WHERE student_user_id=$1 AND status='completed' AND completed_at >= $2
     UNION ALL
-    SELECT 'vocab:'||id,'vocab',created_at,2
+    SELECT 'vocab:'||(payload->>'id'),'vocab',created_at,2
     FROM activity_events WHERE user_id=$1 AND type='VOCAB_REVIEWED'
+      AND NULLIF(payload->>'id','') IS NOT NULL
       AND payload->>'outcome' IN ('correct','incorrect') AND created_at >= $2
 """
 

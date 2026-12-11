@@ -76,18 +76,22 @@ jobs:
       - name: Academy role screenshots with PostgreSQL
         env:
           ACADEMY_UX_STAGE: after
-          ACADEMY_UX_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ACADEMY_UX_OUTPUT: ${{ runner.temp }}/academy-ux
         run: |
+          export ACADEMY_UX_SOURCE_SHA="$(git rev-parse HEAD)"
           export CHROMIUM_EXECUTABLE="$(command -v google-chrome || command -v chromium)"
           test -n "$CHROMIUM_EXECUTABLE"
           cd services/backend
           python -m pytest -q -s --timeout=220 tests/academy_ux_browser.py
+      - name: Validate Academy browser evidence
+        run: |
+          python scripts/academy_ux_evidence.py "$RUNNER_TEMP/academy-ux" "$(git rev-parse HEAD)"
+          python scripts/academy_ux_evidence.py "$RUNNER_TEMP/academy-ux" "$(git rev-parse HEAD)" --check
       - name: Academy browser evidence
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: academy-ux-personas
-          path: docs/verification/academy-ux/
+          path: ${{ runner.temp }}/academy-ux/
           if-no-files-found: error
           retention-days: 30
   frontend:

@@ -69,13 +69,15 @@ async def completed(assignment_id,subject):
     db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            await con.execute("""UPDATE assignment_targets SET status='completed',completed_at=now(),updated_at=now()
-                    WHERE assignment_id=$1 AND student_user_id=$2""",assignment_id,subject)
+            await con.execute("""UPDATE assignment_targets
+                    SET status='completed',completed_at=COALESCE(completed_at,now()),updated_at=now()
+                    WHERE assignment_id=$1 AND student_user_id=$2
+                      AND (status<>'completed' OR completed_at IS NULL)""",assignment_id,subject)
             # The legacy parent status describes the whole assignment, not one
             # target. Do not mark a multi-student assignment complete until every
             # authoritative target row is complete.
-            await con.execute("""UPDATE assignments a SET status='completed',updated_at=now() WHERE a.id=$1
-              AND NOT EXISTS(SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.status<>'completed')""",assignment_id)
+            await con.execute("""UPDATE assignments a SET status='completed',updated_at=now()
+              WHERE a.id=$1 AND a.status<>'completed' AND NOT EXISTS(SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.status<>'completed')""",assignment_id)
 
 @router.post('/api/assignments/{id}/evaluate')
 async def assignment_evaluate(req:Request,id:str):

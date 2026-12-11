@@ -203,7 +203,7 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
             if kind not in verified or item["happened_at"] < verified[kind][0]:
                 verified[kind] = (item["happened_at"], item["source_key"])
 
-        if owner and "vocabulary" in pending and "vocabulary" not in verified:
+        if "vocabulary" in pending and "vocabulary" not in verified:
             # The SRS engine rejects reviews before next_review_at. If fewer
             # than ten entries are due, a learner must still be able to
             # finish the day through ten DISTINCT server-verified recall
@@ -214,7 +214,7 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                 FROM activity_events
                 WHERE user_id=$1 AND type='VOCAB_GAME_PRACTICED'
                   AND created_at >= $2 AND created_at <= $3
-                  AND EXTRACT(ISODOW FROM created_at AT TIME ZONE $4::text) <> 7
+                  AND ($4::text IS NULL OR EXTRACT(ISODOW FROM created_at AT TIME ZONE $4::text) <> 7)
                   AND payload->>'verified'='true'
                   AND payload->>'correct'='true'
                   AND NULLIF(payload->>'entryId','') IS NOT NULL""",

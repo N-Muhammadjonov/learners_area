@@ -67,5 +67,6 @@ def revision_rows(package,rows):
         if normal(row['correct_answer']) not in {normal(v) for v in allowed}:raise HTTPException(409,'content_revision_unavailable')
         explanation=(q.get('evidence') or {}).get('why')
         result.append({**dict(row),'question_text':q['text'],'correct_answer':row['correct_answer'],
+                       'accepted_answers':allowed,
                        'explanation':explanation if isinstance(explanation,str) and explanation.strip() else row.get('explanation')})
     return result

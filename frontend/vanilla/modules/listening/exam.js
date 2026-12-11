@@ -245,12 +245,13 @@ export function listeningExam(context,input,composition={}){
    cd?.beginReview();requestSave(0,true);paintPlayback();
   },{capture:true,signal});
  }
- async function submit(automatic=false){
-  if(busy||submitted||signal.aborted||(conflict&&!examExpired())||(automatic&&saving))return false;
+ async function submit(){
+  if(busy||submitted||signal.aborted||(conflict&&!examExpired())||saving)return false;
   busy=true;error='';draw();
   try{
    await api.request(`/api/listening/attempts/${p.attemptId}/submit`,{method:'POST',timeoutMs:12000,
-    body:{answers:examExpired()?[]:p.questions.map(q=>({questionId:q.id,answer:answers[q.id]??''}))},signal});
+    body:{answers:examExpired()?[]:p.questions.map(q=>({questionId:q.id,answer:answers[q.id]??''})),
+     ...(typeof writer.hash==='string'?{expectedDraftHash:writer.hash}:{})},signal});
    if(signal.aborted)return true;
    submitted=true;clearListeningAttemptLocalState(p.attemptId);
    await context.navigate(p.sectionMode?`/app/listening/general/${p.testId}`:`/app/listening/tests/${p.testId}/2`);
@@ -258,6 +259,7 @@ export function listeningExam(context,input,composition={}){
   }catch(e){
    if(signal.aborted)return false;
    if(e.code==='already_submitted')void context.refresh();
+   else if(e.code==='draft_conflict')conflict=true;
    else error=t.submitFailed;
    return false;
   }finally{busy=false;if(!submitted&&!signal.aborted)draw();}
