@@ -78,7 +78,8 @@ def test_report_parameters_are_rebased_without_interpolating_identity():
     query,args=reports.compile_sql('select count(*) as v from users where id=:subject and created_at>=:from and created_at<:to',
                                   period,{'subjectId':str(USER)},offset=8)
     assert '$9::uuid' in query and '$10::timestamptz' in query and '$11::timestamptz' in query
-    assert str(USER) not in query and args==[str(USER),period['from'],period['to']]
+    assert str(USER) not in query and args == [
+        str(USER),datetime.fromisoformat(period['from']),datetime.fromisoformat(period['to'])]
 
 
 def test_report_snapshot_uses_one_statement_and_preserves_provenance():

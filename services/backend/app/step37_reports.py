@@ -83,7 +83,9 @@ def scope_label(s):
     return 'owner:centre'
 def compile_sql(sql,period,scope,offset=0):
     # :from :to are bound as timestamptz; :subject :teacher are bound as uuid.
-    args=[];values={'from':period['from'],'to':period['to'],'subject':scope.get('subjectId'),'teacher':scope.get('teacherId')}
+    args=[]
+    values={'from':datetime.fromisoformat(period['from']), 'to':datetime.fromisoformat(period['to']),
+            'subject':scope.get('subjectId'), 'teacher':scope.get('teacherId')}
     def repl(m):
         key=m.group()[1:]
         if key not in ('from','to') and not values[key]:raise ValueError('missing UUID parameter')

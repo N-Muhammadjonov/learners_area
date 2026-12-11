@@ -587,6 +587,19 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
 
 
 @pytest.mark.asyncio
+async def test_student_report_binds_native_postgres_timestamps_and_records_download(journey):
+    conn, client = journey
+    learner = await create_actor(conn, 'Report learner', 'student')
+    report = await request(client, learner, 'GET', '/api/reports?scope=student&period=on_demand&format=json&lang=en')
+    assert report['scope']['subjectId'] == str(learner['id'])
+    assert next(metric for metric in report['metrics'] if metric['key'] == 'reading.completed')['value'] == 0
+    actions = await conn.fetch("""SELECT action FROM audit_log
+        WHERE actor_user_id=$1 AND metadata->>'reportId'=$2 ORDER BY action""",
+        learner['id'], report['reportId'])
+    assert [entry['action'] for entry in actions] == ['report.downloaded', 'report.generated']
+
+
+@pytest.mark.asyncio
 async def test_journey_projects_exact_practice_results_without_private_material(journey):
     conn,client=journey
     owner=await create_actor(conn,'Centre Owner','owner')
