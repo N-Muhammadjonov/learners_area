@@ -29,3 +29,23 @@ def test_v62_objective_case_and_alternatives_and_free_work():
     assert mastery_submission_ok(block, ["B"])
     for kind in ("speak", "write"):
         assert not mastery_submission_ok({"kind": kind, "items": [{"a": ["yes"]}]}, ["yes"])
+
+
+def test_v62_bank_authored_full_sentence_and_multiplicity():
+    block = {"kind": "bank", "bank": ["be displayed", "opened"], "items": [
+        {"a": ["be displayed"], "accept": ["The painting must be displayed in the gallery."]},
+        {"a": ["opened"], "accept": ["The door opened."]},
+    ]}
+    assert mastery_submission_ok(block, ["The painting must be displayed in the gallery.", "opened"])
+    assert mastery_submission_ok(block, ["The painting must be displayed in the gallery", "The door opened."])
+    assert not mastery_submission_ok(block, ["A random painting must be displayed.", "opened"])
+    assert not mastery_submission_ok(block, ["The painting must be displayed in the gallery.", "be displayed"])
+
+
+def test_v62_bank_authored_alphabet_full_sentences():
+    block = grammar_exercise("v62", "GM-T001", 1, 0)
+    assert block and block["kind"] == "bank"
+    answers = [item["a"][0] for item in block["items"]]
+    assert mastery_submission_ok(block, answers)
+    answers[0] = block["items"][0]["accept"][0]
+    assert mastery_submission_ok(block, answers)
