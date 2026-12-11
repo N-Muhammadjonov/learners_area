@@ -155,7 +155,11 @@ async def reports(req:Request):
             s=await snapshot(con,access,period,actor,now)
         except Exception:return failure('generation_failed',503)
     fmt=p['format'];lang=p.get('lang','uz')
-    try:data=await core.run_blocking(render,s,fmt,lang)
+    try:
+        if access['kind'] == 'student' and fmt == 'json':
+            data = render(s, fmt, lang)
+        else:
+            data = await core.run_blocking(render, s, fmt, lang)
     except core.WorkBusy:
         response=failure('generation_failed',503)
         response.headers['Retry-After']='1'

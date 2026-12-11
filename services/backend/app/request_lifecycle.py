@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException
 from .request_body_limits import MIB, MAX_MOCK_GRADING_JSON_BYTES, MAX_MOCK_SPEAKING_AUDIO_BYTES, MAX_RIWI_DOCUMENT_BYTES
 
 LOG = logging.getLogger('uvicorn.error')
-_busy_log_at: dict[str, tuple[float, int]] = {}
+_busy_log_at: dict[tuple[str, str], tuple[float, int]] = {}
 
 
 def bounded_setting(name: str, default: float, minimum: float, maximum: float) -> float:
@@ -39,15 +39,17 @@ class WorkBusy(Exception):
     pass
 
 
-def unavailable(reason='busy'):
+def unavailable(reason='busy', *, budget=''):
     if reason in {'busy', 'blocking_work_busy', 'auth_hash_busy', 'draining'}:
         now = time.monotonic()
-        previous, suppressed = _busy_log_at.get(reason, (float('-inf'), 0))
+        key = reason, budget
+        previous, suppressed = _busy_log_at.get(key, (float('-inf'), 0))
         if now - previous >= 60:
-            LOG.warning('Request admission returned 503: reason=%s suppressed=%s', reason, suppressed)
-            _busy_log_at[reason] = (now, 0)
+            LOG.warning('Request admission returned 503: reason=%s budget=%s suppressed=%s',
+                        reason, budget or 'unspecified', suppressed)
+            _busy_log_at[key] = (now, 0)
         else:
-            _busy_log_at[reason] = (previous, suppressed + 1)
+            _busy_log_at[key] = (previous, suppressed + 1)
     return JSONResponse({'error': 'service_unavailable', 'reason': reason}, 503,
                         headers={'Cache-Control': 'private, no-store', 'Retry-After': '1',
                                  'X-Content-Type-Options': 'nosniff'})
@@ -188,7 +190,12 @@ class RequestBudget:
         mock_grading_upload = method == 'POST' and path in (
             '/api/staff/mocks/grade-imports/validate', '/api/staff/mocks/grade-imports/commit')
         riwi_document = method == 'POST' and path == '/api/riwi/documents/export'
-        bulk = (path == '/api/reports' or path.startswith('/api/uploads') or path.endswith('/import')
+        bulk_report = path == '/api/reports'
+        if bulk_report and method == 'GET':
+            params = QueryParams(scope.get('query_string', b''))
+            # This response contains a fixed set of metrics for one learner.
+            bulk_report = params.get('scope') != 'student' or params.get('format') != 'json'
+        bulk = (bulk_report or path.startswith('/api/uploads') or path.endswith('/import')
                 or path.startswith('/api/staff/academy/directory/import/')
                 or path=='/api/staff/mocks/materials' or path.endswith('/speaking/responses') or export
                 or directory_export or mock_audio_upload or mock_grading_upload or riwi_document)
@@ -205,7 +212,11 @@ class RequestBudget:
         if wait_for_slot:
             rejected = not await self._wait_for_ordinary_slot(state)
         if rejected:
-            return await unavailable('draining' if state.draining else 'busy')(scope, receive, send)
+            budget = ('probe' if probe else 'stream' if stream else 'media' if media else
+                      'export' if export and state.exports >= 1 else
+                      'bulk_report' if bulk_report and state.bulk >= self.bulk else
+                      'bulk' if bulk and state.bulk >= self.bulk else 'ordinary')
+            return await unavailable('draining' if state.draining else 'busy', budget=budget)(scope, receive, send)
         if probe:
             state.probes += 1
         elif stream:
