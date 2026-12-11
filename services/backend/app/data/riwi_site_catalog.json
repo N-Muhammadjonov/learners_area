@@ -2255,7 +2255,7 @@
     "services/backend/app/academy_ai_tools.py": "3dd23b822612cd871b82cb14002693bf297bdc4fec794f4404022f40e81a6948",
     "services/backend/app/academy_assistant.py": "9bf963ba63dd5257c8f080b6a611bbeea9eb2bdbc650fe44706ecba5011d439b",
     "services/backend/app/academy_assistant_port.py": "d6eb99d90baac0dc9af9ed57f459c964edbbd2ac0dc663a9ce5ba518152070bf",
-    "services/backend/app/tuition_ledger.py": "72803fee7dce526fdfb5e9a14e5e24443d115bf30cc9521e8037acde7f55746d",
+    "services/backend/app/tuition_ledger.py": "563c66cf9f66a0f9d354bf6649c0538cfec7f6ada6c0699d6dac2be5e50ac2c1",
     "services/backend/app/prepaid_services.py": "33f7211031b2677acf67fa753344733d6a5a31004bc21edde357f34ddf95a048",
     "services/backend/app/self_service_payments.py": "0b3efab6967f961835a6aff6c8db986d88e95d9306738c5441a3d56f3d7a86a9",
     "services/backend/app/finance_balance_packets.py": "b018503481ddbfe80d40af64a544c1a6cff65e171b9dc1c296df7a1a50364b9d"

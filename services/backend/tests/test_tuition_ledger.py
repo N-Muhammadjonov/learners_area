@@ -1278,6 +1278,29 @@ async def test_a_provider_reference_cannot_be_reused_for_a_different_amount(data
 
 
 @pytest.mark.asyncio
+async def test_idempotency_key_cannot_be_hidden_by_a_matching_provider_reference(database):
+    con, _, people = database
+    fields = dict(actor_user_id=people['admin'], student_user_id=people['student'],
+                  amount_minor=600_000, method='provider', provider='payme')
+    await ledger.record_payment(con, **fields, provider_transaction_id='first-provider-order',
+                                idempotency_key='first-browser-key')
+    other, _, _ = await ledger.record_payment(con, **fields, provider_transaction_id='other-provider-order',
+                                              idempotency_key='other-browser-key')
+
+    async with con.transaction():
+        await con.execute('SET LOCAL enable_indexscan=off; SET LOCAL enable_bitmapscan=off')
+        with pytest.raises(LedgerError) as exc:
+            await ledger.record_payment(con, **fields, provider_transaction_id='first-provider-order',
+                                        idempotency_key='other-browser-key')
+
+    assert exc.value.code == 'idempotency_conflict'
+    assert exc.value.details['existingPaymentId'] == str(other['id'])
+    assert 'providerTransactionId' in exc.value.details['mismatched']
+    assert await con.fetchval('SELECT count(*) FROM tuition_payments') == 2
+    assert await con.fetchval('SELECT count(*) FROM finance_journal_entries') == 0
+
+
+@pytest.mark.asyncio
 async def test_a_replayed_provider_refund_id_with_a_different_amount_is_refused(database):
     con, schema, people = database
     payment = await advance_payment(con, people, amount=700_000)

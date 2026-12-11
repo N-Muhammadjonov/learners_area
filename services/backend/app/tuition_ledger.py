@@ -863,13 +863,15 @@ async def record_payment(conn, *, actor_user_id, student_user_id, amount_minor, 
             raise LedgerError('idempotency_conflict', 409, mismatched=mismatched,
                               existingPaymentId=str(existing['id']), refusal_audit=event)
 
-    # Lock any existing row first so two concurrent callbacks serialise instead of both
-    # trying to insert and one losing to the unique index mid-flight.
-    existing = await conn.fetchrow(
-        '''SELECT * FROM tuition_payments
-           WHERE ($1::varchar IS NOT NULL AND idempotency_key = $1)
-              OR ($2::varchar IS NOT NULL AND provider = $2 AND provider_transaction_id = $3)
-           LIMIT 1 FOR UPDATE''', idempotency_key, provider, provider_transaction_id)
+    # The references can match different rows. Always validate the caller's existing
+    # idempotency key before treating a provider transaction as a duplicate.
+    reference_lookup = '''SELECT * FROM tuition_payments
+        WHERE ($1::varchar IS NOT NULL AND idempotency_key = $1)
+           OR ($2::varchar IS NOT NULL AND provider = $2 AND provider_transaction_id = $3)
+        ORDER BY (idempotency_key = $1) DESC NULLS LAST
+        LIMIT 1'''
+    existing = await conn.fetchrow(reference_lookup + ' FOR UPDATE', idempotency_key, provider,
+                                   provider_transaction_id)
     if existing is not None:
         await check_identity(existing)
         return dict(existing), [], True
@@ -903,11 +905,7 @@ async def record_payment(conn, *, actor_user_id, student_user_id, amount_minor, 
     except Exception as exc:
         if getattr(exc, 'sqlstate', None) != '23505':
             raise
-        winner = await conn.fetchrow(
-            '''SELECT * FROM tuition_payments
-               WHERE ($1::varchar IS NOT NULL AND idempotency_key = $1)
-                  OR ($2::varchar IS NOT NULL AND provider = $2 AND provider_transaction_id = $3)
-               LIMIT 1''', idempotency_key, provider, provider_transaction_id)
+        winner = await conn.fetchrow(reference_lookup, idempotency_key, provider, provider_transaction_id)
         if winner is None:
             raise
         await check_identity(winner)
