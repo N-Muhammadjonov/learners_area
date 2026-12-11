@@ -49,6 +49,7 @@ def test_completion_is_account_scoped_validated_and_idempotently_merged(monkeypa
     monkeypatch.setattr(coin_rewards, 'article_question_count', lambda _: 1)
     monkeypatch.setattr(progress, 'article_answer_key', lambda _: (('fixture answer',),))
     monkeypatch.setattr(coin_rewards, 'award_answers', AsyncMock(return_value=False))
+    con.value = UUID(int=3)
     result = asyncio.run(progress.complete_article(REQUEST, 'dreams'))
     assert result.status_code == 200
     assert json.loads(result.body)['score'] == 1
@@ -56,13 +57,13 @@ def test_completion_is_account_scoped_validated_and_idempotently_merged(monkeypa
     # A separate, dated evidence event is required for an owner-only
     # study-plan article task. Never conflate the two audit records.
     assert len(con.calls) == 2
-    sql, args = con.calls[0]
+    sql, args = con.calls[1]
     assert 'ON CONFLICT(id) DO UPDATE' in sql
     assert 'activity_events.user_id=excluded.user_id' in sql
     assert args == (progress.progress_id(USER), USER, progress.EVENT_TYPE, 'dreams')
-    evidence_sql, evidence_args = con.calls[1]
+    evidence_sql, evidence_args = con.calls[0]
     assert "'READING_ARTICLE_PLAN_COMPLETED'" in evidence_sql
-    assert evidence_args == (USER, 'dreams', 1, 1)
+    assert evidence_args == (None, USER, 'dreams', 1, 1, None)
     assert progress.progress_id(USER) != progress.progress_id(OTHER)
     assert asyncio.run(progress.complete_article(REQUEST, 'unknown')).status_code == 404
     assert len(con.calls) == 2

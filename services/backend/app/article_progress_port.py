@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 from functools import lru_cache
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -118,6 +119,10 @@ async def complete_article(req: Request, article_id: str) -> JSONResponse:
         return core.j({'error': 'not_found'}, 404, PRIVATE)
     body = await core.payload(req)
     answers = body.get('answers') if isinstance(body, dict) else None
+    completion_key = body.get('completionId') if isinstance(body, dict) else None
+    completion_id = core.uuid_value(completion_key) if completion_key is not None else None
+    if completion_key is not None and completion_id is None:
+        return core.j({'error': 'invalid_input'}, 400, PRIVATE)
     from .coin_rewards import article_question_count, award_answers
     expected = article_question_count(article_id)
     keys = article_answer_key(article_id)
@@ -126,20 +131,36 @@ async def complete_article(req: Request, article_id: str) -> JSONResponse:
     if (not isinstance(answers, list) or len(answers) != expected or
             any(not isinstance(item, str) or len(item) > 500 or not normalized_answer(item) for item in answers)):
         return core.j({'error': 'incomplete'}, 400, PRIVATE)
-    score = sum(normalized_answer(answer) in key for answer, key in zip(answers, keys))
+    normalized = [normalized_answer(answer) for answer in answers]
+    score = sum(answer in key for answer, key in zip(normalized, keys))
+    proof_id = uuid5(NAMESPACE_URL, f'learners-area:article-attempt:{user["id"]}:{article_id}:{completion_id}') if completion_id else None
+    digest = sha256(json.dumps(normalized, ensure_ascii=False).encode()).hexdigest() if proof_id else None
     db = await core.pool()
     try:
         async with db.acquire() as con:
             async with con.transaction():
+                proof = await con.fetchval("""INSERT INTO activity_events(id,user_id,type,payload)
+                    VALUES(COALESCE($1::uuid,gen_random_uuid()),$2,'READING_ARTICLE_PLAN_COMPLETED',
+                           jsonb_build_object('articleId',$3::text,'answerCount',$4::int,'score',$5::int,
+                                              'submissionDigest',$6::text))
+                    ON CONFLICT(id) DO NOTHING
+                    RETURNING id""", proof_id, user['id'], article_id, expected, score, digest)
+                if proof is None:
+                    existing = await con.fetchrow("""SELECT (payload->>'score')::int AS score,
+                        (payload->>'answerCount')::int AS total
+                        FROM activity_events WHERE id=$1 AND user_id=$2
+                          AND type='READING_ARTICLE_PLAN_COMPLETED'
+                          AND payload->>'submissionDigest'=$3""", proof_id, user['id'], digest)
+                    if existing is None:
+                        return core.j({'error': 'completion_conflict'}, 409, PRIVATE)
+                    return core.j({'ok': True, 'awarded': False, 'score': existing['score'],
+                                   'total': existing['total']}, headers=PRIVATE)
+
                 await con.execute('''INSERT INTO activity_events(id,user_id,type,payload)
                     VALUES($1,$2,$3,jsonb_build_object($4::text,true))
                     ON CONFLICT(id) DO UPDATE SET payload=coalesce(activity_events.payload,'{}'::jsonb) || excluded.payload
                     WHERE activity_events.user_id=excluded.user_id AND activity_events.type=excluded.type''',
                     progress_id(user['id']), user['id'], EVENT_TYPE, article_id)
-                proof = await con.fetchval("""INSERT INTO activity_events(user_id,type,payload)
-                    VALUES($1,'READING_ARTICLE_PLAN_COMPLETED',
-                           jsonb_build_object('articleId',$2::text,'answerCount',$3::int,'score',$4::int))
-                    RETURNING id""", user['id'], article_id, expected, score)
                 awarded = await award_answers(con, user['id'], f"article:{article_id}", answers,
                                               module='articles', activity_type='exercise',
                                               parent_content_id=article_id, exercise_id=article_id,

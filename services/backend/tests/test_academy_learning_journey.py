@@ -897,7 +897,8 @@ async def test_article_progress_and_reward_roll_back_together(journey, monkeypat
     monkeypatch.setattr(article_progress_port,'article_answer_key',lambda _: (('tree',),('forest',)))
     monkeypatch.setattr(coin_rewards,'article_question_count',lambda _: 2)
     endpoint = '/api/reading/articles/test-article/complete'
-    answers = {'answers':['tree','wrong']}
+    completion_id = str(uuid4())
+    answers = {'answers':['tree','wrong'], 'completionId':completion_id}
     async def counts():
         return await conn.fetchval("""SELECT count(*) FROM activity_events WHERE user_id=$1
             AND type IN ('READING_ARTICLE_COMPLETIONS','READING_ARTICLE_PLAN_COMPLETED')""",learner['id'])
@@ -910,3 +911,8 @@ async def test_article_progress_and_reward_roll_back_together(journey, monkeypat
     assert await counts() == 2
     assert await conn.fetchval("""SELECT (payload->>'score')::int FROM activity_events WHERE user_id=$1
         AND type='READING_ARTICLE_PLAN_COMPLETED'""",learner['id']) == 1
+    retries = await asyncio.gather(*[request(client,learner,'POST',endpoint,json=answers) for _ in range(2)])
+    assert [retry['score'] for retry in retries] == [1, 1]
+    await request(client,learner,'POST',endpoint,409,
+                  json={'answers':['tree','forest'], 'completionId':completion_id})
+    assert await counts() == 2

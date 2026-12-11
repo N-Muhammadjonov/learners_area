@@ -8,6 +8,6 @@ export async function dismissDailyReward(page){
   if(error.name==='TimeoutError')return;
   throw error;
  }
- await dialog.locator('.daily-reward-close').click();
+ await page.keyboard.press('Escape');
  await dialog.waitFor({state:'hidden'});
 }
