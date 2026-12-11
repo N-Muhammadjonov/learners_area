@@ -57,6 +57,15 @@ test('the fresh-install path reaches the tuition finance and academy schemas', a
   const guard = await db.query(
     "SELECT tgname FROM pg_trigger WHERE tgname='finance_journal_balance_deferred'");
   assert.equal(guard.rows.length, 1, 'the journal balance guard is missing');
+  const { rows: [parity] } = await db.query(`SELECT
+    to_regclass('public.mock_attempts_user_weekly_slot_idx') IS NOT NULL AS mock_lookup,
+    to_regclass('public.mock_attempts_user_weekly_slot_uq') IS NULL AS on_demand_mocks,
+    to_regclass('public.dictionary_entries_identity_idx') IS NULL AS no_redundant_dictionary_index,
+    EXISTS (SELECT 1 FROM pg_proc WHERE oid='public.finance_journal_immutable_guard()'::regprocedure
+      AND 'search_path=pg_catalog, public, pg_temp'=ANY(proconfig)) AS journal_function_path,
+    NOT has_function_privilege('anon','public.finance_journal_immutable_guard()','EXECUTE') AS private_journal_function`);
+  assert.deepEqual(parity, { mock_lookup: true, on_demand_mocks: true, no_redundant_dictionary_index: true,
+    journal_function_path: true, private_journal_function: true });
 });
 
 test('no finance migration is ever deferred', async () => {

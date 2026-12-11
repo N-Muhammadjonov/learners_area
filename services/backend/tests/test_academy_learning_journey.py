@@ -66,8 +66,8 @@ async def journey(monkeypatch, request):
         for file in sorted((BACKEND/'migrations').glob('*.sql')):
             if file.name not in deferred and file.name < getattr(request, 'param', '9999'):
                 for sql in file.read_text().split('--> statement-breakpoint'):
-                    statement = '\n'.join(line for line in sql.splitlines() if not line.lstrip().startswith('--'))
-                    if statement.strip():
+                    statement = sql.strip()
+                    if any(line.strip() and not line.lstrip().startswith('--') for line in statement.splitlines()):
                         try:
                             await conn.execute(statement)
                         except Exception as exc:
