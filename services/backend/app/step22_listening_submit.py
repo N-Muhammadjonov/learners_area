@@ -43,14 +43,15 @@ def matches(question, answer):
                 return True
     return False
 
-async def assigned_questions(con,attempt):
+async def assigned_questions(con,attempt,revision=None):
     rows=[]
     if attempt['content_version_id']:
         rows=await con.fetch('''SELECT * FROM listening_questions WHERE test_id=$1 AND content_version_id=$2 ORDER BY "order"''',attempt['test_id'],attempt['content_version_id'])
     if not rows:rows=await con.fetch('''SELECT * FROM listening_questions WHERE test_id=$1 AND content_version_id IS NULL ORDER BY "order"''',attempt['test_id'])
     if not rows:rows=await con.fetch('''SELECT * FROM listening_questions WHERE test_id=$1 ORDER BY "order"''',attempt['test_id'])
-    package=await revision_package(con,attempt)
-    return revision_rows(package,rows) if package is not None else rows
+    if revision is None:
+        revision=await revision_package(con,attempt)
+    return revision_rows(revision,rows) if revision is not None else rows
 
 @router.post('/api/listening/attempts/{id}/submit')
 async def submit(req:Request,id:str):
@@ -81,15 +82,16 @@ async def submit(req:Request,id:str):
             if attempt['status']=='completed':
                 return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True})
             if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)
-            questions=await assigned_questions(con,attempt)
-            allowed={str(q['id']) for q in questions}
-            by={entry['questionId']:entry['answer'] for entry in submitted}
-            if len(by)!=len(submitted) or not by.keys()<=allowed:return core.j({'error':'invalid_input'},400)
             pkg=await con.fetchrow('SELECT source_id,audio_object_key,payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
             package=pkg['payload'] if pkg else None
             if isinstance(package,str):package=json.loads(package)
-            package=await revision_package(con,attempt,package)
-            package,questions=corrected_grade_material(pkg.get("source_id") if pkg else None,package,questions)
+            revision=await revision_package(con,attempt)
+            questions=await assigned_questions(con,attempt,revision)
+            allowed={str(q['id']) for q in questions}
+            by={entry['questionId']:entry['answer'] for entry in submitted}
+            if len(by)!=len(submitted) or not by.keys()<=allowed:return core.j({'error':'invalid_input'},400)
+            source=pkg['source_id'] if pkg else None
+            package,questions=corrected_grade_material(source,revision if revision is not None else package,questions)
             duration=source_exam_duration(pkg.get('source_id'),pkg.get('audio_object_key'),package) if pkg else None
             if duration is not None or expected is not None:
                 draft=await con.fetchrow('SELECT answers,audio_position,audio_started_at FROM listening_drafts WHERE attempt_id=$1',aid)
@@ -120,7 +122,6 @@ async def submit(req:Request,id:str):
             await con.execute('''INSERT INTO activity_events(user_id,type,payload) VALUES($1,'LISTENING_ATTEMPT_COMPLETED',$2::jsonb)''',user['id'],json.dumps({'attemptId':id,'score':score,'totalQuestions':len(questions)}))
             if questions and all(by.get(str(q['id']),'').strip() for q in questions):
                 from .coin_rewards import award_coin
-                source=await con.fetchval('SELECT source_id FROM listening_packages WHERE test_id=$1',attempt['test_id'])
                 identity=source or str(attempt['test_id'])
                 await award_coin(con,user['id'],f"listening:{identity}:exam",module='listening',activity_type='exam',
                                  parent_content_id=str(attempt['test_id']),exercise_id='exam',evidence_id=str(aid))

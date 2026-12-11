@@ -1,6 +1,7 @@
 """Literal Python port of retention/normalize.ts, measurement.ts, evaluator.ts (deterministic v5)."""
 from __future__ import annotations
 import re,unicodedata
+from functools import lru_cache
 
 VERSION='retention-deterministic-v5'
 STAGED_VERSION='retention-deterministic-v6'
@@ -212,6 +213,9 @@ def evaluate_recall(raw,structure,*,version=VERSION):
         tokenize=tokens
     else:
         raise ValueError('unknown retention evaluator version')
+    # Each evaluation reuses phrases from its rubric. Keep the cache local so
+    # learner text cannot be retained across requests.
+    tokenize=lru_cache(maxsize=2048)(tokenize)
     parts=[x.strip() for x in re.split(r',(?!\d)|[;\n]',raw) if x.strip()]
     rubric={' '.join(tokenize(term)) for claim in s['claims'] for g in claim['groups'] for term in g['anyOf']}
     isolated=len(parts)>=2 and all(' '.join(tokenize(part)) in rubric for part in parts)
