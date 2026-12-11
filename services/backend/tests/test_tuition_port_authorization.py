@@ -62,8 +62,6 @@ class Conn:
             clock = datetime(2026, 11, 29, tzinfo=timezone.utc)
             return {'snapshot': '1:1:', 'server_started': clock, 'database': 'fixture',
                     'server_address': None, 'database_role': 'fixture', 'observed': clock}
-        # An aggregate account read returns one zero-valued row even without
-        # transactions; authorization remains the subject of this stub fixture.
         if 'WITH collections AS (' in sql:
             fields = ('cash', 'bank', 'provider', 'revenue', 'fees', 'invoiced',
                       'outstanding', 'overdue', 'advances', 'refunds', 'credited')
@@ -72,12 +70,13 @@ class Conn:
             return {'due':0,'overdue':0,'advance':0}
         if 'count(*) FROM issues' in sql:
             return {'detail':None,'transactions':0,'currencies':None,'issue_count':0}
-        if 'WITH charges AS MATERIALIZED' in sql:
-            return {'charged': 0, 'allocated': 0, 'credited': 0, 'collected': 0,
-                    'refunded': 0, 'overdue': 0, 'beneficiary_name': None, 'next_due': None}
         return None
 
-    async def fetch(self, *args):
+    async def fetch(self, sql, *args):
+        if 'WITH requested AS (' in sql and 'charges AS MATERIALIZED' in sql:
+            return [{'student_user_id': student_id, 'charged': 0, 'allocated': 0, 'credited': 0,
+                     'collected': 0, 'refunded': 0, 'overdue': 0, 'beneficiary_name': None,
+                     'next_due': None} for student_id in args[0]]
         return []
 
 
