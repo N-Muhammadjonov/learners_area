@@ -101,9 +101,9 @@ def test_uploaded_ready_packs_keep_all_names_and_source_counts():
         'Technology':266,'Fashion':152,'Work':308,'Housing':181,'Media':161,'Art':175,'Environment':223,'Wildlife':158}
     summaries=built_in_summaries()
     assert {p['label']:p['wordCount'] for p in summaries}=={
-        **expected, 'Education':229, 'Society':12, 'Travel':324, 'Crime':271}
+        **expected, 'Education':229, 'Society':12, 'Travel':324, 'Crime':271, 'Business & Money':180}
     assert all(p['labelUz']==p['label'] for p in summaries
-               if p['id'] not in ('art','wildlife','education','society','travel','crime'))
+               if p['id'] not in ('art','wildlife','education','society','travel','crime','business_money'))
     assert next(p for p in summaries if p['id']=='art')['labelUz']=='San’at'
     assert next(p for p in summaries if p['id']=='wildlife')['labelUz']=='Yovvoyi tabiat'
     path=Path(port.__file__).with_name('vocabulary_builtin_packs.json')

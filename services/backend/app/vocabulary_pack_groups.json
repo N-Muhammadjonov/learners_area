@@ -2873,5 +2873,77 @@
       "start": 214,
       "end": 229
     }
+  ],
+  "business_money": [
+    {
+      "label": "Daromad va ish haqi / Income & Earnings",
+      "start": 0,
+      "end": 14
+    },
+    {
+      "label": "Kundalik moliya / Everyday Finances",
+      "start": 14,
+      "end": 26
+    },
+    {
+      "label": "Xarajatlar va tejamkorlik / Spending & Prudence",
+      "start": 26,
+      "end": 38
+    },
+    {
+      "label": "Jamg'arma va budjet / Savings & Budgeting",
+      "start": 38,
+      "end": 47
+    },
+    {
+      "label": "Bank hisoblari va o'tkazmalar / Bank Accounts & Transfers",
+      "start": 47,
+      "end": 61
+    },
+    {
+      "label": "Kartalar va to'lovlar / Cards & Payments",
+      "start": 61,
+      "end": 81
+    },
+    {
+      "label": "Kredit va qarz / Loans & Credit",
+      "start": 81,
+      "end": 96
+    },
+    {
+      "label": "Qarz majburiyatlari / Debt Obligations",
+      "start": 96,
+      "end": 112
+    },
+    {
+      "label": "Moliyaviy qiyinchiliklar / Financial Hardship",
+      "start": 112,
+      "end": 119
+    },
+    {
+      "label": "Boylik va investitsiyalar / Wealth & Investments",
+      "start": 119,
+      "end": 138
+    },
+    {
+      "label": "Rivojlanish va qashshoqlik / Development & Poverty",
+      "start": 138,
+      "end": 149
+    },
+    {
+      "label": "Xalqaro savdo / International Trade & Cooperation",
+      "start": 149,
+      "end": 159
+    },
+    {
+      "label": "Iqtisodiy o'sish va tiklanish / Economic Growth & Recovery",
+      "start": 159,
+      "end": 171
+    },
+    {
+      "label": "Soliqlar va davlat moliyasi / Taxes & Public Finance",
+      "start": 171,
+      "end": 180
+    }
   ]
 }
