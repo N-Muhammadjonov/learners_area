@@ -27,7 +27,7 @@ from .study_plan_materials import (assign_materials, load_material_pools,
 from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
     enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
-    owner_foundation_exercises, owner_retention_target)
+    owner_foundation_exercises, owner_retention_target, owner_writing_assignments)
 from .writing_course import topic_for
 
 router = APIRouter(prefix="/api/study-plan/monthly/sequence")
@@ -642,20 +642,16 @@ def writing_grammar_replacements(cycle, rows, *, owner: bool = False):
         writing_key = row["source_key"].startswith("skill-grammar:writing:")
         writing_route = (url.path in ("/app/grammar", "/app/grammar/practice") and
                          (query.get("tab") == ["writing"] or query.get("track") == ["writing"]))
-        if writing_key or writing_route:
+        if owner and kind == "grammar":
+            task = replace(schedule[day - 1]["tasks"][0], minutes=row["minutes"])
+        elif writing_key or writing_route:
             # A known stored source ID takes priority over its link. If it is
             # missing, use only a verified Writing-rule ID from the saved link.
             rule_id = old_id if writing_key and old_id in writing else book
             if rule_id not in writing:
                 continue
-            # Keep the exact assigned rule even if the previous title or group is stale.
-            # If this is the owner's original authored slot, retain its coaching focus.
-            authored = schedule[day - 1]["tasks"][0]
-            canonical = grammar_plan_task(writing[rule_id], day, slot, kind, row["minutes"])
-            if owner and kind == "grammar" and authored.source_key == canonical.source_key:
-                task = replace(authored, minutes=row["minutes"])
-            else:
-                task = canonical
+            # Keep the assigned rule even if the previous title or group is stale.
+            task = grammar_plan_task(writing[rule_id], day, slot, kind, row["minutes"])
         elif replacement:
             task = grammar_plan_task(writing[replacement], day, slot, kind, row["minutes"])
         elif kind == "writing":
@@ -785,9 +781,14 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
     pending = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,minutes
         FROM study_plan_30_tasks
         WHERE cycle_id=$1 AND day_number >= $2 AND completed_at IS NULL
-          AND (kind='writing' OR (kind='listening'
+          AND ((kind='writing' AND (NOT $3::boolean OR source_key LIKE 'skill-grammar:writing:%'))
+            OR (kind='listening'
             AND href NOT LIKE '/app/listening/tests/%/1'))
-        ORDER BY day_number,slot""", cid, day)
+        ORDER BY day_number,slot""", cid, day, owner)
+    owner_writing = {}
+    if owner and any(row["kind"] == "writing" for row in pending):
+        pools = await load_material_pools(con, {"id": cycle["user_id"], "role": "owner"}, cycle["cefr_level"])
+        owner_writing = owner_writing_assignments(pools.get("writing_exam", []))
     replacements = []
     missing = []
     for row in pending:
@@ -795,9 +796,13 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
         if row["kind"] == "listening":
             missing.append(row)
             continue
-        task = writing_course_plan_task(number, slot, row["minutes"])
-        if (task.title, task.href, task.source_key) != (row["title"], row["href"], row["source_key"]):
-            replacements.append((cid, number, slot, task.title, task.href, task.source_key))
+        if owner:
+            title, href, source_key = owner_writing[number]
+        else:
+            task = writing_course_plan_task(number, slot, row["minutes"])
+            title, href, source_key = task.title, task.href, task.source_key
+        if (title, href, source_key) != (row["title"], row["href"], row["source_key"]):
+            replacements.append((cid, number, slot, title, href, source_key))
     if missing:
         from .browser_listening import catalogue
         listing = await catalogue(con, {"id": cycle["user_id"], "role": "owner" if owner else "student"},

@@ -102,7 +102,7 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
     cursors: dict[str, int] = {}
     owner_writing = owner_writing_assignments([
         item for item in pools.get("writing_exam", []) if _usable(item)
-    ]) if intensive and not daily_full_tests else {}
+    ]) if intensive else {}
     result: list[dict] = []
     practiced = personalization.practiced if personalization else frozenset()
     general = sorted((pools.get("general_reading") or []), key=_general_order)
@@ -163,7 +163,7 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
         tasks = list(day["tasks"])
         mcq_day = owner_listening_mcq_ordinal(number) if intensive and not daily_full_tests else None
         for slot, task in enumerate(tasks):
-            if daily_full_tests and task.kind == "writing":
+            if daily_full_tests and not intensive and task.kind == "writing":
                 tasks[slot] = writing_course_plan_task(number, task.slot, task.minutes)
                 continue
             if daily_full_tests and task.kind == "listening":

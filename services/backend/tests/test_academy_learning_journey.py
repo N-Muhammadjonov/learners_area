@@ -916,3 +916,48 @@ async def test_article_progress_and_reward_roll_back_together(journey, monkeypat
     await request(client,learner,'POST',endpoint,409,
                   json={'answers':['tree','forest'], 'completionId':completion_id})
     assert await counts() == 2
+
+
+@pytest.mark.asyncio
+async def test_saved_plan_writing_repair_leaves_the_owner_and_completed_work_intact(journey):
+    from app.study_plan_thirty_port import _repair_saved_plan_practice, _repair_writing_grammar
+
+    conn, _client = journey
+    student = await create_actor(conn, 'Saved plan student', 'student')
+    owner = await create_actor(conn, 'Saved plan owner', 'owner')
+    original = 'writing:' + str(uuid4())
+    for user in (student, owner):
+        cycle = await conn.fetchrow("""INSERT INTO study_plan_30_cycles
+            (user_id,started_on,timezone,cefr_level,duration_days)
+            VALUES($1,current_date,'Asia/Tashkent','B2',30) RETURNING *""", user['id'])
+        await conn.execute("""INSERT INTO study_plan_30_tasks
+            (cycle_id,day_number,slot,kind,title,href,source_key,minutes,completed_at)
+            VALUES($1,4,3,'writing','Pending prompt','/app/writing', $2,25,NULL),
+                  ($1,7,3,'writing','Completed prompt','/app/writing', $2,25,NOW()),
+                  ($1,8,3,'writing','Pending course','/app/grammar?tab=writing&book=wr-083',
+                   'skill-grammar:writing:task2:wr-083:0',25,NULL)""", cycle['id'], original)
+        writing_grammar = 'skill-grammar:writing:task2:wr-083:0'
+        await conn.execute("""INSERT INTO study_plan_30_tasks
+            (cycle_id,day_number,slot,kind,title,href,source_key,minutes,stage_index,block_weights)
+            VALUES($1,4,0,'grammar','Pending grammar','/app/grammar?tab=writing&book=wr-083',$2,25,0,'[1,1,1]'::jsonb)""",
+            cycle['id'], writing_grammar)
+
+        is_owner = user['role'] == 'owner'
+        await _repair_saved_plan_practice(conn, cycle, owner=is_owner)
+        await _repair_saved_plan_practice(conn, cycle, owner=is_owner)
+        pending, completed, wrong_course = await conn.fetch("""SELECT source_key,minutes,completed_at
+            FROM study_plan_30_tasks WHERE cycle_id=$1 AND kind='writing' ORDER BY day_number""", cycle['id'])
+        assert pending['minutes'] == completed['minutes'] == 25
+        assert pending['completed_at'] is None
+        assert completed['completed_at'] is not None
+        assert completed['source_key'] == original
+        if is_owner:
+            assert pending['source_key'] == original
+            assert wrong_course['source_key'] == 'typing:300'
+        else:
+            assert pending['source_key'].startswith('skill-grammar:writing:academic:')
+            assert wrong_course['source_key'].startswith('skill-grammar:writing:academic:')
+        await _repair_writing_grammar(conn, cycle, owner=is_owner)
+        grammar = await conn.fetchval("SELECT source_key FROM study_plan_30_tasks WHERE cycle_id=$1 AND kind='grammar'",
+                                      cycle['id'])
+        assert grammar.startswith('grammar-book:v62:') if is_owner else grammar == writing_grammar
