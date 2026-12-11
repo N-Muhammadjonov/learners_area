@@ -11,6 +11,7 @@ import {examDTO,answerRecord} from '../../js/adapters/listening-v7.js';
 export function listeningExam(context,input,composition={}){
  const p=examDTO(input),{dict,signal}=context,t=dict.fullListeningHub.examScreen,host=document.createElement('div'),keys=listeningAttemptLocalKeys(p.attemptId),ids=new Set(p.questions.map(q=>q.id));
  let answers={...p.initial},notes='',section=1,mediaDuration=p.duration??0,started=!!p.audioStartedAt,position=p.audioPosition,error='',saved='',busy=false,notesOpen=false,confirm=false,dirty=false,saving=false,submitted=false;
+ let saveFinished=Promise.resolve();
  let reviewEndsAt=0,clockOffset=0;
  function syncClock(value){
   const deadline=Date.parse(value.reviewEndsAt),serverNow=Date.parse(value.serverNow);
@@ -127,6 +128,8 @@ export function listeningExam(context,input,composition={}){
   const startNow=started&&!startPersisted;
   if(!dirty&&!startNow&&!(forceSavePosition&&started&&Math.abs(positionNow-lastSavedPosition)>=.25)&&(!playing||Math.abs(positionNow-lastSavedPosition)<12))return;
   saving=true;saveRequested=false;forceSavePosition=false;
+  let finishSave;
+  saveFinished=new Promise(resolve=>{finishSave=resolve;});
   const snapshot={...answers};
   let succeeded=false;
   try{
@@ -155,7 +158,8 @@ export function listeningExam(context,input,composition={}){
     }
    }
   }finally{
-   saving=false;if(!signal.aborted){paintSaved();if(succeeded&&(saveRequested||dirty||forceSavePosition))requestSave(2000);}
+   saving=false;finishSave();
+   if(!signal.aborted){paintSaved();if(succeeded&&(saveRequested||dirty||forceSavePosition))requestSave(2000);}
   }
  }
  async function prepareRecording(timeout=6500,reload=false){
@@ -245,10 +249,12 @@ export function listeningExam(context,input,composition={}){
    cd?.beginReview();requestSave(0,true);paintPlayback();
   },{capture:true,signal});
  }
- async function submit(){
-  if(busy||submitted||signal.aborted||(conflict&&!examExpired())||saving)return false;
+ async function submit(automatic=false){
+  if(busy||submitted||signal.aborted||(conflict&&!examExpired())||(automatic&&saving))return false;
   busy=true;error='';draw();
   try{
+   await saveFinished;
+   if(signal.aborted||(conflict&&!examExpired()))return false;
    await api.request(`/api/listening/attempts/${p.attemptId}/submit`,{method:'POST',timeoutMs:12000,
     body:{answers:examExpired()?[]:p.questions.map(q=>({questionId:q.id,answer:answers[q.id]??''})),
      ...(typeof writer.hash==='string'?{expectedDraftHash:writer.hash}:{})},signal});
