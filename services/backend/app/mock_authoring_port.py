@@ -311,7 +311,6 @@ async def upload_mock_material(req: Request):
 
 
 @router.get('/api/mocks/media/{versionId}')
-@router.head('/api/mocks/media/{versionId}')
 async def get_mock_material_media(req: Request, versionId: str, part: int | None = None):
     from . import main as core, mock_system_port as mock
     user=await mock._auth_user(req)
@@ -363,7 +362,7 @@ async def get_mock_material_media(req: Request, versionId: str, part: int | None
             ''', current['id'], str(vid))
             return 'allowed' if linked else 'forbidden'
 
-        return await deliver(req,key,req.method=='HEAD',resource_authority=attempt_authority)
+        return await deliver(req,key,False,resource_authority=attempt_authority)
     key=payload.get('mediaObjectKey') if isinstance(payload,dict) else None
     if not isinstance(key,str) or not key.startswith(f'mock/materials/{vid}/'):
         return mock._err('not_found','Media not found.',404)
@@ -371,7 +370,7 @@ async def get_mock_material_media(req: Request, versionId: str, part: int | None
     # bounded Range streaming as every other private resource. Immutable upload
     # keys are validated on ingestion and checked again for complete exports.
     from .step20_media_port import deliver
-    return await deliver(req,key,req.method=='HEAD')
+    return await deliver(req,key,False)
 
 
 async def _speaking_version(con, user, topics: dict, track: str, title: str):

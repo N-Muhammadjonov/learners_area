@@ -113,13 +113,13 @@ def test_mock_part_media_uses_the_exact_frozen_version_and_attempt_access(monkey
 
     async def media(req, key, head, resource_authority):
         assert key == 'listening/academic/test-08/part-4.mp3'
-        assert head
+        assert not head
         return await resource_authority(connection,user)
 
     monkeypatch.setattr(main,'pool',pool)
     monkeypatch.setattr(mock_system_port,'_auth_user',auth)
     monkeypatch.setattr(step20_media_port,'deliver',media)
-    req = SimpleNamespace(method='HEAD')
+    req = SimpleNamespace(method='GET')
     run = mock_authoring_port.get_mock_material_media
     assert asyncio.run(run(req,str(version_id),part=4))=='forbidden'
     allowed = True
