@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
+import {mp3} from './synthetic-media-v11.mjs';
 
 const source=path.resolve(process.env.PART3_SOURCE??new URL('../',import.meta.url).pathname);
 const origin='https://part3-fixture.local';
@@ -252,14 +253,15 @@ try {
   if(url.pathname===draftPath){
    const snapshot=mockSnapshot(),section=snapshot.attempt.sections[0];
    Object.assign(section,{skill:'listening',material:{audioUrl:'/fixture-audio.mp3',
-    questions:[{id:'first',questionNo:1,type:'short_answer',questionText:'Synthetic answer'}]}});
+    questions:Array.from({length:40},(_,index)=>({id:'fixture-'+index,questionNo:index+1,
+     sectionNo:Math.floor(index/10)+1,type:'short_answer',questionText:'Synthetic answer '+(index+1)}))}});
    await route.fulfill({json:snapshot});return true;
   }
   if(url.pathname===draftPath+'/listening/playback'){
    const body=route.request().postDataJSON();playback.push(body);
    await route.fulfill({json:{playback:{status:body.action==='interrupt'?'interrupted':'playing',positionMs:body.positionMs}}});return true;
   }
-  if(url.pathname==='/fixture-audio.mp3'){await route.fulfill({body:'',contentType:'audio/mpeg'});return true;}
+  if(url.pathname==='/fixture-audio.mp3'){await route.fulfill({body:mp3(),contentType:'audio/mpeg'});return true;}
   return false;
  }});
 
