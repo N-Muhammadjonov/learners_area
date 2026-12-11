@@ -114,3 +114,37 @@ test('release migration inventory, original bytes and derived content contract a
   });
   assert.deepEqual(contract.contentMigrations,derived,'content migration classification drift');
 });
+
+test('all Supabase migration files are packaged and classified by their deployment path', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const directory = join(root, 'supabase/migrations');
+  const manifest = JSON.parse(readFileSync(join(root, 'services/backend/tests/supabase-migration-inventory.json')));
+  const filenames = readdirSync(directory).filter(name => name.endsWith('.sql')).sort();
+  assert.deepEqual(Object.keys(manifest), filenames, 'Record each Supabase migration before release');
+  assert.equal(new Set(filenames.map(name => name.split('_')[0])).size, filenames.length);
+  const docker = readFileSync(join(root, 'services/backend/Dockerfile'), 'utf8');
+  assert.match(docker, /^COPY supabase\/migrations\/ \.\/supabase\/migrations\/$/m);
+  assert.match(docker, /^COPY services\/backend\/migrations\/ \.\/services\/backend\/migrations\/$/m);
+  const runners = {
+    part1: new Set(),
+    part2: new Set(),
+    'crime-examples': new Set(),
+  };
+  for (const [name, { sha256, release }] of Object.entries(manifest)) {
+    assert.match(name, /^\d{14}_[a-z0-9_]+\.sql$/);
+    assert.equal(createHash('sha256').update(readFileSync(join(directory, name))).digest('hex'), sha256, name);
+    assert.ok(release === 'supabase' || Object.hasOwn(runners, release), name);
+    if (release !== 'supabase') runners[release].add(name);
+  }
+  for (const [scope, names] of Object.entries(runners)) {
+    const module = scope.replace('-','_') + '_release';
+    const script = module + (scope === 'crime-examples' ? '.py' : '_plan.py');
+    const source = readFileSync(join(root, 'services/backend/tools', script), 'utf8');
+    const runnerNames = [...source.matchAll(/['"](\d{14}_[a-z0-9_]+\.sql)['"]/g)].map(match => match[1]);
+    const version = source.match(/^VERSION = '(\d{14})'$/m);
+    const name = source.match(/^NAME = '([a-z0-9_]+)'$/m);
+    if (version && name) runnerNames.push(`${version[1]}_${name[1]}.sql`);
+    assert.deepEqual(runnerNames, [...names], `check guarded runner order and coverage for ${scope}`);
+  }
+});

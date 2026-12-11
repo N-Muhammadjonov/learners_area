@@ -332,20 +332,45 @@ def test_storage_overload_is_not_misreported_as_a_missing_file(monkeypatch):
 
 
 def test_report_render_is_off_loop_and_keeps_both_required_audit_records(monkeypatch):
+    from contextlib import asynccontextmanager
     from starlette.requests import Request
     from app import main,step37_reports as reports
     thread=threading.get_ident();rendered=[]
     class Connection:
-        async def __aenter__(self):return self
-        async def __aexit__(self,*args):pass
-        def acquire(self):return self
+        leased = False
+        in_transaction = False
+
+        @asynccontextmanager
+        async def acquire(self):
+            assert not self.leased
+            self.leased = True
+            try:
+                yield self
+            finally:
+                self.leased = False
+
+        @asynccontextmanager
+        async def transaction(self):
+            assert self.leased
+            self.in_transaction = True
+            try:
+                yield
+            finally:
+                self.in_transaction = False
+
+    connection = Connection()
     monkeypatch.setattr(main,'current_user',AsyncMock(return_value={'id':'test','role':'student','name':'Isolated'}))
-    monkeypatch.setattr(main,'pool',AsyncMock(return_value=Connection()))
+    monkeypatch.setattr(main,'pool',AsyncMock(return_value=connection))
     monkeypatch.setattr(reports,'authorize',AsyncMock(return_value={'kind':'student','subjectId':'test'}))
     monkeypatch.setattr(reports,'snapshot',AsyncMock(return_value={'reportId':'isolated','schemaVersion':'test','timezone':'Asia/Tashkent','metrics':[]}))
-    audit=AsyncMock();monkeypatch.setattr(reports,'audit',audit)
+    async def assert_audit_transaction(*args):
+        assert connection.in_transaction
+    audit=AsyncMock(side_effect=assert_audit_transaction);monkeypatch.setattr(reports,'audit',audit)
     def render(*args):
-        assert threading.get_ident()!=thread;rendered.append(True);return b'isolated-pdf'
+        assert threading.get_ident()!=thread
+        assert not connection.leased
+        rendered.append(True)
+        return b'isolated-pdf'
     monkeypatch.setattr(reports,'render',render)
     req=Request({'type':'http','method':'GET','path':'/api/reports','headers':[],
                  'query_string':b'scope=student&period=on_demand&format=pdf'})

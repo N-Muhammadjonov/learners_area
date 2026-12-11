@@ -49,16 +49,13 @@ async def read_accounts(conn: Connection, students: list[UUID]) -> list[dict]:
     """Caller owns a repeatable-read, read-only transaction for the whole packet."""
     if not 1 <= len(students) <= MAX_ACCOUNTS or len(set(students)) != len(students):
         raise ValueError('invalid_account_selection')
-    users = await conn.fetch("SELECT id,name FROM users WHERE id=ANY($1::uuid[]) AND role='student'", students)
-    names = {row['id']: row['name'] for row in users}
-    if len(names) != len(students):
+    rows = await ledger.student_account_rows(conn, students)
+    if any(row['beneficiary_role'] != 'student' for row in rows):
         raise LookupError('student_not_found')
-    stamp = (await conn.fetchval('SELECT transaction_timestamp()')).astimezone(timezone.utc).isoformat()
-    result = []
-    for student in students:
-        position = await ledger.student_position(conn, student)
-        result.append({**position, 'studentName': names[student], 'asOf': stamp})
-    return result
+    stamp = rows[0]['observed_at'].astimezone(timezone.utc).isoformat()
+    by_student = {row['student_user_id']: row for row in rows}
+    return [{**ledger.account_position(by_student[student], stamp),
+             'studentName': by_student[student]['beneficiary_name']} for student in students]
 
 
 def build_packet(rows: list[dict]) -> tuple[bytes, str]:

@@ -177,7 +177,10 @@ class RequestBudget:
         probe = path in ('/health', '/healthz', '/readyz')
         stream = path == '/api/auth/changes' and method == 'GET'
         media = path.startswith(('/api/resources/','/api/mocks/media/')) and method=='GET' and QueryParams(scope.get('query_string',b'')).get('capability')!='1'
-        export = method=='GET' and path.startswith('/api/staff/mocks/exports/') and path.endswith('/download')
+        export = method == 'GET' and (
+            path == '/api/owner/student-export'
+            or path.startswith('/api/staff/mocks/exports/') and path.endswith('/download')
+        )
         directory_export = method=='GET' and path.startswith(
             ('/api/staff/academy/directory/export/','/api/staff/academy/directory/imports/'))
         mock_audio_upload = (method == 'PUT' and path.startswith('/api/mocks/attempts/')

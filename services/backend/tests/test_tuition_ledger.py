@@ -629,6 +629,14 @@ async def test_provider_proof_settles_a_pending_intent_exactly_once(database):
         _, _, again = await ledger.confirm_provider_payment(
             con, provider='payme', provider_transaction_id='PAYME-SETTLE', proof=proof)
         assert again is True
+    with pytest.raises(LedgerError, match='proof_amount_mismatch'):
+        await ledger.confirm_provider_payment(
+            con, provider='payme', provider_transaction_id='PAYME-SETTLE',
+            payment_id=settled['id'], proof={**proof, 'amountMinor': 1})
+    with pytest.raises(LedgerError, match='provider_intent_not_found'):
+        await ledger.confirm_provider_payment(
+            con, provider='payme', provider_transaction_id='PAYME-SETTLE',
+            payment_id=uuid4(), proof=proof)
     assert await con.fetchval('SELECT count(*) FROM tuition_payments') == 1
     assert await con.fetchval('SELECT count(*) FROM tuition_payment_allocations') == 1
     assert await con.fetchval('SELECT count(*) FROM finance_journal_entries') == 2

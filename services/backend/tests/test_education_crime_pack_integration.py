@@ -16,6 +16,7 @@ from app.step21_vocab_batch import normalize_term
 from app.vocabulary_game_content import gap_item
 from app.vocabulary_packs_port import built_in_packs
 from test_academy_learning_journey import create_actor, journey, request
+from tools import crime_examples_release
 
 ROOT = Path(__file__).resolve().parents[1]
 COVERAGE = json.loads((ROOT / "tests/fixtures/crime_example_changes.json").read_text())
@@ -177,7 +178,13 @@ async def test_crime_upgrade_updates_all_28_examples_without_changing_learner_re
     lexemes = {r["id"]: dict(r) for r in await conn.fetch("SELECT * FROM lexemes")}
     migration = ROOT / "migrations/20261206151500_crime_natural_examples.sql"
     assert migration.read_bytes() == (ROOT.parents[1] / "supabase/migrations" / migration.name).read_bytes()
-    await conn.execute(migration.read_text())
+    await conn.execute('''CREATE SCHEMA supabase_migrations;
+        CREATE TABLE supabase_migrations.schema_migrations (
+            version text PRIMARY KEY, name text, statements text[])''')
+    assert await crime_examples_release.upgrade(conn) == [migration.name]
+    assert await crime_examples_release.upgrade(conn, apply=True) == [migration.name]
+    assert await crime_examples_release.verify_upgrade(conn) == {
+        'remaining_old_crime_examples': 0, 'crime_example_migrations': 1}
     actual = {r["id"]: dict(r) for r in await conn.fetch("SELECT * FROM lexemes")}
     assert actual.keys() == lexemes.keys()
     changed = 0
@@ -190,7 +197,7 @@ async def test_crime_upgrade_updates_all_28_examples_without_changing_learner_re
         assert actual[key] == expected, row["term"]
         changed += correction is not None
     assert changed == 28
-    await conn.execute(migration.read_text())
+    assert await crime_examples_release.upgrade(conn, apply=True) == []
     assert {r["id"]: dict(r) for r in await conn.fetch("SELECT * FROM lexemes")} == actual
     assert await saved(conn, learner) == before
     assert await saved(conn, other) == other_before

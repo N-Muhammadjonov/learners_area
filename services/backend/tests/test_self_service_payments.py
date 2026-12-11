@@ -52,9 +52,9 @@ async def test_account_position_uses_one_snapshot_without_multiplying_allocation
         def __init__(self):
             self.statements=0
 
-        async def fetchrow(self,sql,*args):
+        async def fetch(self,sql,*args):
             self.statements+=1
-            return await conn.fetchrow(sql,*args)
+            return await conn.fetch(sql,*args)
 
     reader=SnapshotReader()
     position=await ledger.student_position(reader,actors['student']['id'])

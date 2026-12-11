@@ -11,6 +11,7 @@ from .internal_bot_ready_port import verify_bot
 from .telegram_admins_port import actor_for,denied_response
 from .telegram_preferences_port import valid_actor
 from .telegram_settings_port import list_channels
+from .telegram_membership import membership_status
 from .rate_limit import RULES,async_counter as counter,too_many
 router=APIRouter()
 
@@ -46,20 +47,12 @@ async def gates(conn,tg):
         return None
     channels=await list_channels(conn)
     if not channels:return None
-    token=os.getenv('TELEGRAM_BOT_TOKEN')
-    if not token:return {'error':'membership_unavailable','requiredChannels':channels}
-    import httpx
-    try:
-        async with httpx.AsyncClient(timeout=5) as client:
-            for ch in channels:
-                resp=await client.get(f'https://api.telegram.org/bot{token}/getChatMember',params={'chat_id':ch['id'],'user_id':tg})
-                data=resp.json()
-                if not resp.is_success or not data.get('ok') or not data.get('result'):
-                    raise ValueError('membership_unavailable')
-                member=data['result'];status=member.get('status')
-                if not (status in ('creator','administrator','member') or (status=='restricted' and member.get('is_member') is True)):
-                    return {'error':'not_subscribed','requiredChannels':channels}
-    except Exception:return {'error':'membership_unavailable','requiredChannels':channels}
+    token = os.getenv('TELEGRAM_BOT_TOKEN', '')
+    for channel in channels:
+        status = await membership_status(token, channel['id'], tg)
+        if status != 'ok':
+            error = 'not_subscribed' if status == 'not_subscribed' else 'membership_unavailable'
+            return {'error': error, 'requiredChannels': channels}
     return None
 
 @router.post('/api/internal/telegram/admission/request')

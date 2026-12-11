@@ -152,23 +152,22 @@ async def reports(req:Request):
         try:
             s=await snapshot(con,access,period,actor,now)
         except Exception:return failure('generation_failed',503)
-        fmt=p['format'];lang=p.get('lang','uz')
-        # The source intentionally handles snapshot construction errors, but rendering
-        # is deterministic and should never be replaced by a stub/mock response.
-        try:data=await core.run_blocking(render,s,fmt,lang)
-        except core.WorkBusy:
-            response=failure('generation_failed',503)
-            response.headers['Retry-After']='1'
-            return response
-        except Exception:return failure('generation_failed',503)
-        common={'reportId':s['reportId'],'scope':access['kind'],'period':period['kind'],'from':period['from'],'to':period['to'],'timezone':s['timezone']}
-        target=access['subjectId'] if access['kind']=='student' else access['kind']
-        try:
+    fmt=p['format'];lang=p.get('lang','uz')
+    try:data=await core.run_blocking(render,s,fmt,lang)
+    except core.WorkBusy:
+        response=failure('generation_failed',503)
+        response.headers['Retry-After']='1'
+        return response
+    except Exception:return failure('generation_failed',503)
+    common={'reportId':s['reportId'],'scope':access['kind'],'period':period['kind'],'from':period['from'],'to':period['to'],'timezone':s['timezone']}
+    target=access['subjectId'] if access['kind']=='student' else access['kind']
+    try:
+        async with db.acquire() as con, con.transaction():
             await audit(con,actor,'report.generated',target,{**common,'snapshotSha256':snap_hash(s),'metrics':len(s['metrics']),'schemaVersion':s['schemaVersion'],
                 'filters':{'subject':access.get('subjectId') if access['kind']=='student' else None,'roster':access.get('teacherId') if access['kind']=='teacher' else None},
                 'aiNarrative':{'used':False,'providerId':None,'model':None,'fallbackUsed':False}})
             await audit(con,actor,'report.downloaded',target,{**common,'format':fmt,'lang':lang,'bytes':len(data),'sha256':sha(data)})
-        except Exception:return failure('generation_failed',503)
+    except Exception:return failure('generation_failed',503)
     filename=f'riwi-report-{access["kind"]}-{period["fromDate"]}_{period["toDate"]}.{fmt}'
     return Response(content=data,media_type=CONTENT_TYPES[fmt],headers={
        'Content-Disposition':f'attachment; filename="{filename}"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Report-Id':s['reportId']})

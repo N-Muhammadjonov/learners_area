@@ -132,28 +132,13 @@ def channel_config():
 
 
 async def channel_status(telegram_user_id: str) -> str:
-    """'ok' | 'not_subscribed' | 'unavailable' | 'not_configured'. Always a live Telegram call; fails closed."""
+    """'ok' | 'not_subscribed' | 'unavailable' | 'not_configured'."""
+    from .telegram_membership import membership_status
+
     config = channel_config()
     if not config:
         return 'not_configured'
-    token = os.getenv('TELEGRAM_BOT_TOKEN')
-    if not token:
-        return 'unavailable'
-    import httpx
-    try:
-        async with httpx.AsyncClient(timeout=5) as client:
-            resp = await client.get(f'https://api.telegram.org/bot{token}/getChatMember',
-                                    params={'chat_id': config['id'], 'user_id': telegram_user_id})
-            data = resp.json()
-    except Exception:
-        return 'unavailable'
-    if not resp.is_success or not data.get('ok') or not data.get('result'):
-        return 'unavailable'
-    member = data['result']
-    status = member.get('status')
-    if status in ('creator', 'administrator', 'member') or (status == 'restricted' and member.get('is_member') is True):
-        return 'ok'
-    return 'not_subscribed'
+    return await membership_status(os.getenv('TELEGRAM_BOT_TOKEN', ''), config['id'], telegram_user_id)
 
 
 async def guardian_channel_gate(telegram_user_id: str):
