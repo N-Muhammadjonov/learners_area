@@ -266,7 +266,7 @@ async def upload_mock_material(req: Request):
     has_media=isinstance(media,UploadFile) and bool(media.filename)
     if isinstance(payload,dict):
         # Never trust media references or object keys embedded in imported JSON.
-        for key in ('audioUrl','audio_url','mediaRef','mediaObjectKey','mediaSha256','mediaMimeType','audioDurationSeconds'):
+        for key in ('audioUrl','audio_url','mediaRef','mediaObjectKey','mediaSha256','mediaMimeType','audioDurationSeconds','recordingParts'):
             payload.pop(key,None)
     problem,description=_validate_material_payload(slot,payload,has_media,track)
     if problem: return mock._err(problem,description,422)
@@ -311,7 +311,8 @@ async def upload_mock_material(req: Request):
 
 
 @router.get('/api/mocks/media/{versionId}')
-async def get_mock_material_media(req: Request, versionId: str):
+@router.head('/api/mocks/media/{versionId}')
+async def get_mock_material_media(req: Request, versionId: str, part: int | None = None):
     from . import main as core, mock_system_port as mock
     user=await mock._auth_user(req)
     if not user: return mock._err('unauthenticated','Sign in again.',401)
@@ -319,11 +320,50 @@ async def get_mock_material_media(req: Request, versionId: str):
     if not vid: return mock._err('not_found','Media not found.',404)
     db=await core.pool()
     async with db.acquire() as con:
-        row=await con.fetchrow("""SELECT content_snapshot FROM content_versions
+        row=await con.fetchrow("""SELECT content_snapshot, provenance, created_by_user_id FROM content_versions
          WHERE id=$1 AND module='mock' AND publication_state='published'""",vid)
     if not row: return mock._err('not_found','Media not found.',404)
     payload=row['content_snapshot']
     if isinstance(payload,str): payload=json.loads(payload)
+    if part is not None:
+        from .mock_existing_sources import restore_linked_listening
+        from .step20_media_port import deliver
+        provenance=row['provenance']
+        if isinstance(provenance,str): provenance=json.loads(provenance)
+        if not isinstance(payload,dict) or not isinstance(provenance,dict) or provenance.get('origin')!='exam_mode':
+            return mock._err('not_found','Media not found.',404)
+        if payload.get('mockMaterialSlot')!='listening':
+            return mock._err('not_found','Media not found.',404)
+        tracks=restore_linked_listening(payload).get('recordingParts') or []
+        if not 1<=part<=len(tracks):
+            return mock._err('not_found','Media not found.',404)
+        key=tracks[part-1]['url'].removeprefix('/api/resources/')
+        if not key.startswith('listening/academic/'):
+            return mock._err('not_found','Media not found.',404)
+
+        async def attempt_authority(connection, current):
+            if current['role']=='owner' or (
+                current['role'] in ('teacher','admin') and row['created_by_user_id']==current['id']
+            ):
+                return 'allowed'
+            if current['role'] not in ('student','teacher','admin'):
+                return 'forbidden'
+            linked=await connection.fetchval('''
+                SELECT EXISTS(
+                    SELECT 1 FROM mock_attempts a
+                    JOIN mock_section_submissions s ON s.attempt_id=a.id AND s.skill='listening'
+                    WHERE a.user_id=$1 AND a.status='in_progress'
+                      AND s.status='in_progress' AND s.submitted_at IS NULL
+                      AND (s.deadline_at IS NULL OR clock_timestamp()<=s.deadline_at)
+                      AND EXISTS(
+                          SELECT 1 FROM jsonb_array_elements(a.mock_snapshot->'sections') item
+                          WHERE item->>'skill'='listening' AND item->>'contentVersionId'=$2
+                      )
+                )
+            ''', current['id'], str(vid))
+            return 'allowed' if linked else 'forbidden'
+
+        return await deliver(req,key,req.method=='HEAD',resource_authority=attempt_authority)
     key=payload.get('mediaObjectKey') if isinstance(payload,dict) else None
     if not isinstance(key,str) or not key.startswith(f'mock/materials/{vid}/'):
         return mock._err('not_found','Media not found.',404)
@@ -331,7 +371,7 @@ async def get_mock_material_media(req: Request, versionId: str):
     # bounded Range streaming as every other private resource. Immutable upload
     # keys are validated on ingestion and checked again for complete exports.
     from .step20_media_port import deliver
-    return await deliver(req,key,False)
+    return await deliver(req,key,req.method=='HEAD')
 
 
 async def _speaking_version(con, user, topics: dict, track: str, title: str):

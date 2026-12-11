@@ -13,6 +13,7 @@ from .step17_listening_course_port import COURSE_KEY,SPEC,state_key,runtime_sour
 from .step17_listening_start_port import begin
 from .step22_listening_submit import assigned_questions,graded,matches
 from .listening_revision import revision_package
+from .listening_runtime import corrected_grade_material
 from .listening_exam_clock import deadline_reached,exam_deadline,source_exam_duration
 
 router=APIRouter()
@@ -52,6 +53,7 @@ async def persist_submit(con,u,attempt_id,questions,answers):
     pkg=await con.fetchrow('SELECT source_id,audio_object_key,payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
     p=_decode(pkg['payload']) if pkg and pkg['payload'] else None
     p=await revision_package(con,attempt,p)
+    p,questions=corrected_grade_material(pkg.get("source_id") if pkg else None,p,questions)
     duration=source_exam_duration(pkg.get('source_id'),pkg.get('audio_object_key'),p) if pkg else None
     if duration is not None:
         draft=await con.fetchrow('SELECT answers,audio_started_at FROM listening_drafts WHERE attempt_id=$1',attempt['id'])

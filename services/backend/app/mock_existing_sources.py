@@ -4,11 +4,14 @@ Catalogue is deliberately limited to full Listening tests, Academic Reading sets
 and the same published Writing prompts shown in the Writing Exam picker.
 """
 import json
+import re
 import uuid
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 
-from .listening_exam_clock import source_exam_duration
+from .listening_exam_clock import source_exam_duration, split_recording_parts
+from .listening_runtime import corrected_answer, question_stem
 from .listening_revision import question_snapshot, revision_package, revision_rows
 
 from .browser_common import live
@@ -41,6 +44,57 @@ def _has_audio(row, package):
     key = row.get('audio_object_key')
     return (row.get('audio_url') or package.get('audioUrl') or audio.get('url')
             or (('/api/resources/' + key) if isinstance(key, str) and key else None))
+
+
+def restore_linked_listening(payload, source_id=None, audio_key=None, *, version_id=None):
+    """Repair the presentation of frozen source links, keeping question IDs and keys."""
+    audio = payload.get('audioUrl') or payload.get('audio_url')
+    if isinstance(audio,str):
+        try:
+            path = urlsplit(audio).path
+        except ValueError:
+            path = ''
+        key = path.removeprefix('/api/resources/')
+        match = re.fullmatch(r'listening/academic/test-(\d{2})/(?:full|part-1)\.mp3', key)
+        if match:
+            source_id = source_id or f'listening-test-{int(match[1])}'
+            audio_key = audio_key or key
+    if source_id in ('listening-test-1','listening-test-8'):
+        test_number = int(source_id.rsplit('-',1)[-1])
+
+        def fix(row, field, number):
+            text = row.get(field)
+            stem = question_stem(test_number, number, text)
+            return {**row, field:stem} if stem != text else row
+
+        updated = []
+        for question in payload.get('questions', []):
+            number = question.get('order')
+            field = 'questionText' if 'questionText' in question else 'question_text'
+            updated.append(fix(question, field, number) if type(number) is int else question)
+        numbers = {str(q.get('id')):q.get('order') for q in updated}
+        groups = []
+        for group in payload.get('groups', []):
+            members = group.get('questionIds') or []
+            number = numbers.get(str(members[0])) if members else None
+            groups.append(fix(group, 'prompt', number) if type(number) is int else group)
+        payload = {**payload, 'questions':updated, **({'groups':groups} if 'groups' in payload else {})}
+    if source_id == 'listening-test-17':
+        updated = []
+        for row in payload.get('questions', []):
+            field = 'correctAnswer' if 'correctAnswer' in row else 'correct_answer'
+            key = corrected_answer(source_id, row.get('order'), row.get(field))
+            updated.append({**row, field:key, 'alternatives':[]} if key != row.get(field) else row)
+        payload = {**payload, 'questions':updated}
+    clips = split_recording_parts(source_id, audio_key)
+    if clips:
+        tracks = [
+            {'url':f'/api/mocks/media/{version_id}?part={index}' if version_id else '/api/resources/'+item['objectKey'],
+             'duration':item['durationSeconds']}
+            for index,item in enumerate(clips,1)
+        ]
+        payload = {**payload, 'audioUrl':tracks[0]['url'], 'recordingParts':tracks}
+    return payload
 
 
 async def existing_catalogue(con):
@@ -168,9 +222,10 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
         if any(group['selectionCount']!=len(group['questionIds']) for group in groups.values()):
             return None
         duration = source_exam_duration(row['source_id'],row['audio_object_key'],package)
-        return _plain({'title':row['title'], 'audioUrl':audio,
-            'audioDurationSeconds':duration,'questions':questions,'groups':list(groups.values()),
-            'mockMaterialSlot':slot})
+        return _plain(restore_linked_listening({
+            'title':row['title'], 'audioUrl':audio, 'audioDurationSeconds':duration,
+            'questions':questions,'groups':list(groups.values()),'mockMaterialSlot':slot,
+        }, row['source_id'], row['audio_object_key']))
 
     if slot == 'reading':
         row = await con.fetchrow(f"""

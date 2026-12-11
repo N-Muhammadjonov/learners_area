@@ -406,6 +406,9 @@ async def _load_section_questions_from_version(con, section_row: dict[str, Any],
                                              version_payload.get('questions') or
                                              version_payload.get('parts') or
                                              version_payload.get('prompt')):
+        if skill == 'listening':
+            from .mock_existing_sources import restore_linked_listening
+            version_payload = restore_linked_listening(version_payload, version_id=version_id)
         return version_payload if reveal_keys else sanitize_section_payload_for_exam(version_payload)
 
     if skill == 'listening':
