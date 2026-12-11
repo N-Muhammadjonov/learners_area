@@ -224,6 +224,28 @@ def test_retention_early_finish_moves_deadline_to_server_now(env):
     updates=[x for x in env.calls if 'UPDATE retention_attempts' in x[1]]
     assert updates and updates[0][2][2]-updates[0][2][1]==timedelta(minutes=5)
 
+def test_retention_late_finish_finalizes_saved_draft_and_replays(monkeypatch,env):
+    from app import step35_retention_attempts as service
+    expired=recall_row({'write_ends_at':now-timedelta(seconds=1)})
+    env.data['retention']=expired
+    calls=[]
+    terminal={**expired,'status':'timed_out','score':23,'score_breakdown':{'schemaVersion':1,'score':23},
+              'evaluator_version':'fixture','submitted_at':now,'completed_at':now}
+    async def finish(con,row,when,status):
+        assert row['user_id']==ID and row['recall_text']=='original'
+        assert status=='timed_out'
+        calls.append(status)
+        return terminal
+    monkeypatch.setattr(service,'finalize',finish)
+    r=C.post('/api/retention/attempts/'+str(RID)+'/finish-reading')
+    assert r.status_code==200 and r.json()['phase']=='timed_out'
+    assert r.json()['score']==23 and r.json()['idempotent'] is True
+    assert 'bodyText' not in r.json() and 'recallDraft' not in r.json()
+    env.data['retention']=terminal
+    r=C.post('/api/retention/attempts/'+str(RID)+'/finish-reading')
+    assert r.status_code==200 and r.json()['score']==23 and calls==['timed_out']
+
+
 def test_retention_late_autosave_refused(env):
     env.data['retention']=recall_row({'write_ends_at':now-timedelta(seconds=1)})
     r=C.patch('/api/retention/attempts/'+str(RID)+'/draft',json={'recallText':'late'})

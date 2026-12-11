@@ -92,7 +92,6 @@ async def finish_reading(req:Request,id:str):
         async with con.transaction():
             row=await con.fetchrow('SELECT * FROM retention_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',core.uuid_value(id),user['id']) if core.uuid_value(id) else None
             if not row:return problem('retention_attempt_not_found')
-            if row['status'] in ('completed','timed_out'):return problem('retention_expired')
             now=datetime.now(timezone.utc)
             state=phase(row,now)
             idempotent=True
@@ -102,10 +101,14 @@ async def finish_reading(req:Request,id:str):
                    write_ends_at=$3,updated_at=$2 WHERE id=$1 RETURNING *''',row['id'],now,next_at)
                 row=updated
                 idempotent=False
-            elif state=='timed_out':
-                # The TypeScript evaluator must be present to finalize with the
-                # persisted scoring breakdown. Never claim success without it.
-                return core.j({'error':'retention_unavailable'},500)
+            elif state=='timed_out' and row['status'] not in ('completed','timed_out'):
+                # Reuse the deterministic evaluator under the owner-scoped lock.
+                from .step35_retention_attempts import finalize, RetentionFault
+                try:
+                    async with con.transaction():
+                        row=await finalize(con,row,now,'timed_out')
+                except RetentionFault as exc:
+                    return problem(exc.code)
             obj=await learner_payload(con,row,now)
             if obj is None:return problem('retention_attempt_not_found')
     return core.j({'idempotent':idempotent,**obj})
