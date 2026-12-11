@@ -135,7 +135,7 @@ class StaticFrontend:
                 if (redirect or path)=='/app/reading':
                     policy_path = 'js/generated/reading-legacy-map.json'
                     policy_file = root / policy_path if policy_path in manifest['files'] else ROOT / 'frontend/vanilla' / policy_path
-                    policy = json.loads(policy_file.read_text())
+                    policy = json.loads(await run_in_threadpool(policy_file.read_text))
                     tab=req.query_params.get('tab')
                     has_filter=any(req.query_params.get(k) for k in policy['filters'])
                     destination=policy['aliases'].get(tab) or (
