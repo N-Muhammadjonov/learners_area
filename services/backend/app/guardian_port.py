@@ -642,23 +642,41 @@ async def guardian_children(req: Request):
                                               'relationship': r['relationship']} for r in rows]}, headers=PRIVATE)
 
 
+async def _read_child_progress(req: Request, con, profile_id, student_id: str, region: str):
+    if region not in PROGRESS_REGIONS:
+        return None, None, err('invalid_region')
+    child = await child_user(con, profile_id, student_id)
+    if not child:
+        return None, None, err('forbidden', 403)
+    # Use the same projection as the learner's own My Progress page.
+    from .browser_activity import read
+    data = await read(req, dict(child), '/app/progress', {}, region, connection=con)
+    return child, data, None
+
+
 @router.get('/api/guardian/children/{student_id}/progress')
 async def guardian_progress(req: Request, student_id: str):
-    user, profile, failure = await guardian_actor(req)
+    region = req.query_params.get('region', '')
+    async with core.authenticated_read(req) as connection:
+        _, profile, failure = await guardian_identity(req, connection)
+        if failure:
+            return failure
+        fresh = channel_verification_fresh(profile)
+        if fresh:
+            child, data, failure = await _read_child_progress(
+                req, await connection(), profile['id'], student_id, region)
+
+    if not fresh:
+        # Stale verification may contact Telegram. Release the database lease first.
+        _, profile, failure = await guardian_actor(req)
+        if failure:
+            return failure
+        db = await core.pool()
+        async with db.acquire() as con:
+            child, data, failure = await _read_child_progress(req, con, profile['id'], student_id, region)
+
     if failure:
         return failure
-    region = req.query_params.get('region', '')
-    if region not in PROGRESS_REGIONS:
-        return err('invalid_region')
-    db = await core.pool()
-    async with db.acquire() as con:
-        child = await child_user(con, profile['id'], student_id)
-    if not child:
-        return err('forbidden', 403)
-    # The SAME read the student's own My Progress page uses, pointed at the verified child. Shape is identical
-    # to /api/frontend/view so the existing progress renderers can be reused untouched.
-    from .browser_activity import read
-    data = await read(req, dict(child), '/app/progress', {}, region)
     return core.j({'version': 1, 'route': '/app/progress', 'region': region,
                    'data': core.row_to_dict({'value': data})['value'],
                    'child': {'studentId': str(child['id']), 'name': child['name']}}, headers=PRIVATE)

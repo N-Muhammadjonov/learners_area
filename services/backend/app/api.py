@@ -10,6 +10,7 @@ from fastapi import FastAPI
 
 from . import main as core
 from .request_lifecycle import control
+from .route_selection import index_api_routes
 from .runtime_config import academy_enabled
 
 LOG = logging.getLogger(__name__)
@@ -32,6 +33,8 @@ async def _rejected_account_cleanup():
 async def lifespan(_app):
     from .security import warn_deployment_settings
     warn_deployment_settings()
+    if os.getenv('DATABASE_EXPECTED_ROLE', '').strip():
+        await core.pool()
     worker_state = control.start()
     from .ai_runtime import control as ai_control
     ai_state = ai_control.state()  # Anchor private deduplication for this worker lifespan.
@@ -432,3 +435,5 @@ from .study_plan_staff_port import install as _install_study_plan_staff
 _install_study_plan_staff(app)
 from .academy_groups_port import install as _install_academy_groups
 _install_academy_groups(app)
+
+index_api_routes(app.router)

@@ -59,6 +59,27 @@ def test_vocab_packs_fallback_matches_embedded_source_data(monkeypatch):
     assert sum(p['wordCount'] for p in result.json()['packs']) > 0
 
 
+def test_built_in_metadata_reads_pack_files_once_without_sharing_response_dicts(monkeypatch):
+    from app import vocabulary_packs_port as packs
+
+    calls = 0
+
+    def source():
+        nonlocal calls
+        calls += 1
+        return [{'id': 'synthetic', 'label': {'en': 'Test', 'uz': 'Sinov'}, 'words': ['one']}]
+
+    monkeypatch.setattr(packs, 'built_in_packs', source)
+    packs._builtin_pack_metadata.cache_clear()
+    try:
+        first = packs.built_in_summaries()
+        first[0]['wordCount'] = 0
+        assert packs.built_in_summaries()[0]['wordCount'] == 1
+        assert calls == 1
+    finally:
+        packs._builtin_pack_metadata.cache_clear()
+
+
 def test_imported_status_is_private_and_survives_folder_renaming(monkeypatch):
     db=Conn(owned=[{'topic_pack':'food','count':144}]);setup(monkeypatch,db)
     r=client.get('/api/vocabulary/packs')
