@@ -406,7 +406,8 @@ async def _load_section_questions_from_version(con, section_row: dict[str, Any],
                                              version_payload.get('questions') or
                                              version_payload.get('parts') or
                                              version_payload.get('prompt')):
-        if skill == 'listening':
+        audio_url = version_payload.get('audioUrl') or version_payload.get('audio_url')
+        if skill == 'listening' and isinstance(audio_url,str) and '/listening/academic/test-' in audio_url:
             from .mock_existing_sources import restore_linked_listening
             version_payload = restore_linked_listening(version_payload, version_id=version_id)
         return version_payload if reveal_keys else sanitize_section_payload_for_exam(version_payload)
