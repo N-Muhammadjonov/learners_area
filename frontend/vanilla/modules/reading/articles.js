@@ -123,7 +123,11 @@ function mountExercise(context,article,t){
     const progressMessage=doc.createElement('p');progressMessage.setAttribute('role','status');progressMessage.className='im-dict-meta';(doc.getElementById('im-score')??checkButton).after(progressMessage);
     checkButton.addEventListener('click',()=>{
      if(completionSaved||completionPending)return;
-     const answers=Array.from({length:article.questionCount},(_,index)=>{
+     const reviewed=[...doc.querySelectorAll('#im-review-body tr')];
+     const answers=reviewed.length===article.questionCount?reviewed.map(row=>{
+      const response=row.cells[1]?.textContent?.trim()??'';
+      return response==='—'?'':response.slice(0,500);
+     }):Array.from({length:article.questionCount},(_,index)=>{
       const fields=Array.from(doc.getElementsByName(`q${index+1}`));
       const selected=fields.filter(field=>field.matches('input[type=radio],input[type=checkbox]')?field.checked:true);
       return selected.map(field=>field.value?.trim()).filter(Boolean).join(', ').slice(0,500);

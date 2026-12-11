@@ -1,6 +1,7 @@
 """Reading catalogue, owned attempts and explicit learning-check hydration."""
 from .reading_presentation import for_passage
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
+from .reading_editorial import SCORING_POLICY, current_question
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses
 import hashlib
@@ -98,10 +99,12 @@ def public_question(row, reveal=False):
     return r if reveal else {k:v for k,v in r.items() if k not in SECRET}
 
 
-async def section(con, passage_id, reveal=False, inline_glosses=False):
+async def section(con, passage_id, reveal=False, inline_glosses=False, *, current_edition=True):
     passage = await con.fetchrow('SELECT * FROM reading_passages WHERE id=$1',passage_id)
     if not passage: raise HTTPException(404,'not_found')
     questions = await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1 ORDER BY "order",id',passage_id)
+    if current_edition:
+        questions = [current_question(row, passage['body_text']) for row in questions]
     groups = await con.fetch('SELECT * FROM reading_question_groups WHERE passage_id=$1 ORDER BY position,id',passage_id)
     paragraphs = await con.fetch('SELECT * FROM reading_passage_paragraphs WHERE passage_id=$1 ORDER BY position,id',passage_id)
     if inline_glosses:
@@ -136,7 +139,8 @@ async def attempt(con, uid, id):
     slots = await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',id)
     if slots and len(slots)!=3: raise HTTPException(409,'invalid_assessment_membership')
     ids = [r['passage_id'] for r in slots] or [row['passage_id']]
-    sections = [await section(con,p,row['status']=='completed') for p in ids]
+    sections = [await section(con,p,row['status']=='completed',
+                              current_edition=row.get('score_policy_version')==SCORING_POLICY) for p in ids]
     selected = await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id)
     if selected:
         if len(selected)!=40: raise HTTPException(409,'invalid_assessment_membership')

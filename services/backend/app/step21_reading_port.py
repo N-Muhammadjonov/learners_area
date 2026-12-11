@@ -10,6 +10,7 @@ from .db import row_to_dict
 from .js_text import collapse, trim, words, length as js_length
 from .reading_answer_budget import exceeds_word_budget
 from .reading_draft import draft_hash, reading_clock, reading_deadline
+from .reading_editorial import SCORING_POLICY, current_question
 from pathlib import Path
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
@@ -136,7 +137,8 @@ async def general_progress(req:Request):
      JOIN general_reading_sets s ON s.id=g.set_id WHERE g.passage_id=$1''',core.uuid_value(b['passageId']))
   passage=await con.fetchrow('SELECT * FROM reading_passages WHERE id=$1',core.uuid_value(b['passageId']))
   if not record or record['reading_mode']!='general_practice' or not passage or (u['role'] not in STAFF and (not is_live(record) or not is_live(passage))):return core.j({'error':'not_found'},404)
-  qs=await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1',passage['id'])
+  qs=[current_question(row,passage['body_text']) for row in
+      await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1',passage['id'])]
   allowed={str(q['id']) for q in qs}
   if b.get('start'):
    await con.execute('''INSERT INTO general_reading_progress(user_id,set_id,passage_id,answers)
@@ -221,6 +223,8 @@ async def reading_submit(req:Request,id:str):
    selected=await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',attempt['id'])
    if selected and len(selected)!=40:return core.j({'error':'not_found'},409)
    questions=await con.fetch('''SELECT * FROM reading_questions WHERE passage_id=ANY($1::uuid[])''',passage_ids)
+   if attempt.get('score_policy_version')==SCORING_POLICY:
+    questions=[current_question(row) for row in questions]
    required_counts={}
    for q in questions:
     gid=str(q['group_id']) if q['group_id'] else f"passage:{q['passage_id']}"

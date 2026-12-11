@@ -144,7 +144,7 @@ async def course(req, user, path, q):
             WHERE l.id=$1 AND {live('l')}''', lesson_id,user['id'])
         if not row:
             return {'detail': None}
-        opened = await can_read_course_lesson(con,user,lesson_id)
+        opened = await can_read_course_lesson(con,user,lesson_id,review=True)
         note = await con.fetchval('SELECT body FROM lesson_notes WHERE user_id=$1 AND lesson_id=$2',user['id'],lesson_id) if opened else None
         blocks = await material_blocks(con,'lesson',lesson_id) if opened else []
         detail={'ownerId':str(user['id']),'lesson':{'id':str(row['id']),'title':row['title'],'summary':row['summary'],

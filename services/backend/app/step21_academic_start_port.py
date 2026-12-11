@@ -5,6 +5,7 @@ reviewed omissions for 41-question source material.
 """
 from __future__ import annotations
 from fastapi import APIRouter,Request
+from .reading_editorial import SCORING_POLICY
 from . import main as core
 from .step17_mcq_port import staff, live
 
@@ -56,8 +57,8 @@ async def start(req:Request):
             if previous:return core.j({'id':str(previous['id'])},headers={'Cache-Control':'private, no-store'})
             rev=await con.fetchrow("""SELECT id FROM content_versions WHERE target_type='general_reading_set' AND target_id=$1
             AND status='published' ORDER BY version_no DESC LIMIT 1""",key)
-            attempt=await con.fetchrow('''INSERT INTO reading_attempts(user_id,passage_id,content_version_id)
-                VALUES($1,$2,$3) RETURNING id''',user['id'],slots[0]['passage_id'],rev['id'] if rev else None)
+            attempt=await con.fetchrow('''INSERT INTO reading_attempts(user_id,passage_id,content_version_id,score_policy_version)
+                VALUES($1,$2,$3,$4) RETURNING id''',user['id'],slots[0]['passage_id'],rev['id'] if rev else None,SCORING_POLICY)
             await con.execute('INSERT INTO reading_assessments(attempt_id,set_id,title) VALUES($1,$2,$3)',attempt['id'],key,set_row['title'])
             await con.executemany('INSERT INTO reading_assessment_passages(attempt_id,passage_id,passage_no) VALUES($1,$2,$3)',
                 [(attempt['id'],s['passage_id'],s['passage_no']) for s in slots])

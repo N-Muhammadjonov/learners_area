@@ -41,7 +41,7 @@ async def studio(con, user, video, req, *, standalone: bool = False):
 async def course_video(req,user,lesson_id):
     db=await core.pool()
     async with db.acquire() as con:
-        if not await can_read_course_lesson(con,user,lesson_id):
+        if not await can_read_course_lesson(con,user,lesson_id,review=True):
             return None
         video=await con.fetchrow(f'SELECT * FROM video_lessons WHERE lesson_id=$1 AND {live()} ORDER BY created_at,id LIMIT 1',lesson_id)
         return await studio(con,user,video,req) if video else None

@@ -473,6 +473,12 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
                 await conn.execute(f'UPDATE writing_feedback SET {column}=6.3 WHERE submission_id=$1',sid)
     assert await conn.fetchval("""SELECT count(*) FROM notifications
         WHERE user_id=$1 AND type='TEACHER_FEEDBACK_RECEIVED'""",learner['id'])==1
+    newer = await request(client,teacher,'POST','/api/assignments',json={
+        'title':'A new essay on public transport','targetUserId':str(learner['id']),
+        'relatedWritingPromptId':str(prompt)})
+    newer_id = newer['assignment']['id']
+    await request(client,learner,'POST','/api/assignments/'+newer_id+'/evaluate',409,json={})
+    assert not await conn.fetchval('SELECT completed_at FROM assignment_targets WHERE assignment_id=$1',newer_id)
     await conn.execute("INSERT INTO onboarding_profiles(user_id,target_band,exam_date) VALUES($1,7.5,now())",
                        learner['id'])
     self_journey=await request(client,learner,'GET','/api/academy/journey',params={'studentId':str(peer['id'])})
@@ -617,8 +623,17 @@ async def test_journey_projects_exact_practice_results_without_private_material(
        VALUES($1,1,'short_answer','short_answer','Write the place.','station','Private listening key')
        RETURNING id""",listening)
     attempt=await request(client,learner,'POST','/api/listening/attempts',json={'testId':str(listening)})
-    assert (await request(client,learner,'POST','/api/listening/attempts/'+attempt['id']+'/submit',
-                          json={'answers':[{'questionId':str(listening_question),'answer':'station'}]}))['score']==1
+    from app.listening_draft import listening_draft_hash
+    draft = {str(listening_question):'station'}
+    await conn.execute('INSERT INTO listening_drafts(attempt_id,answers,audio_position) VALUES($1,$2::jsonb,10)',
+                       attempt['id'],draft)
+    submit_path = '/api/listening/attempts/'+attempt['id']+'/submit'
+    answer_set = [{'questionId':str(listening_question),'answer':'station'}]
+    conflict = await request(client,learner,'POST',submit_path,409,
+                             json={'answers':answer_set,'expectedDraftHash':listening_draft_hash({},0)})
+    assert conflict['error']=='draft_conflict'
+    assert (await request(client,learner,'POST',submit_path,
+                          json={'answers':answer_set,'expectedDraftHash':listening_draft_hash(draft,10)}))['score']==1
     speaking=await request(client,learner,'POST','/api/speaking/attempts',json={'part':'general'})
     sid=speaking['attempt']['id']
     # Exercise submission with an isolated storage reference and the configured no-STT path.
@@ -817,3 +832,81 @@ async def test_fair_score_keeps_published_mock_and_excludes_pending_or_ungraded_
     assert (await averages(conn, learner['id']))['mocks'] == expected
     await conn.execute("UPDATE mock_attempts SET status='published' WHERE id=$1", attempt)
     assert (await averages(conn, learner['id']))['mocks'] == expected
+
+
+@pytest.mark.asyncio
+async def test_lesson_progress_requires_enrollment_and_completed_content_stays_readable(journey):
+    conn, client = journey
+    learner = await create_actor(conn, 'Course learner', 'student')
+    course = await conn.fetchval("INSERT INTO courses(slug,title) VALUES('lesson-scope','IELTS') RETURNING id")
+    module = await conn.fetchval('''INSERT INTO course_modules(course_id,slug,title,"order")
+        VALUES($1,'module','Module',1) RETURNING id''', course)
+    unit = await conn.fetchval('''INSERT INTO units(module_id,slug,title,"order")
+        VALUES($1,'unit','Unit',1) RETURNING id''', module)
+    lesson = await conn.fetchval('''INSERT INTO lessons(unit_id,slug,title,"order",publication_state,default_state)
+        VALUES($1,'lesson','Lesson',1,'published','available') RETURNING id''', unit)
+    endpoint = f'/api/lessons/{lesson}'
+    await request(client, learner, 'GET', endpoint, 404)
+    await request(client, learner, 'POST', endpoint+'/state', 404, json={'state':'in_progress'})
+    await conn.execute('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2)', learner['id'], course)
+    await request(client, learner, 'POST', endpoint+'/state', json={'state':'in_progress'})
+    await request(client, learner, 'POST', endpoint+'/state', json={'state':'completed'})
+    first = (await request(client, learner, 'GET', endpoint))['progress']
+    assert first['state'] == 'completed' and first['completedAt']
+    await request(client, learner, 'POST', endpoint+'/state', 409, json={'state':'in_progress'})
+    assert (await request(client, learner, 'GET', endpoint))['progress'] == first
+
+
+@pytest.mark.asyncio
+async def test_reading_editorial_edition_applies_to_new_attempt_without_regrading_legacy(journey):
+    from app.reading_editorial import SCORING_POLICY
+
+    conn, client = journey
+    learner = await create_actor(conn, 'New Reading learner', 'student')
+    historical = await create_actor(conn, 'Legacy Reading learner', 'student')
+    passage = await conn.fetchval("""INSERT INTO reading_passages(title,body_text,publication_state)
+        VALUES('The pesticide-free village',
+        'Residents said they gathered seeds from the surrounding area to sell for NPM in other villages.',
+        'published') RETURNING id""")
+    question = '19941ac4-92b2-5db6-81a8-db50bd7cfdab'
+    await conn.execute('''INSERT INTO reading_questions(id,passage_id,"order",type,type_code,question_text,
+        correct_answer,accepted_answers,explanation)
+        VALUES($1,$2,12,'short_answer','sentence_completion','What did the women collect?',
+        'neem cakes','["cakes"]'::jsonb,'Historical authored explanation')''', question, passage)
+    legacy = await conn.fetchval('INSERT INTO reading_attempts(user_id,passage_id) VALUES($1,$2) RETURNING id',
+                                 historical['id'], passage)
+    new = await request(client,learner,'POST','/api/reading/attempts',json={'passageId':str(passage)})
+    assert await conn.fetchval('SELECT score_policy_version FROM reading_attempts WHERE id=$1',new['id'])==SCORING_POLICY
+    corrected = await request(client,learner,'POST','/api/reading/attempts/'+new['id']+'/submit',
+                              json={'answers':[{'questionId':question,'answer':'seeds'}]})
+    assert corrected['score']==1
+    unchanged = await request(client,historical,'POST',f'/api/reading/attempts/{legacy}/submit',
+                              json={'answers':[{'questionId':question,'answer':'cakes'}]})
+    assert unchanged['score']==1
+    assert await conn.fetchval('SELECT correct_answer FROM reading_questions WHERE id=$1',question)=='neem cakes'
+
+
+@pytest.mark.asyncio
+async def test_article_progress_and_reward_roll_back_together(journey, monkeypatch):
+    from app import article_progress_port, coin_rewards
+    from unittest.mock import AsyncMock
+
+    conn, client = journey
+    learner = await create_actor(conn, 'Article learner', 'student')
+    monkeypatch.setattr(article_progress_port,'article_ids',lambda: {'test-article'})
+    monkeypatch.setattr(article_progress_port,'article_answer_key',lambda _: (('tree',),('forest',)))
+    monkeypatch.setattr(coin_rewards,'article_question_count',lambda _: 2)
+    endpoint = '/api/reading/articles/test-article/complete'
+    answers = {'answers':['tree','wrong']}
+    async def counts():
+        return await conn.fetchval("""SELECT count(*) FROM activity_events WHERE user_id=$1
+            AND type IN ('READING_ARTICLE_COMPLETIONS','READING_ARTICLE_PLAN_COMPLETED')""",learner['id'])
+    with monkeypatch.context() as failed:
+        failed.setattr(coin_rewards,'award_answers',AsyncMock(side_effect=asyncpg.PostgresError('synthetic write failure')))
+        await request(client,learner,'POST',endpoint,503,json=answers)
+    assert await counts() == 0
+    result = await request(client,learner,'POST',endpoint,json=answers)
+    assert (result['score'],result['total']) == (1,2)
+    assert await counts() == 2
+    assert await conn.fetchval("""SELECT (payload->>'score')::int FROM activity_events WHERE user_id=$1
+        AND type='READING_ARTICLE_PLAN_COMPLETED'""",learner['id']) == 1

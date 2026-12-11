@@ -11,6 +11,7 @@ from . import main as core
 from .lesson_writing_port import js_length
 from .notification_events import notify_teacher_feedback
 from .reading_draft import draft_hash, reading_clock, reading_deadline
+from .reading_editorial import SCORING_POLICY
 
 router=APIRouter()
 
@@ -93,8 +94,8 @@ async def start_reading(req:Request):
             if not version and row['source_ref']:
                 version=await con.fetchval('''SELECT id FROM content_versions WHERE module='reading' AND content_type IN ('general_set','passage')
                  AND source_ref=$1 AND status='published' ORDER BY CASE WHEN content_type='general_set' THEN 0 ELSE 1 END,version_no DESC LIMIT 1''',row['source_ref'])
-            created=await con.fetchval('''INSERT INTO reading_attempts(user_id,passage_id,content_version_id)
-               VALUES($1,$2,$3) RETURNING id''',u['id'],pid,version)
+            created=await con.fetchval('''INSERT INTO reading_attempts(user_id,passage_id,content_version_id,score_policy_version)
+               VALUES($1,$2,$3,$4) RETURNING id''',u['id'],pid,version,SCORING_POLICY)
     return core.j({'id':str(created)})
 
 @router.patch('/api/reading/attempts/{id}')
