@@ -7,7 +7,7 @@ from .browser_listening import content, mcq_rows
 from .step22_listening_submit import assigned_questions
 from .step17_listening_work_port import exam_results, speed_allowed
 from .listening_draft import listening_draft_hash
-from .listening_exam_clock import clock_payload, exam_deadline, source_exam_duration
+from .listening_exam_clock import clock_payload, exam_deadline, source_exam_duration, split_recording_parts
 from .listening_revision import revision_package
 
 
@@ -82,21 +82,18 @@ async def exam_payload(con, user, row, test, p, section=False):
         from .listening_exam_visuals import source_map
         diagram=source_map(test.get('source_id'))
     from .listening_exam_visuals import exam_parts
-    if test.get('source_id') == 'listening-test-1' and not section:
+    source_id = test.get('source_id')
+    if source_id in ('listening-test-1','listening-test-8') and not section:
         from .listening_runtime import question_stem
+        number = int(source_id.rsplit('-',1)[-1])
         for question in public_questions:
-            question['text'] = question_stem(1, question['number'], question['text'])
+            question['text'] = question_stem(number, question['number'], question['text'])
     cd_exam=exam_parts(test.get('source_id'),public_questions) if not section else None
     recording = safe_resource(test.get('audio_object_key')) if cd_exam else None
-    recording_parts = []
-    if recording:
-        from .step17_listening_course_port import CATALOGUE
-        media = CATALOGUE.get(test.get('source_id'), {}).get('media', [])
-        clips = [item for item in media if item['contentType'].startswith('audio/')]
-        if len(clips) > 1 and safe_resource(clips[0]['objectKey']) == recording:
-            recording_parts = [
-                {'url':safe_resource(item['objectKey']),'duration':item['durationSeconds']} for item in clips
-            ]
+    recording_parts = [
+        {'url':safe_resource(item['objectKey']),'duration':item['durationSeconds']}
+        for item in split_recording_parts(test.get('source_id'),test.get('audio_object_key'))
+    ] if recording else []
     duration=source_exam_duration(test.get('source_id'),test.get('audio_object_key'),p) if cd_exam else None
     deadline=exam_deadline(draft['audio_started_at'],duration) if draft else None
     return {'attemptId':str(row['id']),'testId':str(test['id']),'title':test['title'],'audioUrl':recording or test['audio_url'],

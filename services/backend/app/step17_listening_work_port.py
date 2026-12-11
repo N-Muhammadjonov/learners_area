@@ -32,6 +32,9 @@ async def prepare(req,id,require_questions=False):
         if detail=='sequence_locked':return None,core.j({'error':'sequence_locked'},403,PRIVATE)
         if not detail:return None,core.j({'error':'not_found'},404)
         pkg=detail[1]['payload'];pkg=json.loads(pkg) if isinstance(pkg,str) else pkg
+        if require_questions:
+            from .listening_runtime import corrected_grade_material
+            pkg,_=corrected_grade_material(detail[1].get('source_id'),pkg,[])
         if require_questions and not pkg.get('questions'):return None,core.j({'error':'authored_runtime_only'},409)
         required,active=await exam_gate(con,user,core.uuid_value(id))
     if required:return None,core.j({'error':'exam_in_progress' if active else 'exam_required'},409,PRIVATE)

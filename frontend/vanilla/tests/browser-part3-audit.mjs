@@ -420,6 +420,52 @@ try {
  const listeningMaterial={audioUrl:'/fixture-audio.wav',questions:[{id:'q1',questionText:'A synthetic Listening question'}]};
  const readingMaterial={passages:[{id:'p1',bodyText:'A synthetic Reading passage.'}],
   questions:[{id:'q1',questionText:'A synthetic Reading question'}]};
+ const parts=Array.from({length:4},(_,index)=>({url:'/fixture-mock-part-'+(index+1)+'.wav',duration:4}));
+ for(const resume of [false,true]){
+  const playback=[],served=new Set();
+  const startMs=resume?9000:0;
+  await check('Mock split recording '+(resume?'resumes inside Part 3':'plays all four Parts without restarting the exam'),async page=>{
+   await mockBoot(page);
+   const audio=page.locator('[data-mock-audio-player]');
+   try{await page.locator('[data-mock-listening-status="playing"]').waitFor({timeout:9000});}
+   catch(error){
+    const state=await audio.evaluate(node=>({time:node.currentTime,duration:node.duration,
+     readyState:node.readyState,seekable:Array.from({length:node.seekable.length},(_,i)=>[node.seekable.start(i),node.seekable.end(i)])}));
+    throw new Error('Mock did not start: '+JSON.stringify(state),{cause:error});
+   }
+   const position=await audio.evaluate(node=>[node.currentSrc.split('/').at(-1),node.currentTime]);
+   assert.equal(position[0],resume?'fixture-mock-part-3.wav':'fixture-mock-part-1.wav');
+   if(resume)assert.ok(position[1]>=.95&&position[1]<3,'Unexpected resumed position: '+position[1]);
+   await page.locator('[data-mock-listening-status="completed"]').waitFor({timeout:24000});
+   assert.deepEqual([...served],parts.slice(resume?2:0).map(track=>track.url));
+   assert.deepEqual(playback.filter(item=>item.action!=='heartbeat').map(item=>[item.action,item.positionMs]),
+    [[resume?'resume':'start',startMs],['complete',16000]]);
+  },{routes:async(route,url)=>{
+   if(url.pathname===draftPath){
+    const snapshot=mockSnapshot(),section=snapshot.attempt.sections[0];
+    Object.assign(section,{skill:'listening',playback:{status:resume?'interrupted':'not_started',positionMs:startMs},
+     material:{audioUrl:parts[0].url,recordingParts:parts,questions:Array.from({length:40},(_,index)=>({
+      id:'fixture-'+index,questionNo:index+1,sectionNo:Math.floor(index/10)+1,
+      type:'short_answer',questionText:'Synthetic answer '+(index+1),
+     }))}});
+    await route.fulfill({json:snapshot});return true;
+   }
+   if(parts.some(track=>track.url===url.pathname)){
+    served.add(url.pathname);
+    const match=route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start=Number(match?.[1]??0),end=Math.min(wav.length-1,match?.[2]?Number(match[2]):Infinity);
+    await route.fulfill({status:match?206:200,body:wav.subarray(start,end+1),contentType:'audio/wav',
+     headers:{'Accept-Ranges':'bytes',...(match?{'Content-Range':`bytes ${start}-${end}/${wav.length}`}:{})}});
+    return true;
+   }
+   if(url.pathname===draftPath+'/listening/playback'){
+    const action=route.request().postDataJSON();playback.push(action);
+    await route.fulfill({json:{playback:{status:action.action==='complete'?'completed':'playing',positionMs:action.positionMs}}});
+    return true;
+   }
+   return false;
+  }});
+ }
  await check('Mock section transition releases a playing Listening audio element',async page=>{
   await mockBoot(page);
   const audio=page.locator('[data-mock-audio-player]');

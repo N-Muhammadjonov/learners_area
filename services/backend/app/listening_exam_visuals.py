@@ -65,7 +65,7 @@ def source_map(source):
 PART_TAGS = frozenset('div section span p strong b em i br hr ul ol li table thead tbody tfoot tr th td h1 h2 h3 h4 label input select option main textarea button a img svg'.split()) | TAGS
 SHELL_PATTERN = re.compile(r'<div class="exam-root\b[^>]*id="examRoot".*?</div></div>(?=`\))', re.S)
 MAP_18 = 'https://ia601408.us.archive.org/3/items/skrinshot-2026-10-02-133313/Skrinshot%202026-10-02%20133313.png'
-PART_ATTRIBUTES = frozenset('class id type name aria-label colspan rowspan placeholder data-q data-qnum data-group data-question data-code data-label data-placeholder data-pair-qs data-pair-group data-max data-ldm-group data-radio style for role title alt aria-hidden aria-modal aria-labelledby aria-pressed min max step disabled draggable target rel tabindex'.split())
+PART_ATTRIBUTES = frozenset('class id type name aria-label colspan rowspan placeholder data-q data-qnum data-group data-question data-code data-label data-placeholder data-pair-qs data-pair-group data-max data-ldm-group data-reusable data-radio style for role title alt aria-hidden aria-modal aria-labelledby aria-pressed min max step disabled draggable target rel tabindex'.split())
 PART_STYLES = frozenset('margin margin-top margin-bottom margin-left margin-right padding padding-top padding-bottom padding-left padding-right width min-width max-width height min-height display gap column-gap row-gap grid-template-columns grid-column flex flex-wrap flex-direction justify-content align-items text-align font-size font-weight border border-color border-width border-style border-collapse border-bottom color background-color vertical-align white-space line-height border-radius font-family list-style columns background'.split())
 
 
@@ -179,6 +179,10 @@ def pinned_exam_parts(source: str) -> tuple[tuple, dict, dict[int, tuple[tuple[s
 def exam_parts(source: str | None, questions: list[dict]) -> dict | None:
     if not source or len(questions)!=40:return None
     pinned=pinned_exam_parts(source)
+    if source in ('listening-test-1','listening-test-8'):
+        from .listening_runtime import question_stem
+        number=int(source.rsplit('-',1)[1])
+        questions=[{**row,'text':question_stem(number,row['number'],row['text'])} for row in questions]
     if not pinned or pinned[0] != source_signature(questions, 'number', 'section', 'text'):
         return None
     _, parts, choices = pinned

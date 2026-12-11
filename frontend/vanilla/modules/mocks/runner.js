@@ -8,6 +8,7 @@
 import {sessionDraft} from '../../js/session-draft.js';
 import {el, listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
+import {recordingSeekReady} from '../listening/exam-recording.js';
 import {createLocalTranscriptCapture} from './local-transcript.js';
 import {renderObjectiveMaterial,renderObjectiveReview} from './objective-material.js';
 import {renderMockPreview} from './preview.js';
@@ -1521,14 +1522,33 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
       if (sec.skill === 'listening' && listeningController) {
         const sectionLife=new AbortController(),sectionSignal=sectionLife.signal;
         const pbState = listeningController.getState();
+        let end=0;
+        const tracks=(mat.recordingParts??[]).map(({url,duration})=>{
+          const start=end;
+          end+=duration;
+          return {url,start,end,duration};
+        });
+        if(!tracks.length)tracks.push({url:mat.audioUrl,start:0,end:Infinity,duration:Infinity});
+        const trackAt=position=>{
+          const index=tracks.findIndex(track=>position<track.end);
+          return index<0?tracks.length-1:index;
+        };
+        let authorizedSec=(pbState.positionMs||0)/1000;
+        let trackIndex=trackAt(authorizedSec);
         const audioEl = el('audio', {
           preload: 'auto',
-          src: mat.audioUrl,
+          src: tracks[trackIndex].url,
           hidden: true,
           'data-mock-audio-player': '',
         });
         let playbackAuthorized = false;
-        let authorizedSec = ((pbState.positionMs || 0) / 1000);
+        const localPosition=()=>Math.max(0,authorizedSec-tracks[trackIndex].start);
+        const wholePosition=()=>tracks[trackIndex].start+(audioEl.currentTime||0);
+        const switchTrack=index=>{
+          if(index===trackIndex)return;
+          trackIndex=index;
+          audioEl.src=tracks[index].url;
+        };
         const statusLine = el('p', {
           class: 'text-xs font-medium', role:'status', 'aria-live':'polite',
           'data-mock-listening-status': pbState.status,
@@ -1552,9 +1572,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
 
         // Enforce no user scrub/seek on the underlying audio element
         listen(audioEl, 'seeking', () => {
-          if (Math.abs((audioEl.currentTime || 0) - authorizedSec) > 1.5) {
+          if (Math.abs((audioEl.currentTime || 0) - localPosition()) > 1.5) {
             try {
-              audioEl.currentTime = authorizedSec;
+              audioEl.currentTime = localPosition();
             } catch {
               // ignore
             }
@@ -1563,11 +1583,11 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
 
         let lastHeartbeat=0, heartbeatPending=false;
         listen(audioEl, 'timeupdate', () => {
-          authorizedSec = Math.max(authorizedSec, Math.floor(audioEl.currentTime || 0));
+          authorizedSec = Math.max(authorizedSec, wholePosition());
           if(audioEl.paused||heartbeatPending||Date.now()-lastHeartbeat<10000)return;
           lastHeartbeat=Date.now();
           heartbeatPending=true;
-          void listeningController.reportProgress(Math.floor(audioEl.currentTime*1000)).catch(err=>{
+          void listeningController.reportProgress(Math.floor(authorizedSec*1000)).catch(err=>{
             const code=err?.data?.error?.code||err?.code;
             if(code==='listening_already_playing_in_other_tab'){
               playbackAuthorized = false;
@@ -1581,7 +1601,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           if(!audioEl.ended&&(playbackAuthorized||!audioEl.paused)){
             playbackAuthorized = false;
             audioEl.pause();
-            void listeningController.reportNetworkInterruption(Math.floor(audioEl.currentTime*1000),true);
+            void listeningController.reportNetworkInterruption(Math.floor(Math.max(authorizedSec,wholePosition())*1000),true);
           }
         };
         if(typeof window!=='undefined')listen(window,'pagehide',leave,sectionSignal);
@@ -1625,7 +1645,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
             try{
               if(playbackAuthorized){
                 playbackAuthorized=false;
-                await listeningController.reportNetworkInterruption(Math.floor((audioEl.currentTime||authorizedSec)*1000));
+                await listeningController.reportNetworkInterruption(Math.floor(Math.max(authorizedSec,wholePosition())*1000));
               }
               if(sectionSignal.aborted)return;
               audioEl.load();
@@ -1648,7 +1668,9 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           clearStall();
           playBtn.disabled=true;
           try {
-            await listeningController.markCompleted(Math.floor((audioEl.duration || authorizedSec)*1000));
+            const declaredEnd=tracks[trackIndex].end;
+            const duration=Number.isFinite(declaredEnd)?declaredEnd:audioEl.duration||authorizedSec;
+            await listeningController.markCompleted(Math.floor(duration*1000));
             statusLine.setAttribute('data-mock-listening-status','completed');
             statusLine.textContent=playBtn.textContent=L.listeningCompleted;
           } catch (error) {
@@ -1660,7 +1682,13 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
             playBtn.hidden=true;
           }
         }
-        listen(audioEl,'ended',completePlayback,sectionSignal);
+        listen(audioEl,'ended',()=>{
+          if(trackIndex===tracks.length-1){void completePlayback();return;}
+          clearStall();
+          authorizedSec=tracks[trackIndex].end;
+          switchTrack(trackIndex+1);
+          void playListening();
+        },sectionSignal);
 
         async function playListening() {
           if (playbackPending || sectionSignal.aborted || !audioEl.paused || listeningController.getState().status==='completed') return;
@@ -1673,7 +1701,12 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
               const nextState = await listeningController.requestStartOrResume();
               if (sectionSignal.aborted) return;
               authorizedSec = (nextState.positionMs || 0) / 1000;
-              if (authorizedSec > 0) audioEl.currentTime = authorizedSec;
+              switchTrack(trackAt(authorizedSec));
+              const offset=localPosition();
+              if(offset>0){
+                audioEl.currentTime=offset;
+                if(tracks.length>1)await recordingSeekReady(audioEl,offset,sectionSignal);
+              }
               playbackAuthorized = true;
             }
             await audioEl.play();

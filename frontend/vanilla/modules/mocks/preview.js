@@ -12,7 +12,10 @@ export function renderMockPreview(data,{signal,locale='uz',onClose}){
   const show=(slot)=>{
     const material=data.materials[slot];if(!material||!Object.keys(material).length){stage.replaceChildren(el('p',{},uz?'Material topilmadi.':'Material unavailable.'));return;}
     if(slot==='reading'||slot==='listening'){
-      const audio=slot==='listening'?el('audio',{src:material.audioUrl,controls:'',preload:'metadata',class:'w-full'}):null;
+      const tracks=material.recordingParts??[{url:material.audioUrl}];
+      const audio=slot==='listening'?el('div',{class:'flex flex-col gap-2'},...tracks.map(({url},index)=>
+        el('div',{},tracks.length>1?el('span',{class:'text-sm'},'Part '+(index+1)):null,
+          el('audio',{src:url,controls:'',preload:'metadata',class:'w-full'})))):null;
       const content=renderObjectiveMaterial({material,skill:slot,answers:answers[slot],onAnswer:()=>{},signal,audioWidget:audio});
       stage.replaceChildren(content);
     }else if(slot==='speaking'){
