@@ -5,5 +5,6 @@
   "supabase/migrations/20261201080100_mock_grading_current_and_export_retries.sql",
   "supabase/migrations/20261201080300_translation_answer_claim.sql",
   "supabase/migrations/20261201080301_vocabulary_usage_evaluation_reference.sql",
-  "supabase/migrations/20261201080302_learning_evaluation_recovery.sql"
+  "supabase/migrations/20261201080302_learning_evaluation_recovery.sql",
+  "supabase/migrations/20261211092500_activity_events_user_history_index.sql"
 ]

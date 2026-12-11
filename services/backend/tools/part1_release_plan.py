@@ -1,4 +1,4 @@
-"""Apply and verify the four audited schema changes in the guarded release."""
+"""Apply and verify the audited schema changes in the guarded release."""
 from __future__ import annotations
 
 import hashlib
@@ -15,6 +15,7 @@ MIGRATIONS = (
     '20261130025000_finance_audit_append_only.sql',
     '20261130032500_branch_receivable_openings.sql',
     '20261130033000_telegram_update_leases.sql',
+    '20261211092500_activity_events_user_history_index.sql',
 )
 ASSESSMENT_FOREIGN_KEYS = (
     'writing_translation_answers_sentence_id_fkey',
@@ -81,8 +82,19 @@ async def verify_upgrade(conn: asyncpg.Connection) -> dict:
         WHERE indisvalid AND indrelid IN ('public.writing_submissions'::regclass,'public.writing_feedback'::regclass)
           AND indexrelid IN (to_regclass('public.writing_submissions_user_latest_idx'),
                              to_regclass('public.writing_feedback_submission_latest_idx'))""")
-    if foreign_keys != len(ASSESSMENT_FOREIGN_KEYS) or triggers != 3 or not leases or indexes != 2:
+    activity_index = await conn.fetchval("""SELECT EXISTS (
+        SELECT 1 FROM pg_index i
+        JOIN pg_class c ON c.oid=i.indexrelid
+        JOIN pg_am a ON a.oid=c.relam
+        WHERE i.indexrelid=to_regclass('public.activity_events_user_created_perf')
+          AND i.indrelid='public.activity_events'::regclass AND a.amname='btree'
+          AND i.indisvalid AND i.indisready AND i.indislive AND NOT i.indisunique AND i.indpred IS NULL
+          AND i.indnatts=2 AND i.indnkeyatts=2
+          AND pg_get_indexdef(i.indexrelid,1,false)='user_id' AND i.indoption[0]=0
+          AND pg_get_indexdef(i.indexrelid,2,false)='created_at' AND i.indoption[1]=3
+    )""")
+    if foreign_keys != len(ASSESSMENT_FOREIGN_KEYS) or triggers != 3 or not leases or indexes != 2 or not activity_index:
         raise ValueError('Audit schema verification failed')
     return {**result, 'part1_migrations': len(MIGRATIONS), 'protected_assessment_keys': foreign_keys,
             'audit_triggers': triggers, 'telegram_leases': leases, 'writing_indexes': indexes,
-            'branch_openings': await opening_count(conn)}
+            'activity_history_index': activity_index, 'branch_openings': await opening_count(conn)}

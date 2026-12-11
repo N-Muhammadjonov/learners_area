@@ -292,10 +292,12 @@ async def test_audit_release_rehearses_protected_history_and_branch_backfill(
                 await conn.execute(path.read_text())
         branch = await conn.fetchval("INSERT INTO academy_branches(slug,name) VALUES('qa-branch','Test branch') RETURNING id")
         await conn.execute("UPDATE users SET academy_branch_id=$1 WHERE role='student'", branch)
+        assert await conn.fetchval("SELECT to_regclass('public.activity_events_user_created_perf')") is None
         assert await audit.upgrade(conn) == list(audit.MIGRATIONS)
         report = await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part1')
         assert report['result'] == 'applied' and report['restore_rehearsal'] == 'passed'
-        assert report['verification']['part1_migrations'] == 4
+        assert report['verification']['part1_migrations'] == 5
+        assert report['verification']['activity_history_index'] is True
         assert report['verification']['branch_openings'] == 1
         assert await audit.upgrade(conn) == []
         assert (await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part1'))['result'] == 'already_applied'

@@ -106,5 +106,9 @@
   "20261206151500_crime_natural_examples.sql": {
     "sha256": "f308524d4c5246b100eece12ec22c4ce0d320e2f428f1652ff4d811065a96151",
     "release": "crime-examples"
+  },
+  "20261211092500_activity_events_user_history_index.sql": {
+    "sha256": "7977e819cfda21c0336792dbac3fcfde79f0844be851c9ceb110d5982d1efb26",
+    "release": "part1"
   }
 }
