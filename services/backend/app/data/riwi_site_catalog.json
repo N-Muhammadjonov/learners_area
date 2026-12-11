@@ -2254,13 +2254,13 @@
     "services/backend/app/riwi_site.py": "5a9a98a38cfb9cea0000498f96aaeb9dd76b9ba7e2776964f4caed978213cbaa",
     "services/backend/app/riwi_workflows.py": "f87eba619d439679888183af972e66c77034902e9223f7abefe9c21141b8d66e",
     "services/backend/app/academy_workbench.py": "ea21e6c76f5fdf29e67579058f4d848a306775f14696ad31bf6feb9616a4186f",
-    "services/backend/app/academy_workbench_port.py": "14f3549b4396657acd6c105194368f3585b4db2f9a025cc69786a1b038c4bf6a",
+    "services/backend/app/academy_workbench_port.py": "e36aa1dfcfac275b861f465f951b0dcf3ed7eee58043edfefc5e1c37f87f4f87",
     "services/backend/app/academy_ai_tools.py": "3dd23b822612cd871b82cb14002693bf297bdc4fec794f4404022f40e81a6948",
     "services/backend/app/academy_assistant.py": "9bf963ba63dd5257c8f080b6a611bbeea9eb2bdbc650fe44706ecba5011d439b",
     "services/backend/app/academy_assistant_port.py": "d6eb99d90baac0dc9af9ed57f459c964edbbd2ac0dc663a9ce5ba518152070bf",
-    "services/backend/app/tuition_ledger.py": "87db74e74a274119ddfbb09bf310d938566e1cbcec599f558e0a8043e33f56c3",
+    "services/backend/app/tuition_ledger.py": "563c66cf9f66a0f9d354bf6649c0538cfec7f6ada6c0699d6dac2be5e50ac2c1",
     "services/backend/app/prepaid_services.py": "33f7211031b2677acf67fa753344733d6a5a31004bc21edde357f34ddf95a048",
-    "services/backend/app/self_service_payments.py": "59cd0b3ef8c0cde60478500cab74ccc73d94b3afd11bf47194f1dd9e38e2a648",
-    "services/backend/app/finance_balance_packets.py": "5bc8b260d955d92d30fc95205af2be7aabe7db3f1d422ed1322af6126252d214"
+    "services/backend/app/self_service_payments.py": "0b3efab6967f961835a6aff6c8db986d88e95d9306738c5441a3d56f3d7a86a9",
+    "services/backend/app/finance_balance_packets.py": "b018503481ddbfe80d40af64a544c1a6cff65e171b9dc1c296df7a1a50364b9d"
   }
 }

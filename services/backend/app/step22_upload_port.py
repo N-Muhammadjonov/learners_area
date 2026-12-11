@@ -115,13 +115,13 @@ async def upload_intent(req:Request):
                 ON CONFLICT (id) DO NOTHING RETURNING id""",new_id,u['id'],material_id,attempt_id,purpose,kind,
                 obj_key,b['filename'][:255],canonical[:120],size,direct)
             if inserted is None:return friendly_error('idempotency_conflict',409)
-        url=None
-        if direct:
-            def signed_url():
-                s3,bucket=_client()
-                return s3.generate_presigned_url('put_object',Params={'Bucket':bucket,'Key':obj_key,'ContentType':canonical,
-                    'ContentLength':size,'IfNoneMatch':'*'},ExpiresIn=300)
-            url=await run_io(signed_url)
+    url=None
+    if direct:
+        def signed_url():
+            s3,bucket=_client()
+            return s3.generate_presigned_url('put_object',Params={'Bucket':bucket,'Key':obj_key,'ContentType':canonical,
+                'ContentLength':size,'IfNoneMatch':'*'},ExpiresIn=300)
+        url=await run_io(signed_url)
     return core.j({'ok':True,'uploadId':str(new_id),'objectKey':obj_key,'mode':'direct' if direct else 'proxy',
         'uploadUrl':url,'contentType':canonical,'uploadHeaders':{'If-None-Match':'*'} if direct else {},
         'expiresInSeconds':300 if direct else 900,'finalized':bool(existing and existing['status'] in ('finalized','attached'))})

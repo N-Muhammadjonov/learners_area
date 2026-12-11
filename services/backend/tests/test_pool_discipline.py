@@ -27,12 +27,18 @@ async def test_exhausted_pool_waits_are_bounded_and_later_requests_recover():
     raw=OneConnection(object());pool=db.BoundedPool(raw,.05)
     async with pool.acquire():
         start=time.monotonic()
-        with pytest.raises(TimeoutError):
+        with pytest.raises(db.DatabaseAcquireTimeout) as exhausted:
             async with pool.acquire(timeout=100):pass
+        assert json.loads(db.db_failure(exhausted.value).body)['reason'] == 'pool_timeout'
         assert time.monotonic()-start<.5
         assert raw.active==1
     async with pool.acquire():assert raw.active==1
     assert raw.active==0 and raw.timeouts==[.05,.05,.05]
+
+
+def test_database_failure_keeps_connection_and_query_timeouts_distinct():
+    assert json.loads(db.db_failure(db.DatabaseConnectTimeout()).body)['reason'] == 'unreachable'
+    assert json.loads(db.db_failure(TimeoutError()).body)['reason'] == 'query_timeout'
 
 
 @pytest.mark.asyncio

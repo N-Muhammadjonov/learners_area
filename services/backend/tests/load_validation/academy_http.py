@@ -32,8 +32,8 @@ async def seed() -> tuple[list[dict], dict]:
         for migration in sorted((BACKEND/'migrations').glob('*.sql')):
             if migration.name not in deferred:
                 for chunk in migration.read_text().split('--> statement-breakpoint'):
-                    sql = '\n'.join(line for line in chunk.splitlines() if not line.lstrip().startswith('--'))
-                    if sql.strip():
+                    sql = chunk.strip()
+                    if any(line.strip() and not line.lstrip().startswith('--') for line in sql.splitlines()):
                         await connection.execute(sql)
         for relative in json.loads((BACKEND/'tests/platform-migrations.json').read_text()):
             await connection.execute((ROOT/relative).read_text())

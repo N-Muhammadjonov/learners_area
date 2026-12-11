@@ -629,6 +629,14 @@ async def test_provider_proof_settles_a_pending_intent_exactly_once(database):
         _, _, again = await ledger.confirm_provider_payment(
             con, provider='payme', provider_transaction_id='PAYME-SETTLE', proof=proof)
         assert again is True
+    with pytest.raises(LedgerError, match='proof_amount_mismatch'):
+        await ledger.confirm_provider_payment(
+            con, provider='payme', provider_transaction_id='PAYME-SETTLE',
+            payment_id=settled['id'], proof={**proof, 'amountMinor': 1})
+    with pytest.raises(LedgerError, match='provider_intent_not_found'):
+        await ledger.confirm_provider_payment(
+            con, provider='payme', provider_transaction_id='PAYME-SETTLE',
+            payment_id=uuid4(), proof=proof)
     assert await con.fetchval('SELECT count(*) FROM tuition_payments') == 1
     assert await con.fetchval('SELECT count(*) FROM tuition_payment_allocations') == 1
     assert await con.fetchval('SELECT count(*) FROM finance_journal_entries') == 2
@@ -1267,6 +1275,29 @@ async def test_a_provider_reference_cannot_be_reused_for_a_different_amount(data
     assert exc.value.code == 'idempotency_conflict'
     assert 'amountMinor' in exc.value.details['mismatched']
     assert await con.fetchval('SELECT count(*) FROM tuition_payments') == 1
+
+
+@pytest.mark.asyncio
+async def test_idempotency_key_cannot_be_hidden_by_a_matching_provider_reference(database):
+    con, _, people = database
+    fields = dict(actor_user_id=people['admin'], student_user_id=people['student'],
+                  amount_minor=600_000, method='provider', provider='payme')
+    await ledger.record_payment(con, **fields, provider_transaction_id='first-provider-order',
+                                idempotency_key='first-browser-key')
+    other, _, _ = await ledger.record_payment(con, **fields, provider_transaction_id='other-provider-order',
+                                              idempotency_key='other-browser-key')
+
+    async with con.transaction():
+        await con.execute('SET LOCAL enable_indexscan=off; SET LOCAL enable_bitmapscan=off')
+        with pytest.raises(LedgerError) as exc:
+            await ledger.record_payment(con, **fields, provider_transaction_id='first-provider-order',
+                                        idempotency_key='other-browser-key')
+
+    assert exc.value.code == 'idempotency_conflict'
+    assert exc.value.details['existingPaymentId'] == str(other['id'])
+    assert 'providerTransactionId' in exc.value.details['mismatched']
+    assert await con.fetchval('SELECT count(*) FROM tuition_payments') == 2
+    assert await con.fetchval('SELECT count(*) FROM finance_journal_entries') == 0
 
 
 @pytest.mark.asyncio

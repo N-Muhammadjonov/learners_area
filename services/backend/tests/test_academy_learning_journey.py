@@ -66,8 +66,8 @@ async def journey(monkeypatch, request):
         for file in sorted((BACKEND/'migrations').glob('*.sql')):
             if file.name not in deferred and file.name < getattr(request, 'param', '9999'):
                 for sql in file.read_text().split('--> statement-breakpoint'):
-                    statement = '\n'.join(line for line in sql.splitlines() if not line.lstrip().startswith('--'))
-                    if statement.strip():
+                    statement = sql.strip()
+                    if any(line.strip() and not line.lstrip().startswith('--') for line in statement.splitlines()):
                         try:
                             await conn.execute(statement)
                         except Exception as exc:
@@ -584,6 +584,19 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
     assert any(line['source_id']==receipt['payment']['id'] for line in lines)
     checks = await request(client,owner,'GET',finance+'/reconciliation')
     assert checks['journal']['balanced'] and checks['summary']['ok']
+
+
+@pytest.mark.asyncio
+async def test_student_report_binds_native_postgres_timestamps_and_records_download(journey):
+    conn, client = journey
+    learner = await create_actor(conn, 'Report learner', 'student')
+    report = await request(client, learner, 'GET', '/api/reports?scope=student&period=on_demand&format=json&lang=en')
+    assert report['scope']['subjectId'] == str(learner['id'])
+    assert next(metric for metric in report['metrics'] if metric['key'] == 'reading.completed')['value'] == 0
+    actions = await conn.fetch("""SELECT action FROM audit_log
+        WHERE actor_user_id=$1 AND metadata->>'reportId'=$2 ORDER BY action""",
+        learner['id'], report['reportId'])
+    assert [entry['action'] for entry in actions] == ['report.downloaded', 'report.generated']
 
 
 @pytest.mark.asyncio

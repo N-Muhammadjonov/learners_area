@@ -26,7 +26,10 @@ async def finance_balance_packet(req: Request,studentIds: str=Query(...,max_leng
         async with pool.acquire() as conn,conn.transaction(isolation='repeatable_read',readonly=True):
             rows=await packets.read_accounts(conn,students)
     except LookupError:return core.j({'error':'student_not_found'},404,PRIVATE)
-    content,filename=packets.build_packet(rows)
+    try:
+        content, filename = await core.run_blocking(packets.build_packet, rows)
+    except core.WorkBusy:
+        return core.unavailable('blocking_work_busy')
     return Response(content,media_type='application/zip',headers={**PRIVATE,
         'Content-Disposition':f'attachment; filename="{filename}"','X-Content-Type-Options':'nosniff'})
 

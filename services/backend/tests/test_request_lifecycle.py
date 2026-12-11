@@ -12,9 +12,9 @@ from starlette.responses import JSONResponse
 from app.request_lifecycle import RequestBudget, WorkerControl, WorkBusy
 
 
-async def request(app, path='/api/view', method='GET', receive=None):
+async def request(app, path='/api/view', method='GET', receive=None, *, query=b''):
     scope = {'type':'http','asgi':{'version':'3.0','spec_version':'2.4'},'http_version':'1.1',
-             'path':path,'raw_path':path.encode(),'query_string':b'','method':method,
+             'path':path,'raw_path':path.encode(),'query_string':query,'method':method,
              'headers':[],'scheme':'http','server':('testserver',80),'client':('127.0.0.1',1)}
     sent=[]
     async def body():return {'type':'http.request','body':b'','more_body':False}
@@ -71,6 +71,38 @@ def test_streams_and_large_work_do_not_consume_every_navigation_slot():
             assert status(await request(app))==200
         finally:release.set();await asyncio.gather(stream,upload)
         assert (state.active,state.bulk,state.streams)==(0,0,0)
+    asyncio.run(run())
+
+
+def test_student_json_reports_do_not_use_bulk_export_slots():
+    async def run():
+        control = WorkerControl()
+        release = asyncio.Event()
+        bulk_started = asyncio.Event()
+
+        async def slow_export(scope, receive, send):
+            if scope['query_string'] == b'scope=student&format=pdf':
+                bulk_started.set()
+                await release.wait()
+            await ok(scope, receive, send)
+
+        app = RequestBudget(slow_export, controller=control, ordinary=3, bulk=1)
+        state = control.state()
+        export = asyncio.create_task(request(app, '/api/reports', query=b'scope=student&format=pdf'))
+        await bulk_started.wait()
+        try:
+            student_summary = await request(app, '/api/reports', query=b'scope=student&format=json')
+            assert status(student_summary) == 200
+            assert state.bulk == 1
+            centre_summary = await request(app, '/api/reports', query=b'scope=owner&format=json')
+            assert status(centre_summary) == 503
+            duplicate_format = await request(app, '/api/reports', query=b'scope=student&format=json&format=zip')
+            assert status(duplicate_format) == 503
+        finally:
+            release.set()
+            assert status(await export) == 200
+        assert (state.active, state.bulk) == (0, 0)
+
     asyncio.run(run())
 
 
@@ -331,26 +363,53 @@ def test_storage_overload_is_not_misreported_as_a_missing_file(monkeypatch):
     with pytest.raises(WorkBusy):asyncio.run(storage.head_object('pending/test/audio.mp3'))
 
 
-def test_report_render_is_off_loop_and_keeps_both_required_audit_records(monkeypatch):
+@pytest.mark.parametrize('format_,off_loop', [('pdf', True), ('json', False)])
+def test_report_render_releases_database_and_keeps_both_required_audit_records(monkeypatch, format_, off_loop):
+    from contextlib import asynccontextmanager
     from starlette.requests import Request
     from app import main,step37_reports as reports
     thread=threading.get_ident();rendered=[]
     class Connection:
-        async def __aenter__(self):return self
-        async def __aexit__(self,*args):pass
-        def acquire(self):return self
+        leased = False
+        in_transaction = False
+
+        @asynccontextmanager
+        async def acquire(self):
+            assert not self.leased
+            self.leased = True
+            try:
+                yield self
+            finally:
+                self.leased = False
+
+        @asynccontextmanager
+        async def transaction(self):
+            assert self.leased
+            self.in_transaction = True
+            try:
+                yield
+            finally:
+                self.in_transaction = False
+
+    connection = Connection()
     monkeypatch.setattr(main,'current_user',AsyncMock(return_value={'id':'test','role':'student','name':'Isolated'}))
-    monkeypatch.setattr(main,'pool',AsyncMock(return_value=Connection()))
+    monkeypatch.setattr(main,'pool',AsyncMock(return_value=connection))
     monkeypatch.setattr(reports,'authorize',AsyncMock(return_value={'kind':'student','subjectId':'test'}))
     monkeypatch.setattr(reports,'snapshot',AsyncMock(return_value={'reportId':'isolated','schemaVersion':'test','timezone':'Asia/Tashkent','metrics':[]}))
-    audit=AsyncMock();monkeypatch.setattr(reports,'audit',audit)
-    def render(*args):
-        assert threading.get_ident()!=thread;rendered.append(True);return b'isolated-pdf'
+    async def assert_audit_transaction(*args):
+        assert connection.in_transaction
+    audit=AsyncMock(side_effect=assert_audit_transaction);monkeypatch.setattr(reports,'audit',audit)
+    def render(_snapshot, fmt, _lang):
+        assert fmt == format_
+        assert (threading.get_ident() != thread) is off_loop
+        assert not connection.leased
+        rendered.append(True)
+        return b'isolated-report'
     monkeypatch.setattr(reports,'render',render)
     req=Request({'type':'http','method':'GET','path':'/api/reports','headers':[],
-                 'query_string':b'scope=student&period=on_demand&format=pdf'})
+                 'query_string':f'scope=student&period=on_demand&format={format_}'.encode()})
     response=asyncio.run(reports.reports(req))
-    assert response.status_code==200 and response.body==b'isolated-pdf' and rendered==[True]
+    assert response.status_code==200 and response.body==b'isolated-report' and rendered==[True]
     assert [call.args[2] for call in audit.await_args_list]==['report.generated','report.downloaded']
 
 
