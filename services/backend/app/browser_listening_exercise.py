@@ -82,6 +82,10 @@ async def exam_payload(con, user, row, test, p, section=False):
         from .listening_exam_visuals import source_map
         diagram=source_map(test.get('source_id'))
     from .listening_exam_visuals import exam_parts
+    if test.get('source_id') == 'listening-test-1' and not section:
+        from .listening_runtime import question_stem
+        for question in public_questions:
+            question['text'] = question_stem(1, question['number'], question['text'])
     cd_exam=exam_parts(test.get('source_id'),public_questions) if not section else None
     recording = safe_resource(test.get('audio_object_key')) if cd_exam else None
     recording_parts = []

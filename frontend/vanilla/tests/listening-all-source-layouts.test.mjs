@@ -55,6 +55,14 @@ for(let number=1;number<=32;number++)test('Listening '+number+' preserves all fo
    assert.equal(root.querySelectorAll('[data-qnav]').length,40);
    assert.equal(root.querySelectorAll('[data-qgroup]:not(.hidden) [data-qnav]').length,10);
    assert.equal(root.getElementById('examPartTitle').textContent,'SECTION '+part);
+   const next=root.getElementById('nextPartAction'),submit=root.getElementById('submitTest');
+   assert.equal(next.hidden,part===4);
+   assert.equal(submit.hidden,part!==4);
+   if(part<4){
+    h.click(next);
+    assert.equal(root.getElementById('examPartTitle').textContent,'SECTION '+(part+1));
+    h.click(root.querySelector('[data-part="'+part+'"]'));
+   }
    const control=paper.querySelector('input[type="text"],input:not([type])');
    if(control){
     const id=ID(Number(control.dataset.listeningSourceQuestion));

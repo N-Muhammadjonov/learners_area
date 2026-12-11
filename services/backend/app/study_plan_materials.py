@@ -19,7 +19,7 @@ from .study_plan_owner_curriculum import (owner_listening_mcq_ordinal,
     owner_speaking_part, owner_writing_assignments)
 from .study_plan_personalization import Personalization, essay_day
 from .study_plan_speaking import load_speaking_topics
-from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog, writing_grammar_title
+from .study_plan_thirty import RETIRED_WRITING_GRAMMAR, level_range, read_grammar_catalog, writing_grammar_title, writing_course_plan_task
 from .vocabulary_packs_port import available_topic_packs
 from .writing_course import is_current_unit
 
@@ -91,7 +91,7 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                      *, revision: int = 1,
                      intensive: bool = False,
                      personalization: Personalization | None = None,
-                     level: str = "B1") -> list[dict]:
+                     level: str = "B1", daily_full_tests: bool = False) -> list[dict]:
     """Owner IELTS Academic: build from passages and question types to full papers.
 
     Student schedules retain their existing Sunday full-test rule.
@@ -102,7 +102,7 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
     cursors: dict[str, int] = {}
     owner_writing = owner_writing_assignments([
         item for item in pools.get("writing_exam", []) if _usable(item)
-    ]) if intensive else {}
+    ]) if intensive and not daily_full_tests else {}
     result: list[dict] = []
     practiced = personalization.practiced if personalization else frozenset()
     general = sorted((pools.get("general_reading") or []), key=_general_order)
@@ -161,8 +161,17 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                 choices["speaking"] = ("speaking_part3" if week >= 2 and number % 2
                                        else "speaking_part2")
         tasks = list(day["tasks"])
-        mcq_day = owner_listening_mcq_ordinal(number) if intensive else None
+        mcq_day = owner_listening_mcq_ordinal(number) if intensive and not daily_full_tests else None
         for slot, task in enumerate(tasks):
+            if daily_full_tests and task.kind == "writing":
+                tasks[slot] = writing_course_plan_task(number, task.slot, task.minutes)
+                continue
+            if daily_full_tests and task.kind == "listening":
+                tests = pools["listening"]
+                material = tests[(number - 1) % len(tests)]
+                tasks[slot] = replace(task, title=material["title"], href=material["href"],
+                                      source_key=material["source_key"])
+                continue
             if intensive and task.kind == "writing":
                 title, href, source_key = owner_writing[number]
                 tasks[slot] = replace(task, title=title, href=href, source_key=source_key)
@@ -433,13 +442,13 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
         except Exception:
             LOG.exception("Listening section plan catalogue unavailable")
         if not pools.get("listening_section"):
-            from .step17_mcq_port import programme_snapshot
+            from .step17_mcq_port import mcq_display_day, programme_snapshot
             programme = await programme_snapshot(con, user)
             pools["listening_mcq"] = [
-                {"source_key": f"listening-mcq:{ordinal}",
-                 "title": f"Listening MCQ #{ordinal} — follow the question steps",
-                 "href": f"/app/listening/mcq/day/{ordinal}"}
-                for ordinal, row in enumerate(programme, 1)
+                {"source_key": f"listening-mcq:{row['program_ordinal']}",
+                 "title": f"Listening MCQ DAY {mcq_display_day(row['program_ordinal'])}",
+                 "href": f"/app/listening/mcq/day/{mcq_display_day(row['program_ordinal'])}"}
+                for row in programme
                 if row["status"]["state"] != "completed" and row["status"]["total"]
             ]
     try:

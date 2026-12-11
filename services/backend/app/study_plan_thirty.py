@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 from .writing_course import is_current_unit, plan_units, topic_for
@@ -244,6 +245,21 @@ def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
     href = unit["href"] + f"&stage={stage}" if unit["source"] == "mastery" else unit["href"]
     return PlanTask(day, slot, kind, title[:350], href, source, minutes,
                     stage, tuple(unit["weights"][stage]))
+
+
+@lru_cache(maxsize=1)
+def _writing_course_sequence() -> tuple[dict, ...]:
+    units = list(plan_units())
+    academic = [unit for unit in units if unit["group"] == "academic"]
+    essays = [unit for unit in units if unit["group"] == "task2"]
+    return tuple(academic[:19] + essays[:DAYS - 19])
+
+
+def writing_course_plan_task(day: int, slot: int, minutes: int) -> PlanTask:
+    unit = _writing_course_sequence()[day - 1]
+    task = grammar_plan_task(unit, day, slot, "writing", minutes)
+    return replace(task, title=f"Grammar for Writing — {unit['title']}", stage=None, blocks=())
+
 
 
 def make_thirty_day_schedule(level: str, start: date,

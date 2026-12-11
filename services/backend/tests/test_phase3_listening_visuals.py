@@ -85,3 +85,10 @@ def test_cd_layout_keeps_the_original_map_at_its_question_location():
     assert any('<svg' in part and 'viewBox=' in part for part in first['parts'])
     assert '<img' in last['parts'][1] and 'Outdoor Education Centre map' in last['parts'][1]
     assert 'data:image/' not in last['parts'][1]
+
+def test_test_one_paired_questions_have_their_own_question_stems():
+    fingerprint, exam, _ = pinned_exam_parts('listening-test-1')
+    part = exam['parts'][2]
+    for cue in ('borrow from the library?', 'both students worried about?', 'write on his own?'):
+        assert cue in part
+        assert sum(cue in prompt.lower() for _, _, prompt in fingerprint) == 2

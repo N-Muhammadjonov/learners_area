@@ -28,7 +28,39 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
 
  const audio=()=>document.getElementById('sharedAudio'),active=()=>document.getElementById('activity-review')?.classList.contains('active');
  const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
- const train=renderTrainer;renderTrainer=function(el,start,end){if(el?.id==='reviewAudio'&&paintedPart===reviewPart&&trainerCtl&&trainer?.start===start&&trainer?.end===end&&el.querySelector('[data-aplay]'))return;return train(el,start,end);};
+ let trainerEvents;
+ const cleanup=cleanupTrainer;
+ cleanupTrainer=function(){trainerEvents?.abort();trainerEvents=null;return cleanup();};
+ const train=renderTrainer;
+ renderTrainer=function(el,start,end){
+  if(el?.id==='reviewAudio'&&paintedPart===reviewPart&&trainerCtl&&trainer?.start===start&&trainer?.end===end&&el.querySelector('[data-aplay],[data-audioplay]'))return;
+  const result=train(el,start,end);
+  const player=audio(),range=el?.querySelector('[data-arange],[data-audioseek]'),
+   time=el?.querySelector('[data-atime],[data-audiotime]'),play=el?.querySelector('[data-aplay],[data-audioplay]');
+  if(!player||!range||!time||!play)return result;
+  const update=()=>{
+   if(!el.isConnected)return;
+   const finish=end>=9999?(Number.isFinite(player.duration)?Math.max(start,player.duration):start):end;
+   const position=Math.max(start,Math.min(finish,player.currentTime));
+   const relative=range.hasAttribute('data-audioseek');
+   const maximum=String(relative?finish-start:finish);
+   if(finish>start&&range.max!==maximum)range.max=maximum;
+   range.value=String(relative?position-start:position);
+   const clock=fmt(position-start)+' / '+(finish>start?fmt(finish-start):'--:--');
+   if(time.textContent!==clock)time.textContent=clock;
+   const playing=!player.paused&&!player.ended&&position<finish;
+   if(!play.hasAttribute('data-la-audio-pending'))play.textContent=playing?'⏸ Pause':'▶ Play';
+   play.classList.toggle('clip-playing',playing);
+   play.setAttribute('aria-pressed',String(playing));
+  };
+  trainerEvents=new AbortController();
+  for(const event of ['playing','pause','timeupdate','seeked','loadedmetadata','durationchange','ended','error']){
+   player.addEventListener(event,update,{signal:trainerEvents.signal});
+  }
+  range.addEventListener('input',update,{signal:trainerEvents.signal});
+  update();
+  return result;
+ };
  const original=renderReview;renderReview=function(){if(disposed)return;reportView();let data;try{data=material(DATA,reviewPart);}catch(error){stopAllAudio();for(const tab of document.querySelectorAll('[data-rpart]')){const selected=Number(tab.dataset.rpart)===reviewPart;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;tab.classList.toggle('active',selected);}const host=document.getElementById('reviewHost');host.replaceChildren();const p=node('p',error.message);p.setAttribute('role','alert');const retry=node('button','Retry Review');retry.className='btn';retry.onclick=()=>renderReview();host.append(p,retry);return;}
  rendering=true;try{original();paintedPart=reviewPart;}finally{rendering=false;}
  // Source clip buttons are replaced on Check/Retry; never retain a detached clip.
@@ -54,5 +86,5 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
  const progress=event=>{const d=event.data;if(event.source!==parent||d?.token!==token||d.channel!=='learners-area-review-progress'||!active()||d.part!==reviewPart||disposed)return;const status=document.querySelector('[data-review-progress]');if(!status)return;status.replaceChildren(document.createTextNode(d.phase==='saved'?'Server confirmed course progress. Self-study results are not exam grades.':d.phase==='saving'?'Saving course work. Waiting for server confirmation.':'Course save not confirmed. Own revisions are retained.'));
  if(d.phase==='error'){status.setAttribute('role','alert');const retry=node('button','Retry saving Review');retry.type='button';retry.className='btn';retry.dataset.reviewSaveRetry='';retry.onclick=()=>{const answers={};for(let q=(reviewPart-1)*10+1;q<=reviewPart*10;q++)if(state.reviewAnswers[q]?.trim())answers[q]=state.reviewAnswers[q];parent.postMessage({channel:'learners-area-authored-v1',token,op:'course',activity:'review',answers,manualRetry:true},'*');};status.append(retry);}else status.setAttribute('role','status');};
  addEventListener('message',progress);
- addEventListener('pagehide',()=>{disposed=true;viewObserver.disconnect();removeEventListener('message',progress);});
+ addEventListener('pagehide',()=>{disposed=true;trainerEvents?.abort();viewObserver.disconnect();removeEventListener('message',progress);});
  });})();`;}
