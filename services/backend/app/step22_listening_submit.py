@@ -10,6 +10,7 @@ from . import main as core
 from .step17_listening_start_port import test_detail
 from .step17_listening_work_port import graded
 from .listening_revision import revision_package,revision_rows
+from .listening_runtime import corrected_grade_material
 from .listening_exam_clock import deadline_reached,exam_deadline,source_exam_duration
 
 router=APIRouter()
@@ -75,6 +76,7 @@ async def submit(req:Request,id:str):
             package=pkg['payload'] if pkg else None
             if isinstance(package,str):package=json.loads(package)
             package=await revision_package(con,attempt,package)
+            package,questions=corrected_grade_material(pkg.get("source_id") if pkg else None,package,questions)
             duration=source_exam_duration(pkg.get('source_id'),pkg.get('audio_object_key'),package) if pkg else None
             if duration is not None:
                 draft=await con.fetchrow('SELECT answers,audio_started_at FROM listening_drafts WHERE attempt_id=$1',aid)

@@ -14,7 +14,7 @@ export function bindCdPaper(paper,questions,answers,change){
  const banks=new Map();
  for(const option of paper.querySelectorAll('.ldm-option[data-code]')){
   const group=option.dataset.group;
-  const bank=banks.get(group)??{options:[],slots:[],selected:null};
+  const bank=banks.get(group)??{options:[],slots:[],selected:null,reusable:option.dataset.reusable==='true'};
   bank.options.push(option);banks.set(group,bank);
   option.draggable=true;
   const arm=()=>{
@@ -37,7 +37,7 @@ export function bindCdPaper(paper,questions,answers,change){
   const place=value=>{
    if(typeof value!=='string')return;
    if(value&&!bank.options.some(option=>option.dataset.code===value))return;
-   if(value)for(const other of bank.slots){
+   if(value&&!bank.reusable)for(const other of bank.slots){
     if(other!==entry&&other.value===value){other.value='';change(other.q.id,'');}
    }
    entry.value=value;change(q.id,value);
@@ -105,8 +105,8 @@ export function bindCdPaper(paper,questions,answers,change){
  return covered;
 }
 
-function paintBank({options,slots}){
- for(const option of options)option.classList.toggle('used',slots.some(entry=>entry.value===option.dataset.code));
+function paintBank({options,slots,reusable}){
+ for(const option of options)option.classList.toggle('used',!reusable&&slots.some(entry=>entry.value===option.dataset.code));
  for(const {slot,value,placeholder} of slots){
   slot.textContent=options.find(option=>option.dataset.code===value)?.dataset.label??(value||placeholder);
   slot.classList.toggle('filled',!!value);
