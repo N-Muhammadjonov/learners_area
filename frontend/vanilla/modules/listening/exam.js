@@ -26,7 +26,7 @@ export function listeningExam(context,input,composition={}){
  // Recreating a detached replacement also speculatively starts another preload.
  const mediaHost=document.createElement('div'),viewHost=document.createElement('div');
  host.dataset.listeningExamMount='';viewHost.dataset.listeningExamView='';
- mediaHost.hidden=true;host.append(mediaHost,viewHost);let playFlight=null,entered=false,preparing=!!p.cdExam,stallTimer=null;
+ mediaHost.hidden=true;host.append(mediaHost,viewHost);let playFlight=null,entered=false,preparing=!!p.cdExam,stallTimer=null,recoveredTrack=null;
  function paintPlayback(){
   host.dataset.listeningPlayback=playing?'playing':playFlight?'loading':error?'error':'paused';
   if(cd){paintCd();return;}
@@ -158,12 +158,15 @@ export function listeningExam(context,input,composition={}){
    saving=false;if(!signal.aborted){paintSaved();if(succeeded&&(saveRequested||dirty||forceSavePosition))requestSave(2000);}
   }
  }
- async function prepareRecording(timeout=6500){
+ async function prepareRecording(timeout=6500,reload=false){
   if(!recording||signal.aborted)return;
   preparing=true;paintPlayback();
   try{
    const source=await recording.prepare(timeout);
-   if(!signal.aborted&&audio.current.getAttribute('src')!==source)audio.current.src=source;
+   if(!signal.aborted){
+    if(audio.current.getAttribute('src')!==source)audio.current.src=source;
+    else if(reload)audio.current.load();
+   }
    if(!signal.aborted){
     recording.warmNext();
     if(mediaDuration<=0||pos.current<mediaDuration-.25){
@@ -214,8 +217,14 @@ export function listeningExam(context,input,composition={}){
     stallTimer=setTimeout(()=>{
      stallTimer=null;
      if(!playing||signal.aborted)return;
-     audio.current.pause();playing=false;error=t.audioPlayFailed;
-     void prepareRecording(12000);
+     audio.current.pause();playing=false;
+     if(recoveredTrack===recording.offset){
+      error=t.audioPlayFailed;paintPlayback();return;
+     }
+     recoveredTrack=recording.offset;
+     void prepareRecording(3500,true).then(()=>{
+      if(!signal.aborted&&audio.current.getAttribute('src'))void play();
+     });
     },10000);
    },{capture:true,signal});
    for(const event of ['playing','timeupdate','pause','ended','error'])host.addEventListener(event,e=>{

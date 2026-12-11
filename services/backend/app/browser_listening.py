@@ -5,7 +5,8 @@ import re
 from fastapi import HTTPException
 from . import main as core
 from .browser_common import camel, identifier, live, number, safe_resource
-from .step17_mcq_port import available_set, sequence, programme_snapshot, staff, live as is_live
+from .step17_mcq_port import (available_set, sequence, programme_snapshot, staff, live as is_live,
+                              mcq_day_title, mcq_display_day, mcq_source_day)
 from .step17_listening_course_port import runtime_source, SPEC, current_work, course_status
 from .listening_order import material_order
 from .browser_listening_catalogue import catalogue_facts
@@ -94,18 +95,20 @@ async def days(con, user, q, ordinal=None):
     condition = "t.program_ref='listening-mcq-program' AND t.program_ordinal IS NOT NULL AND "+NOT_DELETED
     if not staff(user): condition += ' AND '+live('t')
     if ordinal is not None:
-        rows = await con.fetch(f'SELECT t.* FROM listening_tests t WHERE {condition} AND program_ordinal=$1',ordinal)
+        source_day = mcq_source_day(ordinal)
+        rows = await con.fetch(f'SELECT t.* FROM listening_tests t WHERE {condition} AND program_ordinal=$1',source_day)
         if not rows: raise HTTPException(404,'not_found')
         t = rows[0]
         if not await sequence(con,user,t): raise HTTPException(403,'sequence_locked')
         questions = await mcq_rows(con,user['id'],t['id'])
-        questions = await attach_programme_clips(con, ordinal, t, questions)
-        return {'day':ordinal,'testId':str(t['id']),'title':t['title'],'audioUrl':t['audio_url'],'draft':not is_live(t),'questions':questions,'status':day_status(questions)}
+        questions = await attach_programme_clips(con, source_day, t, questions)
+        return {'day':ordinal,'testId':str(t['id']),'title':mcq_day_title(ordinal),'audioUrl':t['audio_url'],'draft':not is_live(t),'questions':questions,'status':day_status(questions)}
     snapshot = await programme_snapshot(con,user,include_drafts=staff(user))
     cards=[];previous_complete=True
     for row in snapshot:
         status=row['status'];draft=not is_live(row)
-        cards.append({'day':row['program_ordinal'],'testId':str(row['id']),'title':row['title'],
+        day = mcq_display_day(row['program_ordinal'])
+        cards.append({'day':day,'testId':str(row['id']),'title':mcq_day_title(day),
           'questionCount':status['total'],'status':status,'draft':draft,'locked':not staff(user) and not previous_complete,
           'audioUrl':row['audio_url'] if staff(user) or previous_complete else None})
         if not draft:previous_complete=previous_complete and status['state']=='completed'
@@ -218,7 +221,10 @@ async def read(req, user, path, q):
                 if t['product']!='general_section': raise HTTPException(404,'not_found')
                 return await section_view(con,user,t,p)
             original = runtime_source(str(id),t['source_id']) or p.get('authoredRuntime')
-            if original: return {'kind':'original','testId':str(id)} if parts[3]=='academic' else {'kind':'authored'}
+            if original:
+                if segment == '1' and runtime_source(str(id), t['source_id']):
+                    return {'kind':'exam-start','title':t['title']}
+                return {'kind':'original','testId':str(id)} if parts[3]=='academic' else {'kind':'authored'}
             if segment: return await exercise(con,user,t,p,segment)
             activities,exam = await facts(con,user['id'],id,p)
             minutes = math.floor(p['audio']['durationSec']/60+.5) if p.get('audio',{}).get('durationSec') else None

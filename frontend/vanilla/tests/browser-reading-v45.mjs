@@ -244,6 +244,39 @@ await check('Academic exam: typing keeps the passage node and the answer input, 
  }finally{await context.close();}
 });
 
+await check('Academic full exam advances through passages and offers Submit only on the last passage',async()=>{
+ const detail=attemptBase('in_progress');
+ const route='/app/reading/attempts/'+ATT;
+ const sections=questions.map((question,index)=>({
+  passage:{...detail.passage,title:'Synthetic passage '+(index+1)},paragraphs:[],
+  groups,questions:[question],
+ }));
+ const {context,page,errors,state}=await fixture({
+  view:rt=>rt===route?{kind:'attempt',detail:{...detail,sections}}:undefined,
+  api:async(path,{method})=>path===`/api/reading/attempts/${ATT}`&&method==='PATCH'?{ok:true}:undefined,
+ });
+ try{
+  await page.goto(base+route);
+  const next=page.locator('[data-reading-next-part]'),submit=page.locator('[data-submit-attempt]');
+  await next.waitFor();
+  assert.equal(await submit.count(),0);
+  await next.click();
+  const answer=page.locator('#answer-'+Q2);
+  await answer.fill('90 degrees');
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await submit.count(),0);
+  await next.click();
+  await submit.waitFor();
+  assert.equal(await next.count(),0);
+  await page.locator('[data-academic-part="2"]').click();
+  await page.getByRole('tab',{name:'Questions',exact:true}).click();
+  assert.equal(await answer.inputValue(),'90 degrees');
+  assert.equal(state.requests.filter(r=>r.path==='/api/frontend/view'&&r.query.includes(ATT)).length,1);
+  assert.equal(state.requests.filter(r=>r.path.endsWith('/submit')).length,0);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
 for(const theme of ['day','night'])await check('Academic CD review ('+theme+'): source layout, evidence, explanations and pre-submit answer privacy',async()=>{
  let finished=false;
  const sourceHtml='<div class="pass-title">Synthetic passage</div><p>Paragraph A text. Water boils at one hundred degrees.</p>';

@@ -24,6 +24,7 @@ export function mountExam(context,p){
  const timeExpired=()=>state.expiredByServer||remaining()===0;
  announceFocusEntry(p.attemptId);
  const parts=p.parts.length?p.parts:[];
+ const hasNextPart=()=>state.activePart+1<parts.length;
  const visibleQuestions=()=>{const part=parts[state.activePart];return part?p.questions.filter(q=>part.questionIds.includes(q.id)):p.questions;};
  const visibleGroups=()=>{const part=parts[state.activePart];return part?p.groups.filter(g=>part.groupIds.includes(g.id)):p.groups;};
  const groupById=new Map(p.groups.map(g=>[g.id,g]));
@@ -113,7 +114,7 @@ export function mountExam(context,p){
  signal.addEventListener('abort',()=>{flush();document.removeEventListener('visibilitychange',onHidden);window.removeEventListener('pagehide',flush);},{once:true});
 
  async function submit(automatic=false){
-  if(finalized||state.submitting||(state.locked&&!timeExpired())||(automatic&&(inFlight||flushing)))return;
+  if(finalized||state.submitting||(!automatic&&hasNextPart())||(state.locked&&!timeExpired())||(automatic&&(inFlight||flushing)))return;
   if(!automatic&&!window.confirm(dict.reading.submitConfirm))return;
   state.submitting=true;state.error=null;draw();
   try{
@@ -153,12 +154,18 @@ export function mountExam(context,p){
   const qs=visibleQuestions(),numbers=qs.map(q=>q.questionNo??q.order).filter(n=>Number.isFinite(n));
   return numbers.length?dict.readingWorkspace.questionRange.replace('{from}',String(Math.min(...numbers))).replace('{to}',String(Math.max(...numbers))):'';
  };
+ function showPart(index){
+  if(index===state.activePart||index<0||index>=parts.length)return;
+  state.activePart=index;
+  draw();
+  for(const pane of ws.root.querySelectorAll('.reading-workspace-passage,.reading-workspace-questions'))pane.scrollTop=0;
+ }
  function buildNavigation(){
   const nav=el('div',{class:'reading-part-navigation','data-academic-exam-navigation':''});
   const partButtons=el('div',{class:'reading-part-navigation'});
   for(let i=0;i<(parts.length||1);i++){
    const button=el('button',{type:'button',class:'reading-part-button','aria-pressed':String(i===state.activePart),'data-academic-part':String(i+1)},partLabel(i));
-   button.addEventListener('click',()=>{if(i===state.activePart)return;state.activePart=i;draw();const pane=ws.root.querySelector('.reading-workspace-questions');if(pane)pane.scrollTop=0;},{signal});
+   button.addEventListener('click',()=>showPart(i),{signal});
    partButtons.append(button);
   }
   const numbers=el('div',{class:'reading-question-numbers','data-academic-question-numbers':''});
@@ -194,9 +201,18 @@ export function mountExam(context,p){
     orderedNow.orphan.length?el('section',{class:'reading-question-group','data-question-group':'ungrouped'},orderedNow.orphan.map(question=>questionCard(context,{dict,question,group:null,value:state.answers[question.id]??'',getAnswer:()=>state.answers[question.id]??'',onChange:v=>setAnswer(question.id,v),inputId:`answer-${question.id}`}))):null));
   const answered=p.questions.filter(q=>(state.answers[q.id]??'').trim()).length;
   const progress=t.answered.replace('{answered}',String(answered)).replace('{total}',String(p.questions.length));
-  const submitButton=Button({variant:'primary',disabled:state.submitting||state.saveState==='locked','data-submit-attempt':true,children:state.submitting?dict.common.loading:dict.reading.submit});
-  submitButton.addEventListener('click',()=>void submit(),{signal});
-  const action=[el('span',{class:'reading-answered','data-exam-answered':''},progress),state.error?el('span',{role:'alert',class:'reading-error'},state.error):null,submitButton];
+  const next=hasNextPart();
+  const actionButton=next?
+   Button({variant:'primary',disabled:expired||state.submitting,'data-reading-next-part':'',
+    children:context.locale==='uz'?'Keyingi matn':'Next passage'}):
+   Button({variant:'primary',disabled:state.submitting||state.saveState==='locked','data-submit-attempt':true,
+    children:state.submitting?dict.common.loading:dict.reading.submit});
+  actionButton.addEventListener('click',()=>{
+   if(!next){void submit();return;}
+   showPart(state.activePart+1);
+   ws.root.querySelector('[data-academic-part][aria-pressed="true"]')?.focus({preventScroll:true});
+  },{signal});
+  const action=[el('span',{class:'reading-answered','data-exam-answered':''},progress),state.error?el('span',{role:'alert',class:'reading-error'},state.error):null,actionButton];
   ws.update({passagePane,questionsPane,navigation:buildNavigation(),action,tools:[
    el('span',{class:'flex items-center gap-2','data-practice-timer':true},el('span',{},t.timerLabel),(()=>{timerNode.textContent=formatDuration(remaining()*1000);timerNode.dataset.timeRemaining=String(remaining());return timerNode;})()),
    saveSlot,el('a',{href:'/app/reading/academic',class:'reading-back','data-practice-exit':''},t.exit)

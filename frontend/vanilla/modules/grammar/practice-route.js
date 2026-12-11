@@ -8,7 +8,7 @@ const CONVERSATION_BOOKS = new Set(['c1-3', 'c2-4']);
 
 export const isConversationBook = book => CONVERSATION_BOOKS.has(book);
 
-export function grammarPracticeHref(href, {fromPlan = false} = {}) {
+export function grammarPracticeHref(href, {fromPlan = false, taskKind} = {}) {
   if (typeof href !== 'string' || !href.startsWith('/app/grammar')) return href;
   const url = new URL(href, 'https://learners-area.invalid');
   const isLegacy = url.pathname === '/app/grammar/lessons';
@@ -20,7 +20,10 @@ export function grammarPracticeHref(href, {fromPlan = false} = {}) {
   target.searchParams.set('book', book);
   if (isLegacy && isConversationBook(book)) target.searchParams.set('track', 'speaking');
   else if (isSkill) target.searchParams.set('track', track);
-  if (fromPlan) target.searchParams.set('from', 'plan');
+  if (fromPlan) {
+    target.searchParams.set('from', 'plan');
+    if (taskKind === 'writing' && track === 'writing') target.searchParams.set('kind', 'writing');
+  }
   const stage = url.searchParams.get('stage');
   if (fromPlan && /^GM-T\d{3}$/.test(book) && /^[0-2]$/.test(stage ?? '')) target.searchParams.set('stage', stage);
   return target.pathname + target.search;

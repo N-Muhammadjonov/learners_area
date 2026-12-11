@@ -16,6 +16,27 @@ FLOW=[
 LEGACY_TRANSITIONS={('listen','notes'):('listen','notes','notes',3),
                     ('notes','committed'):('notes','committed','own_answer',1)}
 STAGES=['listen','notes','committed','revealed','chosen','reasoned']
+# Programme position is independent of original question IDs and media keys.
+MCQ_SOURCE_DAYS = (
+    14, 27, 5, 20, 2, 16, 30, 9, 23, 11,
+    25, 4, 18, 1, 29, 7, 21, 12, 26, 3,
+    17, 10, 28, 6, 22, 13, 24, 8, 19, 15,
+)
+MCQ_DISPLAY_DAYS = {source: day for day, source in enumerate(MCQ_SOURCE_DAYS, 1)}
+
+
+def mcq_display_day(source: int) -> int:
+    return MCQ_DISPLAY_DAYS.get(source, source)
+
+
+def mcq_source_day(day: int) -> int:
+    return MCQ_SOURCE_DAYS[day - 1] if 1 <= day <= len(MCQ_SOURCE_DAYS) else day
+
+
+def mcq_day_title(day: int) -> str:
+    return f'DAY {day}'
+
+
 def staff(user):return user['role'] in ('teacher','admin','owner')
 def live(row):
     from datetime import datetime,timezone
@@ -63,7 +84,7 @@ async def programme_snapshot(con,user,include_drafts=False):
     condition="t.program_ref='listening-mcq-program' AND t.program_ordinal IS NOT NULL AND NOT EXISTS(SELECT 1 FROM activity_events d WHERE d.id=md5('deleted-content:'||t.id::text)::uuid AND d.type='CONTENT_DELETED')"
     if not include_drafts:condition+=" AND (t.publication_state='published' OR (t.publication_state='scheduled' AND t.publish_at<=now()))"
     tests=await con.fetch('SELECT t.* FROM listening_tests t WHERE '+condition+' ORDER BY t.program_ordinal,t.id')
-    tests=sorted(tests,key=material_order)
+    tests=sorted(tests,key=lambda row: (mcq_display_day(row['program_ordinal']), row['id']))
     if not tests:return []
     ids=[r['id'] for r in tests]
     questions=await con.fetch("""WITH latest AS (SELECT DISTINCT ON (target_id) target_id,id FROM content_versions
@@ -82,6 +103,18 @@ async def programme_snapshot(con,user,include_drafts=False):
         result.append({**dict(test),'status':{'state':'completed' if total and completed==total else 'in_progress' if any(q['stage'] for q in values) else 'not_started','total':total,'completed':completed}})
     return result
 
+async def plan_listening_access(con, uid, cache):
+    if 'study_plan_listening' not in cache:
+        rows = await con.fetch("""SELECT t.id FROM study_plan_30_cycles c
+          JOIN study_plan_30_tasks d ON d.cycle_id=c.id AND d.kind='listening'
+          JOIN listening_tests t ON d.source_key='listening:'||t.id::text
+          WHERE c.user_id=$1 AND c.duration_days=30
+            AND (d.completed_at IS NOT NULL OR (c.status='active' AND d.day_number=c.current_day))
+            AND d.href='/app/listening/tests/'||t.id::text||'/1'""", uid)
+        cache['study_plan_listening'] = {row['id'] for row in rows}
+    return cache['study_plan_listening']
+
+
 async def sequence(con,user,test,cache=None):
     if staff(user):return True
     if cache is None:cache={}
@@ -92,7 +125,8 @@ async def sequence(con,user,test,cache=None):
                 access[row['id']]=previous;previous=previous and row['status']['state']=='completed'
             cache['programme']=access
         return cache['programme'].get(test['id'],False)
-    if 'course' in cache:return cache['course'].get(test['id'],True)
+    if 'course' in cache:
+        return cache['course'].get(test['id'],True) or test['id'] in await plan_listening_access(con, user['id'], cache)
     # Cards and direct access share numbered material order, even after a replacement upload.
     from .step17_listening_course_port import SPEC,read_work,course_status,runtime_source,state_key
     rows=await con.fetch(f"""SELECT t.id,t.title,t.source_ref,p.source_id,c.values,

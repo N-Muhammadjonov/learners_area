@@ -1592,15 +1592,24 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           audioEl.pause();audioEl.removeAttribute('src');audioEl.load?.();
         };
 
-        let recoveryTimer=null,recoveryAttempts=0,recovering=false,playbackPending=false;
+        let recoveryTimer=null,recoveryAttempts=0,recovering=false,playbackPending=false,stallTimer=null;
+        const clearStall=()=>{clearTimeout(stallTimer);stallTimer=null;};
         const buffering=()=>{
           if(!playbackAuthorized||audioEl.ended)return;
           statusLine.setAttribute('data-mock-listening-status','buffering');
           statusLine.textContent=message('Audio yuklanmoqda. Vaqt davom etmoqda.','Buffering audio. The timer is still running.');
+          if(stallTimer===null&&!recovering){
+            const position=audioEl.currentTime;
+            stallTimer=setTimeout(()=>{
+              stallTimer=null;
+              if(playbackAuthorized&&!audioEl.ended&&audioEl.currentTime<=position+.1)recover();
+            },8000);
+          }
         };
         listen(audioEl,'stalled',buffering,sectionSignal);
         listen(audioEl,'waiting',buffering,sectionSignal);
         listen(audioEl,'playing',()=>{
+          clearStall();
           recoveryAttempts=0;
           playBtn.hidden=true;
           statusLine.setAttribute('data-mock-listening-status','playing');
@@ -1608,6 +1617,7 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
         },sectionSignal);
         const recover=()=>{
           if(sectionSignal.aborted||audioEl.ended||recovering||recoveryTimer!==null||recoveryAttempts>=3)return;
+          clearStall();
           recoveryTimer=setTimeout(async()=>{
             recoveryTimer=null;
             if(sectionSignal.aborted||audioEl.ended||recovering)return;
@@ -1632,9 +1642,10 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
           recover();
         },sectionSignal);
         if(typeof window!=='undefined')listen(window,'online',()=>{recoveryAttempts=0;if(audioEl.error)recover();},sectionSignal);
-        sectionSignal.addEventListener('abort',()=>clearTimeout(recoveryTimer),{once:true});
+        sectionSignal.addEventListener('abort',()=>{clearStall();clearTimeout(recoveryTimer);},{once:true});
 
         async function completePlayback(){
+          clearStall();
           playBtn.disabled=true;
           try {
             await listeningController.markCompleted(Math.floor((audioEl.duration || authorizedSec)*1000));

@@ -207,7 +207,8 @@ function vocabularySrs(ctx, day) {
 function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
   return h('ul',{class:'sequence-writing-exercises','aria-label':text(ctx,'Yozma mashqlar','Writing exercises')},
     task.exercises.map(item=>{
-      const label=text(ctx,...WRITING_EXERCISES[item.id]);
+      const courseLesson=item.id==='assignment'&&item.href?.startsWith('/app/grammar');
+      const label=courseLesson?'Grammar for Writing':text(ctx,...WRITING_EXERCISES[item.id]);
       const duration=[
         item.minutes ? (item.id==='typing' ? text(ctx,'Kamida ','At least ') : '') +
           item.minutes+' '+text(ctx,'daqiqa','min') : null,
@@ -271,7 +272,7 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
         return row;
       }
       const action=ready ?
-        h('a',{href:item.href,class:'btn-secondary','aria-label':actionLabel},statusLabel(ctx,item.status)) :
+        h('a',{href:courseLesson?grammarPracticeHref(item.href,{fromPlan:true,taskKind:task.kind}):item.href,class:'btn-secondary','aria-label':actionLabel},statusLabel(ctx,item.status)) :
         h('span',{class:'sequence-task-status'},statusLabel(ctx,item.status));
       row.append(h('div',{class:'sequence-writing-exercise-header'},meta,action));
       if (instruction) row.append(h('p',{class:'sequence-subtitle'},instruction));
@@ -309,7 +310,7 @@ function taskList(ctx, day, saveWritingAnswer, drafts) {
         text(ctx,'daqiqa','min')),
       task.exercises?writingExerciseList(ctx,day,task,saveWritingAnswer,drafts):null,
       task.kind==='vocabulary'?vocabularySrs(ctx,day):null,
-      task.exercises?.some(item=>item.id==='assignment'&&item.status==='ready')?
+      task.exercises?.some(item=>item.id==='assignment'&&item.status==='ready'&&item.href?.startsWith('/app/writing'))?
         h('p',{class:'sequence-subtitle'},text(ctx,
           'Javobni yozib saqlang. Savolni qamrab olganingizni, dalillarni va grammatikani tekshiring. Eng zaif paragrafni qayta yozing.',
           'Save your answer. Check how well you covered the prompt, your evidence and your grammar. Rewrite your weakest paragraph.')):null,
@@ -321,7 +322,7 @@ function taskList(ctx, day, saveWritingAnswer, drafts) {
           'Read, recall without the text and reach at least 50 points.')):null),
     task.exercises ? null : task.status === 'ready' ?
       h('a', {href:task.href.startsWith('/app/grammar')?
-          grammarPracticeHref(task.href,{fromPlan:true}):task.href,
+          grammarPracticeHref(task.href,{fromPlan:true,taskKind:task.kind}):task.href,
         class:'btn-primary sequence-task-action',
         'data-sequence-task-open':task.kind}, statusLabel(ctx,task.status)) :
       h('span', {class:'sequence-task-status','data-sequence-task-label':task.status},

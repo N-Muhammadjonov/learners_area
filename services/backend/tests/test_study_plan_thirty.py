@@ -870,3 +870,24 @@ def test_saved_writing_plan_uses_known_rule_id_and_does_not_guess_unknown_ids():
     assert len(replacements) == 1
     assert replacements[0][3:5] == ("/app/grammar?tab=writing&book=wr-078",
                                     "skill-grammar:writing:task2:wr-078:0")
+
+@pytest.mark.parametrize("owner", [True, False])
+def test_daily_full_tests_and_writing_lessons_follow_exact_plan_days(owner):
+    from app.writing_course import topic_for
+    tests = [{"source_key": f"listening:exam-{day}",
+              "href": f"/app/listening/tests/exam-{day}/1", "title": f"Listening Test {day}"}
+             for day in range(1, 33)]
+    days = make_thirty_day_schedule("B2", START, intensive=owner)
+    plan = assign_materials(days, {"listening": tests}, intensive=owner, daily_full_tests=True)
+    writing_keys = set()
+    for number, day in enumerate(plan, 1):
+        assert day["tasks"][2].source_key == tests[number - 1]["source_key"]
+        assert day["tasks"][2].href == tests[number - 1]["href"]
+        writing = day["tasks"][3]
+        assert writing.title.startswith("Grammar for Writing")
+        assert writing.source_key not in writing_keys
+        writing_keys.add(writing.source_key)
+        lesson = topic_for(writing.source_key.split(":")[3])
+        assert lesson["group"] == ("academic" if number < 20 else "task2")
+        assert _score_skill_stage(writing.source_key, lesson["answers"], writing_course=True)["passed"]
+        assert sum(task.minutes for task in day["tasks"]) == sum(task.minutes for task in days[number - 1]["tasks"])

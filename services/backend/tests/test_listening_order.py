@@ -42,18 +42,19 @@ class OrderingTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_mcq_replacement_keeps_its_day_slot_and_the_next_day_lock(self):
         records=[row(10,'tenth',program_ordinal=10),row(3,'third',program_ordinal=3),
-          row(1,'first',program_ordinal=1),row(2,'replacement',program_ordinal=2,created_at='2099-01-01')]
+          row(14,'first',program_ordinal=14),row(27,'replacement',program_ordinal=27,created_at='2099-01-01')]
         for r in records:r.update(publication_state='published',publish_at=None)
         class Connection:
             async def fetch(self,sql,*args):
-                if 'WITH latest' in sql:return [{'test_id':r['id'],'id':r['id']+'-q','stage':'reasoned' if r['program_ordinal']==1 else None} for r in records]
+                if 'WITH latest' in sql:return [{'test_id':r['id'],'id':r['id']+'-q','stage':'reasoned' if r['program_ordinal']==14 else None} for r in records]
                 return records
         data=await browser_listening.days(Connection(),{'id':'learner','role':'student'}, {})
-        self.assertEqual([d['day'] for d in data['days']],[1,2,3,10])
+        self.assertEqual([d['day'] for d in data['days']],[1,2,20,22])
         self.assertEqual([d['locked'] for d in data['days']],[False,False,True,True])
         self.assertEqual(data['days'][1]['testId'],'replacement')
+        self.assertEqual([d['title'] for d in data['days']],['DAY 1','DAY 2','DAY 20','DAY 22'])
         self.assertEqual([d['audioUrl'] for d in data['days']],
-          ['https://audio.example/test-1.mp3','https://audio.example/test-2.mp3',None,None])
+          ['https://audio.example/test-14.mp3','https://audio.example/test-27.mp3',None,None])
 
     async def test_course_lock_order_matches_reuploaded_card_order(self):
         def work(source):
@@ -63,7 +64,7 @@ class OrderingTests(unittest.IsolatedAsyncioTestCase):
         records=[row(3,'third',source_id='listening-test-3',values={},original_exam_submitted=False),
           row(2,'replacement',source_id='listening-test-2',values={COURSE_KEY:work('listening-test-2')},original_exam_submitted=True)]
         class Connection:
-            async def fetch(self,*args):return records
+            async def fetch(self,sql,*args):return [] if 'study_plan_30_cycles' in sql else records
         user={'id':'learner','role':'student'}
         self.assertTrue(await sequence(Connection(),user,{'id':'third','program_ref':None}))
         records[1]['values']={}
