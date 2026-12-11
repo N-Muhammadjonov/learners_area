@@ -14,6 +14,7 @@ BUILT_IN_PACK_FILES = (
     'vocabulary_ielts_packs.json',
     'vocabulary_travel_pack.json',
     'vocabulary_crime_pack.json',
+    'vocabulary_business_money_pack.json',
 )
 
 
