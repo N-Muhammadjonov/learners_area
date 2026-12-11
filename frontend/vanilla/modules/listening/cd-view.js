@@ -2,6 +2,7 @@ import {el as node} from '../../js/dom.js';
 import {bindCdPaper,questionNumber} from './cd-paper.js';
 import {positionExamBrand} from './authored-ui.js';
 import {isolatedListeningStyle} from './source-style.js';
+import {examActionStyle,installExamActions} from './exam-actions.js';
 
 function el(tag,{onclick,...attributes}={},...children){
  const element=node(tag,attributes,...children);
@@ -54,11 +55,13 @@ export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,sign
  positionExamBrand(template.content);
  stage.append(template.content);
  // The original document's body defaults belong to this scroll surface, not the site body.
- shadow.append(el('style',{},isolatedListeningStyle(data.style)+VIEW_STYLE),stage);
+ shadow.append(el('style',{},isolatedListeningStyle(data.style)+VIEW_STYLE+examActionStyle),stage);
  const get=id=>shadow.getElementById(id);
  const root=get('examRoot'),paper=get('examQuestionHost'),startScreen=get('startScreen'),start=get('startTestBtn');
  const frame=get('examInterface'),nav=get('bottomNav'),noteModal=get('noteModal'),note=get('noteTextarea');
  const flag=get('flagBtn'),status=get('examStatus'),volume=get('volumeSlider');
+ const submitButton=get('submitTest');
+ const nextButton=installExamActions(frame);
  const alert=el('p',{role:'alert',class:'la-exam-feedback'}),saveStatus=el('p',{role:'status',class:'la-exam-feedback'});
  frame.querySelector('.exam-header').after(alert,saveStatus);
  const startAlert=el('p',{role:'alert',class:'la-exam-feedback'});
@@ -167,6 +170,10 @@ export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,sign
     const active=Number(button.dataset.part)===part;
     button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
    }
+   submitButton.hidden=part!==4;
+   nextButton.hidden=part===4;
+   get('prevPart').disabled=part===1;
+   get('nextPart').disabled=part===4;
    stage.scrollTop=0;
   }
   paintAnswers();persist();
@@ -221,7 +228,8 @@ export function authoredCdView(data,{questions,imageUrl,notes,saveWorkspace,sign
   try{if(document.fullscreenElement)await document.exitFullscreen();else await surface.requestFullscreen();}
   catch{alert.textContent='Fullscreen is not available';}
  });
- bind('submitTest','click',openSubmit);
+ bind('submitTest','click',()=>{if(part===4)openSubmit();});
+ bind('nextPartAction','click',()=>{if(part<4)showPart(part+1);});
  bind('highlightBtn','mousedown',event=>event.preventDefault());
  bind('highlightBtn','click',()=>{
   const selection=shadow.getSelection?.()??window.getSelection();

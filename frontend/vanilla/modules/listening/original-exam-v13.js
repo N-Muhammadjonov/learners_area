@@ -1,3 +1,5 @@
+import {installExamActions} from './exam-actions.js';
+
 /** Own exam UI recovery only. Canonical grading remains in originalExamPolicy/parent/server. */
 export function examDraft(value, attemptKey, now = Date.now()) {
  if (!value || value.attemptKey !== attemptKey || !attemptKey) return null;
@@ -6,9 +8,11 @@ export function examDraft(value, attemptKey, now = Date.now()) {
  return {attemptKey, question, reviewDeadline: deadline};
 }
 export function originalExamWorkflow() {return `(()=>{
- const readDraft=${examDraft.toString()},draftKey='la-original-exam-v13';
+ const installActions=${installExamActions.toString()},readDraft=${examDraft.toString()},draftKey='la-original-exam-v13';
  document.addEventListener('DOMContentLoaded',()=>{
  if(typeof startExam!=='function'||typeof state==='undefined'||!document.getElementById('examQuestionHost'))return;
+ const nextPart=installActions(document.getElementById('examInterface'));
+ if(nextPart)nextPart.onclick=()=>{if(state.currentPart<4)renderExamPart(state.currentPart+1);};
  let reviewDeadline=null,awaiting=false,saveSecond=-1,returnFocus=null,disposed=false;
  const audio=()=>document.getElementById('sharedAudio');
  const identity=()=>window.laAttemptKey||getStored().attemptKey;
@@ -64,7 +68,7 @@ export function originalExamWorkflow() {return `(()=>{
  else $('#timerDisplay').textContent=fmt(state.examRemaining);
  const second=Math.floor(now/5000);if(second!==saveSecond){saveSecond=second;saveStored();}
  };
- const oldSubmit=submitExam;submitExam=function(auto=false){if(disposed||!state.examStarted||state.submitted||awaiting)return;return oldSubmit(auto);};
+ const oldSubmit=submitExam;submitExam=function(auto=false){if(disposed||!state.examStarted||state.submitted||awaiting||!auto&&nextPart&&state.currentPart!==4)return;return oldSubmit(auto);};
  const oldSnapshot=snapshotAttempt;snapshotAttempt=function(status){awaiting=true;reviewDeadline=null;return oldSnapshot(status);};
  addEventListener('la-checkpoint',event=>{let v;try{v=JSON.parse(event.detail?.[STORAGE_KEY]||'{}');}catch{return;}
  if(v.attemptKey===identity()&&['submitted','exited'].includes(v.attemptStatus)&&v.lastResults?.length===40)awaiting=false;
@@ -76,6 +80,10 @@ export function originalExamWorkflow() {return `(()=>{
  if(control){if(!control.matches('input,select,textarea,button'))control.tabIndex=-1;control.focus({preventScroll:true});}
  },50);};
  const decorate=()=>{
+ if(nextPart){
+  nextPart.hidden=state.currentPart===4;
+  document.getElementById('submitTest').hidden=state.currentPart!==4;
+ }
  document.querySelectorAll('#examQuestionHost input,#examQuestionHost select').forEach(input=>{
  const match=/^q([0-9]+)$/.exec(input.id||input.name);if(!match)return;
  if(!input.getAttribute('aria-label')&&!input.labels?.length)input.setAttribute('aria-label','Answer for question '+match[1]);

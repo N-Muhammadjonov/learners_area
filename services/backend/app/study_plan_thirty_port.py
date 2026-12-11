@@ -20,10 +20,10 @@ from .study_plan_speaking import completed_speaking_topic, repair_saved_speaking
 from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
-    make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog)
+    make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
 from .study_plan_personalization import adapt_owner_workload, adapt_workload, load_personalization
 from .study_plan_materials import (assign_materials, load_material_pools,
-    assign_intro_vocabulary, assign_owner_vocabulary, load_owner_pack_pool)
+    assign_intro_vocabulary, assign_owner_vocabulary, listening_plan_materials, load_owner_pack_pool)
 from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
     enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
@@ -299,8 +299,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
             from .step17_mcq_port import programme_snapshot
             ordinal = int(mcq_task["source_key"].split(":", 1)[1])
             programme = await programme_snapshot(con, {"id": uid})
-            if (1 <= ordinal <= len(programme) and
-                    programme[ordinal - 1]["status"]["state"] == "completed"):
+            if any(row["program_ordinal"] == ordinal and row["status"]["state"] == "completed"
+                   for row in programme):
                 # The programme is sequential and verifies all question stages.
                 verified["listening"] = (now, mcq_task["source_key"])
 
@@ -404,7 +404,7 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
     foundation = (owner_foundation_exercises(task["day_number"], minutes)
                   if source_key == OWNER_TYPING_KEY else [])
     if not foundation and source_key != OWNER_TYPING_KEY and not (
-            source_key == "writing-full" or source_key.startswith("writing:")):
+            source_key == "writing-full" or source_key.startswith(("writing:", "skill-grammar:writing:"))):
         return []
 
     def exercise(id, *, href=None, done=False, **fields):
@@ -592,7 +592,8 @@ async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
                                        revision=revision, intensive=owner)
     profile = await load_personalization(con, user["id"], now, level)
     pools = await load_material_pools(con, user, level, adaptive=not owner)
-    if owner and not pools["listening"]:
+    daily_full_tests = duration == DAYS
+    if (owner or daily_full_tests) and not pools["listening"]:
         return None
     if not owner:
         if after_day:
@@ -601,9 +602,11 @@ async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
             profile = replace(profile, practiced=profile.practiced | {row["source_key"] for row in reserved})
         short_days = duration if pools.get("listening_section") else sum(
             item["source_key"] not in profile.practiced for item in pools.get("listening_mcq", []))
-        schedule = adapt_workload(schedule[after_day:], profile, level, short_listening_days=short_days)
+        schedule = adapt_workload(schedule[after_day:], profile, level,
+                                  short_listening_days=0 if daily_full_tests else short_days)
     plan = assign_materials(schedule, pools, revision=revision, intensive=owner,
-                            personalization=profile if not owner else None, level=level)
+                            personalization=profile if not owner else None, level=level,
+                            daily_full_tests=daily_full_tests)
     if not owner and not after_day and not any(key.startswith("vocab:") for key in profile.practiced):
         plan = assign_intro_vocabulary(plan, await load_owner_pack_pool(con))
     if owner:
@@ -670,7 +673,7 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
             title,stage_index,block_weights
         FROM study_plan_30_tasks
         WHERE cycle_id=$1 AND day_number >= $2 AND kind IN ('grammar','writing')
-          AND completed_at IS NULL AND (
+          AND completed_at IS NULL AND (kind='grammar' OR $5<>30) AND (
             source_key LIKE 'skill-grammar:speaking:%'
             OR source_key LIKE 'skill-grammar:writing:%'
             OR href LIKE '/app/grammar?tab=writing&book=wr-%'
@@ -680,7 +683,8 @@ async def _repair_writing_grammar(con, cycle, *, owner: bool = False) -> None:
             OR substring(href from '[?&]book=([^&]+)')=ANY($3::text[])
             OR substring(href from '[?&]book=([^&]+)') ~ '^spk-[0-9]+$'
           ) ORDER BY day_number,slot""",
-        cycle["id"], cycle["current_day"], list(RETIRED_WRITING_GRAMMAR), list(CONVERSATION_GRAMMAR))
+        cycle["id"], cycle["current_day"], list(RETIRED_WRITING_GRAMMAR), list(CONVERSATION_GRAMMAR),
+        cycle.get("duration_days", DAYS))
     if not rows:
         return
     originals = {(row["day_number"], row["slot"]): row for row in rows}
@@ -763,10 +767,63 @@ async def _repair_saved_general_reading_routes(con, cycle) -> None:
         cycle["id"], cycle["current_day"])
 
 
+async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
+    cid, day = cycle["id"], cycle["current_day"]
+    if cycle.get("duration_days", DAYS) != DAYS:
+        from .step17_mcq_port import MCQ_DISPLAY_DAYS
+        await con.execute("""UPDATE study_plan_30_tasks AS task
+            SET title='Listening MCQ DAY '||mapping.day,
+                href='/app/listening/mcq/day/'||mapping.day
+            FROM unnest($3::text[], $4::int[]) AS mapping(source_key, day)
+            WHERE task.cycle_id=$1 AND task.day_number >= $2 AND task.kind='listening'
+              AND task.source_key=mapping.source_key AND task.completed_at IS NULL
+              AND (task.title,task.href) IS DISTINCT FROM
+                  ('Listening MCQ DAY '||mapping.day, '/app/listening/mcq/day/'||mapping.day)""",
+            cid, day, [f"listening-mcq:{source}" for source in MCQ_DISPLAY_DAYS],
+            list(MCQ_DISPLAY_DAYS.values()))
+        return
+    pending = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,minutes
+        FROM study_plan_30_tasks
+        WHERE cycle_id=$1 AND day_number >= $2 AND completed_at IS NULL
+          AND (kind='writing' OR (kind='listening'
+            AND href NOT LIKE '/app/listening/tests/%/1'))
+        ORDER BY day_number,slot""", cid, day)
+    replacements = []
+    missing = []
+    for row in pending:
+        number, slot = row["day_number"], row["slot"]
+        if row["kind"] == "listening":
+            missing.append(row)
+            continue
+        task = writing_course_plan_task(number, slot, row["minutes"])
+        if (task.title, task.href, task.source_key) != (row["title"], row["href"], row["source_key"]):
+            replacements.append((cid, number, slot, task.title, task.href, task.source_key))
+    if missing:
+        from .browser_listening import catalogue
+        listing = await catalogue(con, {"id": cycle["user_id"], "role": "owner" if owner else "student"},
+                                  "academic_full_test", {})
+        tests = listening_plan_materials(listing.get("cards", []))
+        used = await con.fetch("""SELECT source_key FROM study_plan_30_tasks
+            WHERE cycle_id=$1 AND kind='listening' AND href LIKE '/app/listening/tests/%/1'""", cid)
+        reserved = {row["source_key"] for row in used}
+        ordered = [item for item in tests if item["source_key"] not in reserved]
+        for index, row in enumerate(missing):
+            if not tests:
+                break
+            item = ordered[index] if index < len(ordered) else tests[(index - len(ordered)) % len(tests)]
+            replacements.append((cid, row["day_number"], row["slot"],
+                                 item["title"], item["href"], item["source_key"]))
+    if replacements:
+        await con.executemany("""UPDATE study_plan_30_tasks
+            SET title=$4,href=$5,source_key=$6,stage_index=NULL,block_weights=NULL
+            WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL""", replacements)
+
+
 async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE, uid)
     if cycle:
         if cycle["status"] == "active":
+            await _repair_saved_plan_practice(con, cycle, owner=owner)
             await _repair_writing_grammar(con, cycle, owner=owner)
             await repair_saved_speaking_topics(con, cycle)
             await _repair_saved_general_reading_routes(con, cycle)

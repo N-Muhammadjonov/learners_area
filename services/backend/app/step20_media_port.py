@@ -164,7 +164,7 @@ async def stored_mime(con,key):
         if row and row[col]:return row[col]
     return None
 
-async def deliver(req,key,head):
+async def deliver(req,key,head,*,resource_authority=None):
     stage='authority'
     try:
         authority=await core.current_authority(req)
@@ -172,7 +172,7 @@ async def deliver(req,key,head):
         if not safe_media_key(key):return core.j({'error':'invalid_key'},400,PRIVATE)
         db=await core.pool()
         async with db.acquire() as con:
-            allowed=await allow_resource(con,authority['user'],key)
+            allowed=await (resource_authority(con,authority['user']) if resource_authority else allow_resource(con,authority['user'],key))
             if allowed!='allowed':return core.j({'error':allowed},403 if allowed=='forbidden' else 404,PRIVATE)
         graph=exam_graph_bytes(key) if key in EXAM_GRAPHS else graph_bytes(key)
         if graph is not None:
@@ -195,9 +195,11 @@ async def deliver(req,key,head):
         stage='media_configuration'
         # Preserve the user/session/sequence gate above. The configured media
         # Worker owns R2 delivery; the app proxies its authorized byte ranges.
-        secret=media_conf()
+        # An attempt-scoped grant is checked on each app Range request and
+        # cannot be represented by a course-resource Worker token.
+        secret=None if resource_authority else media_conf()
         want_cap=req.query_params.get('capability')=='1'
-        if want_cap and key.startswith('listening/') and (req.query_params.get('direct')!='1' or not secret):
+        if not resource_authority and want_cap and key.startswith('listening/') and (req.query_params.get('direct')!='1' or not secret):
             # Native audio issues new Range requests after metadata preload and
             # seeks. Keep its URL session-authenticated rather than handing it a
             # Worker token that expires while the learner is on the test hub.

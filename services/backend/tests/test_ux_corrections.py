@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock,patch
 from starlette.requests import Request
 from app import main as core
 from app import step17_dictionary_read_port as dictionary
-from app.step17_mcq_port import programme_snapshot,sequence
+from app.step17_mcq_port import mcq_source_day,sequence
 from app.browser_listening import days
 from app.browser_reading import academic_catalogue,academic_locked
 from app import retention_meaning
@@ -24,7 +24,10 @@ class ProgrammeConnection:
         self.calls.append((sql,args))
         if 'WITH latest' in sql:
             self.asserted_user=args[0]
-            return [{'test_id':ident(i+10),'id':ident(1000+i*5+q),'stage':'reasoned' if i<self.completed else None} for i in range(75) for q in range(5)]
+            completed_sources={mcq_source_day(day) for day in range(1,self.completed+1)}
+            return [{'test_id':ident(i+10),'id':ident(1000+i*5+q),
+                     'stage':'reasoned' if i+1 in completed_sources else None}
+                    for i in range(75) for q in range(5)]
         return [{'id':ident(i+10),'program_ref':'listening-mcq-program','program_ordinal':i+1,'title':f'Day {i+1}','audio_url':f'https://audio.example/day-{i+1}.mp3','publication_state':'published','publish_at':None} for i in range(75)]
 
 class AcademicConnection:
@@ -44,7 +47,7 @@ class UXTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([r['day'] for r in result['days']],[*range(1,25)])
         self.assertEqual([r['locked'] for r in result['days'][:4]],[False,False,True,True])
         self.assertEqual([r['audioUrl'] for r in result['days'][:4]],
-          ['https://audio.example/day-1.mp3','https://audio.example/day-2.mp3',None,None])
+          ['https://audio.example/day-14.mp3','https://audio.example/day-27.mp3',None,None])
         self.assertTrue(result['hasNextPage']);self.assertEqual((result['page'],result['pageSize'],result['visibleDays']),(1,24,75))
         self.assertEqual(result['progress']['questionsPublished'],375)
         self.assertEqual(con.asserted_user,uid);self.assertEqual(len(con.calls),2)
@@ -53,8 +56,9 @@ class UXTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(r['locked'] for r in last['days']))
         empty=await days(con,user,{'page':'99'})
         self.assertEqual(empty['days'],[]);self.assertEqual(empty['page'],99);self.assertFalse(empty['hasNextPage'])
-        for index,expected in ((0,True),(1,True),(2,False),(74,False)):
-            self.assertEqual(await sequence(con,user,{'id':ident(index+10),'program_ref':'listening-mcq-program'}),expected)
+        for display_day,expected in ((1,True),(2,True),(3,False),(75,False)):
+            test_id=ident(mcq_source_day(display_day)+9)
+            self.assertEqual(await sequence(con,user,{'id':test_id,'program_ref':'listening-mcq-program'}),expected)
         other=await days(ProgrammeConnection(0),{'id':ident(2),'role':'student'},{})
         self.assertTrue(other['days'][1]['locked'])
         teacher=await days(ProgrammeConnection(0),{'id':ident(3),'role':'teacher'},{})

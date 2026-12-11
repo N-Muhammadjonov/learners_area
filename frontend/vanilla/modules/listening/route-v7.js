@@ -13,7 +13,7 @@ export function mount(context){const {root,url,dict,signal}=context,parts=url.pa
  if(data.kind==='not_found')host.replaceChildren(missing(dict));
  else if(attempt&&data.kind==='section'&&data.section?.attemptId===id)host.replaceChildren(listeningSection(context,data.section,{attemptId:id}));
  else if(data.kind==='locked')host.replaceChildren(ListeningSequenceLocked({dict}));
- else if(!attempt&&data.kind==='authored'){await context.navigate('/app/listening/tests/'+id+(activity==='mcq'?'#mcq':activity==='study'?'#review':''),{replace:true});}
+ else if(!attempt&&data.kind==='authored'){await context.navigate('/app/listening/tests/'+id+(activity==='mcq'?'#mcq':activity==='study'||Number(activity)===2?'#review':''),{replace:true});}
  else if(!attempt&&[2,3,4,5].includes(Number(activity))&&data.kind==='activity'&&data.activity?.id===id&&data.activity.activity===Number(activity))host.replaceChildren(fullListeningActivity(context,data.activity));
  else if(!attempt&&activity==='mcq'&&data.kind==='mcq'&&data.mcq?.id===id)host.replaceChildren(testMcq(context,data.mcq));
  else if(!attempt&&activity==='study'&&data.kind==='study'&&data.study?.id===id)host.replaceChildren(fullListeningStudy(context,data.study));
