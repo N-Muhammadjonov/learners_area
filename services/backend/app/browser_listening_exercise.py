@@ -9,6 +9,7 @@ from .step17_listening_work_port import exam_results, speed_allowed
 from .listening_draft import listening_draft_hash
 from .listening_exam_clock import clock_payload, exam_deadline, source_exam_duration, split_recording_parts
 from .listening_revision import revision_package
+from .listening_recording import playback_url
 
 
 def public(q):
@@ -32,7 +33,7 @@ async def spans(con, id):
 
 
 def media(test):
-    raw = test['audio_url']
+    raw = playback_url(test['audio_url'])
     return {'audioUrl':raw,'audioType':test['audio_type'],'audioClassification':'private' if raw and raw.startswith('/api/resources/') else 'external' if raw else None}
 
 
@@ -96,7 +97,7 @@ async def exam_payload(con, user, row, test, p, section=False):
     ] if recording else []
     duration=source_exam_duration(test.get('source_id'),test.get('audio_object_key'),p) if cd_exam else None
     deadline=exam_deadline(draft['audio_started_at'],duration) if draft else None
-    return {'attemptId':str(row['id']),'testId':str(test['id']),'title':test['title'],'audioUrl':recording or test['audio_url'],
+    return {'attemptId':str(row['id']),'testId':str(test['id']),'title':test['title'],'audioUrl':playback_url(recording or test['audio_url']),
       **clock_payload(deadline),
       'imageUrl':safe_resource(test.get('image_object_key')),'mapDiagram':diagram,'mapSections':map_sections(p),
       'duration':p.get('audio',{}).get('durationSec'),
@@ -150,10 +151,10 @@ async def exercise(con, user, test, p, segment):
     required,_=await exam_gate(con,user,id)
     if required:return {'kind':'exam-start','title':test['title']}
     if segment=='mcq':
-        return {'kind':'mcq','mcq':{'id':str(id),'title':test['title'],'audioUrl':test['audio_url'],'questions':await mcq_rows(con,uid,id,'listen')}}
+        return {'kind':'mcq','mcq':{'id':str(id),'title':test['title'],'audioUrl':playback_url(test['audio_url']),'questions':await mcq_rows(con,uid,id,'listen')}}
     if segment=='study':
         occurrences,segments = await spans(con,id)
-        return {'kind':'study','study':{'id':str(id),'title':test['title'],'audioUrl':test['audio_url'],'imageUrl':safe_resource(test['image_object_key']),'lexicalAssistance':True,'questions':[public(q) for q in p.get('questions',[])],'sections':p.get('sections',[]),'mapDiagram':p.get('mapDiagram'),'mapSections':map_sections(p),'occurrences':occurrences,'segmentOccurrences':segments}}
+        return {'kind':'study','study':{'id':str(id),'title':test['title'],'audioUrl':playback_url(test['audio_url']),'imageUrl':safe_resource(test['image_object_key']),'lexicalAssistance':True,'questions':[public(q) for q in p.get('questions',[])],'sections':p.get('sections',[]),'mapDiagram':p.get('mapDiagram'),'mapSections':map_sections(p),'occurrences':occurrences,'segmentOccurrences':segments}}
     if segment in ('matching','completion','map','retry'):
         if segment not in (p.get('studyPack') or {}).get('activities',[]): raise HTTPException(404,'not_found')
         qs = [q for q in p.get('questions',[]) if q.get('kind')==segment]
@@ -162,7 +163,7 @@ async def exercise(con, user, test, p, segment):
             qs = [q for q in p.get('questions',[]) if q['number'] in missed]
         if not qs: raise HTTPException(404,'not_found')
         saved = await con.fetchval("SELECT answers FROM listening_activity_runs WHERE user_id=$1 AND test_id=$2 AND answers->>'_practice'=$3 ORDER BY created_at DESC LIMIT 1",uid,id,segment) or {}
-        return {'kind':'practice','practice':{'id':str(id),'title':test['title'],'kind':segment,'audioUrl':test['audio_url'],'mapDiagram':p.get('mapDiagram') if segment=='map' else None,'initial':{k:v for k,v in saved.items() if k!='_practice'},'questions':[{**{k:q[k] for k in ('number','text','instruction','options')},'at':q['evidence']['at'],'end':q['evidence'].get('end')} for q in qs]}}
+        return {'kind':'practice','practice':{'id':str(id),'title':test['title'],'kind':segment,'audioUrl':playback_url(test['audio_url']),'mapDiagram':p.get('mapDiagram') if segment=='map' else None,'initial':{k:v for k,v in saved.items() if k!='_practice'},'questions':[{**{k:q[k] for k in ('number','text','instruction','options')},'at':q['evidence']['at'],'end':q['evidence'].get('end')} for q in qs]}}
     try: activity = int(segment)
     except ValueError: raise HTTPException(404,'not_found')
     if activity not in (2,3,4,5): raise HTTPException(404,'not_found')
@@ -185,4 +186,4 @@ async def exercise(con, user, test, p, segment):
         data = {'studyPack':p.get('studyPack'),'questions':p.get('questions',[]),'sections':p.get('sections',[]),'mapDiagram':p.get('mapDiagram'),'speeds':speeds,'mcq':[r for r in mcq if 21<=r['order']<=24],
           'report':{'score':exam['score'],'total':exam['total_questions'],'answers':[{'number':q['order'],**next((a for a in result['answers'] if a['questionId']==q['id']),{})} for q in result['questions']]} if exam else None}
     occurrences,segments = await spans(con,id)
-    return {'kind':'activity','activity':{'id':str(id),'activity':activity,'title':test['title'],'data':data,'audioUrl':None if activity==5 else test['audio_url'],'imageUrl':safe_resource(test['image_object_key']) if activity==2 else None,'mapSections':map_sections(p),'initial':saved,'lexicalAssistance':True,'occurrences':occurrences if activity in (2,3) else {},'segmentOccurrences':segments}}
+    return {'kind':'activity','activity':{'id':str(id),'activity':activity,'title':test['title'],'data':data,'audioUrl':None if activity==5 else playback_url(test['audio_url']),'imageUrl':safe_resource(test['image_object_key']) if activity==2 else None,'mapSections':map_sections(p),'initial':saved,'lexicalAssistance':True,'occurrences':occurrences if activity in (2,3) else {},'segmentOccurrences':segments}}

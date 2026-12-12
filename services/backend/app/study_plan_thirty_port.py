@@ -814,9 +814,25 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
             replacements.append((cid, row["day_number"], row["slot"],
                                  item["title"], item["href"], item["source_key"]))
     if replacements:
-        await con.executemany("""UPDATE study_plan_30_tasks
-            SET title=$4,href=$5,source_key=$6,stage_index=NULL,block_weights=NULL
-            WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL""", replacements)
+        # A pending typing proof belongs exclusively to the former writing task.
+        # Archive it in the same statement before rebinding the slot. The plan
+        # constraint forbids inheriting a typing proof on a different source.
+        await con.executemany("""WITH prior AS (
+            SELECT t.cycle_id,t.day_number,t.slot,t.source_key,t.proof,c.user_id
+            FROM study_plan_30_tasks t JOIN study_plan_30_cycles c ON c.id=t.cycle_id
+            WHERE t.cycle_id=$1 AND t.day_number=$2 AND t.slot=$3
+              AND t.completed_at IS NULL FOR UPDATE OF t
+        ), archived AS (
+            INSERT INTO activity_events(user_id,type,payload)
+            SELECT user_id,'PLAN_WRITING_DRAFT_ARCHIVED',jsonb_build_object(
+                'cycle',cycle_id,'day',day_number,'slot',slot,'source',source_key,'proof',proof)
+            FROM prior WHERE proof IS NOT NULL AND source_key IS DISTINCT FROM $6::text
+        )
+        UPDATE study_plan_30_tasks t
+        SET title=$4,href=$5,source_key=$6,stage_index=NULL,block_weights=NULL,
+            proof=CASE WHEN prior.source_key=$6 THEN prior.proof END
+        FROM prior WHERE (t.cycle_id,t.day_number,t.slot)=(prior.cycle_id,prior.day_number,prior.slot)
+          AND t.completed_at IS NULL""", replacements)
 
 
 async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:

@@ -225,7 +225,8 @@ async def create_vocabulary(req:Request):
                 folder_id=await con.fetchval('''INSERT INTO vocab_folders(user_id,name) VALUES($1,$2)
                     ON CONFLICT(user_id,name) DO UPDATE SET name=excluded.name RETURNING id''',user['id'],body['folderName'].strip())
             result=await add_batch(con,user['id'],storable,folder_id=folder_id,
-                   topic_pack=body.get('topicPack'),source_type=source,source_id=core.uuid_value(sid),move_existing=source=='article')
+                   topic_pack=body.get('topicPack'),source_type=source,source_id=core.uuid_value(sid),move_existing=(
+                       source=='article' or source=='listening' and bool(body.get('folderId'))))
         if not result.get('ok'):return core.j({'error':result.get('error')},404) if not (sense or occurrence) else core.j(result,404)
     if sense or occurrence:return core.j(result,200)
     return core.j({**result,'needsDefinition':unresolved},200)

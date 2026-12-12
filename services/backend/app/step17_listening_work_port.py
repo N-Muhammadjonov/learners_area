@@ -20,8 +20,36 @@ def graded(pkg,answers):
         n=q['number'];answer=normalize(answers.get(str(n),'') or '')
         keys=[q['key'],*q.get('alternatives',[]),*(by[x]['key'] for x in q.get('pair',[]) if x in by)]
         dup=any(x<n and normalize(answers.get(str(x),'') or '')==answer for x in q.get('pair',[]))
-        result.append({'number':n,'correct':bool(answer and answer in [normalize(key) for key in keys] and not dup)})
+        result.append({'number':n,'correct':bool(answer and answer in [normalize(key) for key in keys] and not dup
+            and answer not in q.get('locked', ()))})
     return result
+def practice_feedback(pkg, answers, results):
+    """Match a graded slot to its evidence, even for reordered or locked choices."""
+    questions = {q['number']: q for q in pkg['questions']}
+    matched, used = {}, set()
+    for row in results:
+        n = row['number']
+        group = questions[n].get('pair') or []
+        if row['correct'] and len(group) > 1:
+            for member in group:
+                if member in questions and normalize(questions[member]['key']) == normalize(answers[str(n)]):
+                    matched[n] = member
+                    used.add(member)
+                    break
+    feedback = []
+    for row in results:
+        n = row['number']
+        item = questions[n]
+        group = item.get('pair') or []
+        if n not in matched and len(group) > 1:
+            matched[n] = next((m for m in group if m in questions and m not in used
+                               and normalize(questions[m]['key']) not in item.get('locked', ())), n)
+            used.add(matched[n])
+        material = questions[matched.get(n, n)]
+        feedback.append({**row, 'key':material['key'], 'evidence':material['evidence']['why']})
+    return feedback
+
+
 async def prepare(req,id,require_questions=False):
     user=await core.current_user(req,active=True)
     if not user:return None,core.auth_error()
@@ -32,6 +60,11 @@ async def prepare(req,id,require_questions=False):
         if detail=='sequence_locked':return None,core.j({'error':'sequence_locked'},403,PRIVATE)
         if not detail:return None,core.j({'error':'not_found'},404)
         pkg=detail[1]['payload'];pkg=json.loads(pkg) if isinstance(pkg,str) else pkg
+        if not require_questions and detail[1].get('source_id'):
+            from .step17_listening_course_port import runtime_source
+            source = detail[1]['source_id']
+            if runtime_source(id, source):
+                pkg = {**pkg, '_practice_source': source}
         if require_questions:
             from .listening_runtime import corrected_grade_material
             pkg,_=corrected_grade_material(detail[1].get('source_id'),pkg,[])
@@ -78,11 +111,31 @@ async def practice(req:Request,id:str):
         body=await core.payload(req)
         if not isinstance(body,dict) or body.get('kind') not in ('matching','completion','retry','map') or not valid_answers(body.get('answers'),2,500) or type(body.get('complete')) is not bool or any(not re.fullmatch(r'\d{1,2}',k) for k in body['answers']):return core.j({'error':'invalid_input'},400)
         kind=body['kind'];answers=body['answers'];complete=body['complete']
-        if kind not in (pkg.get('studyPack') or {}).get('activities',[]):return core.j({'error':'not_found'},404)
+        source = pkg.get('_practice_source') if kind == 'retry' else None
+        if source:
+            from .listening_runtime import practice_data
+            from .listening_practice import retry_questions
+            pkg = {'questions':retry_questions(practice_data(int(source.rsplit('-', 1)[1])))}
+        elif kind not in (pkg.get('studyPack') or {}).get('activities',[]):return core.j({'error':'not_found'},404)
         questions=[q for q in pkg['questions'] if q.get('kind')==kind]
         if kind=='retry':
             db=await core.pool()
-            async with db.acquire() as con:missed=await exam_results(con,u,id)
+            async with db.acquire() as con:
+                if source:
+                    from .step21_listening_authored_reads import loaded_values
+                    from .step17_listening_course_port import state_key
+                    values = await loaded_values(con, u, id, source)
+                    saved = json.loads(values.get(state_key(source), '{}'))
+                    results = saved.get('lastResults', [])
+                    missed = {r['q'] for r in results if not r.get('ok')}
+                    # Retain previously correct members of a group. They cannot
+                    # receive credit a second time in a partial retry.
+                    for question in pkg['questions']:
+                        locked = {normalize(r.get('user') or '') for r in results
+                                  if r.get('ok') and r['q'] in question.get('pair', [])}
+                        question['locked'] = locked
+                else:
+                    missed=await exam_results(con,u,id)
             questions=[q for q in pkg['questions'] if missed and q['number'] in missed]
         ids={str(q['number']) for q in questions}
         if not ids or not answers or any(k not in ids for k in answers) or complete and any(not answers.get(k,'').strip() for k in ids):return core.j({'error':'invalid_questions'},400)
@@ -92,8 +145,7 @@ async def practice(req:Request,id:str):
         async with db.acquire() as con:
             await con.execute('''INSERT INTO listening_activity_runs(user_id,test_id,activity,answers,completed,score,total)
                 VALUES($1,$2,4,$3::jsonb,$4,$5,$6)''',u['id'],core.uuid_value(id),json.dumps({**answers,'_practice':kind}),complete,score,len(ids))
-        return core.j({'ok':True,'score':score,'total':len(ids),'results':[{**r,'key':next(q['key'] for q in pkg['questions'] if q['number']==r['number']),
-            'evidence':next(q['evidence']['why'] for q in pkg['questions'] if q['number']==r['number'])} for r in results]},headers=PRIVATE)
+        return core.j({'ok':True,'score':score,'total':len(ids),'results':practice_feedback(pkg, answers, results)},headers=PRIVATE)
     except Exception:return core.j({'error':'practice_unavailable'},503,PRIVATE)
 
 async def speed_allowed(con,user,id,rate):
@@ -147,4 +199,11 @@ async def activity(req:Request,id:str):
                 await award_coin(con,u['id'],f"listening:{source or id}:drill:{index}",module='listening',activity_type='drill',
                                  parent_content_id=str(id),exercise_id=str(index),evidence_id=str(row['id']))
     return core.j({'ok':True,'id':str(row['id']),'score':score,'total':len(ids)},headers=PRIVATE)
+@router.get('/api/resources/listening/academic/test-25/restored.mp3')
+@router.head('/api/resources/listening/academic/test-25/restored.mp3')
+async def restored_recording(req: Request):
+    from .listening_recording import play
+    return await play(req)
+
+
 def install(app):app.include_router(router)

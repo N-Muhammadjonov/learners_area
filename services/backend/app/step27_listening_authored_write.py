@@ -138,6 +138,9 @@ async def save(con,u,test_id,values,pkg,*,expected_revision=None):
     if previous_values.get(COURSE_KEY):values[COURSE_KEY]=previous_values[COURSE_KEY]
     if status=='submitted' and isinstance(raw.get('lastResults'),list) and len(raw['lastResults'])==40 and source in SPEC:
         work=read_work(previous_values,SPEC[source])
+        if previous.get('attemptKey') != raw.get('attemptKey') or previous.get('attemptStatus') != 'submitted':
+            work.pop('correctRetries', None)
+            work['units'].pop('retry', None)
         work.update({'exam':True,'retry':[str(r['q']) for r in raw['lastResults'] if not r.get('ok')]})
         values[COURSE_KEY]=json.dumps(work,ensure_ascii=False,separators=(',',':'))
     await con.execute('''INSERT INTO listening_authored_checkpoints(user_id,test_id,values,attempt_id)

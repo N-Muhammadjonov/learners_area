@@ -86,6 +86,9 @@ def restore_linked_listening(payload, source_id=None, audio_key=None, *, version
             key = corrected_answer(source_id, row.get('order'), row.get(field))
             updated.append({**row, field:key, 'alternatives':[]} if key != row.get(field) else row)
         payload = {**payload, 'questions':updated}
+    if source_id == 'listening-test-25':
+        from .listening_recording import playback_url
+        payload = {**payload, 'audioUrl':playback_url(audio)}
     clips = split_recording_parts(source_id, audio_key)
     if clips:
         tracks = [

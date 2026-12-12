@@ -1231,6 +1231,16 @@
   },
   {
     "method": "GET",
+    "path": "/api/resources/listening/academic/test-25/restored.mp3",
+    "name": "restored_recording"
+  },
+  {
+    "method": "HEAD",
+    "path": "/api/resources/listening/academic/test-25/restored.mp3",
+    "name": "restored_recording"
+  },
+  {
+    "method": "GET",
     "path": "/api/resources/{key:path}",
     "name": "resource_get"
   },

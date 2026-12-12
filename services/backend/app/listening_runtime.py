@@ -202,6 +202,19 @@ def _add_review_excerpts(html, rows):
     return _patch_constant(html, 'DATA', excerpts)
 
 
+@lru_cache(maxsize=1)
+def practice_clips():
+    return json.loads((ROOT / 'practice-clips.json').read_text())
+
+
+@lru_cache(maxsize=32)
+def practice_data(number):
+    payload = runtime(number)
+    html = payload['files'][payload['entryPath']]
+    start = re.search(r'\bconst DATA\s*=\s*', html).end()
+    return json.JSONDecoder().raw_decode(html[start:])[0]
+
+
 @lru_cache(maxsize=8)
 def runtime(number: int):
     key = f'test-{number:02d}'
@@ -220,5 +233,16 @@ def runtime(number: int):
     rows = review_excerpts().get(str(number))
     if rows:
         html = _add_review_excerpts(html, rows['questions'])
+    from .listening_practice import bind_practice
+    html = _patch_constant(html, 'DATA', lambda data: bind_practice(
+        number, data, practice_clips().get(str(number), {})))
+    if number in (8, 10):
+        html = html.replace(";$('.activity').forEach", ";$$('.activity').forEach")
+        html = html.replace(";$('[data-vopt]').forEach", ";$$('[data-vopt]').forEach")
+    html = html.replace('const items=[...DATA.vocabulary].sort(()=>.5-Math.random()).slice(0,10)',
+                        'const items=[...DATA.vocabulary].sort(()=>.5-Math.random())')
+    if '"reviewGroup"' in html:
+        feedback = (ROOT / 'grouped-retry.js').read_text()
+        html = html.replace('</body>', f'<script>{feedback}</script></body>', 1)
     payload['files'][entry] = html
     return payload

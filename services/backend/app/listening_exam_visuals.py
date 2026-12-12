@@ -69,6 +69,14 @@ PART_ATTRIBUTES = frozenset('class id type name aria-label colspan rowspan place
 PART_STYLES = frozenset('margin margin-top margin-bottom margin-left margin-right padding padding-top padding-bottom padding-left padding-right width min-width max-width height min-height display gap column-gap row-gap grid-template-columns grid-column flex flex-wrap flex-direction justify-content align-items text-align font-size font-weight border border-color border-width border-style border-collapse border-bottom color background-color vertical-align white-space line-height border-radius font-family list-style columns background'.split())
 
 
+@lru_cache(maxsize=1)
+def bibliostack_map():
+    # Pin the exact paper image. The sandbox does not allow remote images.
+    from base64 import b64encode
+    from .listening_runtime import ROOT
+    return 'data:image/png;base64,' + b64encode((ROOT / 'bibliostack.png').read_bytes()).decode('ascii')
+
+
 def part_attribute(tag: str, name: str, value: str) -> bool:
     if name == 'value':
         return tag in ('input','option') and (value == '' or bool(re.fullmatch(r'[A-Za-z0-9]{1,4}', value)))
@@ -171,6 +179,8 @@ def pinned_exam_parts(source: str) -> tuple[tuple, dict, dict[int, tuple[tuple[s
         exam = {'shell': cleaner.clean(markup), 'style': style[1],
                 'parts': tuple(cleaner.clean(bodies[str(n)]) for n in range(1, 5)),
                 'sections': sections}
+        if source == 'listening-test-18':
+            exam['parts'] = tuple(part.replace(MAP_18, bibliostack_map()) for part in exam['parts'])
         return fingerprint, exam, choices
     except (TypeError,ValueError,KeyError):
         return None

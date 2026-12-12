@@ -10,6 +10,7 @@ from .step17_listening_course_port import (CATALOGUE,SPEC,COURSE_KEY,ORIGINAL1,c
 from .step21_vocab_batch import normalize_term,normalize_pos,sense_key,legacy_sense_key
 from .step30_video_lexical import is_function
 from .reading_draft import draft_hash
+from .listening_recording import KEY as restored_key, playback_url
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
 AUTHOR_HEADERS={**PRIVATE,'X-Content-Type-Options':'nosniff'}
@@ -72,9 +73,9 @@ async def authored(req:Request,id:str):
                 key=pkg.get('audio_object_key')
                 if not isinstance(key,str) or not key.startswith('listening/') or not key.lower().endswith(('.mp3','.m4a','.wav','.aac','.ogg','.opus')):
                     return core.j({'error':'not_found'},404,AUTHOR_HEADERS)
-                out={'audioUrl':f'/api/resources/{key}?download=1'}
+                out={'audioUrl':playback_url(f'/api/resources/{key}?download=1')}
                 from .step20_media_port import media_conf,create_capability,media_url
-                secret=media_conf()
+                secret=media_conf() if key != restored_key else None
                 if secret:
                     authority=await core.current_authority(req)
                     if not authority:return core.j({'error':'unauthenticated'},401,AUTHOR_HEADERS)
@@ -85,7 +86,28 @@ async def authored(req:Request,id:str):
                 from .listening_review_access import exam_gate
                 required,active_attempt=await exam_gate(con,user,core.uuid_value(id))
                 if active_attempt:return core.j({'error':'exam_in_progress'},409,AUTHOR_HEADERS)
-                return core.j({'vocabulary':await vocabulary_session(con,id,content.get('vocabulary',[]))},headers=AUTHOR_HEADERS)
+                items = content.get('vocabulary', [])
+                if runtime_source(id, source):
+                    from .listening_runtime import practice_data
+                    bank = practice_data(int(source.rsplit('-', 1)[1]))['vocabulary']
+                    by_word = {v['word'].casefold(): v for v in items if v.get('word')}
+                    items = []
+                    for v in bank:
+                        term = v.get('headword') or v['word']
+                        entry = by_word.get(term.casefold())
+                        if entry and entry.get('def') != v['definition']:
+                            by_word.pop(term.casefold())
+                            entry = None
+                        items.append(entry or {
+                            'word':term, 'pos':v.get('pos') or v.get('type') or '',
+                            'def':v.get('definition') or v['def'], 'uz':v.get('uzbek') or v.get('uz',''),
+                            'ex':v.get('context','')})
+                    session = await vocabulary_session(con, id, items)
+                    for row in session:
+                        if row['term'].casefold() not in by_word:
+                            row['senseId'] = None
+                    return core.j({'vocabulary':session},headers=AUTHOR_HEADERS)
+                return core.j({'vocabulary':await vocabulary_session(con,id,items)},headers=AUTHOR_HEADERS)
             from .listening_review_access import exam_gate
             required,active_attempt=await exam_gate(con,user,core.uuid_value(id))
             if required:
@@ -107,9 +129,16 @@ async def authored(req:Request,id:str):
             else:runtime=content.get('authoredRuntime')
             if not runtime:return core.j({'error':'not_found'},404,AUTHOR_HEADERS)
             audio_key=pkg.get('audio_object_key')
-            image_key=pkg.get('image_object_key')
+            image = next((m for m in (definition or {}).get('media', [])
+                          if m.get('contentType', '').startswith('image/')), {})
+            image_key = pkg.get('image_object_key') or image.get('objectKey')
+            if source == 'listening-test-18' and original:
+                from .listening_exam_visuals import MAP_18, bibliostack_map
+                entry = runtime['entryPath']
+                markup = runtime['files'][entry].replace(MAP_18, bibliostack_map())
+                runtime = {**runtime, 'files': {**runtime['files'], entry: markup}}
             audio=content.get('audio') or {}
-            out={'course':None,'runtime':runtime,'audioUrl':f'/api/resources/{audio_key}?download=1',
+            out={'course':None,'runtime':runtime,'audioUrl':playback_url(f'/api/resources/{audio_key}?download=1'),
                  'nativePersistence':original,'additionalAudio':[{'path':m['path'],'url':f'/api/resources/{m["objectKey"]}?download=1'} for m in definition['media'][1:] if m['contentType'].startswith('audio/')] if definition else [],
                  'imageUrl':f'/api/resources/{image_key}?download=1' if image_key else None,'vocabulary':[]}
             # Test-local meanings are authored into this specific package by
@@ -176,7 +205,8 @@ async def authored(req:Request,id:str):
             if definition:out['storageKey']=definition['storageKey']
             if definition and definition['media']:out['audioPath']=definition['media'][0]['path']
             elif 'path' in audio:out['audioPath']=audio['path']
-            if 'imagePath' in content:out['imagePath']=content['imagePath']
+            image_path = content.get('imagePath') or image.get('path')
+            if image_path:out['imagePath']=image_path
             return core.j(out,headers=AUTHOR_HEADERS)
     except Exception:return core.j({'error':'temporarily_unavailable'},503,AUTHOR_HEADERS)
 

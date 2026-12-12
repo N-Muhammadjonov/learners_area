@@ -12,7 +12,7 @@ export function reviewChoices(data, part, answers) {
    other.q===Number(row.pair)&&Number(other.pair)===row.q||
    Number(row.pair)>40&&other.pair===row.pair);
   if(members.length<2)continue;
-  const keyed=members.map(member=>({row:member,answer:code(data.answers[member.q])}));
+  const keyed=members.map(member=>({row:member,answer:code(member.practiceKey??data.answers[member.q])}));
   const official=new Set(keyed.map(item=>item.answer).filter(answer=>/^[A-Z]$/.test(answer)));
   for(const member of members){
    if(official.size===members.length)break;

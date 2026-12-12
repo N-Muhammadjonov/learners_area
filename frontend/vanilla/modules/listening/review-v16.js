@@ -25,7 +25,7 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
  const feedbackFields=['answer','evidence','why','trap','paraphrase','mistakeType','timeStart','timeEnd'];
  const grade=answerOk;
  let choices=null;
- answerOk=function(question,value){return choices?.get(Number(question))?.correct??grade(question,value);};
+ answerOk=function(question,value){return choices?.get(Number(question))?.correct??(grade(question,value)||Boolean(String(value??"").trim()&&String(DATA.answers?.[question]).trim().toLowerCase()===String(value).trim().toLowerCase()));};
  let disposed=false,paintedPart=null,rendering=false,lastView='';
  const reportView=()=>{const reviewActive=active(),part=reviewActive?reviewPart:null,key=reviewActive+':'+part;if(lastView===key)return;lastView=key;parent.postMessage({channel:'learners-area-authored-v1',token,op:'view',hub:document.getElementById('hub')?.style.display!=='none',reviewActive,reviewPart:part},'*');};
  const viewObserver=new MutationObserver(reportView);viewObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','style']});
@@ -77,10 +77,10 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
  const groups=choiceResults(DATA,reviewPart,state.reviewAnswers),originalRows=new Map();
  for(let q=(reviewPart-1)*10+1;q<=reviewPart*10;q++){
   const row=DATA.questions[q],matched=groups.get(q)?.row??row;
-  if(matched===row&&!row.reviewOptions&&!row.reviewPrompt)continue;
+  if(matched===row&&!row.reviewOptions&&!row.reviewPrompt&&!row.practiceKey)continue;
   originalRows.set(q,row);
   DATA.questions[q]={...row,prompt:row.reviewPrompt??row.prompt,options:row.reviewOptions??row.options,
-   ...Object.fromEntries(feedbackFields.map(key=>[key,matched[key]]))};
+   ...Object.fromEntries(feedbackFields.map(key=>[key,matched[key]])),answer:matched.practiceKey??matched.answer};
  }
  choices=groups;
  rendering=true;
@@ -134,6 +134,7 @@ export function originalReviewV16(token){return `(()=>{document.addEventListener
    const [start,end]=alignedClip;
    const partStart=split?0:data.start;
    const fileOffset=split?(reviewPart-1)*1000:0;
+   clip.dataset.evidenceQuestion=String(row.q);
    clip.removeAttribute('onclick');
    clip.textContent='▶ '+(row.reviewExcerptKind==='evidence'?'Play evidence':'Play related passage')+
     ' · '+fmt(start-partStart)+'–'+fmt(end-partStart);

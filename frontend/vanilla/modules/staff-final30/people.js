@@ -117,6 +117,11 @@ export function onlinePresenceWindow(ctx){
  listen(dialog,'cancel',e=>{e.preventDefault();dismiss();},signal);
  listen(refresh,'click',()=>void load(),signal);
  listen(dialog,'click',e=>{
+  if(e.target===dialog){
+   const {left,right,top,bottom}=dialog.getBoundingClientRect();
+   if(e.clientX<left||e.clientX>=right||e.clientY<top||e.clientY>=bottom)dismiss();
+   return;
+  }
   const a=e.target.closest?.('[data-online-student-progress]');
   if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();dismiss(false);void navigate(a.getAttribute('href'));
