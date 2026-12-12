@@ -73,23 +73,23 @@ async def start_reading(req:Request):
     b=await core.payload(req)
     if not isinstance(b,dict) or set(b)!={'passageId'} or not core.uuid_value(b.get('passageId')):
         return core.j({'error':'invalid_input'},400)
-    pid=b['passageId'];db=await core.pool()
+    pid=str(core.uuid_value(b['passageId']));db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
             await con.execute('SELECT pg_advisory_xact_lock(hashtext($1))',str(u['id'])+':'+pid)
-            await con.fetchval('SELECT id FROM reading_passages WHERE id=$1 FOR SHARE',pid)
-            row=await con.fetchrow('''SELECT id,source_ref,publication_state,publish_at
-              FROM reading_passages p WHERE id=$1 AND NOT EXISTS(
-                SELECT 1 FROM activity_events d WHERE d.id=md5('deleted-content:'||p.id::text)::uuid AND d.type='CONTENT_DELETED')''',pid)
+            row=await con.fetchrow("""SELECT p.id,p.publication_state,p.publish_at,
+              (SELECT a.id FROM reading_attempts a WHERE a.user_id=$2 AND a.passage_id=p.id
+                  AND a.status='in_progress' LIMIT 1) AS existing
+              FROM reading_passages p WHERE p.id=$1 AND NOT EXISTS(
+                SELECT 1 FROM activity_events d WHERE d.id=md5('deleted-content:'||p.id::text)::uuid AND d.type='CONTENT_DELETED')
+              AND NOT EXISTS(SELECT 1 FROM general_reading_passages g
+                  JOIN general_reading_sets s ON s.id=g.set_id WHERE g.passage_id=p.id
+                  AND g.reading_mode='general_practice' AND NOT EXISTS(SELECT 1 FROM activity_events d
+                  WHERE d.id=md5('deleted-content:'||s.id::text)::uuid AND d.type='CONTENT_DELETED'))
+              FOR SHARE OF p""",pid,u['id'])
             if not row or (row['publication_state']!='published' and not (row['publication_state']=='scheduled' and row['publish_at'] and row['publish_at']<=datetime.now(timezone.utc))):
                 return core.j({'error':'not_found'},404)
-            if await con.fetchval("SELECT to_regclass('public.general_reading_passages') IS NOT NULL"):
-                general=await con.fetchval('''SELECT EXISTS(SELECT 1 FROM general_reading_passages g
-                  JOIN general_reading_sets s ON s.id=g.set_id WHERE g.passage_id=$1
-                  AND g.reading_mode='general_practice' AND NOT EXISTS(SELECT 1 FROM activity_events d
-                  WHERE d.id=md5('deleted-content:'||s.id::text)::uuid AND d.type='CONTENT_DELETED'))''',pid)
-                if general:return core.j({'error':'not_found'},404)
-            existing=await con.fetchval("SELECT id FROM reading_attempts WHERE user_id=$1 AND passage_id=$2 AND status='in_progress' LIMIT 1",u['id'],pid)
+            existing=row['existing']
             if existing:return core.j({'id':str(existing)})
             version=await freeze(con,[pid])
             created=await con.fetchval('''INSERT INTO reading_attempts(user_id,passage_id,content_version_id,score_policy_version)
@@ -119,7 +119,7 @@ async def save_reading_draft(req:Request,id:str):
             if not attempt:return core.j({'error':'not_found'},404)
             if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)
             snapshot=await pinned(con,attempt)
-            scope=await con.fetch('''SELECT p.passage_id,a.duration_minutes FROM reading_assessments a
+            scope=[] if snapshot and len(snapshot['sections'])==1 else await con.fetch('''SELECT p.passage_id,a.duration_minutes FROM reading_assessments a
                 JOIN reading_assessment_passages p ON p.attempt_id=a.attempt_id
                 WHERE a.attempt_id=$1 ORDER BY p.passage_no''',id) if await con.fetchval("SELECT to_regclass('public.reading_assessments') IS NOT NULL") else []
             if scope and len(scope)!=3:raise RuntimeError('invalid_assessment_membership')

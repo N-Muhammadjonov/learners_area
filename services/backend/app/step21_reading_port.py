@@ -213,9 +213,9 @@ async def reading_submit(req:Request,id:str):
    if attempt['status']=='completed':return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True},headers=PRIVATE)
    if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409,PRIVATE)
    snapshot=await pinned(con,attempt)
-   slots=await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',attempt['id'])
+   slots=[] if snapshot else await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',attempt['id'])
    passage_ids=[r['passage_id'] for r in slots] if slots else [attempt['passage_id']]
-   metadata=await con.fetchrow('SELECT duration_minutes FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
+   metadata=None if snapshot and len(snapshot['sections'])==1 else await con.fetchrow('SELECT duration_minutes FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
    duration=metadata['duration_minutes'] if metadata else attempt['suggested_minutes']
    if snapshot and not metadata:
     duration=snapshot['sections'][0]['passage']['suggested_minutes']

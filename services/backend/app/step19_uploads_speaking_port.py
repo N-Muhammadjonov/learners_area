@@ -2,10 +2,10 @@
 Ported from data/uploads.ts, speaking/attempts/[id] route.ts.
 """
 from __future__ import annotations
-import math
 from fastapi import APIRouter,Request
 from . import main as core
-from .step19_storage import delete_object
+from .step19_storage import delete_object, read_object
+from .speaking_duration import DecoderUnavailable, measure_recording
 router=APIRouter()
 
 @router.delete('/api/uploads/{id}')
@@ -77,9 +77,27 @@ async def attach_attempt(req:Request,id:str):
     if not user:return core.auth_error()
     body=await core.payload(req)
     upload=body.get('uploadId') if isinstance(body,dict) else None
-    duration=body.get('durationMs') if isinstance(body,dict) else None
-    if not isinstance(upload,str):return core.j({'error':'invalid_upload_id'},400)
+    upload=core.uuid_value(upload) if isinstance(upload,str) else None
+    if not upload:return core.j({'error':'invalid_upload_id'},400)
     db=await core.pool()
+    # Authorize the immutable object before reading private bytes. No connection
+    # or row lock is held while fetching or decoding the recording.
+    async with db.acquire() as con:
+        source=await con.fetchrow('''SELECT i.object_key,i.mime_type,i.size
+            FROM upload_intents i JOIN speaking_attempts a ON a.id=i.speaking_attempt_id
+            WHERE i.id=$1 AND i.user_id=$2 AND a.user_id=$2 AND a.id=$3
+              AND i.status='finalized' AND i.used_at IS NULL
+              AND i.purpose='speaking_recording' AND a.status='recording' ''',upload,user['id'],id)
+    duration=None
+    if source:
+        try:
+            data=await read_object(source['object_key'],0,source['size']-1)
+            if not data or len(data)!=source['size']:
+                return core.j({'error':'storage_unavailable'},503)
+            duration=await measure_recording(data,source['mime_type'])
+        except DecoderUnavailable:
+            return core.j({'error':'audio_decoder_unavailable'},503)
+        if duration is None:return core.j({'error':'invalid_recording'},422)
     async with db.acquire() as con:
         async with con.transaction():
             intent=await con.fetchrow('SELECT * FROM upload_intents WHERE id=$1 FOR UPDATE',upload)
@@ -97,12 +115,12 @@ async def attach_attempt(req:Request,id:str):
                 return core.j({'ok':True,'objectKey':intent['object_key']})
             if intent['status']!='finalized' or intent['used_at']:
                 return core.j({'error':'upload_not_finalized'},409)
+            if not source or any(source[k]!=intent[k] for k in ('object_key','mime_type','size')):
+                return core.j({'error':'upload_changed'},409)
             await con.execute("UPDATE upload_intents SET status='attached',used_at=NOW() WHERE id=$1",upload)
-            props=[id,intent['object_key'],intent['original_name'],intent['mime_type'],intent['size']]
-            extra='';
-            if type(duration) in (int,float) and math.isfinite(duration):extra=',recording_duration_ms=$6';props.append(int(duration))
-            await con.execute('''UPDATE speaking_attempts SET recording_object_key=$2,recording_original_name=$3,
-             recording_mime_type=$4,recording_size=$5'''+extra+' WHERE id=$1',*props)
+            await con.execute("""UPDATE speaking_attempts SET recording_object_key=$2,recording_original_name=$3,
+                recording_mime_type=$4,recording_size=$5,recording_duration_ms=$6 WHERE id=$1""",
+                id,intent['object_key'],intent['original_name'],intent['mime_type'],intent['size'],duration)
             await con.execute('''UPDATE users SET last_meaningful_activity_at=GREATEST(last_meaningful_activity_at,NOW())
               WHERE id=$1''',user['id'])
             return core.j({'ok':True,'objectKey':intent['object_key']})

@@ -1,6 +1,5 @@
 """Isolated HTTP and database regressions for replay, ownership and rollback."""
 import asyncio
-from zoneinfo import ZoneInfo
 import threading
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
@@ -185,7 +184,20 @@ async def test_vocab_batch_order_replay_senses_folders_and_sql_budget(journey):
 
 
 @pytest.mark.asyncio
-async def test_plan_get_is_read_only_and_sync_uses_distinct_owned_evidence(journey):
+async def test_plan_get_is_read_only_and_sync_uses_distinct_owned_evidence(journey, monkeypatch):
+    from app import study_plan_thirty_port as port
+
+    # The Sunday exception and the weekday reward both run on every CI date.
+    monday = datetime(2026, 12, 7, 7, tzinfo=timezone.utc)
+
+    class Clock(datetime):
+        instant = monday
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.instant.astimezone(tz)
+
+    monkeypatch.setattr(port, 'datetime', Clock)
     from app.study_plan_thirty_port import _records, _repair_revision
     from app.study_plan_thirty import make_thirty_day_schedule
     conn,client=journey
@@ -195,17 +207,17 @@ async def test_plan_get_is_read_only_and_sync_uses_distinct_owned_evidence(journ
     assert (await client.post(endpoint+'/sync',headers={'origin':'https://journey.test'})).status_code==401
     for role in ('student','owner'):
         user=await create_actor(conn,'Plan '+role,role)
-        started=datetime.now(timezone.utc)-timedelta(minutes=2)
+        started=monday-timedelta(minutes=2)
         cycle=await conn.fetchrow("""INSERT INTO study_plan_30_cycles
             (user_id,started_on,timezone,cefr_level,duration_days,opened_at,repair_revision)
-            VALUES($1,current_date,'Asia/Tashkent','B2',7,$2,$3) RETURNING *""",
-            user['id'],started,_repair_revision(role=='owner'))
+            VALUES($1,$4,'Asia/Tashkent','B2',7,$2,$3) RETURNING *""",
+            user['id'],started,_repair_revision(role=='owner'),monday.date())
         from app.study_plan_thirty_port import INSERT_TASK
         plan=make_thirty_day_schedule('B2',cycle['started_on'],days=7,intensive=role=='owner')
         await conn.executemany(INSERT_TASK,_records(cycle['id'],plan))
         async def add_reviews(uid,keys):
-            await conn.executemany("""INSERT INTO activity_events(user_id,type,payload)
-                VALUES($1,'VOCAB_REVIEWED',$2)""",[(uid,{'id':str(i),'outcome':'correct'}) for i in keys])
+            await conn.executemany("""INSERT INTO activity_events(user_id,type,payload,created_at)
+                VALUES($1,'VOCAB_REVIEWED',$2,$3)""",[(uid,{'id':str(i),'outcome':'correct'},monday-timedelta(seconds=30)) for i in keys])
         await add_reviews(user['id'],[*range(9),0,0,1])
         await add_reviews(teacher['id'],range(12))
         await conn.execute("""INSERT INTO activity_events(user_id,type,created_at,payload)
@@ -213,9 +225,12 @@ async def test_plan_get_is_read_only_and_sync_uses_distinct_owned_evidence(journ
         before=await request(client,user,'GET',endpoint)
         assert not before.get('needsSync')
         await add_reviews(user['id'],[9])
-        if role=='owner' and datetime.now(ZoneInfo('Asia/Tashkent')).weekday()==6:
+        if role=='owner':
+            Clock.instant = monday + timedelta(days=6)
             assert not (await request(client,user,'GET',endpoint)).get('needsSync')
-            continue
+            await request(client,user,'POST',endpoint+'/sync')
+            assert not await conn.fetchval('SELECT count(*) FROM study_plan_30_tasks WHERE cycle_id=$1 AND completed_at IS NOT NULL',cycle['id'])
+            Clock.instant = monday
         sql="SELECT completed_at FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=1 AND kind='vocabulary'"
         for _ in range(2):
             assert (await request(client,user,'GET',endpoint))['needsSync']
@@ -273,6 +288,15 @@ async def test_reading_pinned_content_survives_edit_draft_grading_and_history(jo
     newer=await start(first)
     assert await conn.fetchval("SELECT content_version_id FROM reading_attempts WHERE id=$1",newer)!=versions[0][0]
     assert (await detail(first,newer))['data']['detail']['passage']['title']=='New article'
+    # A cache hit for the original hash must never serve tampered bytes.
+    # The HTTP client uses a different connection, so commit both writes.
+    original=await conn.fetchval('SELECT content_snapshot FROM content_versions WHERE id=$1',versions[0][0])
+    try:
+        await conn.execute("UPDATE content_versions SET content_snapshot='{}' WHERE id=$1",versions[0][0])
+        await detail(other,b,409)
+    finally:
+        await conn.execute('UPDATE content_versions SET content_snapshot=$2 WHERE id=$1',versions[0][0],original)
+    assert (await detail(other,b))['data']['detail']['passage']['title']=='Old article'
     await conn.execute('UPDATE reading_attempts SET content_version_id=NULL WHERE id=$1',b)
     await request(client,other,'POST','/api/reading/attempts/'+b+'/submit',409,json={'answers':answers})
     assert await conn.fetchval("SELECT status FROM reading_attempts WHERE id=$1",b)=='in_progress'
