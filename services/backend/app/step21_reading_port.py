@@ -10,6 +10,10 @@ from .db import row_to_dict
 from .js_text import collapse, trim, words, length as js_length
 from .reading_answer_budget import exceeds_word_budget
 from .reading_draft import draft_hash, reading_clock, reading_deadline
+from .reading_choices import bind_choice_slots
+from .reading_editorial import EDITORIAL_POLICY
+from .reading_evidence_windows import current_question
+from .reading_revision import pinned
 from pathlib import Path
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
@@ -136,7 +140,8 @@ async def general_progress(req:Request):
      JOIN general_reading_sets s ON s.id=g.set_id WHERE g.passage_id=$1''',core.uuid_value(b['passageId']))
   passage=await con.fetchrow('SELECT * FROM reading_passages WHERE id=$1',core.uuid_value(b['passageId']))
   if not record or record['reading_mode']!='general_practice' or not passage or (u['role'] not in STAFF and (not is_live(record) or not is_live(passage))):return core.j({'error':'not_found'},404)
-  qs=await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1',passage['id'])
+  qs=bind_choice_slots([current_question(row,passage['body_text']) for row in
+      await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1',passage['id'])])
   allowed={str(q['id']) for q in qs}
   if b.get('start'):
    await con.execute('''INSERT INTO general_reading_progress(user_id,set_id,passage_id,answers)
@@ -209,26 +214,37 @@ async def reading_submit(req:Request,id:str):
    if not attempt:return core.j({'error':'not_found'},404)
    if attempt['status']=='completed':return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True},headers=PRIVATE)
    if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409,PRIVATE)
-   slots=await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',attempt['id'])
+   snapshot=await pinned(con,attempt)
+   slots=[] if snapshot else await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',attempt['id'])
    passage_ids=[r['passage_id'] for r in slots] if slots else [attempt['passage_id']]
-   metadata=await con.fetchrow('SELECT duration_minutes FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
+   metadata=None if snapshot and len(snapshot['sections'])==1 else await con.fetchrow('SELECT duration_minutes FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
    duration=metadata['duration_minutes'] if metadata else attempt['suggested_minutes']
+   if snapshot and not metadata:
+    duration=snapshot['sections'][0]['passage']['suggested_minutes']
    deadline=reading_deadline(attempt['started_at'],duration)
    now=datetime.now(timezone.utc)
    timed_out=now>=deadline
    if reason=='timeout' and not timed_out:
     return core.j({'ok':False,'state':'in_progress',**reading_clock(deadline,now)},headers=PRIVATE)
-   selected=await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',attempt['id'])
+   selected=[] if snapshot else await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',attempt['id'])
    if selected and len(selected)!=40:return core.j({'error':'not_found'},409)
-   questions=await con.fetch('''SELECT * FROM reading_questions WHERE passage_id=ANY($1::uuid[])''',passage_ids)
+   questions=([q for s in snapshot['sections'] for q in s['questions']] if snapshot else
+              await con.fetch('''SELECT * FROM reading_questions WHERE passage_id=ANY($1::uuid[])''',passage_ids))
+   if attempt.get('score_policy_version')==EDITORIAL_POLICY:
+    questions=[current_question(row,legacy=True) for row in questions]
    required_counts={}
    for q in questions:
     gid=str(q['group_id']) if q['group_id'] else f"passage:{q['passage_id']}"
     required_counts[gid]=required_counts.get(gid,0)+1
-   if selected:
+   if snapshot:
+    permitted=set(snapshot['selection'])
+    questions=[q for q in questions if q['id'] in permitted]
+    if len(questions)!=len(permitted):return core.j({'error':'content_revision_unavailable'},409)
+   elif selected:
     permitted={r['question_id'] for r in selected};questions=[q for q in questions if q['id'] in permitted]
     if len(questions)!=40:return core.j({'error':'not_found'},409)
-   groups=await con.fetch('SELECT * FROM reading_question_groups WHERE passage_id=ANY($1::uuid[])',passage_ids)
+   groups=([g for s in snapshot['sections'] for g in s['groups']] if snapshot else
+           await con.fetch('SELECT * FROM reading_question_groups WHERE passage_id=ANY($1::uuid[])',passage_ids))
    groups_map={g['id']:g for g in groups}
    allowed={str(q['id']) for q in questions}
    entered={str(core.uuid_value(x['questionId'])):x['answer'] for x in entries}

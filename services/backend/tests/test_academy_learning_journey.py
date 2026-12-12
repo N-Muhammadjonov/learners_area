@@ -457,13 +457,28 @@ async def test_classroom_writing_teacher_feedback_and_guardian_progress(journey,
     await request(client,learner,'POST','/api/assignments/'+aid+'/evaluate',json={})
     assert [row['status'] for row in (await request(client,teacher,'GET','/api/assignments'))['assignments'][0]['targets']]==['completed']
     assert await conn.fetchval('SELECT count(*) FROM evaluations WHERE source_id=$1',sid)==1
+    first_completed = await conn.fetchval('SELECT completed_at FROM assignment_targets WHERE assignment_id=$1',aid)
+    await request(client,learner,'POST','/api/assignments/'+aid+'/evaluate',json={})
+    assert await conn.fetchval('SELECT completed_at FROM assignment_targets WHERE assignment_id=$1',aid)==first_completed
+
     feedback={'submissionId':sid,'overallBand':6.5,'comment':'Develop your second example.'}
+    await request(client,teacher,'POST','/api/teacher/feedback',400,json={**feedback,'overallBand':6.3})
     await request(client,outsider,'POST','/api/teacher/feedback',404,json=feedback)
     for _ in range(2):
         await request(client,teacher,'POST','/api/teacher/feedback',json=feedback)
     assert await conn.fetchval("SELECT count(*) FROM writing_feedback WHERE submission_id=$1 AND source='teacher'",sid)==1
+    for column in ('overall_band','task_response_band','coherence_band','lexical_band','grammar_band'):
+        with pytest.raises(asyncpg.CheckViolationError):
+            async with conn.transaction():
+                await conn.execute(f'UPDATE writing_feedback SET {column}=6.3 WHERE submission_id=$1',sid)
     assert await conn.fetchval("""SELECT count(*) FROM notifications
         WHERE user_id=$1 AND type='TEACHER_FEEDBACK_RECEIVED'""",learner['id'])==1
+    newer = await request(client,teacher,'POST','/api/assignments',json={
+        'title':'A new essay on public transport','targetUserId':str(learner['id']),
+        'relatedWritingPromptId':str(prompt)})
+    newer_id = newer['assignment']['id']
+    await request(client,learner,'POST','/api/assignments/'+newer_id+'/evaluate',409,json={})
+    assert not await conn.fetchval('SELECT completed_at FROM assignment_targets WHERE assignment_id=$1',newer_id)
     await conn.execute("INSERT INTO onboarding_profiles(user_id,target_band,exam_date) VALUES($1,7.5,now())",
                        learner['id'])
     self_journey=await request(client,learner,'GET','/api/academy/journey',params={'studentId':str(peer['id'])})
@@ -608,8 +623,17 @@ async def test_journey_projects_exact_practice_results_without_private_material(
        VALUES($1,1,'short_answer','short_answer','Write the place.','station','Private listening key')
        RETURNING id""",listening)
     attempt=await request(client,learner,'POST','/api/listening/attempts',json={'testId':str(listening)})
-    assert (await request(client,learner,'POST','/api/listening/attempts/'+attempt['id']+'/submit',
-                          json={'answers':[{'questionId':str(listening_question),'answer':'station'}]}))['score']==1
+    from app.listening_draft import listening_draft_hash
+    draft = {str(listening_question):'station'}
+    await conn.execute('INSERT INTO listening_drafts(attempt_id,answers,audio_position) VALUES($1,$2::jsonb,10)',
+                       attempt['id'],draft)
+    submit_path = '/api/listening/attempts/'+attempt['id']+'/submit'
+    answer_set = [{'questionId':str(listening_question),'answer':'station'}]
+    conflict = await request(client,learner,'POST',submit_path,409,
+                             json={'answers':answer_set,'expectedDraftHash':listening_draft_hash({},0)})
+    assert conflict['error']=='draft_conflict'
+    assert (await request(client,learner,'POST',submit_path,
+                          json={'answers':answer_set,'expectedDraftHash':listening_draft_hash(draft,10)}))['score']==1
     speaking=await request(client,learner,'POST','/api/speaking/attempts',json={'part':'general'})
     sid=speaking['attempt']['id']
     # Exercise submission with an isolated storage reference and the configured no-STT path.
@@ -787,3 +811,223 @@ async def test_coin_daily_claim_with_migrated_user_roles(journey):
     retry = await request(client, owner, 'POST', endpoint)
     assert first['awarded'] == 1 and retry['awarded'] == 0
     assert await conn.fetchval('SELECT count(*) FROM coin_ledger WHERE user_id=$1', owner['id']) == 1
+
+
+@pytest.mark.asyncio
+async def test_fair_score_keeps_published_mock_and_excludes_pending_or_ungraded_runs(journey):
+    from app.fair_scores import averages
+
+    conn, _ = journey
+    learner = await create_actor(conn, 'Fair Score learner', 'student')
+    course = await conn.fetchval("INSERT INTO courses(slug,title) VALUES('fair-mock','IELTS') RETURNING id")
+    test = await conn.fetchval("""INSERT INTO mock_tests(course_id,title,skill,publication_state)
+        VALUES($1,'Fair Score Mock','reading','published') RETURNING id""", course)
+    attempt = await conn.fetchval("""INSERT INTO mock_attempts(user_id,mock_test_id,status,started_at,finished_at,estimated_band)
+        VALUES($1,$2,'submitted',now()-interval '8 days',now()-interval '8 days',6.5) RETURNING id""", learner['id'], test)
+    await conn.execute("""INSERT INTO mock_attempts(user_id,mock_test_id,status,started_at,finished_at,estimated_band)
+        VALUES($1,$2,'awaiting_grading',now()-interval '10 days',now()-interval '10 days',8),
+              ($1,$2,'completed',now()-interval '9 days',now()-interval '9 days',NULL),
+              ($1,$2,'published',now()-interval '2 days',now()-interval '2 days',7.5)""", learner['id'], test)
+    expected = {'band':6.5,'accuracy':None,'eligible':1,'scored':2}
+    assert (await averages(conn, learner['id']))['mocks'] == expected
+    await conn.execute("UPDATE mock_attempts SET status='published' WHERE id=$1", attempt)
+    assert (await averages(conn, learner['id']))['mocks'] == expected
+
+
+@pytest.mark.asyncio
+async def test_lesson_progress_requires_enrollment_and_completed_content_stays_readable(journey):
+    conn, client = journey
+    learner = await create_actor(conn, 'Course learner', 'student')
+    course = await conn.fetchval("INSERT INTO courses(slug,title) VALUES('lesson-scope','IELTS') RETURNING id")
+    module = await conn.fetchval('''INSERT INTO course_modules(course_id,slug,title,"order")
+        VALUES($1,'module','Module',1) RETURNING id''', course)
+    unit = await conn.fetchval('''INSERT INTO units(module_id,slug,title,"order")
+        VALUES($1,'unit','Unit',1) RETURNING id''', module)
+    lesson = await conn.fetchval('''INSERT INTO lessons(unit_id,slug,title,"order",publication_state,default_state)
+        VALUES($1,'lesson','Lesson',1,'published','available') RETURNING id''', unit)
+    endpoint = f'/api/lessons/{lesson}'
+    await request(client, learner, 'GET', endpoint, 404)
+    await request(client, learner, 'POST', endpoint+'/state', 404, json={'state':'in_progress'})
+    await conn.execute('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2)', learner['id'], course)
+    await request(client, learner, 'POST', endpoint+'/state', json={'state':'in_progress'})
+    await request(client, learner, 'POST', endpoint+'/state', json={'state':'completed'})
+    first = (await request(client, learner, 'GET', endpoint))['progress']
+    assert first['state'] == 'completed' and first['completedAt']
+    await request(client, learner, 'POST', endpoint+'/state', 409, json={'state':'in_progress'})
+    assert (await request(client, learner, 'GET', endpoint))['progress'] == first
+
+
+@pytest.mark.asyncio
+async def test_reading_editorial_edition_applies_to_new_attempt_without_regrading_legacy(journey):
+    from app.reading_editorial import SCORING_POLICY
+
+    conn, client = journey
+    learner = await create_actor(conn, 'New Reading learner', 'student')
+    historical = await create_actor(conn, 'Legacy Reading learner', 'student')
+    passage = await conn.fetchval("""INSERT INTO reading_passages(title,body_text,publication_state)
+        VALUES('The pesticide-free village',
+        'Residents said they gathered seeds from the surrounding area to sell for NPM in other villages.',
+        'published') RETURNING id""")
+    question = '19941ac4-92b2-5db6-81a8-db50bd7cfdab'
+    await conn.execute('''INSERT INTO reading_questions(id,passage_id,"order",type,type_code,question_text,
+        correct_answer,accepted_answers,explanation)
+        VALUES($1,$2,12,'short_answer','sentence_completion','What did the women collect?',
+        'neem cakes','["cakes"]'::jsonb,'Historical authored explanation')''', question, passage)
+    legacy = await conn.fetchval('INSERT INTO reading_attempts(user_id,passage_id) VALUES($1,$2) RETURNING id',
+                                 historical['id'], passage)
+    new = await request(client,learner,'POST','/api/reading/attempts',json={'passageId':str(passage)})
+    assert await conn.fetchval('SELECT score_policy_version FROM reading_attempts WHERE id=$1',new['id'])==SCORING_POLICY
+    corrected = await request(client,learner,'POST','/api/reading/attempts/'+new['id']+'/submit',
+                              json={'answers':[{'questionId':question,'answer':'seeds'}]})
+    assert corrected['score']==1
+    unchanged = await request(client,historical,'POST',f'/api/reading/attempts/{legacy}/submit',
+                              json={'answers':[{'questionId':question,'answer':'cakes'}]})
+    assert unchanged['score']==1
+    assert await conn.fetchval('SELECT correct_answer FROM reading_questions WHERE id=$1',question)=='neem cakes'
+
+
+@pytest.mark.asyncio
+async def test_article_progress_and_reward_roll_back_together(journey, monkeypatch):
+    from app import article_progress_port, coin_rewards
+    from unittest.mock import AsyncMock
+
+    conn, client = journey
+    learner = await create_actor(conn, 'Article learner', 'student')
+    monkeypatch.setattr(article_progress_port,'article_ids',lambda: {'test-article'})
+    monkeypatch.setattr(article_progress_port,'article_answer_key',lambda _: (('tree',),('forest',)))
+    monkeypatch.setattr(coin_rewards,'article_question_count',lambda _: 2)
+    endpoint = '/api/reading/articles/test-article/complete'
+    completion_id = str(uuid4())
+    answers = {'answers':['tree','wrong'], 'completionId':completion_id}
+    async def counts():
+        return await conn.fetchval("""SELECT count(*) FROM activity_events WHERE user_id=$1
+            AND type IN ('READING_ARTICLE_COMPLETIONS','READING_ARTICLE_PLAN_COMPLETED')""",learner['id'])
+    with monkeypatch.context() as failed:
+        failed.setattr(coin_rewards,'award_answers',AsyncMock(side_effect=asyncpg.PostgresError('synthetic write failure')))
+        await request(client,learner,'POST',endpoint,503,json=answers)
+    assert await counts() == 0
+    result = await request(client,learner,'POST',endpoint,json=answers)
+    assert (result['score'],result['total']) == (1,2)
+    assert await counts() == 2
+    assert await conn.fetchval("""SELECT (payload->>'score')::int FROM activity_events WHERE user_id=$1
+        AND type='READING_ARTICLE_PLAN_COMPLETED'""",learner['id']) == 1
+    retries = await asyncio.gather(*[request(client,learner,'POST',endpoint,json=answers) for _ in range(2)])
+    assert [retry['score'] for retry in retries] == [1, 1]
+    await request(client,learner,'POST',endpoint,409,
+                  json={'answers':['tree','forest'], 'completionId':completion_id})
+    assert await counts() == 2
+
+
+@pytest.mark.asyncio
+async def test_saved_plan_writing_repair_leaves_the_owner_and_completed_work_intact(journey):
+    from app.study_plan_thirty_port import _repair_saved_plan_practice, _repair_writing_grammar
+
+    conn, _client = journey
+    student = await create_actor(conn, 'Saved plan student', 'student')
+    owner = await create_actor(conn, 'Saved plan owner', 'owner')
+    original = 'writing:' + str(uuid4())
+    for user in (student, owner):
+        cycle = await conn.fetchrow("""INSERT INTO study_plan_30_cycles
+            (user_id,started_on,timezone,cefr_level,duration_days)
+            VALUES($1,current_date,'Asia/Tashkent','B2',30) RETURNING *""", user['id'])
+        await conn.execute("""INSERT INTO study_plan_30_tasks
+            (cycle_id,day_number,slot,kind,title,href,source_key,minutes,completed_at)
+            VALUES($1,4,3,'writing','Pending prompt','/app/writing', $2,25,NULL),
+                  ($1,7,3,'writing','Completed prompt','/app/writing', $2,25,NOW()),
+                  ($1,8,3,'writing','Pending course','/app/grammar?tab=writing&book=wr-083',
+                   'skill-grammar:writing:task2:wr-083:0',25,NULL)""", cycle['id'], original)
+        writing_grammar = 'skill-grammar:writing:task2:wr-083:0'
+        await conn.execute("""INSERT INTO study_plan_30_tasks
+            (cycle_id,day_number,slot,kind,title,href,source_key,minutes,stage_index,block_weights)
+            VALUES($1,4,0,'grammar','Pending grammar','/app/grammar?tab=writing&book=wr-083',$2,25,0,'[1,1,1]'::jsonb)""",
+            cycle['id'], writing_grammar)
+
+        is_owner = user['role'] == 'owner'
+        await _repair_saved_plan_practice(conn, cycle, owner=is_owner)
+        await _repair_saved_plan_practice(conn, cycle, owner=is_owner)
+        pending, completed, wrong_course = await conn.fetch("""SELECT source_key,minutes,completed_at
+            FROM study_plan_30_tasks WHERE cycle_id=$1 AND kind='writing' ORDER BY day_number""", cycle['id'])
+        assert pending['minutes'] == completed['minutes'] == 25
+        assert pending['completed_at'] is None
+        assert completed['completed_at'] is not None
+        assert completed['source_key'] == original
+        if is_owner:
+            assert pending['source_key'] == original
+            assert wrong_course['source_key'] == 'typing:300'
+        else:
+            assert pending['source_key'].startswith('skill-grammar:writing:academic:')
+            assert wrong_course['source_key'].startswith('skill-grammar:writing:academic:')
+        await _repair_writing_grammar(conn, cycle, owner=is_owner)
+        grammar = await conn.fetchval("SELECT source_key FROM study_plan_30_tasks WHERE cycle_id=$1 AND kind='grammar'",
+                                      cycle['id'])
+        assert grammar.startswith('grammar-book:v62:') if is_owner else grammar == writing_grammar
+
+
+@pytest.mark.asyncio
+async def test_guardian_revocation_serializes_with_progress_and_separates_children(journey, monkeypatch):
+    from app import browser_activity, guardian_port
+    conn, client = journey
+    parent = await create_actor(conn, 'Two children', 'guardian', '810000')
+    profile = await conn.fetchval("""INSERT INTO guardian_profiles(telegram_user_id,user_id,channel_verified_at)
+        VALUES($1,$2,now()) RETURNING id""", parent['telegram_id'], parent['id'])
+    await conn.execute("""INSERT INTO telegram_contacts(telegram_user_id,chat_id,phone_verified_at)
+        VALUES($1,$1,now())""", parent['telegram_id'])
+    children = []
+    for number in (1, 2):
+        student = await create_actor(conn, f'Child {number}', 'student')
+        invitation = await request(client, student, 'POST', '/api/guardians/invitations', 201,
+                                   json={'relationship':'mother'})
+        link = await conn.fetchval("""INSERT INTO guardian_links
+            (guardian_profile_id,student_id,invitation_id,relationship,status)
+            VALUES($1,$2,$3,'mother','awaiting_student') RETURNING id""",
+            profile, student['id'], invitation['invitationId'])
+        await request(client, student, 'POST', f'/api/guardians/links/{link}/approve')
+        children.append((student, link, '/api/guardian/children/'+str(student['id'])))
+
+    student, link, path = children[0]
+    params = {'region':'progressSummary'}
+    entered, release = asyncio.Event(), asyncio.Event()
+    real = browser_activity.progress_region
+
+    async def paused(con, uid, region):
+        if uid == student['id']:
+            assert con.is_in_transaction()
+            entered.set()
+            await asyncio.wait_for(release.wait(), 5)
+        return await real(con, uid, region)
+
+    monkeypatch.setattr(browser_activity, 'progress_region', paused)
+    reader = asyncio.create_task(request(client, parent, 'GET', path+'/progress', params=params))
+    await asyncio.wait_for(entered.wait(), 5)
+    try:
+        # The read must still own its link until the protected queries finish.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            await conn.fetchrow('SELECT id FROM guardian_links WHERE id=$1 FOR UPDATE NOWAIT', link)
+        revoke = asyncio.create_task(request(client, student, 'POST', f'/api/guardians/links/{link}/revoke'))
+        other = await request(client, parent, 'GET', children[1][2]+'/progress', params=params)
+        assert other['child']['studentId'] == str(children[1][0]['id'])
+        assert not revoke.done()
+    finally:
+        release.set()
+    assert (await reader)['child']['studentId'] == str(student['id'])
+    await revoke
+    for region in guardian_port.PROGRESS_REGIONS:
+        await request(client, parent, 'GET', path+'/progress', 403, params={'region':region})
+    await request(client, parent, 'GET', path+'/leaderboard', 403)
+
+    # Revocation wins the second race, even if the request began before COMMIT.
+    student, link, path = children[1]
+    attempt = asyncio.Event()
+    original_child = guardian_port.child_user
+
+    async def observed(*args, **kwargs):
+        attempt.set()
+        return await original_child(*args, **kwargs)
+
+    monkeypatch.setattr(guardian_port, 'child_user', observed)
+    async with conn.transaction():
+        _, _, status = await guardian_port.decide_link(conn, student['id'], str(link), 'revoke')
+        assert status == 200
+        reader = asyncio.create_task(request(client, parent, 'GET', path+'/progress', 403, params=params))
+        await asyncio.wait_for(attempt.wait(), 5)
+    await reader

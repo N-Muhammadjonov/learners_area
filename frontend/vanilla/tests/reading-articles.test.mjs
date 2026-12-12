@@ -59,25 +59,41 @@ test('article completion is saved only when every question is answered and check
 });
 test('completion retries failed saves and survives returning to the catalogue',async()=>{
  const article=originalArticles[0],context=setup(`/app/reading/articles/${article.id}`),controller=new dom.window.AbortController();context.signal=controller.signal;
- let calls=0,finish;
- api.request=async()=>{calls++;if(calls===1)throw Error('offline');return new Promise(resolve=>{finish=resolve;});};mountArticle(context);
+ const calls=[];
+ let finish;
+ api.request=async(_path,{body})=>{calls.push(body);if(calls.length===1)throw Error('offline');return new Promise(resolve=>{finish=resolve;});};mountArticle(context);
  const frame=context.root.querySelector('iframe'),doc=frame.contentDocument;
  doc.open();doc.write(`<!doctype html><html><body><div><button id="im-check-btn">Check</button></div><p id="im-score"></p>${Array.from({length:article.questionCount},(_,i)=>`<input name="q${i+1}" value="answer" />`).join('')}</body></html>`);doc.close();frame.dispatchEvent(new dom.window.Event('load'));
  const check=doc.getElementById('im-check-btn');check.click();await tick();assert.match(doc.getElementById('im-score').nextElementSibling.textContent,/Could not save/);
- check.click();check.click();assert.equal(calls,2);controller.abort();finish({ok:true});await tick();assert.equal(calls,2);
+ check.click();check.click();assert.equal(calls.length,2);
+ assert.match(calls[0].completionId,/^[0-9a-f-]{36}$/i);
+ assert.deepEqual(calls[0],calls[1]);
+ controller.abort();finish({ok:true});await tick();assert.equal(calls.length,2);
 });
 test('empty catalogue remains explicit',()=>{articles.length=0;const context=setup();mountArticles(context);assert.match(context.root.textContent,/when they are published/);});
 for(const article of originalArticles){
  test(`${article.id}: exercise, countdown, restart and dictionary work`,async()=>{
   const html=await readFile(new URL(`../modules/reading/article-assets/${article.id}.html`,import.meta.url),'utf8');
-  let elapsed=0,clockTick=null;
+  let elapsed=0,clockTick=null,scheme;
+  const errors=[];
   const page=new JSDOM(html,{url:'https://example.test/article?user=user-1',runScripts:'dangerously',beforeParse(window){
-   window.matchMedia=()=>({matches:false});window.HTMLElement.prototype.scrollIntoView=function(){};
+   window.addEventListener('error', event=>errors.push(event.message));
+   scheme=Object.assign(new window.EventTarget(),{matches:false});
+   window.matchMedia=()=>scheme;
+   window.HTMLElement.prototype.scrollIntoView=function(){};
    Object.defineProperty(window.performance,'now',{value:()=>elapsed});
    window.setInterval=callback=>{clockTick=callback;return 10};window.clearInterval=()=>{};
   }});
   const doc=page.window.document;
   assert.equal(doc.querySelectorAll('[data-im-question]').length,article.questionCount);
+  if(['start-over-business','foreign-language'].includes(article.id)){
+   for(const matches of [true,false]){
+    scheme.matches=matches;
+    scheme.dispatchEvent(Object.assign(new page.window.Event('change'),{matches}));
+    assert.equal(doc.documentElement.dataset.theme,matches?'night':'day');
+   }
+  }
+  assert.deepEqual(errors,[]);
   assert.equal(doc.querySelector('#im-clock').textContent,'20:00');
   assert.ok(article.vocabulary.length>0);
   doc.querySelector('#im-dictionary-list').click();

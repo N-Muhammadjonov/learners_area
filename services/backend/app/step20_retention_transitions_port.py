@@ -101,16 +101,14 @@ async def finish_reading(req:Request,id:str):
                    write_ends_at=$3,updated_at=$2 WHERE id=$1 RETURNING *''',row['id'],now,next_at)
                 row=updated
                 idempotent=False
-            elif state=='timed_out' and row['status'] not in ('completed','timed_out'):
-                # Reuse the deterministic evaluator under the owner-scoped lock.
-                from .step35_retention_attempts import finalize, RetentionFault
-                try:
-                    async with con.transaction():
-                        row=await finalize(con,row,now,'timed_out')
-                except RetentionFault as exc:
-                    return problem(exc.code)
-            obj=await learner_payload(con,row,now)
-            if obj is None:return problem('retention_attempt_not_found')
+        if state=='timed_out' and row['status'] not in ('completed','timed_out'):
+            from .step35_retention_attempts import finalize, RetentionFault
+            try:
+                row=await finalize(con,row,now,'timed_out')
+            except RetentionFault as exc:
+                return problem(exc.code)
+        obj=await learner_payload(con,row,now)
+        if obj is None:return problem('retention_attempt_not_found')
     return core.j({'idempotent':idempotent,**obj})
 
 @router.delete('/api/retention/attempts/{id}')

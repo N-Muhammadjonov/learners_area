@@ -6,7 +6,8 @@ from __future__ import annotations
 import json
 from fastapi import APIRouter, Request
 from . import main as core
-from .lesson_writing_port import js_length, lesson_live
+from .lesson_writing_port import js_length
+from .course_lesson_access import published_lesson_access
 
 router = APIRouter()
 
@@ -47,9 +48,11 @@ async def set_lesson_state(req: Request, id: str):
     async with db.acquire() as con:
         async with con.transaction():
             await con.execute('SELECT pg_advisory_xact_lock(hashtext($1))', str(user['id']) + ':lesson:' + id)
-            lesson = await con.fetchrow('''SELECT id, default_state, publication_state, publish_at
-                FROM lessons WHERE id=$1 FOR SHARE''', id)
-            if not lesson_live(lesson):
+            access = published_lesson_access('lesson', '$2', '$3', check_state=False)
+            lesson = await con.fetchrow(f'''SELECT lesson.default_state
+                FROM lessons lesson WHERE lesson.id=$1 AND {access} FOR SHARE''',
+                id, user['id'], user['role'])
+            if not lesson:
                 return core.j({'error': 'not_found'}, 404)
             progress = await con.fetchrow('''SELECT id, state FROM lesson_progress
                 WHERE lesson_id=$1 AND user_id=$2 LIMIT 1''', id, user['id'])
@@ -60,12 +63,12 @@ async def set_lesson_state(req: Request, id: str):
                 return core.j({'error': 'wrong_direction', 'state': current}, 409)
             requested = b['state']
             if progress:
-                await con.execute('''UPDATE lesson_progress SET state=$2,
-                    completed_at=CASE WHEN $2='completed' THEN now() ELSE NULL END,
+                await con.execute('''UPDATE lesson_progress SET state=$2::content_state,
+                    completed_at=CASE WHEN $2::content_state='completed' THEN now() ELSE NULL END,
                     updated_at=now() WHERE id=$1''',progress['id'],requested)
             else:
                 await con.execute('''INSERT INTO lesson_progress (user_id,lesson_id,state,completed_at,updated_at)
-                    VALUES ($1,$2,$3,CASE WHEN $3='completed' THEN now() ELSE NULL END,now())''', user['id'],id,requested)
+                    VALUES ($1,$2,$3::content_state,CASE WHEN $3::content_state='completed' THEN now() ELSE NULL END,now())''', user['id'],id,requested)
             if 'notes' in b:
                 # The note is private; never save learner text in lesson_progress.notes.
                 if not b['notes'].strip():

@@ -7,6 +7,12 @@ import {grammarPracticeHref} from '../grammar/practice-route.js';
 import {words} from '../writing/shared.js';
 
 export const SEQUENCE_API = '/api/study-plan/monthly/sequence';
+export async function loadSequence(signal) {
+  const snapshot = await api.request(SEQUENCE_API, {signal, fresh:true});
+  if (snapshot?.needsSync !== true || signal?.aborted) return snapshot;
+  return api.request(SEQUENCE_API+'/sync', {method:'POST', signal});
+}
+
 export const ASSIGNMENTS_PATH = '/app/assignments#study-plan-30';
 const TOTAL_DAYS = 30;
 const DURATIONS = [7, TOTAL_DAYS];
@@ -555,7 +561,7 @@ export function mountSequenceAssignments(ctx, root) {
     if (state.pending || ctx.signal.aborted) return;
     state.pending=true;state.error=null;paint();
     try {
-      const next=validateSequence(await api.request(SEQUENCE_API,{signal:ctx.signal,fresh:true}));
+      const next=validateSequence(await loadSequence(ctx.signal));
       if (ctx.signal.aborted) return;
       state.data=next;state.selectedDay=state.writingDrafts.size&&state.selectedDay?state.selectedDay:next.currentDay??null;
       if (next.state==='active' || next.state==='completed') state.selectedDuration=next.totalDays;
@@ -661,7 +667,7 @@ export function mountSequenceDashboard(ctx, root) {
     const ticket=++generation;
     draw(null,false);
     try {
-      const data=validateSequence(await api.request(SEQUENCE_API,{signal:ctx.signal,fresh:true}));
+      const data=validateSequence(await loadSequence(ctx.signal));
       if (!ctx.signal.aborted && ticket===generation)draw(data,false);
     } catch {
       if (!ctx.signal.aborted && ticket===generation)draw(null,true);

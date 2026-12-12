@@ -6,6 +6,7 @@ the production application or frontend build. All DDL/data are disposable.
 from __future__ import annotations
 import asyncio
 import importlib.util
+import json
 import os
 import re
 from pathlib import Path
@@ -69,14 +70,25 @@ class OwnedDatabase:
         c = await asyncpg.connect(self.dsn)
         await initialize_connection(c)
         try:
-            for file in sorted((BACKEND/'migrations').glob('*.sql')):
+            # This cluster is created empty, before any curriculum import.
+            # Use the same audited list of post-import statements as the journey suite.
+            content = set(json.loads((BACKEND/'tests/migration-contract.json').read_text())['contentMigrations'])
+            migrations = sorted((BACKEND/'migrations').glob('*.sql'))
+            assert content <= {file.name for file in migrations}
+            for role in ('postgres', 'anon', 'authenticated', 'service_role'):
+                if not await c.fetchval('SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1)', role):
+                    await c.execute(f'CREATE ROLE "{role}" NOLOGIN')
+            for file in migrations:
+                if file.name in content:
+                    continue
                 for index, sql in enumerate(file.read_text().split('--> statement-breakpoint')):
                     if re.sub(r'--[^\n]*|/\*.*?\*/', '', sql, flags=re.S).strip():
                         try: await c.execute(sql)
                         except Exception as exc:
                             raise RuntimeError(f'Disposable migration {file.name} statement {index}: {type(exc).__name__}: {exc}') from exc
-            import json
-            for path in json.loads((BACKEND/'tests/platform-migrations.json').read_text()):
+            platform = json.loads((BACKEND/'tests/platform-migrations.json').read_text())
+            platform += json.loads((BACKEND/'tests/academy-platform-migrations.json').read_text())
+            for path in platform:
                 source = (ROOT/path).resolve()
                 assert source.is_relative_to(ROOT/'supabase/migrations')
                 await c.execute(source.read_text())

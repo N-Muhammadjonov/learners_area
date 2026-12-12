@@ -94,6 +94,13 @@ async def upload_response(req:Request,id:str):
         if previous['sha256']!=digest or previous['transcript_capture']!=transcript:
             return mock._err('recording_immutable','This question already has a finalized recording.',409)
         return core.j({'ok':True,**public_row(previous)},headers=mock.PRIVATE_HEADERS)
+    from .speaking_duration import DecoderUnavailable, measure_recording
+    try:
+        duration=await measure_recording(raw,mime,600000)
+    except DecoderUnavailable:
+        return mock._err('audio_decoder_unavailable','Retry the recording upload.',503)
+    if duration is None:
+        return mock._err('invalid_audio','Recording cannot be decoded or exceeds ten minutes.',422)
     key=f'mock/responses/{aid}/{qid}/{uuid.uuid4()}.{ext}'
     try:await mock._write_storage_object(key,raw,mime)
     except Exception:return mock._err('storage_unavailable','Audio is retained locally; retry upload.',503)

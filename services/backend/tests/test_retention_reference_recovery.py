@@ -32,9 +32,13 @@ def test_retention_does_not_hide_authority_failures(monkeypatch, status):
 def test_expired_attempt_is_locked_and_finalized_before_returning_its_real_result(monkeypatch):
     now = datetime.now(timezone.utc)
     row = {'id':'owned-attempt','user_id':'owned-user','status':'reading',
+           'retention_text_version_id':'version','recall_text':'saved','evaluator_version':None,
            'read_ends_at':now-timedelta(minutes=5),'write_ends_at':now-timedelta(minutes=2)}
     events = []
     class Conn:
+        async def fetchval(self, sql, version):
+            assert version == 'version' and not events
+            return {'snapshot':'pinned'}
         def transaction(self): return self
         async def __aenter__(self): events.append('lock transaction'); return self
         async def __aexit__(self, *args): events.append('commit')
@@ -43,7 +47,14 @@ def test_expired_attempt_is_locked_and_finalized_before_returning_its_real_resul
             assert args == ('owned-attempt','owned-user')
             events.append('owner row locked')
             return row
-    async def finalize(con, locked, timestamp, status):
+    def score(text, structure, *, version):
+        assert text == 'saved' and structure == {'snapshot':'pinned'}
+        assert version == attempts.LEGACY_VERSION and not events
+        events.append('score before lock')
+        return 37, {}
+    monkeypatch.setattr(attempts, 'evaluate_recall', score)
+    async def finalize(con, locked, timestamp, status, answer, points, breakdown):
+        assert answer == 'saved' and points == 37
         assert locked is row and status == 'timed_out'
         events.append('deterministic score persisted')
         return {**row,'status':'timed_out','score':37}
@@ -51,10 +62,10 @@ def test_expired_attempt_is_locked_and_finalized_before_returning_its_real_resul
         assert result['status']=='timed_out' and result['score']==37
         events.append('result projection')
         return {'phase':'timed_out','score':37}
-    monkeypatch.setattr(attempts,'finalize',finalize)
+    monkeypatch.setattr(attempts,'_persist',finalize)
     monkeypatch.setattr(reads,'learner_payload',payload)
     assert asyncio.run(reads.projection(Conn(),row)) == {'phase':'timed_out','score':37}
-    assert events == ['lock transaction','owner row locked','deterministic score persisted','commit','result projection']
+    assert events == ['score before lock','lock transaction','owner row locked','deterministic score persisted','commit','result projection']
 
 
 @pytest.mark.asyncio

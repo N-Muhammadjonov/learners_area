@@ -213,7 +213,9 @@ ASSIGNMENT_EVALUATION_JOIN = """LEFT JOIN LATERAL (
     (r.id IS NULL AND ev.source_type='writing_submission' AND ev.source_id=(
       SELECT ws.id FROM writing_submissions ws
       WHERE ws.user_id=ev.user_id AND ws.prompt_id=a.related_writing_prompt_id AND ws.status<>'draft'
-      ORDER BY ws.updated_at DESC,ws.id DESC LIMIT 1)))
+        AND ws.submitted_at>=a.created_at
+        AND (a.content_version_id IS NULL OR ws.content_version_id=a.content_version_id)
+      ORDER BY ws.submitted_at DESC,ws.id DESC LIMIT 1)))
   ORDER BY ev.created_at DESC,ev.id DESC LIMIT 1
 ) e ON TRUE"""
 

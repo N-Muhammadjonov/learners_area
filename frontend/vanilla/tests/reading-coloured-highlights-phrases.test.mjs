@@ -52,6 +52,8 @@ test('a contextual multiword expression opens as one span, not a single token', 
 test('one press outside or inside the passage closes the highlight palette', () => {
   const fixture=setup({path:'/app/reading/academic'});
   const applied=[];
+  const errors=[];
+  window.addEventListener('error', event=>errors.push(event.message));
   const previousNodeFilter=globalThis.NodeFilter;
   globalThis.NodeFilter=window.NodeFilter;
   try {
@@ -85,6 +87,7 @@ test('one press outside or inside the passage closes the highlight palette', () 
     const option=fixture.q('[data-highlight-color-option=yellow]');
     pointer(option);
     option.click();
+    assert.deepEqual(errors,[]);
     assert.deepEqual(applied,[{start:0,end:1,color:'yellow'}]);
   } finally {
     globalThis.NodeFilter=previousNodeFilter;

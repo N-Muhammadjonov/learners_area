@@ -410,6 +410,11 @@
     "name": "grammar_book"
   },
   {
+    "method": "GET",
+    "path": "/api/coins/grammar-book/progress",
+    "name": "grammar_progress"
+  },
+  {
     "method": "POST",
     "path": "/api/coins/media/heartbeat",
     "name": "heartbeat"
@@ -2153,6 +2158,11 @@
     "method": "POST",
     "path": "/api/study-plan/monthly/sequence/start",
     "name": "start_plan"
+  },
+  {
+    "method": "POST",
+    "path": "/api/study-plan/monthly/sequence/sync",
+    "name": "sync_plan"
   },
   {
     "method": "POST",

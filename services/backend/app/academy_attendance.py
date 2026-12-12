@@ -130,7 +130,7 @@ async def save(conn: Connection, actor: UUID, role: str, group_id: UUID,
 
 
 async def student_summary(conn: Connection, student: UUID) -> dict:
-    """Own-child counts use the frozen held-session roster as the denominator."""
+    """Count the held-session roster and calculate the rate from present, late and absent marks."""
     async with conn.transaction(isolation='repeatable_read', readonly=True):
         counts = await conn.fetchrow(
             """SELECT count(*) AS eligible,
@@ -147,8 +147,8 @@ async def student_summary(conn: Connection, student: UUID) -> dict:
                 WHERE a.student_user_id=$1 AND s.status='held'
                 ORDER BY s.starts_at DESC,s.id LIMIT 25""", student)
     recorded = public_row(counts)
-    eligible = recorded['eligible'] - recorded['excused']
-    return {'counts': recorded, 'attendanceRate': recorded['attended'] / eligible if eligible else None,
+    marked = recorded['attended'] + recorded['absent']
+    return {'counts': recorded, 'attendanceRate': recorded['attended'] / marked if marked else None,
             'history': [public_row(row) for row in history]}
 
 
@@ -232,9 +232,8 @@ async def attendance_aggregate_report(
     for row in rows:
         item = public_row(row)
         attended = int(item['attended_marks'])
-        eligible = int(item['eligible_marks'])
-        excused = int(item['excused_marks'])
-        item['attendanceRate'] = attended / (eligible - excused) if eligible > excused else None
+        marked = attended + int(item['absent_marks'])
+        item['attendanceRate'] = attended / marked if marked else None
         groups.append(item)
         bucket = branches.setdefault(item['branch'], {
             'branch': item['branch'], 'groupCount': 0, 'heldSessions': 0,
@@ -250,10 +249,10 @@ async def attendance_aggregate_report(
         ):
             bucket[target_key] += int(item[source_key])
     for bucket in branches.values():
-        denominator = bucket['eligibleMarks'] - bucket['excusedMarks']
-        bucket['attendanceRate'] = bucket['attendedMarks'] / denominator if denominator > 0 else None
+        marked = bucket['attendedMarks'] + bucket['absentMarks']
+        bucket['attendanceRate'] = bucket['attendedMarks'] / marked if marked else None
     return {
         'groups': groups, 'branches': list(branches.values()),
         'start': start.isoformat(), 'end': end.isoformat(),
-        'denominatorPolicy': 'held_sessions_only_excluding_excused',
+        'denominatorPolicy': 'held_sessions_only_present_late_absent',
     }

@@ -658,16 +658,16 @@ def test_writing_grammar_replacements_keep_the_day_and_grading_route():
         {"day_number": 18, "slot": 3, "kind": "writing", "minutes": 20,
          "href": "/app/grammar?tab=writing&book=wr-098", "source_key": "skill-grammar:writing:advanced:wr-098:0"},
     ]
-    planned = list(writing_grammar_replacements(cycle, rows, owner=True))
-    for replacement, (day, slot, group, unit) in zip(planned, ((15, 0, "task2", "wr-071"), (18, 3, "task2", "wr-098"))):
-        assert replacement[:2] == (day, slot)
-        assert replacement[3] == "/app/grammar?tab=writing&book=" + unit
-        assert replacement[4] == f"skill-grammar:writing:{group}:{unit}:0"
-        if slot == 0:
-            assert replacement[5] == 0 and len(replacement[-1]) == 3
-        else:
-            assert replacement[5:] == (None, None)
-        assert ("writing", group, unit) in _skill_answer_bank()
+    grammar, writing = writing_grammar_replacements(cycle, rows, owner=True)
+    scheduled = make_thirty_day_schedule("B2", START, intensive=True)[14]["tasks"][0]
+    assert grammar[:2] == (15, 0)
+    assert grammar[2:] == (scheduled.title, scheduled.href, scheduled.source_key,
+                           scheduled.stage, list(scheduled.blocks))
+    assert grammar[4].startswith("grammar-book:v62:")
+    assert writing[:2] == (18, 3)
+    assert writing[3:] == ("/app/grammar?tab=writing&book=wr-098",
+                           "skill-grammar:writing:task2:wr-098:0", None, None)
+    assert ("writing", "task2", "wr-098") in _skill_answer_bank()
 
 
 
@@ -809,7 +809,7 @@ def test_saved_writing_plan_refreshes_every_group_to_current_topic_titles():
             self.records = records
 
     con = Connection()
-    asyncio.run(_repair_writing_grammar(con, cycle, owner=True))
+    asyncio.run(_repair_writing_grammar(con, cycle, owner=False))
     assert len(con.records) == 4
     titles = [r[3] for r in con.records]
     from app.writing_course import topic_for
@@ -819,14 +819,11 @@ def test_saved_writing_plan_refreshes_every_group_to_current_topic_titles():
         assert record[1:3] == (row["day_number"], row["slot"])
         assert record[4] == row["href"]
         assert record[5] == row["source_key"]
-    owner_plan = make_thirty_day_schedule("B2", START, intensive=True)
-    assert owner_plan[1]["tasks"][0].title == titles[0]
-    assert "IELTS 7+ Grammar" in titles[0]
     # Reopening the already repaired plan must not issue any writes.
     for row, record in zip(rows, con.records):
         row.update(zip(("title", "href", "source_key", "stage_index", "block_weights"), record[3:]))
     con.records = []
-    asyncio.run(_repair_writing_grammar(con, cycle, owner=True))
+    asyncio.run(_repair_writing_grammar(con, cycle, owner=False))
     assert con.records == []
 
 
@@ -872,22 +869,37 @@ def test_saved_writing_plan_uses_known_rule_id_and_does_not_guess_unknown_ids():
                                     "skill-grammar:writing:task2:wr-078:0")
 
 @pytest.mark.parametrize("owner", [True, False])
-def test_daily_full_tests_and_writing_lessons_follow_exact_plan_days(owner):
+def test_daily_full_tests_and_role_specific_writing_follow_exact_plan_days(owner):
+    from app.study_plan_owner_curriculum import OWNER_TYPING_KEY
     from app.writing_course import topic_for
     tests = [{"source_key": f"listening:exam-{day}",
               "href": f"/app/listening/tests/exam-{day}/1", "title": f"Listening Test {day}"}
              for day in range(1, 33)]
     days = make_thirty_day_schedule("B2", START, intensive=owner)
-    plan = assign_materials(days, {"listening": tests}, intensive=owner, daily_full_tests=True)
+    prompts = [{"source_key": f"writing:fixture-{kind}", "task_type": kind,
+                "href": f"/app/writing/prompts/fixture-{kind}", "title": "Writing — Fixture"}
+               for kind in ("task1", "task2")]
+    plan = assign_materials(days, {"listening": tests, "writing_exam": prompts},
+                            intensive=owner, daily_full_tests=True)
     writing_keys = set()
     for number, day in enumerate(plan, 1):
         assert day["tasks"][2].source_key == tests[number - 1]["source_key"]
         assert day["tasks"][2].href == tests[number - 1]["href"]
         writing = day["tasks"][3]
+        assert sum(task.minutes for task in day["tasks"]) == sum(task.minutes for task in days[number - 1]["tasks"])
+        if owner:
+            if number < 10:
+                assert writing.source_key == OWNER_TYPING_KEY
+            elif number < 20:
+                assert writing.source_key == prompts[0]["source_key"]
+            else:
+                assert writing.source_key in {prompt["source_key"] for prompt in prompts} | {"writing-full"}
+                if number == 20:
+                    assert writing.source_key == prompts[1]["source_key"]
+            continue
         assert writing.title.startswith("Grammar for Writing")
         assert writing.source_key not in writing_keys
         writing_keys.add(writing.source_key)
         lesson = topic_for(writing.source_key.split(":")[3])
         assert lesson["group"] == ("academic" if number < 20 else "task2")
         assert _score_skill_stage(writing.source_key, lesson["answers"], writing_course=True)["passed"]
-        assert sum(task.minutes for task in day["tasks"]) == sum(task.minutes for task in days[number - 1]["tasks"])
