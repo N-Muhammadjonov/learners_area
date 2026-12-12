@@ -49,3 +49,21 @@ def test_v62_bank_authored_alphabet_full_sentences():
     assert mastery_submission_ok(block, answers)
     answers[0] = block["items"][0]["accept"][0]
     assert mastery_submission_ok(block, answers)
+
+
+def test_v62_objective_answers_have_to_match_the_key():
+    for kind in ('mcq', 'match', 'judge'):
+        block = {'kind': kind, 'items': [{'opts': ['A', 'B'], 'a': ['A']}]}
+        assert mastery_submission_ok(block, ['A'])
+        assert not mastery_submission_ok(block, ['B'])
+
+    ordered = {'kind': 'order', 'items': [{'words': ['Studying', 'helps.'], 'a': ['Studying helps.']}]}
+    assert mastery_submission_ok(ordered, ['Studying helps.'])
+    assert not mastery_submission_ok(ordered, ['helps. Studying'])
+
+    bank = {'kind': 'bank', 'bank': ['R', 'S'], 'items': [
+        {'a': ['R'], 'case_sensitive': True, 'accept': ['The letter is R.']}, {'a': ['S']},
+    ]}
+    assert mastery_submission_ok(bank, ['The letter is R', 'S'])
+    assert not mastery_submission_ok(bank, ['r', 'S'])
+    assert not mastery_submission_ok(bank, ['S', 'R'])

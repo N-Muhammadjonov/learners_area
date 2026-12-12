@@ -277,6 +277,8 @@ def make_thirty_day_schedule(level: str, start: date,
         raise ValueError("invalid_intensive_flag")
     sources = catalog if catalog is not None else read_grammar_catalog()
     units = eligible_grammar(level, sources)
+    if intensive:
+        units = [unit for unit in units if unit["source"] != "writing"]
     if not units:
         raise ValueError("insufficient_grammar_content")
     result = []
@@ -295,7 +297,7 @@ def make_thirty_day_schedule(level: str, start: date,
         if intensive and normalize_level(level) == "B2":
             from .study_plan_owner_curriculum import select_owner_grammar
             authored = select_owner_grammar("B2", day_number, sources)
-            if authored:
+            if authored and authored[0]["source"] != "writing":
                 unit, owner_focus = authored
         # Keep the existing server-assessed stage for normal student plans.
         stage = 0 if owner_focus is not None else (position // len(units)) % 3

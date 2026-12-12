@@ -56,7 +56,6 @@ async def speaking_submit(req:Request,id:str):
     if b is None:b={}
     if not isinstance(b,dict) or set(b)-{'durationMs'} or ('durationMs' in b and (type(b['durationMs']) is not int or not 1<=b['durationMs']<=3600000)):
         return core.j({'error':'invalid_input'},400)
-    duration=b.get('durationMs')
     if not practice:
         limited=await evaluation_limit(user['id'],lightweight=False)
         if limited is not None:return limited
@@ -82,11 +81,10 @@ async def speaking_submit(req:Request,id:str):
             return core.j({'error':'evaluation_in_progress'},409)
         updated=await con.fetchrow(f'''UPDATE speaking_attempts
             SET status='submitted',submitted_at=COALESCE(submitted_at,now()),
-                recording_duration_ms=COALESCE($2,recording_duration_ms),
-                evaluation_claim_token=$3,
-                evaluation_claim_expires_at=CASE WHEN $3::uuid IS NOT NULL THEN now()+interval '3 minutes' END,
+                evaluation_claim_token=$2,
+                evaluation_claim_expires_at=CASE WHEN $2::uuid IS NOT NULL THEN now()+interval '3 minutes' END,
                 evaluation_error=NULL WHERE id=$1 RETURNING {ATTEMPT_COLUMNS}''',
-            aid,None if retry else duration,token)
+            aid,token)
     if practice:
         return core.j({'ok':True,'attempt':row_to_dict(updated),'recordingSaved':True,'evaluated':False})
 

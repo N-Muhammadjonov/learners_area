@@ -1,6 +1,9 @@
 """Reading catalogue, owned attempts and explicit learning-check hydration."""
 from .reading_presentation import for_passage
+from .reading_review_layout import current_layout
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
+from .reading_editorial import EDITORIAL_POLICY, current_question, project_section
+from .reading_revision import pinned
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses
 import hashlib
@@ -98,7 +101,7 @@ def public_question(row, reveal=False):
     return r if reveal else {k:v for k,v in r.items() if k not in SECRET}
 
 
-async def section(con, passage_id, reveal=False, inline_glosses=False):
+async def section(con, passage_id, reveal=False, inline_glosses=False, *, current_edition=True):
     passage = await con.fetchrow('SELECT * FROM reading_passages WHERE id=$1',passage_id)
     if not passage: raise HTTPException(404,'not_found')
     questions = await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1 ORDER BY "order",id',passage_id)
@@ -124,7 +127,14 @@ async def section(con, passage_id, reveal=False, inline_glosses=False):
         ]
     else:
         occurrences = await con.fetch('SELECT id,start_char,end_char,surface_form FROM lexical_occurrences WHERE passage_id=$1',passage_id)
+    if current_edition == EDITORIAL_POLICY:
+        questions = [current_question(q, passage['body_text'],legacy=True) for q in questions]
+    elif current_edition:
+        passage,questions,groups,paragraphs,occurrences=project_section(
+            passage,questions,groups,paragraphs,occurrences)
     layout=for_passage(passage_id)
+    if current_edition and current_edition != EDITORIAL_POLICY:
+        layout=current_layout(layout,passage)
     group_rows=[{**camel(r),**({'sourceHtml':layout['groups'][str(r['id'])]} if str(r['id']) in layout.get('groups',{}) else {})} for r in groups]
     return {'passage':{**camel(passage),**({'sourceHtml':layout['passageHtml']} if layout.get('passageHtml') else {})},'questions':[public_question(r,reveal) for r in questions],'groups':group_rows,'paragraphs':[camel(r) for r in paragraphs],'occurrences':[camel(r) for r in occurrences]}
 
@@ -136,9 +146,31 @@ async def attempt(con, uid, id):
     slots = await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',id)
     if slots and len(slots)!=3: raise HTTPException(409,'invalid_assessment_membership')
     ids = [r['passage_id'] for r in slots] or [row['passage_id']]
-    sections = [await section(con,p,row['status']=='completed') for p in ids]
-    selected = await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id)
-    if selected:
+    snapshot = await pinned(con, row)
+    if snapshot:
+        selected = set(snapshot['selection'])
+        sections = []
+        for source in snapshot['sections']:
+            layout = source['layout']
+            passage = camel(source['passage'])
+            if layout.get('passageHtml'):
+                passage['sourceHtml'] = layout['passageHtml']
+            groups = [camel(g) for g in source['groups']]
+            for group in groups:
+                if group['id'] in layout.get('groups', {}):
+                    group['sourceHtml'] = layout['groups'][group['id']]
+            sections.append({'passage':passage, 'groups':groups,
+                'questions':[public_question(q,row['status']=='completed') for q in source['questions']
+                             if q['id'] in selected],
+                'paragraphs':[camel(r) for r in source['paragraphs']],
+                'occurrences':[camel(r) for r in source['occurrences']]})
+        if [s['passage']['id'] for s in sections] != list(map(str,ids)):
+            raise HTTPException(409,'invalid_assessment_membership')
+    else:
+        sections = [await section(con,p,row['status']=='completed',
+                                  current_edition=EDITORIAL_POLICY if row.get('score_policy_version')==EDITORIAL_POLICY else False) for p in ids]
+        selected = await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id)
+    if selected and not snapshot:
         if len(selected)!=40: raise HTTPException(409,'invalid_assessment_membership')
         allowed = {str(r['question_id']) for r in selected}
         for s in sections: s['questions'] = [q for q in s['questions'] if q['id'] in allowed]
@@ -261,7 +293,10 @@ async def read(req, user, path, q):
     async with db.acquire() as con:
         await activate_reading_schedules(con)
         if path == '/app/reading/history':
-            rows = await con.fetch('SELECT a.id,a.status,a.score,a.total_questions,a.started_at,a.submitted_at,p.title FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id WHERE a.user_id=$1 ORDER BY a.started_at DESC',uid)
+            rows = await con.fetch("""SELECT a.id,a.status,a.score,a.total_questions,a.started_at,a.submitted_at,
+                coalesce(v.title,p.title) title FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id
+                LEFT JOIN content_versions v ON v.id=a.content_version_id AND v.content_type='attempt_snapshot'
+                WHERE a.user_id=$1 ORDER BY a.started_at DESC""",uid)
             return {'rows':[{'attempt':camel({k:r[k] for k in ('id','status','score','total_questions','started_at','submitted_at')}),'passage':{'title':r['title']}} for r in rows]}
         if path.startswith('/app/reading/attempts/'):
             return await attempt(con,uid,identifier(path.rsplit('/',1)[1]))
@@ -293,6 +328,7 @@ async def read(req, user, path, q):
                     result = None
                     if saved['checked_at']:
                         qs = await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1 ORDER BY "order"',pid)
+                        qs = [current_question(q,p['bodyText']) for q in qs]
                         group_map = {g['id']:g for g in s['groups']}
                         result = [{'questionId':str(question['id']),'isCorrect':correct(question,(saved['answers'] or {}).get(str(question['id']),''),(group_map.get(str(question['group_id'])) or {}).get('sharedChoices')),'correctAnswer':question['correct_answer'],'acceptedAnswers':question['accepted_answers'] or [],'evidenceQuote':question['evidence_quote'],'explanation':question['explanation']} for question in qs]
                         if saved['total']!=len(qs) or sum(r['isCorrect'] for r in result)!=saved['score']:

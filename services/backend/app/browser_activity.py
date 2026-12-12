@@ -314,6 +314,19 @@ async def live_classes(con, uid, user=None):
     }
 
 
+async def progress_region(con, uid, region):
+    if region == 'progressSummary':
+        return {region: await summary(con, uid)}
+    if region == 'progressStreak':
+        return {region: {'streak': await streak(con, uid)}}
+    if region == 'progressMocks':
+        return {region: await mocks(con, uid)}
+    if region == 'progressTrends':
+        from .browser_trends import trends
+        return {region: await trends(con, uid)}
+    raise HTTPException(400, 'invalid_region')
+
+
 async def read(req, user, path, q, region):
     db = await core.pool()
     uid = user['id']
@@ -335,16 +348,7 @@ async def read(req, user, path, q, region):
         if path == '/app/mocks':
             return {'mock': await mocks(con, uid)} if region == 'mock' else await mocks(con, uid)
         if path == '/app/progress':
-            if region == 'progressSummary':
-                return {region: await summary(con, uid)}
-            if region == 'progressStreak':
-                return {region: {'streak': await streak(con, uid)}}
-            if region == 'progressMocks':
-                return {region: await mocks(con, uid)}
-            if region == 'progressTrends':
-                from .browser_trends import trends
-                return {region: await trends(con, uid)}
-            raise HTTPException(400, 'invalid_region')
+            return await progress_region(con, uid, region)
         if path == '/app/assignments' and region == 'assignmentDetails':
             from .browser_staff_academic import ASSIGNMENT_RESPONSE_JOIN, ASSIGNMENT_EVALUATION_JOIN
             rows = await con.fetch(f"""SELECT a.id,r.id AS response_id,r.content,e.verdict FROM assignments a

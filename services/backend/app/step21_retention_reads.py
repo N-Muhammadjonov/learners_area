@@ -3,7 +3,7 @@ The terminal evaluator must run before returning an expired live attempt.
 """
 from __future__ import annotations
 from datetime import datetime,timezone
-from fastapi import APIRouter,Request
+from fastapi import APIRouter,Request,Response
 from . import main as core
 from .step20_retention_transitions_port import RETENTION_LEVELS, learner_payload,phase,problem
 router=APIRouter()
@@ -11,13 +11,11 @@ router=APIRouter()
 async def projection(con,row):
     now=datetime.now(timezone.utc)
     if phase(row,now)=='timed_out' and row['status'] not in ('timed_out','completed'):
-        # Use the same locked deterministic evaluator as submit. Previously an
-        # expired live row returned 500 forever, preventing the hub from opening.
-        from .step35_retention_attempts import finalize
-        async with con.transaction():
-            current=await con.fetchrow('SELECT * FROM retention_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',row['id'],row['user_id'])
-            if not current:return None
-            row=await finalize(con,current,now,'timed_out')
+        from .step35_retention_attempts import finalize, RetentionFault
+        try:
+            row = await finalize(con, row, now, 'timed_out')
+        except RetentionFault as exc:
+            return problem(exc.code)
     return await learner_payload(con,row,now)
 
 @router.get('/api/retention/attempts/{id}')
@@ -30,6 +28,7 @@ async def retention_attempt_detail(req:Request,id:str):
         row=await con.fetchrow('SELECT * FROM retention_attempts WHERE id=$1 AND user_id=$2',core.uuid_value(id),u['id'])
         if not row:return core.j({'error':'retention_attempt_not_found'},404)
         value=await projection(con,row)
+        if isinstance(value, Response): return value
         if value is None:return core.j({'error':'retention_unavailable'},500)
     return core.j(value)
 
@@ -49,6 +48,7 @@ async def retention_live(req:Request):
           " ORDER BY created_at DESC LIMIT 1",*args)
         if not row:return core.j({'active':None})
         value=await projection(con,row)
+        if isinstance(value, Response): return value
         if value is None:return core.j({'error':'retention_unavailable'},500)
     return core.j({'active':value})
 
