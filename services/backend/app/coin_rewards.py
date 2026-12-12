@@ -340,7 +340,7 @@ LEVEL_NEXT = next_level_at(0)
 
 
 async def sync_listening_activities(con, user_id, source_id: str, test_id: str, status: dict,
-                                    revision: str, previous: dict | None = None):
+                                    revision: str, previous: dict | None = None, *, strict=False):
     if not status:
         return
     for name, item in (status.get("activities") or {}).items():
@@ -349,7 +349,7 @@ async def sync_listening_activities(con, user_id, source_id: str, test_id: str, 
             await award_coin(con, user_id, f"listening:{source_id}:{name}", module="listening",
                              activity_type="exercise", parent_content_id=str(test_id),
                              exercise_id=name, content_revision=revision or None,
-                             evidence_id=f"{source_id}:{name}")
+                             evidence_id=f"{source_id}:{name}", strict=strict)
 
 
 async def media_coins_earned(con, user_id, media_id: str) -> int:
