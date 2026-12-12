@@ -241,5 +241,8 @@ def runtime(number: int):
         html = html.replace(";$('[data-vopt]').forEach", ";$$('[data-vopt]').forEach")
     html = html.replace('const items=[...DATA.vocabulary].sort(()=>.5-Math.random()).slice(0,10)',
                         'const items=[...DATA.vocabulary].sort(()=>.5-Math.random())')
+    if '"reviewGroup"' in html:
+        feedback = (ROOT / 'grouped-retry.js').read_text()
+        html = html.replace('</body>', f'<script>{feedback}</script></body>', 1)
     payload['files'][entry] = html
     return payload

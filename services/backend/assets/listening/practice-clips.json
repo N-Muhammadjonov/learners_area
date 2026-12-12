@@ -464,6 +464,9 @@
     "39": {"clip": [1717.1, 1733.38], "text": "It is now possible, for instance, to go online and see for yourself the abundant wildlife in one part of East Africa, and in the surrounding region the harm people have done by destroying the forests, all supposedly in the name of development."},
     "40": {"clip": [1739.4, 1750.74], "text": "They hope that we will learn to connect our minds to our hearts and apply this knowledge to help protect our planet."}
   },
+  "15": {
+    "38": {"clip": [1355, 1389], "text": "One of the primary pieces of evidence comes from genetic studies. These studies have shown that the accumulation of genetic mutations over time leads to irreversible changes. Once a genetic mutation becomes fixed in a population, it cannot simply be undone.\nThis concept aligns with the principle of molecular evolution, which suggests that mutations accumulate in a unidirectional manner, contributing to the increasing complexity of organisms."}
+  },
   "16": {
     "1": {"clip": [84, 101], "text": "It's taking place on the second of July.\nMAN: Is that a Saturday?\nWOMAN: No, it's a Sunday."},
     "3": {"clip": [140, 157], "text": "the first heats begin at ten a.m., but you need to register half an hour before that, at nine-thirty"}
@@ -477,6 +480,10 @@
   "21": {
     "29": {"clip": [1098, 1110], "text": "Are you any good at introductions? They always seem to let me down.\nROB: OK. Leave that to me."},
     "30": {"clip": [1109, 1122], "text": "I don't mind writing the methodology section if you feel comfortable doing the discussion and conclusions.\nROB: OK."}
+  },
+  "22": {
+    "21": {"clip": [1021, 1037], "text": "MARIE: It must’ve been a great feeling to make something appetising out of bits of old bread that would’ve been thrown away otherwise.\nCOLIN: It was."},
+    "22": {"clip": [1002, 1026], "text": "COLIN: Yeah, I’d used that before, but in this project, I had time to play around with different patterns for the biscuits and finding how I could add fruit and vegetables to make them a more appetising colour, and I was really pleased with what I managed to produce."}
   },
   "24": {
     "1": {"clip": [174.74, 201.82], "text": "WOMAN: Um, we're looking at the week beginning September 21st, if it's available.\nDAVE: Let me check. Um, no, I'm sorry, it's already booked that week. You could have it the previous week, from the 14th?\nWOMAN: Well, we could manage that week if we change a couple of arrangements. Um, how much would it cost?\nDAVE: That would be $835."},
@@ -558,9 +565,9 @@
     "35": {"clip": [1408.01, 1416.71], "text": "When we're deciding which kind of material to use, cost is not the only consideration."},
     "36": {"clip": [1461.67, 1477.31], "text": "Brick and stone come in a very wide range of colours and can be smooth or very rough, and timber is especially interesting because the grain patterns on each piece, even from the same tree, are unique."},
     "37": {"clip": [1474.03, 1498.39]},
-    "38": {"clip": [1498.39, 1524.01]},
-    "39": {"clip": [1498.39, 1524.01]},
-    "40": {"clip": [1498.39, 1524.01]}
+    "38": {"clip": [1522.4, 1529.4], "text": "A plaster surface painted brilliant white has a reflectance of around 0.8."},
+    "39": {"clip": [1529, 1534.4], "text": "Quarry tiles have a reflectance of about 0.1."},
+    "40": {"clip": [1534, 1539.7], "text": "And black velvet has a reflectance of nearly zero."}
   },
   "26": {
     "1": {"clip": [104.1, 112.48], "text": "They started to bloom last week and are already beautiful, but they should peak and be in full bloom at the end of the month."},
@@ -709,8 +716,8 @@
     "18": {"clip": [609.0, 633.0], "text": "If you head west past the church, it's the first building you come to.\nMedical care was quite basic in those days. To get an idea of what it was like, you might like to visit the doctor's office. Look in the middle of your maps, and it's in a block of three buildings that are all close together. It's one of them.\nThere's even an old hotel."},
     "19": {"clip": [626.0, 645.0], "text": "It's one of them.\nThere's even an old hotel. Go up past the picnic area, and the hotel is on the opposite side of the path, near the pond.\nAnother place to see is the workshop."},
     "20": {"clip": [638.0, 660.0], "text": "Another place to see is the workshop. It's at the end of that narrow winding path just south of the picnic area, which is on the right-hand side of your map, at the eastern end of the village."},
-    "21": {"clip": [773.0, 795.0], "text": "ANNIE: Yes, but I did think it was surprising that people don't get very enthusiastic about the subject of waste disposal, like they do about other aspects of environmental protection.\nRYAN: Me too. Apparently, they find it all rather tiresome."},
-    "22": {"clip": [791.0, 812.0], "text": "Another striking thing was that many people are more careful when they're using certain hazardous materials than when they're getting rid of them. At that stage, they simply don't remember that they'll be bad for the environment.\nANNIE: Absolutely, that really amazed us."},
+    "21": {"clip": [791.0, 812.0], "text": "Another striking thing was that many people are more careful when they're using certain hazardous materials than when they're getting rid of them. At that stage, they simply don't remember that they'll be bad for the environment.\nANNIE: Absolutely, that really amazed us."},
+    "22": {"clip": [773.0, 795.0], "text": "ANNIE: Yes, but I did think it was surprising that people don't get very enthusiastic about the subject of waste disposal, like they do about other aspects of environmental protection.\nRYAN: Me too. Apparently, they find it all rather tiresome."},
     "23": {"clip": [835.0, 854.0], "text": "I think financial penalties are a good idea, but criminalising people is too harsh.\nRYAN: I think it's more effective to impose a penalty on homes if they don't recycle stuff."},
     "24": {"clip": [860.0, 881.0], "text": "ANNIE: Yeah, and agree to differ.\nRYAN: I think encouragement is always better in the long run. And getting the local community involved, such as schools, working with kids. That way you establish good habits which last throughout their lives.\nTUTOR: Okay."},
     "25": {"clip": [944.48, 953.3]},

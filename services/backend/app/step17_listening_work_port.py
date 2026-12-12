@@ -23,6 +23,33 @@ def graded(pkg,answers):
         result.append({'number':n,'correct':bool(answer and answer in [normalize(key) for key in keys] and not dup
             and answer not in q.get('locked', ()))})
     return result
+def practice_feedback(pkg, answers, results):
+    """Match a graded slot to its evidence, even for reordered or locked choices."""
+    questions = {q['number']: q for q in pkg['questions']}
+    matched, used = {}, set()
+    for row in results:
+        n = row['number']
+        group = questions[n].get('pair') or []
+        if row['correct'] and len(group) > 1:
+            for member in group:
+                if member in questions and normalize(questions[member]['key']) == normalize(answers[str(n)]):
+                    matched[n] = member
+                    used.add(member)
+                    break
+    feedback = []
+    for row in results:
+        n = row['number']
+        item = questions[n]
+        group = item.get('pair') or []
+        if n not in matched and len(group) > 1:
+            matched[n] = next((m for m in group if m in questions and m not in used
+                               and normalize(questions[m]['key']) not in item.get('locked', ())), n)
+            used.add(matched[n])
+        material = questions[matched.get(n, n)]
+        feedback.append({**row, 'key':material['key'], 'evidence':material['evidence']['why']})
+    return feedback
+
+
 async def prepare(req,id,require_questions=False):
     user=await core.current_user(req,active=True)
     if not user:return None,core.auth_error()
@@ -118,8 +145,7 @@ async def practice(req:Request,id:str):
         async with db.acquire() as con:
             await con.execute('''INSERT INTO listening_activity_runs(user_id,test_id,activity,answers,completed,score,total)
                 VALUES($1,$2,4,$3::jsonb,$4,$5,$6)''',u['id'],core.uuid_value(id),json.dumps({**answers,'_practice':kind}),complete,score,len(ids))
-        return core.j({'ok':True,'score':score,'total':len(ids),'results':[{**r,'key':next(q['key'] for q in pkg['questions'] if q['number']==r['number']),
-            'evidence':next(q['evidence']['why'] for q in pkg['questions'] if q['number']==r['number'])} for r in results]},headers=PRIVATE)
+        return core.j({'ok':True,'score':score,'total':len(ids),'results':practice_feedback(pkg, answers, results)},headers=PRIVATE)
     except Exception:return core.j({'error':'practice_unavailable'},503,PRIVATE)
 
 async def speed_allowed(con,user,id,rate):
@@ -173,4 +199,11 @@ async def activity(req:Request,id:str):
                 await award_coin(con,u['id'],f"listening:{source or id}:drill:{index}",module='listening',activity_type='drill',
                                  parent_content_id=str(id),exercise_id=str(index),evidence_id=str(row['id']))
     return core.j({'ok':True,'id':str(row['id']),'score':score,'total':len(ids)},headers=PRIVATE)
+@router.get('/api/resources/listening/academic/test-25/restored.mp3')
+@router.head('/api/resources/listening/academic/test-25/restored.mp3')
+async def restored_recording(req: Request):
+    from .listening_recording import play
+    return await play(req)
+
+
 def install(app):app.include_router(router)

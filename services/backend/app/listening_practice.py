@@ -84,6 +84,10 @@ def bind_practice(number, data, timings):
                     after = re.split(r'(?<=[.!?])\s+|\n', part[pos+len(word):])[0]
                     item['context'] = (before + part[pos:pos+len(word)] + after).strip()
                     break
+    if number == 25:
+        # The pinned file includes 35 seconds of trailing silence. The restored
+        # transcript ending now finishes at 25:38, before the final pause.
+        data['part_audio_boundaries']['4']['end'] = 1540.0
     if number == 9:
         # The recording resumes with this line after the 30-second pause.
         data['transcript']['1'] = data['transcript']['1'].replace(

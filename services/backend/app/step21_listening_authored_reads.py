@@ -10,6 +10,7 @@ from .step17_listening_course_port import (CATALOGUE,SPEC,COURSE_KEY,ORIGINAL1,c
 from .step21_vocab_batch import normalize_term,normalize_pos,sense_key,legacy_sense_key
 from .step30_video_lexical import is_function
 from .reading_draft import draft_hash
+from .listening_recording import KEY as restored_key, playback_url
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
 AUTHOR_HEADERS={**PRIVATE,'X-Content-Type-Options':'nosniff'}
@@ -72,9 +73,9 @@ async def authored(req:Request,id:str):
                 key=pkg.get('audio_object_key')
                 if not isinstance(key,str) or not key.startswith('listening/') or not key.lower().endswith(('.mp3','.m4a','.wav','.aac','.ogg','.opus')):
                     return core.j({'error':'not_found'},404,AUTHOR_HEADERS)
-                out={'audioUrl':f'/api/resources/{key}?download=1'}
+                out={'audioUrl':playback_url(f'/api/resources/{key}?download=1')}
                 from .step20_media_port import media_conf,create_capability,media_url
-                secret=media_conf()
+                secret=media_conf() if key != restored_key else None
                 if secret:
                     authority=await core.current_authority(req)
                     if not authority:return core.j({'error':'unauthenticated'},401,AUTHOR_HEADERS)
@@ -137,7 +138,7 @@ async def authored(req:Request,id:str):
                 markup = runtime['files'][entry].replace(MAP_18, bibliostack_map())
                 runtime = {**runtime, 'files': {**runtime['files'], entry: markup}}
             audio=content.get('audio') or {}
-            out={'course':None,'runtime':runtime,'audioUrl':f'/api/resources/{audio_key}?download=1',
+            out={'course':None,'runtime':runtime,'audioUrl':playback_url(f'/api/resources/{audio_key}?download=1'),
                  'nativePersistence':original,'additionalAudio':[{'path':m['path'],'url':f'/api/resources/{m["objectKey"]}?download=1'} for m in definition['media'][1:] if m['contentType'].startswith('audio/')] if definition else [],
                  'imageUrl':f'/api/resources/{image_key}?download=1' if image_key else None,'vocabulary':[]}
             # Test-local meanings are authored into this specific package by

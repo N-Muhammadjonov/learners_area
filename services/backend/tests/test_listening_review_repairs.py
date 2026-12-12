@@ -185,3 +185,99 @@ def test_pinned_map_and_clips_include_the_answer():
     assert 'Research Methods in Forensic Linguistics' in one['26']['evidence']
     assert 'twice a month' in course_data(9)['questions']['5']['evidence']
     assert 'two years later' in course_data(19)['questions']['11']['evidence']
+
+
+def test_retry_feedback_tracks_reversed_choices_and_locked_answers():
+    from app.listening_practice import retry_questions
+    from app.step17_listening_work_port import practice_feedback
+
+    pair = [q for q in retry_questions(course_data(1)) if q['number'] in (25, 26)]
+    pkg = {'questions': pair}
+    answers = {'25':'E', '26':'B'}
+    feedback = practice_feedback(pkg, answers, graded(pkg, answers))
+    assert [r['key'] for r in feedback] == ['E', 'B']
+    assert 'Research Methods' in feedback[0]['evidence']
+    assert 'modern forensic techniques' in feedback[1]['evidence'].lower()
+    pair[1]['locked'] = {'e'}
+    answers = {'26':'E'}
+    feedback = practice_feedback(pkg, answers, graded(pkg, answers)[1:])
+    assert not feedback[0]['correct'] and feedback[0]['key'] == 'B'
+    assert 'thrown away' in course_data(22)['questions']['21']['evidence']
+    assert 'hazardous' in course_data(29)['questions']['21']['evidence']
+
+
+def test_recording_ending_covers_the_three_missing_answers():
+    import hashlib
+    from app.listening_runtime import ROOT
+
+    ending = (ROOT / 'test-25-ending.mp3').read_bytes()
+    assert len(ending) == 179200
+    assert hashlib.sha256(ending).hexdigest() == 'bf4807b992ae558713147a05aab475e82c339b2cdb0d954e7de8b09441fc9b40'
+    rows = course_data(25)['questions']
+    for n, spoken in [('38', 1527.7), ('39', 1532.7), ('40', 1535.0)]:
+        start, end = rows[n]['reviewClip']
+        assert start < spoken < end
+
+
+def test_restored_audio_limits_ranges_and_keeps_other_versions_intact(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from app import listening_recording as audio
+
+    assert audio.restore(bytes(audio.SIZE)) is None
+    assert audio.restore(b'updated version') is None
+    part = audio.ending()
+
+    async def fixture():
+        return bytes(audio.OFFSET) + part + bytes(audio.SIZE-audio.OFFSET-len(part))
+
+    monkeypatch.setattr(audio, 'recording', fixture)
+    headers = {'Cache-Control':'private, no-store'}
+    def read(span, head=False):
+        return asyncio.run(audio.response(SimpleNamespace(headers={'range':span}), head, headers))
+
+    chunk = read(f'bytes={audio.OFFSET}-{audio.OFFSET+len(part)-1}')
+    assert chunk.status_code == 206 and chunk.body == part
+    assert chunk.headers['cache-control'] == 'private, no-store'
+    assert read(f'bytes={audio.SIZE}-').status_code == 416
+    metadata = read('bytes=0-99', True)
+    assert metadata.status_code == 200 and not metadata.body
+    assert int(metadata.headers['content-length']) == audio.SIZE
+
+
+def test_narrated_edition_uses_original_resource_grant_before_every_read(monkeypatch):
+    import asyncio
+    from fastapi import Request
+    from fastapi.responses import Response, JSONResponse
+    from app import listening_recording as audio, step20_media_port as media
+
+    url = '/api/resources/' + audio.KEY
+    assert audio.playback_url(url) == audio.URL
+    assert audio.playback_url(url.replace('25', '26')) == url.replace('25', '26')
+    assert restore_linked_listening({'audioUrl':url})['audioUrl'] == audio.URL
+    requests = []
+    reads = []
+    allowed = False
+
+    async def grant(check, key, head):
+        assert dict(check.query_params) == {'capability':'1'}
+        assert key == audio.KEY
+        requests.append(key)
+        return JSONResponse({'url':url, 'expiresAt':42}) if allowed else Response(status_code=403)
+
+    async def restored(req, head, private):
+        reads.append(head)
+        return Response(status_code=200)
+
+    monkeypatch.setattr(media, 'deliver', grant)
+    monkeypatch.setattr(audio, 'response', restored)
+    def get(query=b'', method='GET'):
+        return asyncio.run(audio.play(Request({'type':'http','method':method,'path':audio.URL,
+                                               'headers':[], 'query_string':query})))
+
+    assert get().status_code == 403 and not reads
+    allowed = True
+    access = json.loads(get(b'capability=1&direct=1').body)
+    assert access == {'url':audio.URL+'?stream=1', 'expiresAt':42} and not reads
+    assert get().status_code == 200 and get(method='HEAD').status_code == 200
+    assert reads == [False, True] and len(requests) == 4
