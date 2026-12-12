@@ -212,7 +212,7 @@
           "minimise evaporation",
           "insulated underground nest"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -397,10 +397,6 @@
           "MCQ 4 / 20|Q14. What should people without cooking facilities do?",
           "MCQ 5 / 20|Q15. What are people who want to help asked to do?",
           "MCQ 6 / 20|Q16. What problem should residents report to the council?",
-          "MCQ 7 / 20|Q17. What comment is made about the school?",
-          "MCQ 8 / 20|Q18. What comment is made about the hospital?",
-          "MCQ 9 / 20|Q19. What comment is made about the High Street?",
-          "MCQ 10 / 20|Q20. What comment is made about the bikeway?",
           "MCQ 11 / 20|Q31. When did the museum start displaying perfume ornaments?",
           "MCQ 12 / 20|Q32. Why did people need to wear perfume in the 11th century?",
           "MCQ 13 / 20|Q33. Where did the name 'pomander' come from?",
@@ -412,7 +408,7 @@
           "MCQ 19 / 20|Q39. What was distinctive about Tiffany bottles?",
           "MCQ 20 / 20|Q40. What was the 'Vanity'?"
         ],
-        "minimum": 20
+        "minimum": 16
       },
       "matching": {
         "units": [
@@ -471,7 +467,7 @@
           "highly corrosive",
           "ingeniously designed"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -726,7 +722,7 @@
           "phenomenal expansion",
           "distorted understanding"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -989,7 +985,7 @@
           "reflective practice",
           "have a flair for words"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -1252,7 +1248,7 @@
           "little incentive",
           "activated carbon"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -1450,14 +1446,12 @@
       },
       "matching": {
         "units": [
-          "Matching 1/6|Q25. Which TWO recommendations does the tutor make about Laura's questionnaire?",
-          "Matching 2/6|Q26. Which TWO recommendations does the tutor make about Laura's questionnaire?",
-          "Matching 3/6|Q27. Which TWO things will Laura explain in her covering letter to participants?",
-          "Matching 4/6|Q28. Which TWO things will Laura explain in her covering letter to participants?",
-          "Matching 5/6|Q29. Which TWO activities does Laura already have definite dates for?",
-          "Matching 6/6|Q30. Which TWO activities does Laura already have definite dates for?"
+          "practice|Q12. golf courses - coast location",
+          "practice|Q13. family hotels - coast location",
+          "practice|Q14. self-catering flats - coast location",
+          "practice|Q15. nature walks - coast location"
         ],
-        "minimum": 6
+        "minimum": 4
       },
       "completion": {
         "units": [
@@ -1471,6 +1465,11 @@
           "Completion 8/20|Q8. Free car park next to the ___",
           "Completion 9/20|Q9. Include the name of Jacob's ___",
           "Completion 10/20|Q10. Optional form gives permission to take ___",
+          "practice|Q16. Bring your own ___ and insect spray",
+          "practice|Q17. It may not be possible to use your ___ in the western area",
+          "practice|Q18. Don't drink water from ___",
+          "practice|Q19. Be careful of the ___ as they bite",
+          "practice|Q20. Try the local ___",
           "Completion 11/20|Q31. Pattern of movement for fixed transhumance is described as ___",
           "Completion 12/20|Q32. Semi-permanent shelter on high ground such as a ___",
           "Completion 13/20|Q33. Gabra homes carried on a ___",
@@ -1482,7 +1481,7 @@
           "Completion 19/20|Q39. Their homes are ___, temporary shelters",
           "Completion 20/20|Q40. A better term for this type might be ___"
         ],
-        "minimum": 20
+        "minimum": 25
       },
       "vocab": {
         "units": [
@@ -1507,7 +1506,7 @@
           "migrate with livestock",
           "intermediate"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -1763,7 +1762,7 @@
           "human safety",
           "devastating effect"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -1990,7 +1989,7 @@
           "shipbuilding industry",
           "valuable income"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -2259,7 +2258,7 @@
           "advertising client",
           "full-page advert"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -2490,7 +2489,7 @@
           "cooperative activities",
           "express themselves freely"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -2744,7 +2743,7 @@
           "refine translations",
           "be preoccupied with"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -2998,7 +2997,7 @@
           "withstand strong winds",
           "lightweight and waterproof"
         ],
-        "minimum": 10
+        "minimum": 20
       },
       "retry": {
         "units": [
@@ -3262,7 +3261,7 @@
           "in the name of",
           "rectify"
         ],
-        "minimum": 10
+        "minimum": 30
       },
       "retry": {
         "units": [
@@ -3479,12 +3478,9 @@
           "Completion 2/20|Q2. City residents - required payment",
           "Completion 3/20|Q3. City Archives - opening days (Tuesday through Sunday)",
           "Completion 4/20|Q4. Closing time in the evening",
-          "Completion 5/20|Q5. City Archives - basement collection",
-          "Completion 6/20|Q6. City Archives - ground floor collection",
-          "Completion 7/20|Q7. City Archives - second floor collection",
-          "Completion 8/20|Q8. City Archives - third floor collection",
-          "Completion 9/20|Q9. City Archives - fourth floor collection",
-          "Completion 10/20|Q10. City Archives - fifth floor collection",
+          "practice|Q28. First step: Portal photo booth",
+          "practice|Q29. Contact details for competition",
+          "practice|Q30. Action on the university Facebook page",
           "Completion 11/20|Q31. Agriculture and Environment - greatest challenge: food production",
           "Completion 12/20|Q32. Agriculture - fishing",
           "Completion 13/20|Q33. Agriculture - forestry",
@@ -3496,7 +3492,7 @@
           "Completion 19/20|Q39. Cost-effective agricultural practices",
           "Completion 20/20|Q40. Online infrastructure for monitoring project"
         ],
-        "minimum": 20
+        "minimum": 17
       },
       "vocab": {
         "units": [
@@ -3532,7 +3528,7 @@
           "a global network",
           "safe, cost-effective practices"
         ],
-        "minimum": 10
+        "minimum": 31
       },
       "retry": {
         "units": [
@@ -3731,12 +3727,9 @@
           "Matching / Classification 7/13|Q22. Dave Kepler's main opinion",
           "Matching / Classification 8/13|Q23. Sharon Grey's main opinion",
           "Matching / Classification 9/13|Q24. Maria Jackson's main opinion",
-          "Matching / Classification 10/13|Q25. Barbara Swallow's main opinion",
-          "Matching / Classification 11/13|Q28. Future study topic - first selected option",
-          "Matching / Classification 12/13|Q29. Future study topic - second selected option",
-          "Matching / Classification 13/13|Q30. Future study topic - third selected option"
+          "Matching / Classification 10/13|Q25. Barbara Swallow's main opinion"
         ],
-        "minimum": 13
+        "minimum": 10
       },
       "completion": {
         "units": [
@@ -3750,18 +3743,20 @@
           "Completion 8/20|Q8. Replacement cost for a small glass",
           "Completion 9/20|Q9. Customer full name",
           "Completion 10/20|Q10. Customer contact number",
+          "practice|Q16. Use of cave guano",
+          "practice|Q17. Use of birds' nests",
+          "practice|Q18. Safety equipment: carry a ...",
+          "practice|Q19. Safety clothing: wear a ... and a hat",
+          "practice|Q20. Stay on the designated ... at all times",
           "Completion 11/20|Q31. Backward evolution theory is widely ... by modern scientists",
           "Completion 12/20|Q32. Type of mutations that prevent reversions",
           "Completion 13/20|Q33. Stage 1 consisted of a comprehensive ...",
           "Completion 14/20|Q34. Students listed any number of ...",
           "Completion 15/20|Q35. Consistent ideas were put to a ...",
           "Completion 16/20|Q36. Number of main things mentioned repeatedly",
-          "Completion 17/20|Q37. What will be discussed for each main thing",
-          "Completion 18/20|Q38. Which TWO arguments are given against backward evolution?",
-          "Completion 19/20|Q39. Why genetic studies refute backward evolution",
-          "Completion 20/20|Q40. One reason backward evolution cannot occur"
+          "Completion 17/20|Q37. What will be discussed for each main thing"
         ],
-        "minimum": 20
+        "minimum": 22
       },
       "vocab": {
         "units": [
@@ -3798,7 +3793,7 @@
           "environmental changes drive the development",
           "put to a vote"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -3844,6 +3839,17 @@
           "40"
         ],
         "minimum": 40
+      },
+      "multi": {
+        "units": [
+          "multi:28,29,30",
+          "multi:38"
+        ],
+        "minimum": 2,
+        "choices": {
+          "multi:28,29,30": 3,
+          "multi:38": 2
+        }
       }
     }
   },
@@ -4067,7 +4073,7 @@
           "first-hand observation",
           "identify a pattern of some sort"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -4332,7 +4338,7 @@
           "effective branding",
           "fundamental role"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -4378,6 +4384,17 @@
           "40"
         ],
         "minimum": 40
+      },
+      "multi": {
+        "units": [
+          "multi:17,18",
+          "multi:19,20"
+        ],
+        "minimum": 2,
+        "choices": {
+          "multi:17,18": 2,
+          "multi:19,20": 2
+        }
       }
     }
   },
@@ -4601,7 +4618,7 @@
           "targeted interventions",
           "supportive environment"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -4797,14 +4814,11 @@
       },
       "matching": {
         "units": [
-          "Matching / Classification 1/6|Q5. Recently opened Leeds city-centre facility 1",
-          "Matching / Classification 2/6|Q6. Recently opened Leeds city-centre facility 2",
-          "Matching / Classification 3/6|Q7. Recently opened Leeds city-centre facility 3",
           "Matching / Classification 4/6|Q15. Susan's main area of responsibility",
           "Matching / Classification 5/6|Q16. Vanessa's main area of responsibility",
           "Matching / Classification 6/6|Q17. Gordon's main area of responsibility"
         ],
-        "minimum": 6
+        "minimum": 3
       },
       "completion": {
         "units": [
@@ -4870,7 +4884,7 @@
           "job security",
           "challenging and rewarding tasks"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -4916,6 +4930,15 @@
           "40"
         ],
         "minimum": 40
+      },
+      "multi": {
+        "units": [
+          "multi:5,6,7"
+        ],
+        "minimum": 1,
+        "choices": {
+          "multi:5,6,7": 3
+        }
       }
     }
   },
@@ -5069,12 +5092,9 @@
           "Matching / Classification 1/7|Q7. Cutlery and dishes - where packed",
           "Matching / Classification 2/7|Q8. Kettle - where packed",
           "Matching / Classification 3/7|Q9. Alarm clock - where packed",
-          "Matching / Classification 4/7|Q10. CD player - where packed",
-          "Matching / Classification 5/7|Q27. Compulsory course 1",
-          "Matching / Classification 6/7|Q28. Compulsory course 2",
-          "Matching / Classification 7/7|Q29. Compulsory course 3"
+          "Matching / Classification 4/7|Q10. CD player - where packed"
         ],
-        "minimum": 7
+        "minimum": 4
       },
       "completion": {
         "units": [
@@ -5139,7 +5159,7 @@
           "degree of reflection",
           "black velvet"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -5185,6 +5205,15 @@
           "40"
         ],
         "minimum": 40
+      },
+      "multi": {
+        "units": [
+          "multi:27,28,29"
+        ],
+        "minimum": 1,
+        "choices": {
+          "multi:27,28,29": 3
+        }
       }
     }
   },
@@ -5402,7 +5431,7 @@
           "minimising evaporation",
           "turning off their internal thermostats"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -5448,6 +5477,19 @@
           "40"
         ],
         "minimum": 40
+      },
+      "multi": {
+        "units": [
+          "multi:25,26",
+          "multi:27,28",
+          "multi:29,30"
+        ],
+        "minimum": 3,
+        "choices": {
+          "multi:25,26": 2,
+          "multi:27,28": 2,
+          "multi:29,30": 2
+        }
       }
     }
   },
@@ -5667,7 +5709,7 @@
           "rotational grazing",
           "climatic pressures"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -5713,6 +5755,17 @@
           "40"
         ],
         "minimum": 40
+      },
+      "multi": {
+        "units": [
+          "multi:21,22",
+          "multi:23,24"
+        ],
+        "minimum": 2,
+        "choices": {
+          "multi:21,22": 2,
+          "multi:23,24": 2
+        }
       }
     }
   },
@@ -5936,7 +5989,7 @@
           "partially independent of each other",
           "operate in isolation"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -6205,7 +6258,7 @@
           "a contemporary, fresh view",
           "cultural significance"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -6472,7 +6525,7 @@
           "mathematical formulae",
           "a perfect reflector"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -6741,7 +6794,7 @@
           "far outweigh the advantages",
           "frequently distracted"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -7010,7 +7063,7 @@
           "top billing",
           "distorted understanding"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -7279,7 +7332,7 @@
           "advanced levels",
           "making classroom learning more stimulating"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -7555,7 +7608,7 @@
           "affected by human activity",
           "careful conservation and management"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -7824,7 +7877,7 @@
           "connecting with ancestors",
           "traditional art of coat making"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -8092,7 +8145,7 @@
           "technical issues to be worked out",
           "gradually expanded its market share"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [
@@ -8361,7 +8414,7 @@
           "fierce independence",
           "grazing lands"
         ],
-        "minimum": 10
+        "minimum": 32
       },
       "retry": {
         "units": [

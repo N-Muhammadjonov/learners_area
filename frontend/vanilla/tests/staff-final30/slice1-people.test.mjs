@@ -94,7 +94,11 @@ test('people: owner online dashboard handles unavailable evidence without invent
  const modal=document.querySelector('[data-online-presence-dialog]');
  assert(modal.open);assert(modal.querySelector('[role="alert"]'));
  assert.equal(modal.querySelector('[data-online-presence-chart]'),null);
- h.click(modal.querySelector('[data-online-presence-close]'));
+ modal.getBoundingClientRect=()=>({left:50,top:50,right:500,bottom:600});
+ modal.dispatchEvent(new window.MouseEvent('click',{bubbles:true,clientX:80,clientY:60}));
+ assert.ok(modal.isConnected);
+ modal.dispatchEvent(new window.MouseEvent('click',{bubbles:true,clientX:20,clientY:60}));
+ assert.equal(modal.isConnected,false);
  assert.equal(document.querySelector('[data-online-presence-dialog]'),null);
 });
 test('people: owner may grant admin and owner options; select reverts until server acceptance',async()=>{

@@ -125,3 +125,63 @@ def test_mock_part_media_uses_the_exact_frozen_version_and_attempt_access(monkey
     allowed = True
     assert asyncio.run(run(req,str(version_id),part=4))=='allowed'
     assert asyncio.run(run(req,str(version_id),part=5)).status_code==404
+
+
+def test_every_paper_has_usable_review_practice_retry_and_vocabulary():
+    from app.listening_practice import retry_questions
+    from app.step17_listening_course_port import SPEC, combine, read_work, course_status
+
+    for number in range(1, 33):
+        data = course_data(number)
+        spec = SPEC[data['test_id']]
+        work = read_work({}, spec)
+        rows = data['questions']
+        covered = []
+        for kind, exercises in data['practice'].items():
+            for exercise in exercises:
+                members = exercise['questions']
+                covered.extend(members)
+                row = rows[str(members[0])]
+                assert members == row.get('reviewGroup', [row['q']])
+                values = [rows[str(n)].get('practiceKey', data['answers'][str(n)]) for n in members]
+                assert len(set(values)) == len(values)
+                work = combine(spec, work, kind, {exercise['unit']: ','.join(values)})
+        assert sorted(covered) == list(range(1, 41)), number
+        answers = {}
+        for key, row in rows.items():
+            part = str(row['part'])
+            prompt = row.get('reviewPrompt') or row['prompt']
+            assert prompt.strip() and 'choose two correct answers' not in prompt.lower()
+            assert row['instruction'].startswith(('Write ', 'Choose '))
+            assert row['evidence'].strip() and not re.match(r'^Part [1-4][,:]', row['evidence'])
+            assert row['evidence'] in data['transcript'][part], (number, key)
+            start, end = row['reviewClip']
+            bounds = data['part_audio_boundaries'][part]
+            if number != 8:
+                assert bounds['start'] <= start < end <= bounds['end'], (number, key)
+            assert 0 < end - start < 70
+            answers[key] = row.get('practiceKey', data['answers'][key])
+        questions = retry_questions(data)
+        assert all(r['correct'] for r in graded({'questions':questions}, answers))
+        for row in questions:
+            if len(row['pair']) < 2:
+                continue
+            repeated = {str(n):row['key'] for n in row['pair']}
+            assert sum(r['correct'] for r in graded({'questions':questions}, repeated)) == 1
+        words = {v['headword']: v['definition'] for v in data['vocabulary']}
+        assert len(words) == len(data['vocabulary']) >= 20
+        assert all(words.values()) and set(words) == set(spec['activities']['vocab']['units'])
+        work = combine(spec, work, 'vocab', words)
+        status = course_status(spec, work)['activities']['vocab']
+        assert status['complete'] and status['total'] == len(words)
+
+
+def test_pinned_map_and_clips_include_the_answer():
+    assert 'data:image/png;base64,' in pinned_exam_parts('listening-test-18')[1]['parts'][1]
+    one = course_data(1)['questions']
+    for key, spoken in [('5', 240.32), ('38', 1485.56)]:
+        start, end = one[key]['reviewClip']
+        assert start < spoken < end
+    assert 'Research Methods in Forensic Linguistics' in one['26']['evidence']
+    assert 'twice a month' in course_data(9)['questions']['5']['evidence']
+    assert 'two years later' in course_data(19)['questions']['11']['evidence']

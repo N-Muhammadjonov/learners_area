@@ -26,6 +26,8 @@ def course_status(spec,work):
         total=len(units) if key=='retry' else required['minimum']
         submitted=set(work['units'].get(key,[]));done=total if key=='exam' and work['exam'] else 0 if key=='exam' else min(total,sum(x in submitted for x in units))
         activities[key]={'done':done,'total':total,'complete':(False if not work['exam'] else done==total) if key=='retry' else done==total,'available':total>0}
+    if 'retry' in activities and work.get('correctRetries'):
+        activities['retry']['correctQuestions'] = work['correctRetries']
     avail=[v for v in activities.values() if v['available']]
     return {'activities':activities,'completed':sum(v['complete'] for v in avail),'total':len(avail),'complete':all(v['complete'] for v in activities.values()) and work['exam']}
 async def current_work(con,user_id,test_id,source_id,values,*,completed_attempts=None):
@@ -98,6 +100,26 @@ async def progress_post(req:Request,id:str):
             values=await loaded_values(con,u,id,source)
             work=await current_work(con,u['id'],id,source,values)
             previous_status=course_status(spec,work)
+            if act=='retry':
+                from .listening_runtime import practice_data
+                from .listening_practice import retry_questions
+                from .step17_listening_work_port import graded
+                rows = retry_questions(practice_data(int(source.rsplit('-', 1)[1])))
+                saved = json.loads(values.get(state_key(source), '{}'))
+                previous = saved.get('lastResults', [])
+                locked = {str(r['q']):r.get('user','') for r in previous if r.get('ok')}
+                if set(answers) & locked.keys():
+                    return core.j({'error':'invalid_answers'},400,PRIVATE)
+                for row in rows:
+                    if str(row['number']) in answers:
+                        required = {str(n) for n in row['pair']} - locked.keys()
+                        if not required.issubset(answers):
+                            return core.j(previous_status,headers=PRIVATE)
+                    row['locked'] = {locked[str(n)].strip().lower() for n in row.get('pair', []) if str(n) in locked}
+                passed = {str(r['number']) for r in graded({'questions':rows},answers) if r['correct']}
+                if passed != set(answers):
+                    return core.j(previous_status,headers=PRIVATE)
+                work['correctRetries'] = sorted(set(work.get('correctRetries', [])) | passed, key=int)
             try:work=combine(spec,work,act,answers)
             except ValueError as ex:return core.j({'error':str(ex)},400,PRIVATE)
             values[COURSE_KEY]=json.dumps(work,ensure_ascii=False,separators=(',',':'))

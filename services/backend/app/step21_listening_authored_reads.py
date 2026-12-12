@@ -85,7 +85,28 @@ async def authored(req:Request,id:str):
                 from .listening_review_access import exam_gate
                 required,active_attempt=await exam_gate(con,user,core.uuid_value(id))
                 if active_attempt:return core.j({'error':'exam_in_progress'},409,AUTHOR_HEADERS)
-                return core.j({'vocabulary':await vocabulary_session(con,id,content.get('vocabulary',[]))},headers=AUTHOR_HEADERS)
+                items = content.get('vocabulary', [])
+                if runtime_source(id, source):
+                    from .listening_runtime import practice_data
+                    bank = practice_data(int(source.rsplit('-', 1)[1]))['vocabulary']
+                    by_word = {v['word'].casefold(): v for v in items if v.get('word')}
+                    items = []
+                    for v in bank:
+                        term = v.get('headword') or v['word']
+                        entry = by_word.get(term.casefold())
+                        if entry and entry.get('def') != v['definition']:
+                            by_word.pop(term.casefold())
+                            entry = None
+                        items.append(entry or {
+                            'word':term, 'pos':v.get('pos') or v.get('type') or '',
+                            'def':v.get('definition') or v['def'], 'uz':v.get('uzbek') or v.get('uz',''),
+                            'ex':v.get('context','')})
+                    session = await vocabulary_session(con, id, items)
+                    for row in session:
+                        if row['term'].casefold() not in by_word:
+                            row['senseId'] = None
+                    return core.j({'vocabulary':session},headers=AUTHOR_HEADERS)
+                return core.j({'vocabulary':await vocabulary_session(con,id,items)},headers=AUTHOR_HEADERS)
             from .listening_review_access import exam_gate
             required,active_attempt=await exam_gate(con,user,core.uuid_value(id))
             if required:
@@ -107,7 +128,14 @@ async def authored(req:Request,id:str):
             else:runtime=content.get('authoredRuntime')
             if not runtime:return core.j({'error':'not_found'},404,AUTHOR_HEADERS)
             audio_key=pkg.get('audio_object_key')
-            image_key=pkg.get('image_object_key')
+            image = next((m for m in (definition or {}).get('media', [])
+                          if m.get('contentType', '').startswith('image/')), {})
+            image_key = pkg.get('image_object_key') or image.get('objectKey')
+            if source == 'listening-test-18' and original:
+                from .listening_exam_visuals import MAP_18, bibliostack_map
+                entry = runtime['entryPath']
+                markup = runtime['files'][entry].replace(MAP_18, bibliostack_map())
+                runtime = {**runtime, 'files': {**runtime['files'], entry: markup}}
             audio=content.get('audio') or {}
             out={'course':None,'runtime':runtime,'audioUrl':f'/api/resources/{audio_key}?download=1',
                  'nativePersistence':original,'additionalAudio':[{'path':m['path'],'url':f'/api/resources/{m["objectKey"]}?download=1'} for m in definition['media'][1:] if m['contentType'].startswith('audio/')] if definition else [],
@@ -176,7 +204,8 @@ async def authored(req:Request,id:str):
             if definition:out['storageKey']=definition['storageKey']
             if definition and definition['media']:out['audioPath']=definition['media'][0]['path']
             elif 'path' in audio:out['audioPath']=audio['path']
-            if 'imagePath' in content:out['imagePath']=content['imagePath']
+            image_path = content.get('imagePath') or image.get('path')
+            if image_path:out['imagePath']=image_path
             return core.j(out,headers=AUTHOR_HEADERS)
     except Exception:return core.j({'error':'temporarily_unavailable'},503,AUTHOR_HEADERS)
 
