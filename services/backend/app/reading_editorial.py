@@ -7,7 +7,7 @@ SCORING_POLICY = 'reading-snapshot-v2'
 
 # Stable question IDs and the original keys keep this edition scoped to the
 # audited material. Existing attempts opt into their original scoring policy.
-CORRECTIONS = {
+V1_CORRECTIONS = {
     '19941ac4-92b2-5db6-81a8-db50bd7cfdab': (
         'neem cakes', {
             'correct_answer': 'neem seeds',
@@ -52,8 +52,77 @@ CORRECTIONS = {
 }
 
 
-def current_question(row, body: str | None = None):
-    correction = CORRECTIONS.get(str(row['id']))
+YAWNING = '0efc32f5-26ca-5f43-8572-3e262b9201ea'
+HISTORY = '61a991b2-afc9-4d13-8dc3-190fa8211881'
+WORD_BANK = ('Complete the summary with one word from the list for each answer. '
+             'Choose from archive, areas, accessible, functions, features, social, '
+             'relevant, political, archivists, web and non-authorised.')
+TWO_WORDS = {'max_words': 2, 'number_allowed': True, 'word_budget': 'words_and_number'}
+
+CORRECTIONS = {
+    **V1_CORRECTIONS,
+    'a7bd84d3-4e29-486b-86f1-a0bdc225f4af': ('false', {
+        'correct_answer': 'not_given', 'accepted_answers': ['not_given'],
+        'evidence_quote': 'our ancestors stand accused of wiping out mega fauna',
+        'explanation': 'The passage discusses extinctions caused by our ancestors. It gives no information about the last 100 years, so the claim is neither confirmed nor contradicted.',
+    }),
+    '65a1e7b3-869e-487c-a149-c7fc89662ed6': ('political', {
+        'evidence_quote': 'a two-terabyte archive of sites related to the 2000 presidential election',
+        'explanation': 'A presidential election is a political event. The word bank supplies the adjective for this category of records.',
+    }),
+    '660a4036-0651-499a-b9d7-e22dfca37b4b': ('accessible', {
+        **V1_CORRECTIONS['660a4036-0651-499a-b9d7-e22dfca37b4b'][1],
+        'evidence_quote': 'Some parts of ABCNEWS.com are forbidden to archivists.',
+    }),
+    'a12508fa-067c-4d71-a3b5-d4d24c2577b8': ('up to date', {
+        'correct_answer': 'accessible', 'accepted_answers': [],
+        'evidence_quote': 'transfer its data to new hard drives every three years so that the information contained is not lost',
+        'explanation': 'Moving the archive to new drives preserves access to the original records. Copies of a historical page keep its original content.',
+    }),
+    '3edd12e8-62fc-59d6-8b3d-5327659558dc': ('B', {
+        'evidence_quote': 'the mouth provides a sufficient airway',
+        'explanation': 'Most people could still yawn with their nostrils closed. Air passing through the mouth was sufficient.',
+    }),
+    '180cc8a4-bb88-5d82-8cd2-468002c29d87': ('C', {
+        'evidence_quote': 'gaping of the jaws is an essential component of the fixed action pattern of the yawn',
+        'explanation': 'With teeth clenched, people felt stuck halfway through the yawn. Completing it required opening the jaws wide.',
+    }),
+    '4fdfda02-a336-5998-82d6-fb8d9f27c1f9': ('D', {
+        'evidence_quote': 'This variant tests the adequacy of the nasal airway to sustain a yawn.',
+        'explanation': 'The experiment asked whether the nose alone could sustain a yawn. The result was negative. The question asks for the purpose of the test.',
+    }),
+    '8da6f039-32d5-5777-8077-65b402d79033': ('weight position', {
+        'correct_answer': 'weight, position',
+        'accepted_answers': ['weight position', 'position weight', 'position, weight', 'weight,position', 'position,weight'],
+        'answer_constraint': TWO_WORDS,
+        'evidence_quote': 'the weight and position of the people in them',
+        'explanation': 'The riders’ weight and where they sit both affect the spin. Enter the two nouns separated by a comma to keep within the two-word limit.',
+    }),
+    'ea4bc1c9-128a-5c6f-8da5-d4b3a671edf4': ('resonance frequency', {
+        'answer_constraint': TWO_WORDS,
+        'evidence_quote': 'at its resonance frequency it could speed up uncontrollably',
+        'explanation': 'The passage names the frequency at which a revolving car could accelerate out of control.',
+    }),
+    'cd6ce25f-9607-5388-8e80-1e7f3dd1814b': ('three axes', {
+        'answer_constraint': TWO_WORDS, 'accepted_answers': ['3 axes'],
+        'evidence_quote': 'turned on all three axes simultaneously, they became so nauseous they almost blacked out',
+        'explanation': 'The pilots felt sick when the machine rotated them around all three axes at once.',
+    }),
+    '48c88d77-cc0f-52f5-867f-b05d7cc71bd8': ('headaches', {
+        'answer_constraint': TWO_WORDS,
+        'evidence_quote': 'they also developed headaches and other problems about two days later',
+        'explanation': 'The delay of about two days distinguishes these headaches from the nausea during the ride.',
+    }),
+    '5bc1f0d7-5bcf-5312-87a8-b25587b0baad': ('coriolis illusion', {
+        'answer_constraint': TWO_WORDS,
+        'evidence_quote': 'the Coriolis illusion comes into play. This is an agreeable tumbling feeling',
+        'explanation': 'The passage calls the tumbling sensation agreeable and names the effect that causes it.',
+    }),
+}
+
+
+def current_question(row, body: str | None = None, *, legacy=False):
+    correction = (V1_CORRECTIONS if legacy else CORRECTIONS).get(str(row['id']))
     if not correction or row['correct_answer'] != correction[0]:
         return row
     changes = correction[1]
@@ -67,3 +136,37 @@ def current_question(row, body: str | None = None):
             result['evidence_quote'] = None
             result['evidence_start_char'] = result['evidence_end_char'] = None
     return result
+
+
+def project_section(passage, questions, groups, paragraphs, occurrences):
+    # Project the revised text only after dictionary resolution against the raw
+    # source. All offsets in a single edition then share the same coordinate space.
+    pid = str(passage['id'])
+    body = passage['body_text']
+    if pid == YAWNING:
+        import re
+        boundaries = [m.end() for m in re.finditer(r'yawn(?=Subjects are asked|This variant tests)', body)]
+        if boundaries:
+            def separate(text):
+                return re.sub(r'yawn(?=Subjects are asked|This variant tests)', 'yawn\n', text)
+
+            def move(row, prefix=''):
+                result = dict(row)
+                for key in ('start_char','end_char'):
+                    value = row.get(prefix+key)
+                    if value is not None:
+                        result[prefix+key] = value + sum(
+                            idx < value or (idx == value and key == 'start_char') for idx in boundaries)
+                return result
+
+            body = separate(body)
+            passage = {**dict(passage), 'body_text':body}
+            paragraphs = [{**move(r),'text':separate(r['text'])} if r.get('text') else move(r)
+                          for r in paragraphs]
+            occurrences = [move(r) for r in occurrences]
+            questions = [move(q,'evidence_') for q in questions]
+    if pid == HISTORY:
+        groups = [{**dict(g),'instructions_text':WORD_BANK}
+                  if g.get('from_question_no') == 11 and g.get('to_question_no') == 14
+                  and 'up to date' in (g.get('instructions_text') or '') else g for g in groups]
+    return passage, [current_question(q,body) for q in questions], groups, paragraphs, occurrences

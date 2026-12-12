@@ -229,7 +229,7 @@ async def reading_submit(req:Request,id:str):
    questions=([q for s in snapshot['sections'] for q in s['questions']] if snapshot else
               await con.fetch('''SELECT * FROM reading_questions WHERE passage_id=ANY($1::uuid[])''',passage_ids))
    if attempt.get('score_policy_version')==EDITORIAL_POLICY:
-    questions=[current_question(row) for row in questions]
+    questions=[current_question(row,legacy=True) for row in questions]
    required_counts={}
    for q in questions:
     gid=str(q['group_id']) if q['group_id'] else f"passage:{q['passage_id']}"

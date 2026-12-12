@@ -1,7 +1,7 @@
 """Reading catalogue, owned attempts and explicit learning-check hydration."""
 from .reading_presentation import for_passage
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
-from .reading_editorial import EDITORIAL_POLICY, current_question
+from .reading_editorial import EDITORIAL_POLICY, current_question, project_section
 from .reading_revision import pinned
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses
@@ -104,8 +104,6 @@ async def section(con, passage_id, reveal=False, inline_glosses=False, *, curren
     passage = await con.fetchrow('SELECT * FROM reading_passages WHERE id=$1',passage_id)
     if not passage: raise HTTPException(404,'not_found')
     questions = await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1 ORDER BY "order",id',passage_id)
-    if current_edition:
-        questions = [current_question(row, passage['body_text']) for row in questions]
     groups = await con.fetch('SELECT * FROM reading_question_groups WHERE passage_id=$1 ORDER BY position,id',passage_id)
     paragraphs = await con.fetch('SELECT * FROM reading_passage_paragraphs WHERE passage_id=$1 ORDER BY position,id',passage_id)
     if inline_glosses:
@@ -128,6 +126,11 @@ async def section(con, passage_id, reveal=False, inline_glosses=False, *, curren
         ]
     else:
         occurrences = await con.fetch('SELECT id,start_char,end_char,surface_form FROM lexical_occurrences WHERE passage_id=$1',passage_id)
+    if current_edition == EDITORIAL_POLICY:
+        questions = [current_question(q, passage['body_text'],legacy=True) for q in questions]
+    elif current_edition:
+        passage,questions,groups,paragraphs,occurrences=project_section(
+            passage,questions,groups,paragraphs,occurrences)
     layout=for_passage(passage_id)
     group_rows=[{**camel(r),**({'sourceHtml':layout['groups'][str(r['id'])]} if str(r['id']) in layout.get('groups',{}) else {})} for r in groups]
     return {'passage':{**camel(passage),**({'sourceHtml':layout['passageHtml']} if layout.get('passageHtml') else {})},'questions':[public_question(r,reveal) for r in questions],'groups':group_rows,'paragraphs':[camel(r) for r in paragraphs],'occurrences':[camel(r) for r in occurrences]}
@@ -162,7 +165,7 @@ async def attempt(con, uid, id):
             raise HTTPException(409,'invalid_assessment_membership')
     else:
         sections = [await section(con,p,row['status']=='completed',
-                                  current_edition=row.get('score_policy_version')==EDITORIAL_POLICY) for p in ids]
+                                  current_edition=EDITORIAL_POLICY if row.get('score_policy_version')==EDITORIAL_POLICY else False) for p in ids]
         selected = await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id)
     if selected and not snapshot:
         if len(selected)!=40: raise HTTPException(409,'invalid_assessment_membership')
@@ -322,6 +325,7 @@ async def read(req, user, path, q):
                     result = None
                     if saved['checked_at']:
                         qs = await con.fetch('SELECT * FROM reading_questions WHERE passage_id=$1 ORDER BY "order"',pid)
+                        qs = [current_question(q,p['bodyText']) for q in qs]
                         group_map = {g['id']:g for g in s['groups']}
                         result = [{'questionId':str(question['id']),'isCorrect':correct(question,(saved['answers'] or {}).get(str(question['id']),''),(group_map.get(str(question['group_id'])) or {}).get('sharedChoices')),'correctAnswer':question['correct_answer'],'acceptedAnswers':question['accepted_answers'] or [],'evidenceQuote':question['evidence_quote'],'explanation':question['explanation']} for question in qs]
                         if saved['total']!=len(qs) or sum(r['isCorrect'] for r in result)!=saved['score']:
