@@ -1,5 +1,6 @@
 """Reading catalogue, owned attempts and explicit learning-check hydration."""
 from .reading_presentation import for_passage
+from .reading_review_layout import current_layout
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
 from .reading_editorial import EDITORIAL_POLICY, current_question, project_section
 from .reading_revision import pinned
@@ -132,6 +133,8 @@ async def section(con, passage_id, reveal=False, inline_glosses=False, *, curren
         passage,questions,groups,paragraphs,occurrences=project_section(
             passage,questions,groups,paragraphs,occurrences)
     layout=for_passage(passage_id)
+    if current_edition and current_edition != EDITORIAL_POLICY:
+        layout=current_layout(layout,passage)
     group_rows=[{**camel(r),**({'sourceHtml':layout['groups'][str(r['id'])]} if str(r['id']) in layout.get('groups',{}) else {})} for r in groups]
     return {'passage':{**camel(passage),**({'sourceHtml':layout['passageHtml']} if layout.get('passageHtml') else {})},'questions':[public_question(r,reveal) for r in questions],'groups':group_rows,'paragraphs':[camel(r) for r in paragraphs],'occurrences':[camel(r) for r in occurrences]}
 

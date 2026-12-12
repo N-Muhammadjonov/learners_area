@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from .reading_editorial import CORRECTIONS, SCORING_POLICY, WORD_BANK, project_section
 from .reading_presentation import for_passage
+from .reading_review_layout import REVIEW_EDITION, current_layout
 
 
 def _digest(value):
@@ -20,7 +21,7 @@ async def freeze(con, passage_ids, *, title=None, question_ids=None):
     # Hash the ordered source rows in Postgres before materializing any JSON.
     # The lookup and any cold projection use one MVCC snapshot. Changes to
     # questions, layout, selections or overrides all create a different key.
-    edition = _digest([SCORING_POLICY, CORRECTIONS, WORD_BANK, title, [str(q) for q in question_ids or []],
+    edition = _digest([SCORING_POLICY, CORRECTIONS, WORD_BANK, REVIEW_EDITION, title, [str(q) for q in question_ids or []],
                        [for_passage(pid) for pid in passage_ids]])
     rows = await con.fetch("""WITH marker AS MATERIALIZED (
         SELECT encode(sha256(convert_to(ARRAY[$2::text, $1::uuid[]::text,
@@ -56,12 +57,12 @@ async def freeze(con, passage_ids, *, title=None, question_ids=None):
     for row in rows:
         section = {key: row[key] for key in ('passage','groups','paragraphs','occurrences')}
         passage = section['passage']
-        section['layout'] = for_passage(passage['id'])
         for field in ('groups','paragraphs','occurrences'):
             section[field] = section[field] or []
         (section['passage'], section['questions'], section['groups'], section['paragraphs'],
          section['occurrences']) = project_section(passage, row['questions'] or [], section['groups'],
                                                    section['paragraphs'], section['occurrences'])
+        section['layout'] = current_layout(for_passage(passage['id']), section['passage'])
         sections.append(section)
     questions = [q for s in sections for q in s['questions']]
     selection = [str(i) for i in question_ids] if question_ids else [q['id'] for q in questions]

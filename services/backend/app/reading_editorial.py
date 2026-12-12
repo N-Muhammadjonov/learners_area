@@ -1,6 +1,8 @@
 """Reviewed question corrections used by current practice and newly started attempts."""
 
 from .js_text import length as js_length
+from .reading_review_layout import MI_REVIEW, SUPPLEMENT, is_source, supplement
+from .reading_reviewed_spans import reviewed_window
 
 EDITORIAL_POLICY = 'reading-editorial-v1'
 SCORING_POLICY = 'reading-snapshot-v2'
@@ -122,13 +124,26 @@ CORRECTIONS = {
 
 
 def current_question(row, body: str | None = None, *, legacy=False):
-    correction = (V1_CORRECTIONS if legacy else CORRECTIONS).get(str(row['id']))
-    if not correction or row['correct_answer'] != correction[0]:
+    uid = str(row['id'])
+    correction = (V1_CORRECTIONS if legacy else CORRECTIONS).get(uid)
+    changes = correction[1] if correction and row['correct_answer']==correction[0] else {}
+    first = None
+    if not legacy and body:
+        source = body.removesuffix(SUPPLEMENT)
+        window = reviewed_window(row,source)
+        if window:
+            first, edits = window
+            changes = {**changes, **edits}
+        if uid in MI_REVIEW and is_source(source):
+            old, new, variants, quote, note = MI_REVIEW[uid]
+            if row['correct_answer'] == old:
+                body = source + SUPPLEMENT
+                changes = dict(correct_answer=new,accepted_answers=variants,evidence_quote=quote,explanation=note)
+    if not changes:
         return row
-    changes = correction[1]
     result = {**dict(row), **changes}
     if body is not None and (quote := changes.get('evidence_quote')):
-        start = body.find(quote)
+        start = body.find(quote) if first is None else first
         if start >= 0:
             result['evidence_start_char'] = js_length(body[:start])
             result['evidence_end_char'] = js_length(body[:start + len(quote)])
@@ -141,6 +156,7 @@ def current_question(row, body: str | None = None, *, legacy=False):
 def project_section(passage, questions, groups, paragraphs, occurrences):
     # Project the revised text only after dictionary resolution against the raw
     # source. All offsets in a single edition then share the same coordinate space.
+    passage, paragraphs = supplement(passage, paragraphs)
     pid = str(passage['id'])
     body = passage['body_text']
     if pid == YAWNING:
