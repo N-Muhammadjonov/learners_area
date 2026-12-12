@@ -1,6 +1,7 @@
 """Listening MCQ Mastery: server-locked stages, session ownership, source version binding."""
 from __future__ import annotations
 import json,re
+import asyncpg
 from fastapi import APIRouter,Request
 from . import main as core
 from .listening_order import material_order
@@ -66,7 +67,8 @@ def view(session,question):
     stage=session['stage']; at=STAGES.index(stage); visible=at>=3; graded=at>=4
     step=next(({'to':v,'field': {'own_answer':'ownAnswer','chosen_answer':'chosenAnswer'}.get(field,field),'minLength':n} for start,v,field,n in FLOW if start==stage),None)
     options=question['options'] or [];options=json.loads(options) if isinstance(options,str) else options;multi=question['type_code']=='mcq_multi'
-    return {'session':{'id':str(session['id']),'stage':stage,'notes':session['notes'],'ownAnswer':session['own_answer'],'chosenAnswer':session['chosen_answer'],'reasoning':session['reasoning']},
+    mastered = stage == 'reasoned' and correct(session['chosen_answer'] or '', question['correct_answer'], options, multi)
+    return {'mastered':mastered, 'session':{'id':str(session['id']),'stage':stage,'notes':session['notes'],'ownAnswer':session['own_answer'],'chosenAnswer':session['chosen_answer'],'reasoning':session['reasoning']},
         'question':{'id':str(question['id']),'order':question['order'],'questionText':question['question_text']},
         'multiple':multi if visible else None,'options':options if visible else None,
         'correctAnswer':question['correct_answer'] if graded else None,
@@ -89,9 +91,13 @@ async def programme_snapshot(con,user,include_drafts=False):
     ids=[r['id'] for r in tests]
     questions=await con.fetch("""WITH latest AS (SELECT DISTINCT ON (target_id) target_id,id FROM content_versions
       WHERE target_type='listening_test' AND target_id=ANY($2::uuid[]) AND status='published' ORDER BY target_id,version_no DESC)
-      SELECT q.test_id,q.id,s.stage FROM listening_questions q LEFT JOIN latest v ON v.target_id=q.test_id
+      SELECT q.test_id,q.id,s.stage,s.updated_at FROM listening_questions q LEFT JOIN latest v ON v.target_id=q.test_id
       LEFT JOIN listening_mcq_sessions s ON s.question_id=q.id AND s.user_id=$1
-      WHERE q.test_id=ANY($2::uuid[]) AND CASE
+      WHERE q.test_id=ANY($2::uuid[]) AND q.type='multiple_choice'
+       AND q.options IS NOT NULL AND q.options<>'[]'::jsonb
+       AND coalesce(q.type_code,'') NOT LIKE 'matching%'
+       AND coalesce(q.type_code,'') NOT LIKE 'map%'
+       AND coalesce(q.type_code,'') NOT LIKE 'plan%' AND CASE
        WHEN EXISTS(SELECT 1 FROM listening_questions x WHERE x.test_id=q.test_id AND x.content_version_id=v.id) THEN q.content_version_id=v.id
        WHEN EXISTS(SELECT 1 FROM listening_questions x WHERE x.test_id=q.test_id AND x.content_version_id IS NULL) THEN q.content_version_id IS NULL
        ELSE true END""",user['id'],ids)
@@ -100,7 +106,10 @@ async def programme_snapshot(con,user,include_drafts=False):
     result=[]
     for test in tests:
         values=grouped[test['id']];total=len(values);completed=sum(q['stage']=='reasoned' for q in values)
-        result.append({**dict(test),'status':{'state':'completed' if total and completed==total else 'in_progress' if any(q['stage'] for q in values) else 'not_started','total':total,'completed':completed}})
+        # Do not expose a timestamp for incomplete, foreign or legacy sessions.
+        times = [q.get('updated_at') for q in values if q['stage']=='reasoned' and q.get('updated_at')]
+        finished = max(times) if total and len(times) == total else None
+        result.append({**dict(test),'reasoned_at':finished,'status':{'state':'completed' if total and completed==total else 'in_progress' if any(q['stage'] for q in values) else 'not_started','total':total,'completed':completed}})
     return result
 
 async def plan_listening_access(con, uid, cache):
@@ -213,6 +222,9 @@ async def advance(req:Request,id:str):
         status=await access(con,user,q)
         if status!='ok':return err(status)
         action=next((row for row in FLOW if row[:2]==(session['stage'],body['step'])),None)
+        if (session['stage'] == body['step'] == 'reasoned' and
+                session['reasoning'] == (body.get('text') or '').strip()):
+            return core.j(view(session,q),headers=PRIVATE)
         if action is None:action=LEGACY_TRANSITIONS.get((session['stage'],body['step']))
         if not action:return core.j({'error':'out_of_order','stage':session['stage']},409)
         text=(body.get('text') or '').strip()
@@ -222,12 +234,26 @@ async def advance(req:Request,id:str):
         field=action[2]
         statement=f'UPDATE listening_mcq_sessions SET stage=$1,updated_at=now()'+(f',{field}=$2 WHERE id=$3 AND user_id=$4 AND stage=$5 RETURNING *' if field else ' WHERE id=$2 AND user_id=$3 AND stage=$4 RETURNING *')
         args=(action[1],text,session['id'],user['id'],session['stage']) if field else (action[1],session['id'],user['id'],session['stage'])
-        updated=await con.fetchrow(statement,*args)
-        if not updated:return err('not_found')
-        if updated['stage']=='reasoned':
-            from .coin_rewards import award_coin
-            await award_coin(con,user['id'],f"listening:mcq:{q['id']}",module='listening',
-                             activity_type='mcq_mastery',parent_content_id=str(q['test_id']),
-                             exercise_id='mcq:'+str(q['id']),evidence_id=str(updated['id']))
+        if action[1] != 'reasoned':
+            updated = await con.fetchrow(statement, *args)
+            if not updated:
+                return core.j({'error':'out_of_order'}, 409)
+        else:
+            # Finishing an explanation unlocks subsequent practice. A mastery
+            # coin additionally requires a correct server-graded choice.
+            try:
+                async with con.transaction():
+                    updated = await con.fetchrow(statement, *args)
+                    if not updated:
+                        updated = await owned(con, user, id)
+                        if not updated or updated['stage'] != 'reasoned' or updated['reasoning'] != text:
+                            return core.j({'error':'out_of_order'}, 409)
+                    elif view(updated, q)['mastered']:
+                        from .coin_rewards import award_coin
+                        await award_coin(con,user['id'],f"listening:mcq:{q['id']}",module='listening',
+                                         activity_type='mcq_mastery',parent_content_id=str(q['test_id']),
+                                         exercise_id='mcq:'+str(q['id']),evidence_id=str(updated['id']),strict=True)
+            except asyncpg.PostgresError:
+                return core.j({'error':'mcq_save_failed'},503,PRIVATE)
     return core.j(view(updated,q),headers=PRIVATE)
 def install(app):app.include_router(router)

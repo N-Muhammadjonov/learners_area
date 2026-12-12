@@ -2156,6 +2156,11 @@
   },
   {
     "method": "POST",
+    "path": "/api/study-plan/monthly/sequence/sync",
+    "name": "sync_plan"
+  },
+  {
+    "method": "POST",
     "path": "/api/study-plan/monthly/sequence/writing/answer",
     "name": "save_foundation_answer"
   },

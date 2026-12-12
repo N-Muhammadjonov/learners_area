@@ -9,7 +9,7 @@ assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
 const {tokens,studentId}=JSON.parse(readFileSync(0,'utf8'));
 const stage=process.env.ACADEMY_UX_STAGE||'before';
 assert.ok(['before','after'].includes(stage));
-const directory=resolve('docs/verification/academy-ux',stage);
+const directory=resolve(process.env.ACADEMY_UX_OUTPUT||'docs/verification/academy-ux',stage);
 mkdirSync(directory,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox']});
 const results=[];

@@ -19,6 +19,7 @@ from .browser_listening import NOT_DELETED, PRODUCT_SQL
 from .browser_reading import academic_question_count
 from .step17_mcq_port import available_set
 from .step21_academic_start_port import eligible
+from .reading_editorial import project_section
 from .step21_reading_port import TYPE_IDS
 from .writing_exam_bank import catalogue as writing_exam_catalogue
 
@@ -256,14 +257,24 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
                    explanation,accepted_answers,answer_constraint,group_id,question_no
             FROM reading_questions WHERE id=ANY($1::uuid[])
         """, [q['id'] for q in selected])
-        q_by_id = {q['id']:q for q in qrows}
+        q_by_id = {}
         passage_numbers = {slot['passage_id']:slot['passage_no'] for slot in slots}
         group_ids = {q['group_id'] for q in qrows if q['group_id']}
-        group_rows = await con.fetch("""SELECT id,passage_id,display_title,instructions_text,shared_choices
+        group_rows = await con.fetch("""SELECT id,passage_id,display_title,instructions_text,shared_choices,from_question_no,to_question_no
             FROM reading_question_groups WHERE id=ANY($1::uuid[]) ORDER BY position,id""",list(group_ids)) if group_ids else []
+        # Project only during publication. Existing mock material is immutable.
+        projected_groups = []
+        for item, source_slot in zip(passage_data, slots):
+            pid = source_slot['passage_id']
+            passage, revised, bank, _, _ = project_section(
+                lookup[pid], [q for q in qrows if q['passage_id'] == pid],
+                [g for g in group_rows if g['passage_id'] == pid], [], [])
+            item['bodyText'] = passage['body_text']
+            q_by_id.update((q['id'], q) for q in revised)
+            projected_groups.extend(bank)
         groups = {str(g['id']):{'id':str(g['id']),'part':passage_numbers[g['passage_id']],
             'title':g['display_title'],'instructions':g['instructions_text'],'sharedChoices':_payload_list(g['shared_choices']),'questionIds':[]}
-            for g in group_rows if g['passage_id'] in passage_numbers}
+            for g in projected_groups if g['passage_id'] in passage_numbers}
         questions = []
         pairs = {}
         for number, m in enumerate(selected,1):
@@ -277,12 +288,15 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
             constraints=_payload(q['answer_constraint'])
             multi=constraints.get('source_multi_group')
             options=_payload_list(q['options'])
+            stem = q['question_text']
+            if multi and options and not (stem or '').strip() and parent.get('instructions'):
+                stem = 'Choose one letter for this box.'
             if multi and options:
                 key=(part,multi)
                 group=pairs.get(key)
                 if not group:
                     group={**parent,'id':'pair-'+qid,'questionIds':[],'type':'multiple_choice_multi',
-                           'options':options,'prompt':q['question_text']}
+                           'options':options,'prompt':q['question_text'] or parent.get('title')}
                     pairs[key]=group
                     groups[group['id']]=group
             else:
@@ -291,7 +305,7 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
             code=q['type_code'] or q['type']
             questions.append({'id':qid,'order':number,'question_no':q['question_no'] or number,
                 'part':part,'groupId':group['id'],'passageId':str(q['passage_id']),
-                'questionText':q['question_text'],'type':q['type'],'type_code':TYPE_IDS.get(code.lower(),code),
+                'questionText':stem,'type':q['type'],'type_code':TYPE_IDS.get(code.lower(),code),
                 'options':options,'correct_answer':q['correct_answer'],
                 'accepted_answers':_payload_list(q['accepted_answers']),'answer_constraint':constraints,
                 'explanation':q['explanation'],'sourceScoring':'academic-reading-v1'})

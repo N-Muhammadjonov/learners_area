@@ -38,7 +38,7 @@ def reset_cache() -> None:
     _ARTICLES = None
 
 
-async def policy_effective(con):
+async def policy_effective(con, *, strict=False):
     """None means the coin policy is not installed yet."""
     global _EFFECTIVE, _EFFECTIVE_READY
     if _EFFECTIVE_READY and _EFFECTIVE is not None:
@@ -47,7 +47,11 @@ async def policy_effective(con):
         async with con.transaction():
             value = await con.fetchval(
                 "SELECT effective_at FROM coin_policy WHERE version=$1", POLICY_VERSION)
+    except UndefinedTableError:
+        value = None
     except Exception:
+        if strict:
+            raise
         value = None
     _EFFECTIVE = value
     _EFFECTIVE_READY = value is not None
@@ -212,11 +216,11 @@ async def completed_before_policy(con, user_id, module: str, content_id: str | N
 async def award_coin(con, user_id, event_key: str, *, module: str, activity_type: str,
                      coins: int = 1, parent_content_id: str | None = None,
                      exercise_id: str | None = None, content_revision: str | None = None,
-                     evidence_id: str | None = None, session_id=None) -> bool:
+                     evidence_id: str | None = None, session_id=None, strict=False) -> bool:
     """Insert one coin. A repeated event key pays nothing."""
     if not event_key or coins < 1 or coins > 10:
         return False
-    start = await policy_effective(con)
+    start = await policy_effective(con, strict=True) if strict else await policy_effective(con)
     if start is None:
         return False
     try:
@@ -239,6 +243,8 @@ async def award_coin(con, user_id, event_key: str, *, module: str, activity_type
                 exercise_id, content_revision, evidence_id, POLICY_VERSION)
             return bool(inserted)
     except Exception:
+        if strict:
+            raise
         logging.getLogger(__name__).exception("coin ledger write failed for module %s", module)
         return False
 

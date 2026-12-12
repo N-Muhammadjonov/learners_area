@@ -8,6 +8,7 @@ from .step31_riwi_text import analyse,LINK
 from . import step31_coach as coach
 from .rate_limit import evaluation_limit
 from .riwi_assessment_contracts import canonical_writing_subtype
+from .writing_prompt_snapshot import attempt_prompt
 router=APIRouter()
 
 WRITING_REASON='The assignment is linked to a writing prompt, so the writing rubric applies.'
@@ -69,13 +70,15 @@ async def completed(assignment_id,subject):
     db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            await con.execute("""UPDATE assignment_targets SET status='completed',completed_at=now(),updated_at=now()
-                    WHERE assignment_id=$1 AND student_user_id=$2""",assignment_id,subject)
+            await con.execute("""UPDATE assignment_targets
+                    SET status='completed',completed_at=COALESCE(completed_at,now()),updated_at=now()
+                    WHERE assignment_id=$1 AND student_user_id=$2
+                      AND (status<>'completed' OR completed_at IS NULL)""",assignment_id,subject)
             # The legacy parent status describes the whole assignment, not one
             # target. Do not mark a multi-student assignment complete until every
             # authoritative target row is complete.
-            await con.execute("""UPDATE assignments a SET status='completed',updated_at=now() WHERE a.id=$1
-              AND NOT EXISTS(SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.status<>'completed')""",assignment_id)
+            await con.execute("""UPDATE assignments a SET status='completed',updated_at=now()
+              WHERE a.id=$1 AND a.status<>'completed' AND NOT EXISTS(SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.status<>'completed')""",assignment_id)
 
 @router.post('/api/assignments/{id}/evaluate')
 async def assignment_evaluate(req:Request,id:str):
@@ -111,12 +114,15 @@ async def assignment_evaluate(req:Request,id:str):
     response=body.get('response')
     if assignment['related_writing_prompt_id']:
         async with db.acquire() as con:
-            submission=await con.fetchrow('''SELECT * FROM writing_submissions WHERE user_id=$1 AND prompt_id=$2
-                 ORDER BY updated_at DESC LIMIT 1''',subject,assignment['related_writing_prompt_id'])
+            submission=await con.fetchrow('''SELECT s.* FROM writing_submissions s
+                 WHERE s.user_id=$1 AND s.prompt_id=$2 AND s.status<>'draft'
+                   AND s.submitted_at >= $3
+                 ORDER BY s.submitted_at DESC,s.id DESC LIMIT 1''',
+                 subject,assignment['related_writing_prompt_id'],assignment['created_at'])
             if not submission:return core.j({'error':'no_submission','reason':WRITING_REASON},409)
-            if submission['status']=='draft' or not (submission['content'] or '').strip():return core.j({'error':'submission_not_written'},409)
-            prompt=await con.fetchrow('SELECT * FROM writing_prompts WHERE id=$1',submission['prompt_id'])
-            if not prompt:return core.j({'error':'prompt_missing'},500)
+            if not (submission['content'] or '').strip():return core.j({'error':'submission_not_written'},409)
+            prompt=await attempt_prompt(con,submission)
+            if not prompt['prompt']:return core.j({'error':'historical_prompt_unavailable'},409)
         outcome=await coach.evaluate(subject,'writing','writing_submission',submission['id'],
             {'taskType':prompt['task_type'],'prompt':prompt['prompt'],'content':submission['content'],'targetWordCount':prompt['target_word_count'],'writingSubtype':canonical_writing_subtype(prompt)},_language(req))
         if not outcome['ok']:return core.j({'error':outcome['error']},502)

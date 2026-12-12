@@ -436,6 +436,13 @@ def build_objective_review(material: dict[str, Any], answers: dict[str, str], sk
     groups = {str(g['id']): g for g in material.get('groups', []) if isinstance(g, dict) and g.get('id')}
     graded = grade_mock_section(skill, questions, answers, track=track, groups_by_id=groups)
     items = {str(item['questionId']): item for item in graded['items']}
+    # Show the same unordered slots as the grader. The submitted answers and
+    # their original hash are retained unchanged for retries and history.
+    if skill == 'reading':
+        from .step21_reading_port import align_source_choices
+        answers = align_source_choices([q for q in questions
+                                        if q.get('sourceScoring') == 'academic-reading-v1'
+                                        and str((q.get('answer_constraint') or {}).get('source_multi_group', '')).startswith('reading:')], answers)
     result: list[dict[str, Any]] = []
     for index, question in enumerate(questions, 1):
         qid = str(question.get('id') or index)

@@ -449,3 +449,17 @@ test('owner Day 1 Writing opens cumulative typing and saves the academic paragra
   assert.equal(activity('note').dataset.writingExerciseStatus,'completed');
   assert.equal(activity('typing').dataset.writingExerciseStatus,'ready');
 });
+
+test('only a server-detected plan change triggers sync and no button requests roles',async()=>{
+  const calls=[];
+  api.request=async(path,options={})=>{
+    calls.push([path,options.method??'GET']);
+    return path===SEQUENCE_API ? {...activePlan(),needsSync:true} : activePlan(2,1);
+  };
+  mountSequenceAssignments(context(),host);
+  await flush();
+  assert.equal(host.querySelector('[data-sequence-day="2"]').getAttribute('aria-pressed'),'true');
+  for(const day of [1,2,1,2]) host.querySelector('[data-sequence-day="'+day+'"]').click();
+  await flush();
+  assert.deepEqual(calls,[[SEQUENCE_API,'GET'],[SEQUENCE_API+'/sync','POST']]);
+});
