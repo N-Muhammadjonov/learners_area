@@ -53,6 +53,41 @@ async def assigned_questions(con,attempt,revision=None):
         revision=await revision_package(con,attempt)
     return revision_rows(revision,rows) if revision is not None else rows
 
+async def sync_checkpoint(con, attempt, pkg, questions, submitted, verdicts):
+    """Project only the committed answers, inside the same transaction as the score."""
+    from .step21_listening_authored_reads import submitted_checkpoint
+    from .step17_listening_course_port import runtime_source, state_key
+    source = pkg['source_id']
+    if not runtime_source(str(attempt['test_id']), source):
+        return
+    values = pkg['checkpoint']
+    if isinstance(values, str):
+        values = json.loads(values)
+    if not isinstance(values, dict):
+        return
+    try:
+        state = json.loads(values.get(state_key(source), '{}'))
+    except (TypeError, ValueError):
+        return
+    if not isinstance(state, dict):
+        return
+    if pkg['linked_id'] != attempt['id']:
+        # Only advance an older completed exam or a practice-only checkpoint.
+        # A different active browser draft must remain intact.
+        if state.get('attemptStatus') not in (None, 'none', 'submitted'):
+            return
+        state = {**state, 'attemptKey': str(attempt['id']), 'audioPosition': 0}
+    results = [{'q': q['order'], 'user': answer, 'ok': ok}
+               for q, answer, ok in zip(questions, submitted, verdicts, strict=True)]
+    answers = {str(row['q']): row['user'] for row in results}
+    saved = submitted_checkpoint(values, source, state, answers, results)
+    await con.execute('''UPDATE listening_authored_checkpoints
+        SET values=$1::jsonb,updated_at=NOW(),attempt_id=$4
+        WHERE user_id=$2 AND test_id=$3 AND attempt_id IS NOT DISTINCT FROM $5::uuid''',
+        json.dumps(saved, ensure_ascii=False), attempt['user_id'], attempt['test_id'],
+        attempt['id'], pkg['linked_id'])
+
+
 @router.post('/api/listening/attempts/{id}/submit')
 async def submit(req:Request,id:str):
     aid=core.uuid_value(id)
@@ -82,12 +117,23 @@ async def submit(req:Request,id:str):
         if not await sequence(con,user,test):
             return core.j({'error':'sequence_locked'},403)
         async with con.transaction():
-            attempt=await con.fetchrow('SELECT * FROM listening_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',aid,user['id'])
+            # Same lock order as authored saves and progress. Resolve the account
+            # first in this statement, before taking the attempt row lock.
+            attempt=await con.fetchrow('''SELECT * FROM listening_attempts WHERE id=$1
+                AND user_id=(SELECT id FROM users WHERE id=$2 FOR UPDATE) FOR UPDATE''',aid,user['id'])
             if not attempt or attempt['test_id']!=test['id']:return core.j({'error':'not_found'},404)
             if attempt['status']=='completed':
                 return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True})
             if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)
-            pkg=await con.fetchrow('SELECT source_id,audio_object_key,payload FROM listening_packages WHERE test_id=$1',attempt['test_id'])
+            pkg=await con.fetchrow('''SELECT p.source_id,p.audio_object_key,p.payload,c.values AS checkpoint,
+                       c.attempt_id AS linked_id
+                FROM listening_packages p LEFT JOIN listening_authored_checkpoints c
+                ON c.test_id=p.test_id AND c.user_id=$2 AND (
+                    c.attempt_id IS NULL OR c.attempt_id=$3 OR EXISTS (
+                        SELECT 1 FROM listening_attempts prior WHERE prior.id=c.attempt_id
+                        AND prior.user_id=c.user_id AND prior.test_id=c.test_id
+                        AND prior.status='completed' AND prior.started_at<$4))
+                WHERE p.test_id=$1''',attempt['test_id'],user['id'],aid,attempt['started_at'])
             package=pkg['payload'] if pkg else None
             if isinstance(package,str):package=json.loads(package)
             revision=await revision_package(con,attempt)
@@ -122,6 +168,8 @@ async def submit(req:Request,id:str):
                     SELECT $1,answer.question_id,answer.value,answer.verdict
                     FROM unnest($2::uuid[],$3::text[],$4::boolean[]) AS answer(question_id,value,verdict)''',
                     aid,question_ids,submitted_answers,verdicts)
+            if pkg and pkg['checkpoint'] is not None and len(questions) == 40:
+                await sync_checkpoint(con, attempt, pkg, questions, submitted_answers, verdicts)
             score=sum(verdicts)
             await con.execute('''UPDATE listening_attempts SET status='completed',score=$2,total_questions=$3,submitted_at=NOW() WHERE id=$1''',aid,score,len(questions))
             await con.execute('''INSERT INTO activity_events(user_id,type,payload) VALUES($1,'LISTENING_ATTEMPT_COMPLETED',$2::jsonb)''',user['id'],json.dumps({'attemptId':id,'score':score,'totalQuestions':len(questions)}))

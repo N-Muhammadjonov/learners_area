@@ -20,6 +20,18 @@ def read_work(values,spec):
         if v.get('version')==spec['version'] and type(v.get('exam')) is bool and isinstance(v.get('retry'),list) and isinstance(v.get('units'),dict):return upgrade(v,spec)
     except (TypeError,ValueError,AttributeError):pass
     return upgrade({'version':spec['version'],'exam':False,'retry':[],'units':{}},spec)
+def with_exam_results(values, source, results, *, reset):
+    """The graded attempt owns retry progress. Keep other course activities."""
+    if source not in SPEC or len(results) != 40:
+        return values
+    work = read_work(values, SPEC[source])
+    if reset:
+        work.pop('correctRetries', None)
+        work['units'].pop('retry', None)
+    work.update(exam=True, retry=[str(row['q']) for row in results if not row['ok']])
+    return {**values, COURSE_KEY: json.dumps(work, ensure_ascii=False, separators=(',', ':'))}
+
+
 def course_status(spec,work):
     activities={}
     for key,required in spec['activities'].items():
@@ -116,7 +128,7 @@ async def progress_post(req:Request,id:str):
         async with con.transaction():
             await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',u['id'])
             from .step21_listening_authored_reads import loaded_values
-            values=await loaded_values(con,u,id,source)
+            values, linked = await loaded_values(con, u, id, source, include_attempt=True)
             work=await current_work(con,u['id'],id,source,values)
             previous_status=course_status(spec,work)
             # Never retroactively pay for historical participation.
@@ -126,9 +138,19 @@ async def progress_post(req:Request,id:str):
             if act=='retry':
                 from .listening_runtime import practice_data
                 from .listening_practice import retry_questions
-                from .step17_listening_work_port import graded
-                rows = retry_questions(practice_data(int(source.rsplit('-', 1)[1])))
+                from .step17_listening_work_port import graded, normalize
                 saved = json.loads(values.get(state_key(source), '{}'))
+                if not work['exam'] or saved.get('attemptStatus') != 'submitted':
+                    return core.j({'error':'exam_required'},409,PRIVATE)
+                # A separate native tab may have started a new exam without
+                # touching the previous browser checkpoint. Starts and submits
+                # share our account lock, so the latest attempt is stable here.
+                latest = await con.fetchrow('''SELECT id,status FROM listening_attempts
+                    WHERE user_id=$1 AND test_id=$2
+                    ORDER BY started_at DESC,id DESC LIMIT 1''', u['id'], core.uuid_value(id))
+                if not latest or latest['status'] != 'completed' or (linked and linked != latest['id']):
+                    return core.j({'error':'exam_required'},409,PRIVATE)
+                rows = retry_questions(practice_data(int(source.rsplit('-', 1)[1])))
                 previous = saved.get('lastResults', [])
                 locked = {str(r['q']):r.get('user','') for r in previous if r.get('ok')}
                 if set(answers) & locked.keys():
@@ -138,7 +160,7 @@ async def progress_post(req:Request,id:str):
                         required = {str(n) for n in row['pair']} - locked.keys()
                         if not required.issubset(answers):
                             return core.j(previous_status,headers=PRIVATE)
-                    row['locked'] = {locked[str(n)].strip().lower() for n in row.get('pair', []) if str(n) in locked}
+                    row['locked'] = {normalize(locked[str(n)]) for n in row.get('pair', []) if str(n) in locked}
                 passed = {str(r['number']) for r in graded({'questions':rows},answers) if r['correct']}
                 if passed != set(answers):
                     return core.j(previous_status,headers=PRIVATE)
@@ -148,8 +170,8 @@ async def progress_post(req:Request,id:str):
             else:
                 work=record_proof(_submitted(work,act,answers),act,verified)
             values[COURSE_KEY]=json.dumps(work,ensure_ascii=False,separators=(',',':'))
-            await con.execute('''INSERT INTO listening_authored_checkpoints(user_id,test_id,values) VALUES($1,$2,$3::jsonb)
-                ON CONFLICT(user_id,test_id) DO UPDATE SET values=excluded.values,updated_at=now()''',u['id'],core.uuid_value(id),json.dumps(values,ensure_ascii=False))
+            await con.execute('''INSERT INTO listening_authored_checkpoints(user_id,test_id,values,attempt_id) VALUES($1,$2,$3::jsonb,$4)
+                ON CONFLICT(user_id,test_id) DO UPDATE SET values=excluded.values,updated_at=now()''',u['id'],core.uuid_value(id),json.dumps(values,ensure_ascii=False),linked)
             from .coin_rewards import sync_listening_activities
             if act not in work.get('priorCompletions',[]):
                 try:

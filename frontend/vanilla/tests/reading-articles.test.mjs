@@ -74,14 +74,26 @@ test('empty catalogue remains explicit',()=>{articles.length=0;const context=set
 for(const article of originalArticles){
  test(`${article.id}: exercise, countdown, restart and dictionary work`,async()=>{
   const html=await readFile(new URL(`../modules/reading/article-assets/${article.id}.html`,import.meta.url),'utf8');
-  let elapsed=0,clockTick=null;
+  let elapsed=0,clockTick=null,scheme;
+  const errors=[];
   const page=new JSDOM(html,{url:'https://example.test/article?user=user-1',runScripts:'dangerously',beforeParse(window){
-   window.matchMedia=()=>({matches:false});window.HTMLElement.prototype.scrollIntoView=function(){};
+   window.addEventListener('error', event=>errors.push(event.message));
+   scheme=Object.assign(new window.EventTarget(),{matches:false});
+   window.matchMedia=()=>scheme;
+   window.HTMLElement.prototype.scrollIntoView=function(){};
    Object.defineProperty(window.performance,'now',{value:()=>elapsed});
    window.setInterval=callback=>{clockTick=callback;return 10};window.clearInterval=()=>{};
   }});
   const doc=page.window.document;
   assert.equal(doc.querySelectorAll('[data-im-question]').length,article.questionCount);
+  if(['start-over-business','foreign-language'].includes(article.id)){
+   for(const matches of [true,false]){
+    scheme.matches=matches;
+    scheme.dispatchEvent(Object.assign(new page.window.Event('change'),{matches}));
+    assert.equal(doc.documentElement.dataset.theme,matches?'night':'day');
+   }
+  }
+  assert.deepEqual(errors,[]);
   assert.equal(doc.querySelector('#im-clock').textContent,'20:00');
   assert.ok(article.vocabulary.length>0);
   doc.querySelector('#im-dictionary-list').click();

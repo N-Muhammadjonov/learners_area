@@ -8,8 +8,8 @@ import json,re,math
 from fastapi import APIRouter,Request
 from . import main as core
 from .rate_limit import RULES,async_counter as counter
-from .step21_listening_authored_reads import PRIVATE,get_context,checkpoint_revision,public_checkpoint
-from .step17_listening_course_port import COURSE_KEY,SPEC,state_key,runtime_source,read_work,current_work,course_status
+from .step21_listening_authored_reads import PRIVATE,get_context,checkpoint_revision,public_checkpoint,native_checkpoint
+from .step17_listening_course_port import COURSE_KEY,SPEC,state_key,runtime_source,with_exam_results,current_work,course_status
 from .step17_listening_start_port import begin
 from .step22_listening_submit import assigned_questions,graded,matches
 from .listening_revision import revision_package
@@ -86,15 +86,18 @@ async def save(con,u,test_id,values,pkg,*,expected_revision=None):
     incoming=raw.get('answers') or {}
     await con.fetchrow('SELECT id FROM users WHERE id=$1 FOR UPDATE',u['id'])
     old=await con.fetchrow('SELECT values,attempt_id FROM listening_authored_checkpoints WHERE user_id=$1 AND test_id=$2',u['id'],core.uuid_value(test_id))
-    previous_values=_decode(old['values']) if old else {}
+    if old:
+        previous_values, linked = _decode(old['values']), old['attempt_id']
+    else:
+        previous_values, linked = await native_checkpoint(con, u, test_id, source)
+    attempt_id = str(linked) if linked else ''
     if expected_revision != checkpoint_revision(previous_values):
         if old and public_checkpoint(values) == public_checkpoint(previous_values):
-            return {'values': previous_values, 'attemptId': str(old['attempt_id']) if old['attempt_id'] else ''}
+            return {'values': previous_values, 'attemptId': attempt_id}
         raise Stale(previous_values)
     try:previous=json.loads(previous_values.get(key,'{}'))
     except ValueError:raise BadAnswers()
     previous=previous if isinstance(previous,dict) else {}
-    attempt_id=str(old['attempt_id']) if old and old['attempt_id'] else ''
     if previous.get('attemptKey') and raw.get('attemptKey') and previous['attemptKey']!=raw['attemptKey'] and raw.get('attemptStatus')!='in_progress':raise Stale(previous_values)
     if previous.get('attemptKey') and raw.get('attemptKey')==previous['attemptKey'] and previous.get('attemptStatus') in ('submitted','exited') and raw.get('attemptStatus')=='in_progress':return {'values':previous_values,'attemptId':attempt_id}
     status=raw.get('attemptStatus')
@@ -136,13 +139,9 @@ async def save(con,u,test_id,values,pkg,*,expected_revision=None):
             values={**values,key:json.dumps(raw,ensure_ascii=False,separators=(',',':'))}
     values.pop(COURSE_KEY,None)
     if previous_values.get(COURSE_KEY):values[COURSE_KEY]=previous_values[COURSE_KEY]
-    if status=='submitted' and isinstance(raw.get('lastResults'),list) and len(raw['lastResults'])==40 and source in SPEC:
-        work=read_work(previous_values,SPEC[source])
-        if previous.get('attemptKey') != raw.get('attemptKey') or previous.get('attemptStatus') != 'submitted':
-            work.pop('correctRetries', None)
-            work['units'].pop('retry', None)
-        work.update({'exam':True,'retry':[str(r['q']) for r in raw['lastResults'] if not r.get('ok')]})
-        values[COURSE_KEY]=json.dumps(work,ensure_ascii=False,separators=(',',':'))
+    if status == 'submitted' and attempt_id:
+        reset = previous.get('attemptKey') != raw.get('attemptKey') or previous.get('attemptStatus') != 'submitted'
+        values = with_exam_results(values, source, raw['lastResults'], reset=reset)
     await con.execute('''INSERT INTO listening_authored_checkpoints(user_id,test_id,values,attempt_id)
        VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(user_id,test_id) DO UPDATE SET
        values=excluded.values,attempt_id=excluded.attempt_id,updated_at=NOW()''',u['id'],core.uuid_value(test_id),json.dumps(values,ensure_ascii=False),core.uuid_value(attempt_id))
