@@ -88,6 +88,29 @@ async def heartbeat(req: Request):
     return core.j(result, headers=PRIVATE)
 
 
+@router.get("/api/coins/grammar-book/progress")
+async def grammar_progress(req: Request):
+    """Return participation only. Older evidence contains neither answers nor scores."""
+    user = await core.current_user(req, active=True)
+    if not user:
+        return core.j({"error": "unauthenticated"}, 401, PRIVATE)
+    db = await core.pool()
+    async with db.acquire() as con:
+        # One indexed user scope. Twelve possible blocks per unit fit in one
+        # integer. Never serialize responses or infer grades from old records.
+        rows = await con.fetch(
+            """SELECT unit_id,bit_or(1 << (3 * stage + exercise)) AS completed
+               FROM grammar_book_evidence
+               WHERE user_id=$1 AND level='v62' AND stage BETWEEN 0 AND 3
+                   AND exercise BETWEEN 0 AND 2 AND answer_count>0
+                   AND unit_id ~ '^GM-T[0-9]{3}$' AND (stage<3 OR exercise=0)
+                   AND content_kind NOT IN ('speak','write')
+                   AND event_key='grammar-book:v62:'||unit_id||':'||stage::text||':'||exercise::text
+               GROUP BY unit_id""", user["id"])
+    return core.j({"userId": str(user["id"]), "blocks": {
+        row["unit_id"]: row["completed"] for row in rows}}, headers=PRIVATE)
+
+
 @router.post("/api/coins/grammar-book/complete")
 async def grammar_book(req: Request):
     user = await core.current_user(req, active=True)
