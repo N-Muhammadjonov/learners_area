@@ -281,3 +281,23 @@ def test_narrated_edition_uses_original_resource_grant_before_every_read(monkeyp
     assert access == {'url':audio.URL+'?stream=1', 'expiresAt':42} and not reads
     assert get().status_code == 200 and get(method='HEAD').status_code == 200
     assert reads == [False, True] and len(requests) == 4
+
+
+def test_explicit_folder_can_move_a_duplicate_listening_word_without_losing_progress():
+    import asyncio
+    from app.step21_vocab_batch import add_batch
+    from test_video_vocabulary_folders import Connection, USER, FOLDER, ENTRY
+
+    word = {'term':'evaporation', 'definitionEn':'the change of a liquid into vapour'}
+    for explicit, owned in [(False, True), (True, False), (True, True)]:
+        db = Connection(owned=owned)
+        result = asyncio.run(add_batch(db, USER, [word], source_type='listening',
+                                      folder_id=FOLDER, move_existing=explicit))
+        assert result['ok'] is owned
+        writes = [(sql, args) for sql, args in db.calls if 'UPDATE user_vocabulary' in sql]
+        if explicit and owned:
+            assert result['moved'] == result['duplicates'] == 1 and result['added'] == 0
+            assert writes[0][1] == (USER, str(ENTRY), FOLDER)
+            assert 'mastery' not in writes[0][0] and 'next_review_at' not in writes[0][0]
+        else:
+            assert not writes
