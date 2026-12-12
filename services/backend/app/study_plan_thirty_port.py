@@ -217,23 +217,38 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview
                 verified[kind] = (item["happened_at"], item["source_key"])
 
         if "vocabulary" in pending and "vocabulary" not in verified:
-            # The SRS engine rejects reviews before next_review_at. If fewer
-            # than ten entries are due, a learner must still be able to
-            # finish the day through ten DISTINCT server-verified recall
-            # game answers, rather than being permanently locked.
-            game_recall = await con.fetchrow("""SELECT
-                COUNT(DISTINCT payload->>'entryId')::int AS completed,
-                MAX(created_at) AS at
+            # A completed practice task and a verified recall are different.
+            # Count the same vocabulary entry once across reviews, games and
+            # cards. Only the most recent self-assessment can contribute.
+            practice = await con.fetchrow("""WITH activity AS MATERIALIZED (
+                SELECT id, type, payload, created_at
                 FROM activity_events
-                WHERE user_id=$1 AND type='VOCAB_GAME_PRACTICED'
-                  AND created_at >= $2 AND created_at <= $3
+                WHERE user_id=$1 AND type IN ('VOCAB_GAME_PRACTICED', 'VOCAB_REVIEWED')
+                  AND created_at BETWEEN $2 AND $3
                   AND ($4::text IS NULL OR EXTRACT(ISODOW FROM created_at AT TIME ZONE $4::text) <> 7)
-                  AND payload->>'verified'='true'
-                  AND payload->>'correct'='true'
-                  AND NULLIF(payload->>'entryId','') IS NOT NULL""",
+            ), cards AS (
+                SELECT DISTINCT ON (payload->>'entryId') payload, created_at
+                FROM activity WHERE type='VOCAB_GAME_PRACTICED' AND payload->>'kind'='self'
+                ORDER BY payload->>'entryId', created_at DESC, id DESC
+            ), practice AS (
+                SELECT payload, created_at, false AS self_mark
+                FROM activity WHERE type='VOCAB_GAME_PRACTICED'
+                  AND payload->>'verified'='true' AND payload->>'correct'='true'
+                UNION ALL
+                SELECT jsonb_build_object('entryId',payload->>'id'), created_at, false
+                FROM activity WHERE type='VOCAB_REVIEWED' AND payload->>'outcome'='correct'
+                UNION ALL
+                SELECT payload, created_at, true FROM cards WHERE payload->>'correct'='true'
+            )
+            SELECT COUNT(DISTINCT payload->>'entryId')::int AS completed,
+                   COUNT(DISTINCT payload->>'entryId') FILTER (WHERE NOT self_mark) AS recalls,
+                   MAX(created_at) AS at
+            FROM practice WHERE NULLIF(payload->>'entryId','') IS NOT NULL""",
                 uid, cycle["opened_at"], now, evidence_zone)
-            if game_recall and game_recall["completed"] >= 10:
-                verified["vocabulary"] = (game_recall["at"], "vocab_game_recall")
+            if practice and practice["completed"] >= 10:
+                source = ("vocab_game_recall" if practice.get("recalls", practice["completed"]) >= 10
+                          else "vocab_flashcard_practice")
+                verified["vocabulary"] = (practice["at"], source)
 
         speaking = pending.get("speaking")
         if speaking and speaking["source_key"].startswith("speaking-topic:"):
@@ -363,7 +378,7 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview
               SET completed_at=$4,proof=COALESCE(proof, '{}'::jsonb) || $5::jsonb
               WHERE cycle_id=$1 AND day_number=$2
               AND kind=$3 AND completed_at IS NULL""",
-              cid, day, kind, completed_at, {"source": source, "verified": True})
+              cid, day, kind, completed_at, {"source": source, "verified": source != "vocab_flashcard_practice"})
 
     grammar = next((task for task in tasks if task["kind"] == "grammar"
                     and task["completed_at"] is None), None)
@@ -552,10 +567,8 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
             "tasks": tasks,
         }
         if owner:
-            # SRS review is an actual required vocabulary task (>=10 verified
-            # VOCAB_REVIEWED answers). The prompts below also recall content
-            # introduced 1, 3, 7 and 16 study days previously. Other skills'
-            # self-reviews are guidance, not falsely marked server-verified.
+            # Vocabulary practice can include self-marked cards. The separate
+            # SRS reminder covers content from earlier study days.
             topics = []
             for offset in (1, 3, 7, 16):
                 previous = groups.get(day - offset, [])

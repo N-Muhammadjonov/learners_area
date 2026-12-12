@@ -2,7 +2,8 @@
 from .reading_presentation import for_passage
 from .reading_review_layout import current_layout
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
-from .reading_editorial import EDITORIAL_POLICY, current_question, project_section
+from .reading_editorial import EDITORIAL_POLICY
+from .reading_evidence_windows import current_question, project_section
 from .reading_revision import pinned
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses

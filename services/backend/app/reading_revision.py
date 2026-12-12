@@ -6,7 +6,8 @@ import json
 from fastapi import HTTPException
 
 from .reading_choices import CHOICE_EDITION
-from .reading_editorial import CORRECTIONS, SCORING_POLICY, WORD_BANK, project_section
+from .reading_evidence_windows import EDITION as EVIDENCE_EDITION, project_section
+from .reading_editorial import CORRECTIONS, SCORING_POLICY, WORD_BANK
 from .reading_presentation import for_passage
 from .reading_review_layout import REVIEW_EDITION, current_layout
 
@@ -22,7 +23,7 @@ async def freeze(con, passage_ids, *, title=None, question_ids=None):
     # Hash the ordered source rows in Postgres before materializing any JSON.
     # The lookup and any cold projection use one MVCC snapshot. Changes to
     # questions, layout, selections or overrides all create a different key.
-    edition = _digest([SCORING_POLICY, CORRECTIONS, WORD_BANK, REVIEW_EDITION, CHOICE_EDITION, title, [str(q) for q in question_ids or []],
+    edition = _digest([SCORING_POLICY, CORRECTIONS, WORD_BANK, REVIEW_EDITION, CHOICE_EDITION, EVIDENCE_EDITION, title, [str(q) for q in question_ids or []],
                        [for_passage(pid) for pid in passage_ids]])
     rows = await con.fetch("""WITH marker AS MATERIALIZED (
         SELECT encode(sha256(convert_to(ARRAY[$2::text, $1::uuid[]::text,

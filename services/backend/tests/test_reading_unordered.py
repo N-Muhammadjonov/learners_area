@@ -108,3 +108,30 @@ def test_review_does_not_advertise_answers_outside_word_limit():
     assert current_question(row) is row
     row.update(answer_constraint={'max_words':3})
     assert current_question(row)['accepted_answers'] == ['sheet of paper']
+
+
+def test_missing_range_repair_is_source_bound_and_not_exposed_during_exam(monkeypatch):
+    import json
+    from hashlib import sha256
+    from app.reading_evidence_windows import RANGES, current_question
+    from app.mock_scoring_engine import sanitize_section_payload_for_exam
+
+    body = '🌳 One tree. Two bridges.'
+    row = dict(id='example',correct_answer='two',type_code='SC',question_text='How many bridges?',
+               evidence_quote='…o bridges.',evidence_start_char=None,evidence_end_char=None)
+    source=[row['id'],body,row['question_text'],row['correct_answer']]
+    digest=sha256(json.dumps(source,ensure_ascii=False).encode()).hexdigest()
+    start=body.index('Two')
+    monkeypatch.setitem(RANGES,digest,(start, len(body), 'Count the bridges, not the trees.'))
+    result=current_question(row,body)
+    assert result['evidence_quote']=='Two bridges.'
+    assert result['evidence_start_char']==start+1 and result['evidence_end_char']==len(body)+1
+    assert current_question(row,body+'!') is row
+    assert current_question(row,body,legacy=True) is row
+    for change in (dict(correct_answer='one'),dict(id='unrelated'),dict(question_text='What?'),
+                   dict(evidence_start_char=1),dict(evidence_end_char=8)):
+        revised={**row,**change}
+        assert current_question(revised,body) is revised
+    preview=sanitize_section_payload_for_exam({'questions':[
+        {'id':row['id'],'evidenceQuote':result['evidence_quote'],'explanation':result['explanation']}]})
+    assert preview=={'questions':[{'id':'example'}]}

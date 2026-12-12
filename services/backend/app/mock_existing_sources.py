@@ -19,7 +19,7 @@ from .browser_listening import NOT_DELETED, PRODUCT_SQL
 from .browser_reading import academic_question_count
 from .step17_mcq_port import available_set
 from .step21_academic_start_port import eligible
-from .reading_editorial import project_section
+from .reading_evidence_windows import project_section
 from .step21_reading_port import TYPE_IDS
 from .writing_exam_bank import catalogue as writing_exam_catalogue
 
@@ -254,7 +254,8 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
             return None
         qrows = await con.fetch("""
             SELECT id,passage_id,question_text,type,type_code,options,correct_answer,
-                   explanation,accepted_answers,answer_constraint,group_id,question_no
+                   explanation,accepted_answers,answer_constraint,group_id,question_no,
+                   evidence_quote,evidence_start_char,evidence_end_char
             FROM reading_questions WHERE id=ANY($1::uuid[])
         """, [q['id'] for q in selected])
         q_by_id = {}
@@ -308,7 +309,8 @@ async def source_snapshot(con, slot: str, source_id: uuid.UUID):
                 'questionText':stem,'type':q['type'],'type_code':TYPE_IDS.get(code.lower(),code),
                 'options':options,'correct_answer':q['correct_answer'],
                 'accepted_answers':_payload_list(q['accepted_answers']),'answer_constraint':constraints,
-                'explanation':q['explanation'],'sourceScoring':'academic-reading-v1'})
+                'explanation':q['explanation'],'evidenceQuote':q.get('evidence_quote'),
+                'sourceScoring':'academic-reading-v1'})
         by_id={q['id']:q for q in questions}
         for pair in pairs.values():
             pair['selectionCount']=len(pair['questionIds'])

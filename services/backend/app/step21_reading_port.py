@@ -11,7 +11,8 @@ from .js_text import collapse, trim, words, length as js_length
 from .reading_answer_budget import exceeds_word_budget
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_choices import bind_choice_slots
-from .reading_editorial import EDITORIAL_POLICY, current_question
+from .reading_editorial import EDITORIAL_POLICY
+from .reading_evidence_windows import current_question
 from .reading_revision import pinned
 from pathlib import Path
 router=APIRouter()
