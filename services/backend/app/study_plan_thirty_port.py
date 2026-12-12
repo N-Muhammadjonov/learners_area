@@ -28,6 +28,7 @@ from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
     enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
     owner_foundation_exercises, owner_retention_target, owner_writing_assignments)
+from .video_evidence import VIDEO_COMPLETION
 from .writing_course import topic_for
 
 router = APIRouter(prefix="/api/study-plan/monthly/sequence")
@@ -350,10 +351,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview
             if video_task and video_task["source_key"].startswith("video:"):
                 target_id = core.uuid_value(video_task["source_key"].split(":", 1)[1])
                 if target_id is not None:
-                    completed_at = await con.fetchval("""SELECT MIN(completed_at)
-                        FROM video_lesson_progress WHERE user_id=$1 AND video_lesson_id=$2
-                          AND state='completed' AND completed_at >= $3
-                          AND completed_at <= $4""", uid, target_id, cycle["opened_at"], now)
+                    completed_at = await con.fetchval(
+                        VIDEO_COMPLETION, uid, target_id, cycle["opened_at"], now)
                     if completed_at is not None:
                         verified["video"] = (completed_at, video_task["source_key"])
 
