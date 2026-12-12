@@ -5,7 +5,8 @@ from functools import lru_cache
 
 VERSION='retention-deterministic-v5'
 STAGED_VERSION='retention-deterministic-v6'
-CONTEXT_VERSION='retention-deterministic-v7'
+PREVIOUS_CONTEXT_VERSION='retention-deterministic-v7'
+CONTEXT_VERSION='retention-deterministic-v8'
 FUNCTION=set('a an the of in on at to for with by from as that which was were is are be been being am do does did has have had it its this these those there their and or so than then into about over after before when while also very more most such'.split())
 NEGATIVE=['isn:is','wasn:was','weren:were','doesn:does','don:do','didn:did','hasn:has','haven:have','hadn:had','can:can','couldn:could','wouldn:would','shouldn:should','won:will','ain:is']
 NUMBER={**dict(zip('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(),range(20))),**dict(zip('twenty thirty forty fifty sixty seventy eighty ninety'.split(),range(20,100,10)))}
@@ -62,23 +63,41 @@ def fuzzy(expected,actual):
     limit=2 if len(expected)>=9 else 1
     return levenshtein(expected,actual,limit)<=limit
 
-def at(hay,needle,i,approx):
+# A small edit distance can invert a proposition. Keep older score versions
+# reproducible while rejecting antonyms in approximate concept matches.
+_DIRECTION = {"before", "after", "over", "under", "above", "below", "most", "least", "more", "less"}
+_PREFIX = ("un", "in", "im", "ir", "il", "dis", "non")
+_DOUBLE_NEGATIVE = re.compile(r"^\s*it (?:is|was) not false that\s+", re.IGNORECASE)
+
+
+def changes_polarity(left, right):
+    if left in _DIRECTION or right in _DIRECTION:
+        return True
+    if (left.startswith("increas") and right.startswith("decreas") or
+            left.startswith("decreas") and right.startswith("increas")):
+        return True
+    short, long = sorted((left, right), key=len)
+    return long.endswith(short) and long[:-len(short)] in _PREFIX
+
+
+def at(hay,needle,i,approx,guarded=False):
     diff=0
     for expected in needle:
         while i<len(hay) and hay[i] in BOUNDARY:i+=1
         if i>=len(hay):return False
         if hay[i]!=expected:
             if not approx or diff or not fuzzy(expected,hay[i]):return False
+            if guarded and changes_polarity(expected,hay[i]):return False
             diff+=1
         i+=1
     return True
 
-def find_all(hay,needle,approx=False):
+def find_all(hay,needle,approx=False,guarded=False):
     if not hay or not needle:return []
     starts=[i for i in range(len(hay)) if hay[i] not in BOUNDARY]
     exact=[i for i in starts if at(hay,needle,i,False)]
     if not approx:return exact
-    return exact+[i for i in starts if i not in exact and at(hay,needle,i,True)]
+    return exact+[i for i in starts if i not in exact and at(hay,needle,i,True,guarded)]
 
 def negated(unit,i):
     for x in range(i-1,max(-1,i-4),-1):
@@ -89,9 +108,9 @@ def negated(unit,i):
     return False
 
 def phrase_match(unit,phrase, tokenize=tokens):return any(not negated(unit,i) for i in find_all(unit,tokenize(phrase)))
-def group_match(group,unit,tokenize=tokens):
+def group_match(group,unit,tokenize=tokens,*,guarded=False):
     approx=group['kind']=='concept' and not group.get('critical',False)
-    return any(any(not negated(unit,i) for i in find_all(unit,tokenize(alt),approx)) for alt in group['anyOf'])
+    return any(any(not negated(unit,i) for i in find_all(unit,tokenize(alt),approx,guarded)) for alt in group['anyOf'])
 
 def critical_conflict(claim,unit,tokenize=tokens):
     allowed=set()
@@ -101,12 +120,12 @@ def critical_conflict(claim,unit,tokenize=tokens):
     present=[t for t in unit if t.isdecimal()]
     return bool(allowed and present and not any(t in allowed for t in present))
 
-def unit_score(claim,unit,tokenize=tokens):
+def unit_score(claim,unit,tokenize=tokens,*,guarded=False):
     accepted=any(phrase_match(unit,p,tokenize) for p in claim.get('acceptedPhrases',[]))
     conflict=critical_conflict(claim,unit,tokenize)
     matched=[];total=0
     for g in claim['groups']:
-        if (accepted and not g.get('critical',False) and not conflict) or group_match(g,unit,tokenize):
+        if (accepted and not g.get('critical',False) and not conflict) or group_match(g,unit,tokenize,guarded=guarded):
             matched.append(g['id']);total+=g['points']
     return min(total,claim['points']),matched
 
@@ -139,7 +158,7 @@ def context_text(text):
     return _CLOCK.sub(r"\1m", text)
 
 
-def contextual_score(claim, unit, tokenize, anchors):
+def contextual_score(claim, unit, tokenize, anchors, *, guarded=False):
     # An unrelated number or lone verb is not evidence of a proposition.
     # Keep meaningful fragments such as "Sara missed" or "seven o'clock bus".
     overlap = anchors.intersection(unit)
@@ -158,10 +177,10 @@ def contextual_score(claim, unit, tokenize, anchors):
                any(find_all(span, tokenize(value)) for value in group['anyOf'])
                for group in claim['groups']):
             return claim['points'], [group['id'] for group in claim['groups']]
-    return unit_score(claim, unit, tokenize)
+    return unit_score(claim, unit, tokenize, guarded=guarded)
 
 
-def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=False,contextual=False):
+def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=False,contextual=False,guarded=False):
     denied=any(disclaims(s,strict=strict_disclaimers) and (relevant(claim,s,tokenize) or
         i>0 and anaphoric(s) and relevant(claim,sentences[i-1],tokenize)) for i,s in enumerate(sentences))
     contradiction=denied or any(phrase_match(s,p,tokenize) for s in evidence for p in claim.get('rejectPhrases',[]))
@@ -170,9 +189,12 @@ def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=Fa
         if contextual:
             anchors = set(tokenize(claim['label']))
             anchors.update(t for group in claim['groups'] for alt in group['anyOf'] for t in tokenize(alt))
+            if guarded:
+                # A curated paraphrase may use terms absent from the short group labels.
+                anchors.update(t for phrase in claim.get('acceptedPhrases', []) for t in tokenize(phrase))
             anchors.difference_update(_WEAK | BOUNDARY)
         for s in evidence:
-            verdict = contextual_score(claim, s, tokenize, anchors) if contextual else unit_score(claim,s,tokenize)
+            verdict = contextual_score(claim, s, tokenize, anchors, guarded=guarded) if contextual else unit_score(claim,s,tokenize)
             if verdict[0] == possible:
                 best = verdict
                 break
@@ -244,14 +266,18 @@ def staged_rubric(structure):
 
 def evaluate_recall(raw,structure,*,version=VERSION):
     s=validate_structure(structure)
-    contextual = version == CONTEXT_VERSION
+    guarded = version == CONTEXT_VERSION
+    contextual = guarded or version == PREVIOUS_CONTEXT_VERSION
     is_staged = contextual or version == STAGED_VERSION
     if is_staged:
         s=staged_rubric(s)
         raw=staged_text(raw)
         if contextual:
             raw = context_text(raw)
-            tokenize = lambda text: tokens(context_text(text), preserve={'more', 'less'})
+            if guarded:
+                raw = _DOUBLE_NEGATIVE.sub('', raw)
+            preserve = _DIRECTION if guarded else {'more', 'less'}
+            tokenize = lambda text: tokens(context_text(text), preserve=preserve)
         else:
             tokenize=lambda text: tokens(text,preserve={'more','less'})
     elif version==VERSION:
@@ -266,7 +292,7 @@ def evaluate_recall(raw,structure,*,version=VERSION):
     isolated=len(parts)>=2 and all(' '.join(tokenize(part)) in rubric for part in parts)
     sentence=[tokenize(x) for x in parts] if isolated else units(raw,tokenize)
     whole=[item for i,unit in enumerate(sentence) for item in ((['.'] if i else [])+unit)]
-    claims=[claim_score(c,sentence if c['scope']=='sentence' or isolated else [whole],sentence,tokenize,strict_disclaimers=is_staged,contextual=contextual) for c in s['claims']]
+    claims=[claim_score(c,sentence if c['scope']=='sentence' or isolated else [whole],sentence,tokenize,strict_disclaimers=is_staged,contextual=contextual,guarded=guarded) for c in s['claims']]
     score=sum(c['awardedPoints'] for c in claims)
     totals={status:sum(c['status']==status for c in claims) for status in ('captured','partial','missed','contradicted')}
     totals.update(matchedGroups=sum(len(c['matchedGroupIds']) for c in claims),totalGroups=sum(len(c['groups']) for c in s['claims']),mainIdeasRemembered=totals['captured'],mainIdeasPossible=len(claims))
