@@ -1,7 +1,8 @@
 """Reading catalogue, owned attempts and explicit learning-check hydration."""
 from .reading_presentation import for_passage
 from .reading_lexical_policy import is_basic_reading_word, outside_reading_glosses, reading_glosses, paragraph_offsets
-from .reading_editorial import SCORING_POLICY, current_question
+from .reading_editorial import EDITORIAL_POLICY, current_question
+from .reading_revision import pinned
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_passage_glossary import passage_glosses, supplements_stored_glosses
 import hashlib
@@ -139,10 +140,31 @@ async def attempt(con, uid, id):
     slots = await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',id)
     if slots and len(slots)!=3: raise HTTPException(409,'invalid_assessment_membership')
     ids = [r['passage_id'] for r in slots] or [row['passage_id']]
-    sections = [await section(con,p,row['status']=='completed',
-                              current_edition=row.get('score_policy_version')==SCORING_POLICY) for p in ids]
-    selected = await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id)
-    if selected:
+    snapshot = await pinned(con, row)
+    if snapshot:
+        selected = set(snapshot['selection'])
+        sections = []
+        for source in snapshot['sections']:
+            layout = source['layout']
+            passage = camel(source['passage'])
+            if layout.get('passageHtml'):
+                passage['sourceHtml'] = layout['passageHtml']
+            groups = [camel(g) for g in source['groups']]
+            for group in groups:
+                if group['id'] in layout.get('groups', {}):
+                    group['sourceHtml'] = layout['groups'][group['id']]
+            sections.append({'passage':passage, 'groups':groups,
+                'questions':[public_question(q,row['status']=='completed') for q in source['questions']
+                             if q['id'] in selected],
+                'paragraphs':[camel(r) for r in source['paragraphs']],
+                'occurrences':[camel(r) for r in source['occurrences']]})
+        if [s['passage']['id'] for s in sections] != list(map(str,ids)):
+            raise HTTPException(409,'invalid_assessment_membership')
+    else:
+        sections = [await section(con,p,row['status']=='completed',
+                                  current_edition=row.get('score_policy_version')==EDITORIAL_POLICY) for p in ids]
+        selected = await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id)
+    if selected and not snapshot:
         if len(selected)!=40: raise HTTPException(409,'invalid_assessment_membership')
         allowed = {str(r['question_id']) for r in selected}
         for s in sections: s['questions'] = [q for q in s['questions'] if q['id'] in allowed]
@@ -265,7 +287,10 @@ async def read(req, user, path, q):
     async with db.acquire() as con:
         await activate_reading_schedules(con)
         if path == '/app/reading/history':
-            rows = await con.fetch('SELECT a.id,a.status,a.score,a.total_questions,a.started_at,a.submitted_at,p.title FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id WHERE a.user_id=$1 ORDER BY a.started_at DESC',uid)
+            rows = await con.fetch("""SELECT a.id,a.status,a.score,a.total_questions,a.started_at,a.submitted_at,
+                coalesce(v.title,p.title) title FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id
+                LEFT JOIN content_versions v ON v.id=a.content_version_id AND v.content_type='attempt_snapshot'
+                WHERE a.user_id=$1 ORDER BY a.started_at DESC""",uid)
             return {'rows':[{'attempt':camel({k:r[k] for k in ('id','status','score','total_questions','started_at','submitted_at')}),'passage':{'title':r['title']}} for r in rows]}
         if path.startswith('/app/reading/attempts/'):
             return await attempt(con,uid,identifier(path.rsplit('/',1)[1]))

@@ -2,7 +2,8 @@
 
 from .js_text import length as js_length
 
-SCORING_POLICY = 'reading-editorial-v1'
+EDITORIAL_POLICY = 'reading-editorial-v1'
+SCORING_POLICY = 'reading-snapshot-v2'
 
 # Stable question IDs and the original keys keep this edition scoped to the
 # audited material. Existing attempts opt into their original scoring policy.

@@ -12,6 +12,7 @@ from .lesson_writing_port import js_length
 from .notification_events import notify_teacher_feedback
 from .reading_draft import draft_hash, reading_clock, reading_deadline
 from .reading_editorial import SCORING_POLICY
+from .reading_revision import freeze, pinned
 
 router=APIRouter()
 
@@ -90,10 +91,7 @@ async def start_reading(req:Request):
                 if general:return core.j({'error':'not_found'},404)
             existing=await con.fetchval("SELECT id FROM reading_attempts WHERE user_id=$1 AND passage_id=$2 AND status='in_progress' LIMIT 1",u['id'],pid)
             if existing:return core.j({'id':str(existing)})
-            version=await con.fetchval("SELECT id FROM content_versions WHERE target_type='reading_passage' AND target_id=$1 AND status='published' ORDER BY version_no DESC LIMIT 1",pid)
-            if not version and row['source_ref']:
-                version=await con.fetchval('''SELECT id FROM content_versions WHERE module='reading' AND content_type IN ('general_set','passage')
-                 AND source_ref=$1 AND status='published' ORDER BY CASE WHEN content_type='general_set' THEN 0 ELSE 1 END,version_no DESC LIMIT 1''',row['source_ref'])
+            version=await freeze(con,[pid])
             created=await con.fetchval('''INSERT INTO reading_attempts(user_id,passage_id,content_version_id,score_policy_version)
                VALUES($1,$2,$3,$4) RETURNING id''',u['id'],pid,version,SCORING_POLICY)
     return core.j({'id':str(created)})
@@ -115,27 +113,33 @@ async def save_reading_draft(req:Request,id:str):
     db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            attempt=await con.fetchrow('''SELECT a.id,a.passage_id,a.started_at,a.status,p.suggested_minutes
+            attempt=await con.fetchrow('''SELECT a.id,a.passage_id,a.started_at,a.status,a.score_policy_version,a.content_version_id,p.suggested_minutes
               FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id
               WHERE a.id=$1 AND a.user_id=$2 FOR UPDATE OF a''',id,u['id'])
             if not attempt:return core.j({'error':'not_found'},404)
             if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)
+            snapshot=await pinned(con,attempt)
             scope=await con.fetch('''SELECT p.passage_id,a.duration_minutes FROM reading_assessments a
                 JOIN reading_assessment_passages p ON p.attempt_id=a.attempt_id
                 WHERE a.attempt_id=$1 ORDER BY p.passage_no''',id) if await con.fetchval("SELECT to_regclass('public.reading_assessments') IS NOT NULL") else []
             if scope and len(scope)!=3:raise RuntimeError('invalid_assessment_membership')
             duration=scope[0]['duration_minutes'] if scope else attempt['suggested_minutes']
+            if snapshot and not scope:
+                duration=snapshot['sections'][0]['passage']['suggested_minutes']
             deadline=reading_deadline(attempt['started_at'],duration)
             if datetime.now(timezone.utc)>=deadline:return core.j({'error':'expired',**reading_clock(deadline)},410,core.PRIVATE)
             pids=[r['passage_id'] for r in scope] if scope else [attempt['passage_id']]
-            selected=await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id) if scope and await con.fetchval("SELECT to_regclass('public.reading_assessment_questions') IS NOT NULL") else []
-            if selected and len(selected)!=40:raise RuntimeError('invalid_assessment_question_membership')
-            allowed_rows=await con.fetch('SELECT id FROM reading_questions WHERE passage_id=ANY($1::uuid[])',pids)
-            allowed={str(r['id']) for r in allowed_rows}
-            if selected:
-                selected_ids={str(r['question_id']) for r in selected}
-                allowed &=selected_ids
-                if len(allowed)!=40:return core.j({'error':'not_found'},404)
+            if snapshot:
+                allowed=set(snapshot['selection'])
+            else:
+                selected=await con.fetch('SELECT question_id FROM reading_assessment_questions WHERE attempt_id=$1 ORDER BY position',id) if scope and await con.fetchval("SELECT to_regclass('public.reading_assessment_questions') IS NOT NULL") else []
+                if selected and len(selected)!=40:raise RuntimeError('invalid_assessment_question_membership')
+                allowed_rows=await con.fetch('SELECT id FROM reading_questions WHERE passage_id=ANY($1::uuid[])',pids)
+                allowed={str(r['id']) for r in allowed_rows}
+                if selected:
+                    selected_ids={str(r['question_id']) for r in selected}
+                    allowed &=selected_ids
+                    if len(allowed)!=40:return core.j({'error':'not_found'},404)
             answer_map = {str(core.uuid_value(row['questionId'])): row['answer'] for row in b['answers']}
             if len(answer_map) != len(b['answers']) or not answer_map.keys() <= allowed:
                 return core.j({'error':'invalid_input'},400,core.PRIVATE)

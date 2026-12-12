@@ -5,6 +5,7 @@ from functools import lru_cache
 
 VERSION='retention-deterministic-v5'
 STAGED_VERSION='retention-deterministic-v6'
+CONTEXT_VERSION='retention-deterministic-v7'
 FUNCTION=set('a an the of in on at to for with by from as that which was were is are be been being am do does did has have had it its this these those there their and or so than then into about over after before when while also very more most such'.split())
 NEGATIVE=['isn:is','wasn:was','weren:were','doesn:does','don:do','didn:did','hasn:has','haven:have','hadn:had','can:can','couldn:could','wouldn:would','shouldn:should','won:will','ain:is']
 NUMBER={**dict(zip('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(),range(20))),**dict(zip('twenty thirty forty fifty sixty seventy eighty ninety'.split(),range(20,100,10)))}
@@ -128,14 +129,53 @@ def disclaims(unit, *, strict=False):
         elif any(any(unit[x].startswith(p) for p in DISCLAIMER) for x in range(i+1,min(len(unit),i+4))):return True
     return False
 
-def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=False):
+_CLOCK = re.compile(r"\b([ap])\.\s*m\.(?=\s|$|[.,;])", re.I)
+_WEAK = NEGATION | FILLER | {"i", "you", "he", "she", "they", "we", "her", "his", "them", "our",
+                             "my", "us", "him", "can", "could", "would", "should", "will", "only"}
+
+
+def context_text(text):
+    # Do not split the hour from its meridiem in a sentence or a rubric.
+    return _CLOCK.sub(r"\1m", text)
+
+
+def contextual_score(claim, unit, tokenize, anchors):
+    # An unrelated number or lone verb is not evidence of a proposition.
+    # Keep meaningful fragments such as "Sara missed" or "seven o'clock bus".
+    overlap = anchors.intersection(unit)
+    if len(overlap) < min(2, len(anchors)) or not any(t.isalpha() for t in overlap):
+        return 0, []
+
+    # A negator *within* a recognised paraphrase ("did not catch the 7
+    # o'clock bus") belongs to the verb. It must not also negate the time.
+    # Require every critical detail in that same span. Never borrow a number
+    # from a different sentence to complete a paraphrase.
+    for phrase in claim.get('acceptedPhrases', []):
+        span = tokenize(phrase)
+        if not any(not negated(unit, i) for i in find_all(unit, span)):
+            continue
+        if all(not group.get('critical') or
+               any(find_all(span, tokenize(value)) for value in group['anyOf'])
+               for group in claim['groups']):
+            return claim['points'], [group['id'] for group in claim['groups']]
+    return unit_score(claim, unit, tokenize)
+
+
+def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=False,contextual=False):
     denied=any(disclaims(s,strict=strict_disclaimers) and (relevant(claim,s,tokenize) or
         i>0 and anaphoric(s) and relevant(claim,sentences[i-1],tokenize)) for i,s in enumerate(sentences))
     contradiction=denied or any(phrase_match(s,p,tokenize) for s in evidence for p in claim.get('rejectPhrases',[]))
     possible=claim['points'];best=(0,[])
     if not contradiction:
+        if contextual:
+            anchors = set(tokenize(claim['label']))
+            anchors.update(t for group in claim['groups'] for alt in group['anyOf'] for t in tokenize(alt))
+            anchors.difference_update(_WEAK | BOUNDARY)
         for s in evidence:
-            verdict=unit_score(claim,s,tokenize)
+            verdict = contextual_score(claim, s, tokenize, anchors) if contextual else unit_score(claim,s,tokenize)
+            if verdict[0] == possible:
+                best = verdict
+                break
             if verdict[0]>best[0]:best=verdict
     score=best[0];matched=set(best[1])
     return {'claimId':claim['id'],'claimLabel':claim['label'],'possiblePoints':possible,'awardedPoints':score,
@@ -204,11 +244,16 @@ def staged_rubric(structure):
 
 def evaluate_recall(raw,structure,*,version=VERSION):
     s=validate_structure(structure)
-    is_staged=version==STAGED_VERSION
+    contextual = version == CONTEXT_VERSION
+    is_staged = contextual or version == STAGED_VERSION
     if is_staged:
         s=staged_rubric(s)
         raw=staged_text(raw)
-        tokenize=lambda text: tokens(text,preserve={'more','less'})
+        if contextual:
+            raw = context_text(raw)
+            tokenize = lambda text: tokens(context_text(text), preserve={'more', 'less'})
+        else:
+            tokenize=lambda text: tokens(text,preserve={'more','less'})
     elif version==VERSION:
         tokenize=tokens
     else:
@@ -221,7 +266,7 @@ def evaluate_recall(raw,structure,*,version=VERSION):
     isolated=len(parts)>=2 and all(' '.join(tokenize(part)) in rubric for part in parts)
     sentence=[tokenize(x) for x in parts] if isolated else units(raw,tokenize)
     whole=[item for i,unit in enumerate(sentence) for item in ((['.'] if i else [])+unit)]
-    claims=[claim_score(c,sentence if c['scope']=='sentence' or isolated else [whole],sentence,tokenize,strict_disclaimers=is_staged) for c in s['claims']]
+    claims=[claim_score(c,sentence if c['scope']=='sentence' or isolated else [whole],sentence,tokenize,strict_disclaimers=is_staged,contextual=contextual) for c in s['claims']]
     score=sum(c['awardedPoints'] for c in claims)
     totals={status:sum(c['status']==status for c in claims) for status in ('captured','partial','missed','contradicted')}
     totals.update(matchedGroups=sum(len(c['matchedGroupIds']) for c in claims),totalGroups=sum(len(c['groups']) for c in s['claims']),mainIdeasRemembered=totals['captured'],mainIdeasPossible=len(claims))

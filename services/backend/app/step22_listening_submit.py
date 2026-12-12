@@ -7,7 +7,7 @@ import json
 import re
 from fastapi import APIRouter,Request
 from . import main as core
-from .step17_listening_start_port import test_detail
+from .step17_mcq_port import live, sequence, staff
 from .step17_listening_work_port import graded, normalize as norm
 from .listening_draft import listening_draft_hash
 from .listening_revision import revision_package,revision_rows
@@ -72,13 +72,18 @@ async def submit(req:Request,id:str):
         return core.j({'error':'invalid_input'},400)
     db=await core.pool()
     async with db.acquire() as con:
-        current=await con.fetchrow('SELECT test_id FROM listening_attempts WHERE id=$1 AND user_id=$2',aid,user['id'])
-        if current:
-            valid=await test_detail(con,user,str(current['test_id']))
-            if valid=='sequence_locked':return core.j({'error':'sequence_locked'},403)
+        test=await con.fetchrow('''SELECT t.id,t.program_ref,t.publication_state,t.publish_at
+            FROM listening_attempts a JOIN listening_tests t ON t.id=a.test_id
+            WHERE a.id=$1 AND a.user_id=$2 AND NOT EXISTS (
+              SELECT 1 FROM activity_events d WHERE d.id=md5('deleted-content:' || t.id::text)::uuid
+                AND d.type='CONTENT_DELETED')''',aid,user['id'])
+        if not test or (not staff(user) and not live(test)):
+            return core.j({'error':'not_found'},404)
+        if not await sequence(con,user,test):
+            return core.j({'error':'sequence_locked'},403)
         async with con.transaction():
             attempt=await con.fetchrow('SELECT * FROM listening_attempts WHERE id=$1 AND user_id=$2 FOR UPDATE',aid,user['id'])
-            if not attempt:return core.j({'error':'not_found'},404)
+            if not attempt or attempt['test_id']!=test['id']:return core.j({'error':'not_found'},404)
             if attempt['status']=='completed':
                 return core.j({'ok':True,'score':attempt['score'],'totalQuestions':attempt['total_questions'],'idempotent':True})
             if attempt['status']!='in_progress':return core.j({'error':'already_submitted'},409)

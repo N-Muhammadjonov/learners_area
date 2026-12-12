@@ -33,7 +33,19 @@ from .writing_course import topic_for
 router = APIRouter(prefix="/api/study-plan/monthly/sequence")
 OWNER_BASELINE_BANDS = {"listening": 6.5, "reading": 7.0, "writing": 5.5, "speaking": 6.0}
 OWNER_TARGET_BAND = 8.0
-CYCLE = "SELECT * FROM study_plan_30_cycles WHERE user_id=$1 FOR UPDATE"
+CYCLE_READ = "SELECT * FROM study_plan_30_cycles WHERE user_id=$1"
+CYCLE = CYCLE_READ + " FOR UPDATE"
+
+
+def _repair_revision(owner: bool) -> str:
+    return "sequence-20261212-owner" if owner else "sequence-20261212-student"
+
+
+class _SyncNeeded(Exception):
+    """A read-only projection found new authoritative evidence or a day change."""
+
+
+
 CURRENT = """SELECT day_number,slot,kind,title,href,source_key,minutes,
              stage_index,block_weights,completed_at,proof FROM study_plan_30_tasks
              WHERE cycle_id=$1 AND day_number=$2 ORDER BY slot"""
@@ -165,7 +177,7 @@ async def _typing_minimum_completed(con, uid, opened_at, now, evidence_zone):
         uid, opened_at, now, evidence_zone, OWNER_TYPING_SECONDS * 1000)
 
 
-async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict:
+async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview: bool = False) -> dict:
     if cycle["status"] != "active":
         return cycle
     # Sunday has a separate owner programme and never advances this sequence.
@@ -265,6 +277,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                                        for item in exercises):
                     verified["writing"] = (now if exercises else finished_at, OWNER_TYPING_KEY)
                 elif finished_at and not proof.get("typingCompleted"):
+                    if preview:
+                        raise _SyncNeeded
                     await con.execute("""UPDATE study_plan_30_tasks
                         SET proof=COALESCE(proof, '{}'::jsonb) || '{"typingCompleted":true}'::jsonb
                         WHERE cycle_id=$1 AND day_number=$2 AND kind='writing'""", cid, day)
@@ -297,12 +311,15 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
         mcq_task = pending.get("listening")
         if mcq_task and mcq_task["source_key"].startswith("listening-mcq:"):
             from .step17_mcq_port import programme_snapshot
-            ordinal = int(mcq_task["source_key"].split(":", 1)[1])
             programme = await programme_snapshot(con, {"id": uid})
-            if any(row["program_ordinal"] == ordinal and row["status"]["state"] == "completed"
-                   for row in programme):
-                # The programme is sequential and verifies all question stages.
-                verified["listening"] = (now, mcq_task["source_key"])
+            source_key = mcq_task["source_key"]
+            assigned = next((row for row in programme
+                             if f"listening-mcq:{row['id']}" == source_key), None)
+            if assigned:
+                finished = assigned["reasoned_at"]
+                if (finished and cycle["opened_at"] <= finished <= now
+                        and (not owner or finished.astimezone(zone).weekday() != 6)):
+                    verified["listening"] = (finished, source_key)
 
         if owner:
             retention_task = pending.get("retention")
@@ -341,6 +358,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
                         verified["video"] = (completed_at, video_task["source_key"])
 
         for kind, (completed_at, source) in verified.items():
+            if preview:
+                raise _SyncNeeded
             await con.execute("""UPDATE study_plan_30_tasks
               SET completed_at=$4,proof=COALESCE(proof, '{}'::jsonb) || $5::jsonb
               WHERE cycle_id=$1 AND day_number=$2
@@ -356,9 +375,11 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
             grade = await con.fetchrow("""SELECT count(DISTINCT exercise)::int completed,
                 max(created_at) AS at FROM grammar_book_evidence
                 WHERE user_id=$1 AND level=$2 AND unit_id=$3 AND stage=$4
-                AND created_at >= $5 AND exercise BETWEEN 0 AND 2""",
-                uid, source[1], source[2], stage, cycle["opened_at"])
+                AND created_at >= $5 AND created_at <= $6 AND exercise BETWEEN 0 AND 2""",
+                uid, source[1], source[2], stage, cycle["opened_at"], now)
             if grade and grade["completed"] == 3:
+                if preview:
+                    raise _SyncNeeded
                 await con.execute("""UPDATE study_plan_30_tasks
                     SET completed_at=$3,proof=$4 WHERE cycle_id=$1
                     AND day_number=$2 AND kind='grammar' AND completed_at IS NULL""",
@@ -371,6 +392,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
         return cycle
     today = now.astimezone(zone).date()
     if day == cycle.get("duration_days", DAYS):
+        if preview:
+            raise _SyncNeeded
         await con.execute("""UPDATE study_plan_30_cycles
             SET status='completed',updated_at=$2 WHERE id=$1""", cid, now)
         return {**cycle, "status": "completed"}
@@ -389,6 +412,8 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict
         else finished_on + timedelta(days=1),
     )
     if today >= opens_on:
+        if preview:
+            raise _SyncNeeded
         await con.execute("""UPDATE study_plan_30_cycles SET
             current_day=$2,opened_at=$3,updated_at=$3 WHERE id=$1""",
             cid, day + 1, now)
@@ -451,6 +476,20 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
     rows = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,
       minutes,stage_index,completed_at,proof FROM study_plan_30_tasks
       WHERE cycle_id=$1 ORDER BY day_number,slot""", cycle["id"])
+    mcq_ids = [core.uuid_value(task["source_key"].split(":", 1)[1]) for task in rows
+               if task["source_key"].startswith("listening-mcq:") and task["completed_at"] is None]
+    if mcq_ids:
+        from .step17_mcq_port import mcq_display_day
+        tests = await con.fetch(f"""SELECT t.id,t.program_ordinal FROM listening_tests t
+            WHERE t.id=ANY($1::uuid[]) AND t.program_ref='listening-mcq-program'
+              AND t.program_ordinal IS NOT NULL AND {live('t')} AND NOT EXISTS (
+                SELECT 1 FROM activity_events e WHERE e.id=md5('deleted-content:'||t.id::text)::uuid
+                  AND e.type='CONTENT_DELETED')""", mcq_ids)
+        days = {f"listening-mcq:{test['id']}": mcq_display_day(test["program_ordinal"]) for test in tests}
+        rows = [{**task, "title": f"Listening MCQ DAY {days[task['source_key']]}",
+                 "href": f"/app/listening/mcq/day/{days[task['source_key']]}"}
+                if task["source_key"] in days and task["completed_at"] is None else task
+                for task in rows]
     duration = cycle.get("duration_days", DAYS)
     if duration not in SUPPORTED_DURATIONS:
         raise ValueError("invalid_cycle_duration")
@@ -767,16 +806,22 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
     cid, day = cycle["id"], cycle["current_day"]
     if cycle.get("duration_days", DAYS) != DAYS:
         from .step17_mcq_port import MCQ_DISPLAY_DAYS
-        await con.execute("""UPDATE study_plan_30_tasks AS task
-            SET title='Listening MCQ DAY '||mapping.day,
+        # Translate historical *source* ordinals once. Completed rows keep
+        # their original proof. Display numbering is resolved at read time.
+        await con.execute(f"""UPDATE study_plan_30_tasks AS task
+            SET source_key='listening-mcq:'||t.id::text,
+                title='Listening MCQ DAY '||mapping.day,
                 href='/app/listening/mcq/day/'||mapping.day
-            FROM unnest($3::text[], $4::int[]) AS mapping(source_key, day)
+            FROM listening_tests t
+            JOIN unnest($3::int[], $4::int[]) AS mapping(ordinal, day)
+              ON mapping.ordinal=t.program_ordinal
             WHERE task.cycle_id=$1 AND task.day_number >= $2 AND task.kind='listening'
-              AND task.source_key=mapping.source_key AND task.completed_at IS NULL
-              AND (task.title,task.href) IS DISTINCT FROM
-                  ('Listening MCQ DAY '||mapping.day, '/app/listening/mcq/day/'||mapping.day)""",
-            cid, day, [f"listening-mcq:{source}" for source in MCQ_DISPLAY_DAYS],
-            list(MCQ_DISPLAY_DAYS.values()))
+              AND task.source_key='listening-mcq:'||mapping.ordinal::text
+              AND task.completed_at IS NULL AND t.program_ref='listening-mcq-program'
+              AND {live('t')} AND NOT EXISTS (
+                SELECT 1 FROM activity_events e WHERE e.id=md5('deleted-content:'||t.id::text)::uuid
+                  AND e.type='CONTENT_DELETED')""",
+            cid, day, list(MCQ_DISPLAY_DAYS), list(MCQ_DISPLAY_DAYS.values()))
         return
     pending = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,minutes
         FROM study_plan_30_tasks
@@ -824,39 +869,27 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
             WHERE cycle_id=$1 AND day_number=$2 AND slot=$3 AND completed_at IS NULL""", replacements)
 
 
-async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
-    cycle = await con.fetchrow(CYCLE, uid)
-    if cycle:
-        if cycle["status"] == "active":
-            await _repair_saved_plan_practice(con, cycle, owner=owner)
-            await _repair_writing_grammar(con, cycle, owner=owner)
-            await repair_saved_speaking_topics(con, cycle)
-            await _repair_saved_general_reading_routes(con, cycle)
-        if owner and cycle["status"] == "active":
-            await con.execute("""UPDATE study_plan_30_tasks
-                SET title=COALESCE(($4::text[])[day_number],
-                     regexp_replace(title, ' · Typing [0-9]+s$', '')),
-                    href=$2, source_key=$3
-                WHERE cycle_id=$1 AND day_number >= $5
-                    AND kind='writing' AND source_key ~ '^typing:(30|60|120|180)$'
-                    AND completed_at IS NULL""",
-                cycle["id"], OWNER_TYPING_HREF, OWNER_TYPING_KEY,
-                [f"Writing foundation · {focus}" for focus in OWNER_FOUNDATION_WRITING],
-                cycle["current_day"])
-        if cycle["status"] == "active":
-            # Repair stored links without replacing tasks, answers or completion history.
-            await con.execute("""UPDATE study_plan_30_tasks
-                SET href=$2, title=CASE
-                    WHEN day_number=1 AND title=$5 THEN $6
-                    WHEN title='Writing — Typing (5 minutes)'
-                    THEN 'Writing — Typing (at least 5 minutes total)' ELSE title END
-                WHERE cycle_id=$1 AND day_number >= $3 AND kind='writing'
-                  AND source_key=$4 AND completed_at IS NULL
-                  AND (href<>$2 OR title='Writing — Typing (5 minutes)'
-                       OR (day_number=1 AND title=$5))""",
-                cycle["id"], OWNER_TYPING_HREF, cycle["current_day"], OWNER_TYPING_KEY,
-                "Writing foundation · Articles and countability · write five accurate sentences and a short personal note",
-                f"Writing foundation · {OWNER_FOUNDATION_WRITING[0]}")
+async def _current(con, uid, now: datetime, *, owner: bool = False, preview: bool = False) -> dict:
+    cycle = await con.fetchrow(CYCLE_READ if preview else CYCLE, uid)
+    if not cycle:
+        return await _available(con, uid, owner)
+    active = cycle["status"] == "active"
+    upgrade = active and cycle.get("repair_revision") != _repair_revision(owner)
+    if upgrade and not preview:
+        await _repair_cycle(con, cycle, owner)
+        await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
+                          cycle["id"], _repair_revision(owner))
+    if preview:
+        # No write locks or repairs on a GET. The browser posts only if
+        # a change exists, and that operation recomputes all evidence.
+        needs_sync = upgrade
+        if active and not upgrade:
+            try:
+                await _sync(con, dict(cycle), now, owner=owner, preview=True)
+            except _SyncNeeded:
+                needs_sync = True
+        state = dict(cycle)
+    else:
         state = await _sync(con, dict(cycle), now, owner=owner)
         if (not owner and state["status"] == "active"
                 and state["current_day"] != cycle["current_day"]
@@ -870,23 +903,60 @@ async def _current(con, uid, now: datetime, *, owner: bool = False) -> dict:
                 state["started_on"], now, duration=state.get("duration_days", DAYS),
                 revision=state["revision"], after_day=state["current_day"], cycle_id=state["id"])
             await _replace_future(con, state["id"], state["current_day"], plan)
-        if owner and state['status'] == 'active':
-            days = list(range(state['current_day'], state.get('duration_days', DAYS) + 1))
-            targets = [owner_retention_target(day) for day in days]
-            await con.execute("""UPDATE study_plan_30_tasks AS task
-                SET title=target.title, href=target.href, source_key=target.source_key
-                FROM unnest($2::int[], $3::text[], $4::text[], $5::text[]) AS target(day, title, href, source_key)
-                WHERE task.cycle_id=$1 AND task.day_number=target.day
-                    AND task.kind='retention' AND task.completed_at IS NULL
-                    AND (task.title, task.href, task.source_key)
-                        IS DISTINCT FROM (target.title, target.href, target.source_key)""",
-                state['id'], days, [item[0] for item in targets],
-                [item[1] for item in targets], [item[2] for item in targets])
-        if state["status"] == "active":
-            await _repair_mastery_grammar(con, state, owner=owner)
-        payload = await _present(con, state, now, owner=owner)
-        return {**payload, "baselineBands": OWNER_BASELINE_BANDS,
-                "targetBand": OWNER_TARGET_BAND} if owner else payload
+    payload = await _present(con, state, now, owner=owner)
+    if preview and needs_sync:
+        payload["needsSync"] = True
+    return {**payload, "baselineBands": OWNER_BASELINE_BANDS,
+            "targetBand": OWNER_TARGET_BAND} if owner else payload
+
+
+async def _repair_cycle(con, cycle, owner):
+    if cycle["status"] != "active":
+        return
+    await _repair_saved_plan_practice(con, cycle, owner=owner)
+    await _repair_writing_grammar(con, cycle, owner=owner)
+    await repair_saved_speaking_topics(con, cycle)
+    await _repair_saved_general_reading_routes(con, cycle)
+    if owner:
+        await con.execute("""UPDATE study_plan_30_tasks
+            SET title=COALESCE(($4::text[])[day_number],
+                 regexp_replace(title, ' · Typing [0-9]+s$', '')),
+                href=$2, source_key=$3
+            WHERE cycle_id=$1 AND day_number >= $5
+                AND kind='writing' AND source_key ~ '^typing:(30|60|120|180)$'
+                AND completed_at IS NULL""",
+            cycle["id"], OWNER_TYPING_HREF, OWNER_TYPING_KEY,
+            [f"Writing foundation · {focus}" for focus in OWNER_FOUNDATION_WRITING],
+            cycle["current_day"])
+    # Repair stored links without replacing tasks, answers or completion history.
+    await con.execute("""UPDATE study_plan_30_tasks
+        SET href=$2, title=CASE
+            WHEN day_number=1 AND title=$5 THEN $6
+            WHEN title='Writing — Typing (5 minutes)'
+            THEN 'Writing — Typing (at least 5 minutes total)' ELSE title END
+        WHERE cycle_id=$1 AND day_number >= $3 AND kind='writing'
+          AND source_key=$4 AND completed_at IS NULL
+          AND (href<>$2 OR title='Writing — Typing (5 minutes)'
+               OR (day_number=1 AND title=$5))""",
+        cycle["id"], OWNER_TYPING_HREF, cycle["current_day"], OWNER_TYPING_KEY,
+        "Writing foundation · Articles and countability · write five accurate sentences and a short personal note",
+        f"Writing foundation · {OWNER_FOUNDATION_WRITING[0]}")
+    if owner:
+        days = list(range(cycle['current_day'], cycle.get('duration_days', DAYS) + 1))
+        targets = [owner_retention_target(day) for day in days]
+        await con.execute("""UPDATE study_plan_30_tasks AS task
+            SET title=target.title, href=target.href, source_key=target.source_key
+            FROM unnest($2::int[], $3::text[], $4::text[], $5::text[]) AS target(day, title, href, source_key)
+            WHERE task.cycle_id=$1 AND task.day_number=target.day
+                AND task.kind='retention' AND task.completed_at IS NULL
+                AND (task.title, task.href, task.source_key)
+                    IS DISTINCT FROM (target.title, target.href, target.source_key)""",
+            cycle['id'], days, [item[0] for item in targets],
+            [item[1] for item in targets], [item[2] for item in targets])
+    await _repair_mastery_grammar(con, cycle, owner=owner)
+
+
+async def _available(con, uid, owner):
     level, _ = await _profile(con, uid)
     if level is None:
         return {"state": "level_required", "choices": ["placement_test", "profile"],
@@ -905,8 +975,19 @@ async def read_plan(req: Request) -> JSONResponse:
         return error
     now = datetime.now(timezone.utc)
     pool = await core.pool()
+    async with pool.acquire() as con, con.transaction(isolation='repeatable_read', readonly=True):
+        return response(await _current(con, user["id"], now, owner=user["role"] == "owner", preview=True))
+
+
+@router.post("/sync")
+async def sync_plan(req: Request) -> JSONResponse:
+    user, error = await plan_participant(req)
+    if error is not None:
+        return error
+    pool = await core.pool()
     async with pool.acquire() as con, con.transaction():
-        return response(await _current(con, user["id"], now, owner=user["role"] == "owner"))
+        return response(await _current(con, user["id"], datetime.now(timezone.utc),
+                                       owner=user["role"] == "owner"))
 
 
 @router.post("/start")
@@ -980,7 +1061,7 @@ async def regenerate_plan(req: Request) -> JSONResponse:
             return failure("published_listening_tests_required", 409)
         await _replace_future(con, row["id"], row["current_day"], plan)
         await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,
-           revision=revision+1,updated_at=$3,duration_days=$4 WHERE id=$1""",
+           revision=revision+1,updated_at=$3,duration_days=$4,repair_revision=NULL WHERE id=$1""",
             row["id"], level, now, days)
         return response(await _current(con, user["id"], now, owner=is_owner))
 

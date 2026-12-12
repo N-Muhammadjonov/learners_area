@@ -445,7 +445,7 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
             from .step17_mcq_port import mcq_display_day, programme_snapshot
             programme = await programme_snapshot(con, user)
             pools["listening_mcq"] = [
-                {"source_key": f"listening-mcq:{row['program_ordinal']}",
+                {"source_key": f"listening-mcq:{row['id']}",
                  "title": f"Listening MCQ DAY {mcq_display_day(row['program_ordinal'])}",
                  "href": f"/app/listening/mcq/day/{mcq_display_day(row['program_ordinal'])}"}
                 for row in programme

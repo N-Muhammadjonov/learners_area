@@ -961,3 +961,73 @@ async def test_saved_plan_writing_repair_leaves_the_owner_and_completed_work_int
         grammar = await conn.fetchval("SELECT source_key FROM study_plan_30_tasks WHERE cycle_id=$1 AND kind='grammar'",
                                       cycle['id'])
         assert grammar.startswith('grammar-book:v62:') if is_owner else grammar == writing_grammar
+
+
+@pytest.mark.asyncio
+async def test_guardian_revocation_serializes_with_progress_and_separates_children(journey, monkeypatch):
+    from app import browser_activity, guardian_port
+    conn, client = journey
+    parent = await create_actor(conn, 'Two children', 'guardian', '810000')
+    profile = await conn.fetchval("""INSERT INTO guardian_profiles(telegram_user_id,user_id,channel_verified_at)
+        VALUES($1,$2,now()) RETURNING id""", parent['telegram_id'], parent['id'])
+    await conn.execute("""INSERT INTO telegram_contacts(telegram_user_id,chat_id,phone_verified_at)
+        VALUES($1,$1,now())""", parent['telegram_id'])
+    children = []
+    for number in (1, 2):
+        student = await create_actor(conn, f'Child {number}', 'student')
+        invitation = await request(client, student, 'POST', '/api/guardians/invitations', 201,
+                                   json={'relationship':'mother'})
+        link = await conn.fetchval("""INSERT INTO guardian_links
+            (guardian_profile_id,student_id,invitation_id,relationship,status)
+            VALUES($1,$2,$3,'mother','awaiting_student') RETURNING id""",
+            profile, student['id'], invitation['invitationId'])
+        await request(client, student, 'POST', f'/api/guardians/links/{link}/approve')
+        children.append((student, link, '/api/guardian/children/'+str(student['id'])))
+
+    student, link, path = children[0]
+    params = {'region':'progressSummary'}
+    entered, release = asyncio.Event(), asyncio.Event()
+    real = browser_activity.progress_region
+
+    async def paused(con, uid, region):
+        if uid == student['id']:
+            assert con.is_in_transaction()
+            entered.set()
+            await asyncio.wait_for(release.wait(), 5)
+        return await real(con, uid, region)
+
+    monkeypatch.setattr(browser_activity, 'progress_region', paused)
+    reader = asyncio.create_task(request(client, parent, 'GET', path+'/progress', params=params))
+    await asyncio.wait_for(entered.wait(), 5)
+    try:
+        # The read must still own its link until the protected queries finish.
+        with pytest.raises(asyncpg.LockNotAvailableError):
+            await conn.fetchrow('SELECT id FROM guardian_links WHERE id=$1 FOR UPDATE NOWAIT', link)
+        revoke = asyncio.create_task(request(client, student, 'POST', f'/api/guardians/links/{link}/revoke'))
+        other = await request(client, parent, 'GET', children[1][2]+'/progress', params=params)
+        assert other['child']['studentId'] == str(children[1][0]['id'])
+        assert not revoke.done()
+    finally:
+        release.set()
+    assert (await reader)['child']['studentId'] == str(student['id'])
+    await revoke
+    for region in guardian_port.PROGRESS_REGIONS:
+        await request(client, parent, 'GET', path+'/progress', 403, params={'region':region})
+    await request(client, parent, 'GET', path+'/leaderboard', 403)
+
+    # Revocation wins the second race, even if the request began before COMMIT.
+    student, link, path = children[1]
+    attempt = asyncio.Event()
+    original_child = guardian_port.child_user
+
+    async def observed(*args, **kwargs):
+        attempt.set()
+        return await original_child(*args, **kwargs)
+
+    monkeypatch.setattr(guardian_port, 'child_user', observed)
+    async with conn.transaction():
+        _, _, status = await guardian_port.decide_link(conn, student['id'], str(link), 'revoke')
+        assert status == 200
+        reader = asyncio.create_task(request(client, parent, 'GET', path+'/progress', 403, params=params))
+        await asyncio.wait_for(attempt.wait(), 5)
+    await reader
