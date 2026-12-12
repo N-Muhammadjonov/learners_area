@@ -98,7 +98,7 @@ async def assignment_evaluate(req:Request,id:str):
         is_manager=user['role']=='owner' or (user['role']=='teacher' and user['id']==assignment['created_by_user_id'])
         if is_manager and user['role']=='teacher':
             visible=await con.fetchval("""SELECT EXISTS(SELECT 1 FROM users u JOIN teacher_student_links l
-              ON l.student_user_id=u.id WHERE u.id=$1 AND u.role='student' AND l.teacher_user_id=$2)""",subject,user['id'])
+              ON l.student_user_id=u.id WHERE u.id=$1 AND u.role='student' AND u.account_status='active' AND l.teacher_user_id=$2)""",subject,user['id'])
             is_manager=bool(visible)
     if not is_target and not is_manager:return core.j({'error':'forbidden'},403)
     body=await core.payload(req)
@@ -112,13 +112,16 @@ async def assignment_evaluate(req:Request,id:str):
             if body[field] is not None and value is None:return core.j({'error':'invalid_input'},400)
             expected[argument] = value
     response=body.get('response')
+    if 'expected_version' in expected and expected['expected_version'] != assignment['content_version_id']:
+        return core.j({'error':'assignment_revision_changed'},409)
     if assignment['related_writing_prompt_id']:
         async with db.acquire() as con:
             submission=await con.fetchrow('''SELECT s.* FROM writing_submissions s
                  WHERE s.user_id=$1 AND s.prompt_id=$2 AND s.status<>'draft'
                    AND s.submitted_at >= $3
+                   AND ($4::uuid IS NULL OR s.content_version_id=$4)
                  ORDER BY s.submitted_at DESC,s.id DESC LIMIT 1''',
-                 subject,assignment['related_writing_prompt_id'],assignment['created_at'])
+                 subject,assignment['related_writing_prompt_id'],assignment['created_at'],assignment['content_version_id'])
             if not submission:return core.j({'error':'no_submission','reason':WRITING_REASON},409)
             if not (submission['content'] or '').strip():return core.j({'error':'submission_not_written'},409)
             prompt=await attempt_prompt(con,submission)
