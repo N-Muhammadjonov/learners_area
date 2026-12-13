@@ -6,6 +6,11 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+MIGRATION_DATABASE_KEYS = (
+    'ACADEMY_MIGRATION_DATABASE_URL',
+    'PAYMENTS_MIGRATION_DATABASE_URL',
+    'PREPAID_MIGRATION_DATABASE_URL',
+)
 
 
 def load_environment():
@@ -38,15 +43,17 @@ def application_environment(environment):
     """Build the environment for the web process without its migration credentials."""
     result = dict(environment)
     runtime_dsn = result.pop('DATABASE_RUNTIME_URL', None)
-    migration_dsn = result.pop('ACADEMY_MIGRATION_DATABASE_URL', None)
+    migration_dsns = {
+        dsn for key in MIGRATION_DATABASE_KEYS if (dsn := result.pop(key, None))
+    }
     expected_role = result.get('DATABASE_EXPECTED_ROLE', '').strip()
     if runtime_dsn is not None:
         if not runtime_dsn.strip() or not expected_role:
             raise ValueError('DATABASE_RUNTIME_URL requires DATABASE_EXPECTED_ROLE')
-        if runtime_dsn in (result.get('DATABASE_URL'), migration_dsn):
+        if runtime_dsn == result.get('DATABASE_URL') or runtime_dsn in migration_dsns:
             raise ValueError('The runtime and migration database connections must be separate')
         result['DATABASE_URL'] = runtime_dsn
-    elif expected_role and migration_dsn and result.get('DATABASE_URL') == migration_dsn:
+    elif expected_role and result.get('DATABASE_URL') in migration_dsns:
         raise ValueError('The runtime and migration database connections must be separate')
     if expected_role:
         # Both notification listeners use the checked runtime role.

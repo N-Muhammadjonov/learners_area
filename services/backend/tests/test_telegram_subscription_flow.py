@@ -61,6 +61,37 @@ def test_telegram_outage_never_allows_login(monkeypatch):
     monkeypatch.setattr(httpx,'AsyncClient',Mock(return_value=client))
     assert asyncio.run(admission.gates(con,'12345'))['error']=='membership_unavailable'
 
+
+@pytest.mark.asyncio
+async def test_parallel_membership_checks_share_live_work_and_survive_a_cancelled_waiter(monkeypatch):
+    from app import telegram_membership
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def lookup(token, chat_id, telegram_user_id):
+        if telegram_user_id == '12345':
+            started.set()
+            await release.wait()
+            return 'ok'
+        return 'not_subscribed'
+
+    call = AsyncMock(side_effect=lookup)
+    monkeypatch.setattr(telegram_membership, '_request_membership', call)
+    args = ('test-bot-token', CHANNEL['id'], '12345')
+    first = asyncio.create_task(telegram_membership.membership_status(*args))
+    await started.wait()
+    second = asyncio.create_task(telegram_membership.membership_status(*args))
+    assert await telegram_membership.membership_status(*args[:2], '12346') == 'not_subscribed'
+    assert call.await_count == 2
+    first.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    release.set()
+    assert await second == 'ok'
+    assert await telegram_membership.membership_status(*args) == 'ok'
+    assert call.await_count == 3
+
 def test_preflight_binds_actor_and_browser_reports_subscription_gate(monkeypatch):
     con=DB()
     con.rows['SELECT purpose']={'purpose':'register','telegram_user_id':None}

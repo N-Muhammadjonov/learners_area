@@ -1,9 +1,13 @@
 [
+  "supabase/migrations/20261026143610_dictionary_remove_redundant_identity_index.sql",
   "supabase/migrations/20261031053339_mock_hybrid_grading_system_20261031.sql",
   "supabase/migrations/20261101181650_mock_speaking_question_captures.sql",
+  "supabase/migrations/20261115183948_private_trigger_function_boundaries.sql",
+  "supabase/migrations/20261129045452_allow_on_demand_mock_attempts.sql",
   "supabase/migrations/20261201080000_writing_prompt_snapshots.sql",
   "supabase/migrations/20261201080100_mock_grading_current_and_export_retries.sql",
   "supabase/migrations/20261201080300_translation_answer_claim.sql",
   "supabase/migrations/20261201080301_vocabulary_usage_evaluation_reference.sql",
-  "supabase/migrations/20261201080302_learning_evaluation_recovery.sql"
+  "supabase/migrations/20261201080302_learning_evaluation_recovery.sql",
+  "supabase/migrations/20261211092500_activity_events_user_history_index.sql"
 ]

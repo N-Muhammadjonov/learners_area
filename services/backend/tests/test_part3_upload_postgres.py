@@ -12,6 +12,7 @@ import httpx
 import pytest
 
 from app import main as core
+from app import step22_upload_port as upload_port
 from app.security import SESSION_COOKIE
 from app.step20_upload_finalize_port import install as install_finalize
 from app.step22_upload_port import install as install_upload
@@ -104,4 +105,58 @@ async def test_upload_retries_keep_one_intent_and_one_object(monkeypatch, tmp_pa
         await pool.execute('DELETE FROM upload_intents WHERE id=ANY($1::uuid[])', request_ids)
         await pool.execute('DELETE FROM speaking_attempts WHERE id=$1', attempt)
         await pool.execute('DELETE FROM users WHERE id=ANY($1::uuid[])', [student, teacher])
+        await pool.close()
+
+
+@pytest.mark.asyncio
+async def test_direct_upload_signing_runs_after_intent_commit(monkeypatch):
+    assert urlparse(DSN).hostname == '127.0.0.1' and urlparse(DSN).path == '/part3_qa'
+    monkeypatch.setenv('AUTH_SECRET', 'local-upload-test-secret-123456789')
+    monkeypatch.setenv('RATE_LIMIT_BACKEND', 'memory')
+    monkeypatch.setenv('STORAGE_PROVIDER', 's3')
+    pool = await asyncpg.create_pool(DSN, min_size=1, max_size=1)
+    teacher, intent = uuid4(), uuid4()
+    app = FastAPI()
+    install_upload(app)
+
+    async def local_pool():
+        return pool
+
+    issued_keys = []
+
+    class Signer:
+        def generate_presigned_url(self, operation, *, Params, ExpiresIn):
+            assert operation == 'put_object' and ExpiresIn == 300
+            assert Params == {'Bucket': 'fixture', 'Key': issued_keys[-1],
+                              'ContentType': 'audio/wav', 'ContentLength': 1024, 'IfNoneMatch': '*'}
+            return 'https://fixture.invalid/upload'
+
+    async def sign_after_commit(operation):
+        assert pool.get_idle_size() == 1
+        row = await pool.fetchrow('SELECT object_key,status,direct_to_storage FROM upload_intents WHERE id=$1', intent)
+        assert row and row['status'] == 'pending' and row['direct_to_storage']
+        issued_keys.append(row['object_key'])
+        return operation()
+
+    monkeypatch.setattr(core, 'pool', local_pool)
+    monkeypatch.setattr(upload_port, 'run_io', sign_after_commit)
+    monkeypatch.setattr(upload_port, '_client', lambda: (Signer(), 'fixture'))
+
+    try:
+        user = await pool.fetchrow("""INSERT INTO users(id,name,role,account_status,locale)
+            VALUES($1,'Direct upload teacher','teacher','active','en') RETURNING *""", teacher)
+        payload = {'purpose': 'material_primary', 'filename': 'fixture.wav', 'contentType': 'audio/wav',
+                   'size': 1024, 'requestId': str(intent)}
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url='http://fixture.test',
+                                     cookies={SESSION_COOKIE: core.issue_token(dict(user))}) as client:
+            first = await client.post('/api/uploads/intent', json=payload)
+            retry = await client.post('/api/uploads/intent', json=payload)
+        assert first.status_code == retry.status_code == 200
+        assert first.json() == retry.json()
+        assert first.json()['mode'] == 'direct'
+        assert issued_keys == [first.json()['objectKey']] * 2
+    finally:
+        await pool.execute('DELETE FROM upload_intents WHERE id=$1', intent)
+        await pool.execute('DELETE FROM users WHERE id=$1', teacher)
         await pool.close()

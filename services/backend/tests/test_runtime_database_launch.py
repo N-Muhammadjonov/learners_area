@@ -19,6 +19,8 @@ def test_runtime_prefers_restricted_database_and_removes_migration_credentials()
     configured = {
         'DATABASE_URL': 'postgresql://admin@fixture/app',
         'ACADEMY_MIGRATION_DATABASE_URL': 'postgresql://migration@fixture/app',
+        'PAYMENTS_MIGRATION_DATABASE_URL': 'postgresql://payments_migration@fixture/app',
+        'PREPAID_MIGRATION_DATABASE_URL': 'postgresql://prepaid_migration@fixture/app',
         'DATABASE_RUNTIME_URL': 'postgresql://learners_backend@fixture/app',
         'DATABASE_EXPECTED_ROLE': 'learners_backend',
         'AUTH_EVENTS_DATABASE_URL': 'postgresql://admin@fixture/app',
@@ -36,6 +38,7 @@ def test_legacy_release_can_still_use_one_database_account():
     dsn = 'postgresql://postgres@fixture/app'
     assert launcher.application_environment({
         'DATABASE_URL': dsn, 'ACADEMY_MIGRATION_DATABASE_URL': dsn,
+        'PAYMENTS_MIGRATION_DATABASE_URL': dsn, 'PREPAID_MIGRATION_DATABASE_URL': dsn,
     }) == {'DATABASE_URL': dsn}
 
 
@@ -49,6 +52,19 @@ def test_legacy_release_can_still_use_one_database_account():
 def test_incomplete_or_shared_runtime_configuration_fails_closed(settings):
     with pytest.raises(ValueError):
         launcher.application_environment(settings)
+
+
+@pytest.mark.parametrize('migration_key', [
+    'ACADEMY_MIGRATION_DATABASE_URL', 'PAYMENTS_MIGRATION_DATABASE_URL',
+    'PREPAID_MIGRATION_DATABASE_URL',
+])
+@pytest.mark.parametrize('runtime_key', ['DATABASE_RUNTIME_URL', 'DATABASE_URL'])
+def test_runtime_rejects_each_migrator_connection(migration_key, runtime_key):
+    dsn = 'postgresql://migration@fixture/app'
+    with pytest.raises(ValueError, match='connections must be separate'):
+        launcher.application_environment({
+            migration_key: dsn, runtime_key: dsn, 'DATABASE_EXPECTED_ROLE': 'app',
+        })
 
 
 @pytest.mark.asyncio

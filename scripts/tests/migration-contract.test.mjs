@@ -57,6 +57,15 @@ test('the fresh-install path reaches the tuition finance and academy schemas', a
   const guard = await db.query(
     "SELECT tgname FROM pg_trigger WHERE tgname='finance_journal_balance_deferred'");
   assert.equal(guard.rows.length, 1, 'the journal balance guard is missing');
+  const { rows: [parity] } = await db.query(`SELECT
+    to_regclass('public.mock_attempts_user_weekly_slot_idx') IS NOT NULL AS mock_lookup,
+    to_regclass('public.mock_attempts_user_weekly_slot_uq') IS NULL AS on_demand_mocks,
+    to_regclass('public.dictionary_entries_identity_idx') IS NULL AS no_redundant_dictionary_index,
+    EXISTS (SELECT 1 FROM pg_proc WHERE oid='public.finance_journal_immutable_guard()'::regprocedure
+      AND 'search_path=pg_catalog, public, pg_temp'=ANY(proconfig)) AS journal_function_path,
+    NOT has_function_privilege('anon','public.finance_journal_immutable_guard()','EXECUTE') AS private_journal_function`);
+  assert.deepEqual(parity, { mock_lookup: true, on_demand_mocks: true, no_redundant_dictionary_index: true,
+    journal_function_path: true, private_journal_function: true });
 });
 
 test('no finance migration is ever deferred', async () => {
@@ -113,4 +122,38 @@ test('release migration inventory, original bytes and derived content contract a
     return tables.some(table=>sql.includes(table))&&!ddl.test(sql);
   });
   assert.deepEqual(contract.contentMigrations,derived,'content migration classification drift');
+});
+
+test('all Supabase migration files are packaged and classified by their deployment path', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const directory = join(root, 'supabase/migrations');
+  const manifest = JSON.parse(readFileSync(join(root, 'services/backend/tests/supabase-migration-inventory.json')));
+  const filenames = readdirSync(directory).filter(name => name.endsWith('.sql')).sort();
+  assert.deepEqual(Object.keys(manifest), filenames, 'Record each Supabase migration before release');
+  assert.equal(new Set(filenames.map(name => name.split('_')[0])).size, filenames.length);
+  const docker = readFileSync(join(root, 'services/backend/Dockerfile'), 'utf8');
+  assert.match(docker, /^COPY supabase\/migrations\/ \.\/supabase\/migrations\/$/m);
+  assert.match(docker, /^COPY services\/backend\/migrations\/ \.\/services\/backend\/migrations\/$/m);
+  const runners = {
+    part1: new Set(),
+    part2: new Set(),
+    'crime-examples': new Set(),
+  };
+  for (const [name, { sha256, release }] of Object.entries(manifest)) {
+    assert.match(name, /^\d{14}_[a-z0-9_]+\.sql$/);
+    assert.equal(createHash('sha256').update(readFileSync(join(directory, name))).digest('hex'), sha256, name);
+    assert.ok(release === 'supabase' || Object.hasOwn(runners, release), name);
+    if (release !== 'supabase') runners[release].add(name);
+  }
+  for (const [scope, names] of Object.entries(runners)) {
+    const module = scope.replace('-','_') + '_release';
+    const script = module + (scope === 'crime-examples' ? '.py' : '_plan.py');
+    const source = readFileSync(join(root, 'services/backend/tools', script), 'utf8');
+    const runnerNames = [...source.matchAll(/['"](\d{14}_[a-z0-9_]+\.sql)['"]/g)].map(match => match[1]);
+    const version = source.match(/^VERSION = '(\d{14})'$/m);
+    const name = source.match(/^NAME = '([a-z0-9_]+)'$/m);
+    if (version && name) runnerNames.push(`${version[1]}_${name[1]}.sql`);
+    assert.deepEqual(runnerNames, [...names], `check guarded runner order and coverage for ${scope}`);
+  }
 });

@@ -2,6 +2,7 @@ import asyncio
 import importlib.util
 import json
 import re
+import threading
 from pathlib import Path
 
 import httpx
@@ -100,6 +101,16 @@ def test_static_headers_gzip_etag_range_and_stale_deployment(tmp_path,monkeypatc
 def test_reading_legacy_redirect_preserves_query_and_uses_active_products(tmp_path,monkeypatch):
     fixture(tmp_path)
     monkeypatch.setenv('FRONTEND_DIST',str(tmp_path/'build'))
+    event_loop_thread = threading.get_ident()
+    read_text = Path.read_text
+    policy_reads = []
+
+    def record_policy_read(path, *args, **kwargs):
+        if path.name == 'reading-legacy-map.json':
+            policy_reads.append(threading.get_ident())
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'read_text', record_policy_read)
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=StaticFrontend()),
@@ -116,6 +127,8 @@ def test_reading_legacy_redirect_preserves_query_and_uses_active_products(tmp_pa
                 assert response.headers['location']==expected
                 assert response.headers['cache-control']=='private, no-store'
     asyncio.run(run())
+    assert len(policy_reads) == 5
+    assert event_loop_thread not in policy_reads
 
 
 def test_old_chunk_fails_after_build_replacement_and_stable_head_reports_new_revision(tmp_path,monkeypatch):

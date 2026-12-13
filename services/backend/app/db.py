@@ -20,6 +20,14 @@ _pool = None
 _pool_lock = None
 
 
+class DatabaseAcquireTimeout(TimeoutError):
+    """Acquiring a usable database lease exceeded its deadline."""
+
+
+class DatabaseConnectTimeout(TimeoutError):
+    """Establishing the initial database pool exceeded its deadline."""
+
+
 class TimedAcquire:
     """Preserve asyncpg's await/context-manager interface while timing only acquire."""
     def __init__(self, lease, observe):
@@ -30,6 +38,8 @@ class TimedAcquire:
         start = time.monotonic()
         try:
             return await self.lease
+        except TimeoutError as exc:
+            raise DatabaseAcquireTimeout from exc
         finally:
             self.observe(time.monotonic() - start)
 
@@ -40,6 +50,8 @@ class TimedAcquire:
         start = time.monotonic()
         try:
             return await self.lease.__aenter__()
+        except TimeoutError as exc:
+            raise DatabaseAcquireTimeout from exc
         finally:
             self.observe(time.monotonic() - start)
 
@@ -150,9 +162,12 @@ async def _create_pool():
     dsn,tls=connection_settings(dsn)
     size,wait=pool_settings()
     cache_size = statement_cache_size(dsn)
-    raw = await asyncpg.create_pool(dsn=dsn, min_size=1, max_size=size,
-                                      timeout=8, command_timeout=20, ssl=tls, init=initialize_connection,
-                                      statement_cache_size=cache_size)
+    try:
+        raw = await asyncpg.create_pool(dsn=dsn, min_size=1, max_size=size,
+                                       timeout=8, command_timeout=20, ssl=tls, init=initialize_connection,
+                                       statement_cache_size=cache_size)
+    except TimeoutError as exc:
+        raise DatabaseConnectTimeout from exc
     expected_role=os.getenv('DATABASE_EXPECTED_ROLE')
     if expected_role or os.getenv('DATABASE_ROLE_AUDIT')=='1':
         try:
@@ -232,9 +247,19 @@ def db_failure(exc: Exception) -> JSONResponse:
                '28P01': 'auth_failed', '28000': 'auth_failed', '53300': 'capacity', '57P03': 'capacity'}
     for conn in ('08000', '08001', '08003', '08004', '08006'):
         reasons[conn] = 'unreachable'
-    reason = reasons.get(code, 'unreachable')
-    hint = ('The database has not received this deployment\'s migrations.' if reason in ('schema_missing', 'column_missing')
-            else 'The database is not reachable with the configured credentials.')
+    if isinstance(exc, DatabaseAcquireTimeout):
+        reason = 'pool_timeout'
+    elif isinstance(exc, DatabaseConnectTimeout):
+        reason = 'unreachable'
+    else:
+        reason = reasons.get(code, 'query_timeout' if isinstance(exc, TimeoutError) or code == '57014' else 'unreachable')
+    hints = {
+        'schema_missing': "The database has not received this deployment's migrations.",
+        'column_missing': "The database has not received this deployment's migrations.",
+        'pool_timeout': 'A database connection was not available in time.',
+        'query_timeout': 'The database operation did not complete in time.',
+    }
+    hint = hints.get(reason, 'The database is not reachable with the configured credentials.')
     # Log diagnostic classes/codes, never the exception message or DSN: those
     # can contain credentials. Public responses keep the existing safe hint.
     LOG.warning('Database unavailable: %s exception=%s sqlstate=%s errno=%s',
@@ -263,4 +288,4 @@ def row_to_dict(row):
 def is_database_unavailable(exc):
     return getattr(exc, 'sqlstate', None) in {
         '42P01','42703','3D000','28P01','28000','53300','57P03',
-        '08000','08001','08003','08004','08006'}
+        '08000','08001','08003','08004','08006','57014'}

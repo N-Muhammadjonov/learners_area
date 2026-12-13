@@ -243,6 +243,7 @@ async def prepare(conn, row, transaction_id: str, *, created_ms: int | None = No
         student_user_id=row['student_user_id'],amount_minor=row['amount_minor'],method='provider',
         provider=row['provider'],provider_transaction_id=transaction_id,idempotency_key=str(row['id']),confirm=False,
         service_policy_id=row.get('service_policy_id'))
+    require(payment['idempotency_key'] == str(row['id']), 'provider_reference_conflict')
     return await conn.fetchrow('''UPDATE tuition_payment_intents SET status='pending',payment_id=$2,
         provider_transaction_id=$3,provider_created_ms=$4,updated_at=now() WHERE id=$1 RETURNING *''',
         row['id'],payment['id'],transaction_id,created_ms)
@@ -255,10 +256,12 @@ async def settle(conn, row, *, transaction_id: str, amount_minor: int, currency:
     require((row['provider_transaction_id'],row['amount_minor'],row['currency_code'],str(row['id']),str(row['student_user_id'])) ==
             (transaction_id,amount_minor,currency,order_ref,student_id),'provider_proof_mismatch')
     require(row['status'] in ('pending','paid'),'intent_not_settleable')
+    require(row['payment_id'] is not None, 'provider_intent_not_found', 404)
     proof=ledger.provider_proof(amount_minor=amount_minor,currency=currency,status='paid',
                                order_ref=order_ref,student_user_id=student_id)
-    payment,_,duplicate=await ledger.confirm_provider_payment(conn,provider=row['provider'],
-        provider_transaction_id=transaction_id,proof=proof,actor_user_id=None)
+    await ledger.confirm_provider_payment(conn,provider=row['provider'],
+        provider_transaction_id=transaction_id,proof=proof,actor_user_id=None,
+        payment_id=row['payment_id'])
     now_ms=int(datetime.now(timezone.utc).timestamp()*1000)
     updated=await conn.fetchrow('''UPDATE tuition_payment_intents SET status='paid',
         performed_ms=coalesce(performed_ms,$2),updated_at=now() WHERE id=$1 RETURNING *''',row['id'],now_ms)

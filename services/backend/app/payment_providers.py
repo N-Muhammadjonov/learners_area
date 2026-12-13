@@ -79,6 +79,7 @@ async def close(conn,row,*,status: str='cancelled',reason: int=0):
     if row['payment_id']:
         from . import tuition_ledger as ledger
         await ledger.close_provider_intent(conn,provider=row['provider'],
+            payment_id=row['payment_id'],
             provider_transaction_id=row['provider_transaction_id'],to_status='expired' if status=='expired' else 'cancelled')
     return await conn.fetchrow('''UPDATE tuition_payment_intents SET status=$2,cancelled_ms=$3,
         cancellation_reason=$4,updated_at=now() WHERE id=$1 RETURNING *''',row['id'],status,

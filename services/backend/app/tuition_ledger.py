@@ -863,13 +863,15 @@ async def record_payment(conn, *, actor_user_id, student_user_id, amount_minor, 
             raise LedgerError('idempotency_conflict', 409, mismatched=mismatched,
                               existingPaymentId=str(existing['id']), refusal_audit=event)
 
-    # Lock any existing row first so two concurrent callbacks serialise instead of both
-    # trying to insert and one losing to the unique index mid-flight.
-    existing = await conn.fetchrow(
-        '''SELECT * FROM tuition_payments
-           WHERE ($1::varchar IS NOT NULL AND idempotency_key = $1)
-              OR ($2::varchar IS NOT NULL AND provider = $2 AND provider_transaction_id = $3)
-           LIMIT 1 FOR UPDATE''', idempotency_key, provider, provider_transaction_id)
+    # The references can match different rows. Always validate the caller's existing
+    # idempotency key before treating a provider transaction as a duplicate.
+    reference_lookup = '''SELECT * FROM tuition_payments
+        WHERE ($1::varchar IS NOT NULL AND idempotency_key = $1)
+           OR ($2::varchar IS NOT NULL AND provider = $2 AND provider_transaction_id = $3)
+        ORDER BY (idempotency_key = $1) DESC NULLS LAST
+        LIMIT 1'''
+    existing = await conn.fetchrow(reference_lookup + ' FOR UPDATE', idempotency_key, provider,
+                                   provider_transaction_id)
     if existing is not None:
         await check_identity(existing)
         return dict(existing), [], True
@@ -903,11 +905,7 @@ async def record_payment(conn, *, actor_user_id, student_user_id, amount_minor, 
     except Exception as exc:
         if getattr(exc, 'sqlstate', None) != '23505':
             raise
-        winner = await conn.fetchrow(
-            '''SELECT * FROM tuition_payments
-               WHERE ($1::varchar IS NOT NULL AND idempotency_key = $1)
-                  OR ($2::varchar IS NOT NULL AND provider = $2 AND provider_transaction_id = $3)
-               LIMIT 1''', idempotency_key, provider, provider_transaction_id)
+        winner = await conn.fetchrow(reference_lookup, idempotency_key, provider, provider_transaction_id)
         if winner is None:
             raise
         await check_identity(winner)
@@ -964,7 +962,7 @@ def provider_proof(*, amount_minor, currency, status, order_ref=None, student_us
 
 @transactional
 async def confirm_provider_payment(conn, *, provider, provider_transaction_id, proof,
-                                   actor_user_id=None):
+                                   actor_user_id=None, payment_id=None):
     """Settle a pending provider intent exactly once, on verified proof.
 
     Returns ``(payment_row, allocations, duplicate)``. A repeated callback resolves to the
@@ -972,18 +970,14 @@ async def confirm_provider_payment(conn, *, provider, provider_transaction_id, p
     currency, customer, order or status settles nothing.
     """
     from .prepaid_services import finance_lock,for_payment,payment_changed
-    initial=await conn.fetchrow('SELECT * FROM tuition_payments WHERE provider=$1 AND provider_transaction_id=$2 LIMIT 1',provider,provider_transaction_id)
+    match = '''SELECT * FROM tuition_payments WHERE provider=$1 AND provider_transaction_id=$2
+               AND ($3::uuid IS NULL OR id=$3) LIMIT 1'''
+    initial = await conn.fetchrow(match, provider, provider_transaction_id, payment_id)
     _require(initial is not None,'provider_intent_not_found',404)
     await finance_lock(conn,initial['student_user_id'])
     if initial.get('service_policy_id'):await for_payment(conn,initial['service_policy_id'],initial['student_user_id'])
-    payment = await conn.fetchrow(
-        'SELECT * FROM tuition_payments WHERE provider=$1 AND provider_transaction_id=$2'
-        ' LIMIT 1 FOR UPDATE', provider, provider_transaction_id)
+    payment = await conn.fetchrow(match + ' FOR UPDATE', provider, provider_transaction_id, payment_id)
     _require(payment is not None, 'provider_intent_not_found', 404)
-    if payment['status'] in SETTLED_PAYMENT_STATES:
-        return dict(payment), [], True
-    _require(payment['status'] == 'pending_provider', 'intent_not_settleable', 409,
-             status=payment['status'])
     _require(str(proof.get('status') or '').lower() in PAID_PROOF_STATUSES, 'proof_not_paid',
              409, status=proof.get('status'))
     _require(proof.get('amountMinor') == payment['amount_minor'], 'proof_amount_mismatch', 409,
@@ -997,6 +991,10 @@ async def confirm_provider_payment(conn, *, provider, provider_transaction_id, p
     if proof.get('orderRef') is not None and payment['idempotency_key'] is not None:
         _require(str(proof['orderRef']) == str(payment['idempotency_key']),
                  'proof_order_mismatch', 409)
+    if payment['status'] in SETTLED_PAYMENT_STATES:
+        return dict(payment), [], True
+    _require(payment['status'] == 'pending_provider', 'intent_not_settleable', 409,
+             status=payment['status'])
     moment = datetime.now(timezone.utc)
     await _assert_period_open(conn, period_key(moment))
     settled = await conn.fetchrow(
@@ -1038,12 +1036,13 @@ async def confirm_provider_payment(conn, *, provider, provider_transaction_id, p
 
 @transactional
 async def close_provider_intent(conn, *, provider, provider_transaction_id, to_status,
-                                reason=None, actor_user_id=None):
+                                reason=None, actor_user_id=None, payment_id=None):
     """Move an unsettled provider intent to rejected/expired/cancelled. Never settles it."""
     _require(to_status in INTENT_CLOSED_STATES, 'invalid_intent_state', to_status=to_status)
     payment = await conn.fetchrow(
-        'SELECT * FROM tuition_payments WHERE provider=$1 AND provider_transaction_id=$2'
-        ' LIMIT 1 FOR UPDATE', provider, provider_transaction_id)
+        '''SELECT * FROM tuition_payments WHERE provider=$1 AND provider_transaction_id=$2
+           AND ($3::uuid IS NULL OR id=$3) LIMIT 1 FOR UPDATE''',
+        provider, provider_transaction_id, payment_id)
     _require(payment is not None, 'provider_intent_not_found', 404)
     _require(payment['status'] == 'pending_provider', 'intent_not_settleable', 409,
              status=payment['status'])
@@ -1414,38 +1413,73 @@ async def student_position(conn, student_user_id) -> dict:
 
 async def student_account_snapshot(conn, student_user_id) -> tuple[dict, str | None, date | None]:
     """Read the position, beneficiary name and next unpaid due date together."""
-    # One PostgreSQL statement gives every component the same MVCC snapshot.
-    # Separate READ COMMITTED queries could straddle a settlement/refund commit,
-    # and six network round trips held a scarce pool lease for every account read.
-    row = await conn.fetchrow(
-        f"""WITH charges AS MATERIALIZED (
-            SELECT c.net_amount_minor,c.posted_at,c.due_date,c.status,c.is_reversal,
-              (SELECT coalesce(sum(a.amount_minor),0) FROM tuition_payment_allocations a
-                WHERE a.charge_id=c.id) AS applied,
-              (SELECT coalesce(sum(n.amount_minor),0) FROM tuition_credit_notes n
-                WHERE n.charge_id=c.id AND n.status='posted') AS relieved
-            FROM tuition_charges c WHERE c.student_user_id=$1
-        ) SELECT
-            coalesce(sum(net_amount_minor) FILTER(WHERE {POSTED_EVENT}),0) AS charged,
-            coalesce(sum(applied),0) AS allocated,
-            (SELECT coalesce(sum(amount_minor),0) FROM tuition_credit_notes
-              WHERE student_user_id=$1 AND status='posted') AS credited,
-            (SELECT coalesce(sum(amount_minor),0) FROM tuition_payments
-              WHERE student_user_id=$1 AND status=ANY($2::varchar[])) AS collected,
-            (SELECT coalesce(sum(amount_minor),0) FROM tuition_refunds
-              WHERE student_user_id=$1 AND status='settled') AS refunded,
-            greatest(coalesce(sum(net_amount_minor-relieved-applied)
-              FILTER(WHERE {POSTED_EVENT}
+    row, = await student_account_rows(conn, [student_user_id])
+    return (account_position(row, datetime.now(timezone.utc).isoformat()),
+            row['beneficiary_name'], row['next_due'])
+
+
+async def student_account_rows(conn, student_user_ids):
+    """Return one row per requested account in a single PostgreSQL snapshot."""
+    return await conn.fetch(
+        f"""WITH requested AS (
+            SELECT DISTINCT unnest($1::uuid[]) AS student_user_id
+        ), charges AS MATERIALIZED (
+            SELECT c.id,c.student_user_id,c.net_amount_minor,c.posted_at,c.due_date,c.status,c.is_reversal
+            FROM tuition_charges c JOIN requested r USING (student_user_id)
+        ), allocations AS (
+            SELECT a.charge_id,sum(a.amount_minor) AS applied
+            FROM tuition_payment_allocations a JOIN charges c ON c.id=a.charge_id
+            GROUP BY a.charge_id
+        ), charge_credits AS (
+            SELECT n.charge_id,sum(n.amount_minor) AS relieved
+            FROM tuition_credit_notes n JOIN charges c ON c.id=n.charge_id
+            WHERE n.status='posted'
+            GROUP BY n.charge_id
+        ), amounts AS (
+            SELECT c.*,coalesce(a.applied,0) AS applied,coalesce(n.relieved,0) AS relieved
+            FROM charges c LEFT JOIN allocations a ON a.charge_id=c.id
+            LEFT JOIN charge_credits n ON n.charge_id=c.id
+        ), positions AS (
+            SELECT student_user_id,
+              sum(net_amount_minor) FILTER (WHERE {POSTED_EVENT}) AS charged,
+              sum(applied) AS allocated,
+              greatest(coalesce(sum(net_amount_minor-relieved-applied) FILTER (WHERE {POSTED_EVENT}
                 AND due_date<(now() AT TIME ZONE 'Asia/Tashkent')::date),0),0) AS overdue,
-            (SELECT name FROM users WHERE id=$1) AS beneficiary_name,
-            min(due_date) FILTER (WHERE status='posted' AND NOT is_reversal
-                                   AND net_amount_minor>applied+relieved) AS next_due
-          FROM charges""", student_user_id, list(SETTLED_PAYMENT_STATES))
+              min(due_date) FILTER (WHERE status='posted' AND NOT is_reversal
+                AND net_amount_minor>applied+relieved) AS next_due
+            FROM amounts GROUP BY student_user_id
+        ), credits AS (
+            SELECT student_user_id,sum(amount_minor) AS credited
+            FROM tuition_credit_notes JOIN requested USING (student_user_id)
+            WHERE status='posted' GROUP BY student_user_id
+        ), payments AS (
+            SELECT student_user_id,sum(amount_minor) AS collected
+            FROM tuition_payments JOIN requested USING (student_user_id)
+            WHERE status=ANY($2::varchar[]) GROUP BY student_user_id
+        ), refunds AS (
+            SELECT student_user_id,sum(amount_minor) AS refunded
+            FROM tuition_refunds JOIN requested USING (student_user_id)
+            WHERE status='settled' GROUP BY student_user_id
+        )
+        SELECT r.student_user_id,u.name AS beneficiary_name,u.role AS beneficiary_role,
+            now() AS observed_at,p.next_due,
+            coalesce(p.charged,0) AS charged,coalesce(p.allocated,0) AS allocated,
+            coalesce(c.credited,0) AS credited,coalesce(t.collected,0) AS collected,
+            coalesce(f.refunded,0) AS refunded,coalesce(p.overdue,0) AS overdue
+        FROM requested r LEFT JOIN users u ON u.id=r.student_user_id
+        LEFT JOIN positions p USING (student_user_id)
+        LEFT JOIN credits c USING (student_user_id)
+        LEFT JOIN payments t USING (student_user_id)
+        LEFT JOIN refunds f USING (student_user_id)
+        ORDER BY r.student_user_id""", student_user_ids, list(SETTLED_PAYMENT_STATES))
+
+
+def account_position(row, as_of):
     charged, allocated, credited = row['charged'], row['allocated'], row['credited']
     collected, refunded, overdue = row['collected'], row['refunded'], row['overdue']
     receivable = charged - credited - allocated
-    position = {
-        'studentUserId': str(student_user_id),
+    return {
+        'studentUserId': str(row['student_user_id']),
         'currency': CURRENCY,
         'chargedMinor': int(charged),
         'creditedMinor': int(credited),
@@ -1456,9 +1490,8 @@ async def student_account_snapshot(conn, student_user_id) -> tuple[dict, str | N
         'refundedMinor': int(refunded),
         'advanceMinor': int(collected - allocated - refunded),
         'overdueMinor': int(overdue),
-        'asOf': datetime.now(timezone.utc).isoformat(),
+        'asOf': as_of,
     }
-    return position, row['beneficiary_name'], row['next_due']
 
 
 async def student_payment_statuses(conn, student_ids: list[UUID]) -> dict[UUID, str]:

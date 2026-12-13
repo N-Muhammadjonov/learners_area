@@ -65,28 +65,28 @@ async def test_private_balance_packet_preserves_exact_ledger_values_and_verifiab
 
 
 @pytest.mark.asyncio
-async def test_balance_packet_uses_one_snapshot_even_when_cash_settles_between_accounts(family, monkeypatch):
+async def test_balance_packet_queries_all_accounts_once_and_keeps_its_snapshot(family, monkeypatch):
     conn, client, actors, _ = family
     ids = sorted([actors[key]['id'] for key in ('student', 'second')], key=str)
-    original = ledger.student_position
-    expected = {str(student): (await original(conn, student))['balanceDueMinor'] for student in ids}
-    fired = False
+    expected = {str(student): (await ledger.student_position(conn, student))['balanceDueMinor'] for student in ids}
+    original = ledger.student_account_rows
+    calls = []
 
-    async def settle_between_accounts(reader, student):
-        nonlocal fired
-        result = await original(reader, student)
-        if not fired:
-            fired = True
-            await ledger.record_payment(conn, actor_user_id=actors['admin']['id'], student_user_id=ids[1],
-                                        amount_minor=123457, idempotency_key='packet-concurrent-cash')
+    async def settle_after_read(reader, students):
+        calls.append(students)
+        result = await original(reader, students)
+        await ledger.record_payment(conn, actor_user_id=actors['admin']['id'], student_user_id=ids[1],
+                                    amount_minor=123457, idempotency_key='packet-concurrent-cash')
         return result
 
-    monkeypatch.setattr(ledger, 'student_position', settle_between_accounts)
+    monkeypatch.setattr(ledger, 'student_account_rows', settle_after_read)
     response = await packet(client, actors['owner'], [str(value) for value in ids])
     assert response.status_code == 200, response.text
+    assert calls == [ids]
     _, rows, _ = unpack(response.content)
     assert {row['studentUserId']: int(row['balanceDueMinor']) for row in rows} == expected
-    assert (await original(conn, ids[1]))['balanceDueMinor'] == expected[str(ids[1])] - 123457
+    updated, = await original(conn, [ids[1]])
+    assert ledger.account_position(updated, None)['balanceDueMinor'] == expected[str(ids[1])] - 123457
 
 
 @pytest.mark.asyncio
