@@ -120,9 +120,38 @@ async def run(out):
         racers=[{'expectedDraftHash':token,'answers':[{'questionId':qid,'answer':value}]} for value in ('race-A','race-B')]
         rs=await asyncio.gather(*(users['student'].patch('/api/reading/attempts/'+aid,json=b) for b in racers))
         verify('concurrent draft writers serialize with one conflict',sorted(r.status_code for r in rs)==[200,409],statuses=[r.status_code for r in rs])
-        # Real row locks arbitrate two simultaneous submissions; one event only.
-        rs=await asyncio.gather(*(users['student'].post('/api/reading/attempts/'+aid+'/submit',json=body) for _ in range(2)))
-        verify('concurrent Reading submit returns one success and one conflict',sorted(r.status_code for r in rs)==[200,409],statuses=[r.status_code for r in rs])
+        # A conflicting answer from an old tab must lose regardless of lock order.
+        path = '/api/reading/attempts/' + aid
+        winner = next(r for r in rs if r.status_code == 200)
+        fresh = {**body, 'expectedDraftHash': winner.json()['draftHash']}
+        # The original fixture hash becomes current again after this save.
+        # Use the superseded tab-A hash, different from both possible states.
+        stale_submit = {**stale, 'expectedDraftHash': token}
+        saved, rejected = await asyncio.gather(
+            users['student'].patch(path,json=fresh),
+            users['student'].post(path+'/submit',json=stale_submit))
+        verify('concurrent save and stale submit return one success and one conflict',
+               [saved.status_code,rejected.status_code]==[200,409],
+               statuses=[saved.status_code,rejected.status_code])
+        verify('stale submit is rejected for the draft mismatch',rejected.json().get('error')=='draft_conflict')
+        async with p.acquire() as c:
+            verify('stale submit cannot finalize or replace the saved draft',
+                   await c.fetchval('''SELECT EXISTS(SELECT 1 FROM reading_attempts a
+                      JOIN reading_answers r ON r.attempt_id=a.id WHERE a.id=$1 AND r.question_id=$2
+                      AND a.status='in_progress' AND r.user_answer='fixture' AND r.is_correct IS NULL)''',aid,qid))
+        # Identical submissions follow the same contract as tests/load_simulation.py.
+        # Both get the authoritative score. Exactly one is a replay.
+        payload = {**body, 'expectedDraftHash': saved.json()['draftHash']}
+        rs=await asyncio.gather(*(users['student'].post(path+'/submit',json=payload) for _ in range(2)))
+        verify('identical concurrent Reading submissions both receive the saved result',
+               [r.status_code for r in rs]==[200,200],statuses=[r.status_code for r in rs])
+        receipts = [r.json() for r in rs]
+        verify('one original submission and one idempotent replay',
+               sum(r.get('idempotent') is True for r in receipts)==1)
+        verify('both Reading receipts match the persisted score',
+               all(r.get('ok') is True and r.get('totalQuestions')==40 for r in receipts)
+               and receipts[0].get('score')==receipts[1].get('score')==
+               await p.fetchval('SELECT score FROM reading_attempts WHERE id=$1',aid))
         await request(users['student'],'PATCH','/api/reading/attempts/'+aid,409,json=body)
         async with p.acquire() as c:
             n=await c.fetchval("SELECT count(*) FROM activity_events WHERE type='READING_ATTEMPT_COMPLETED' AND payload->>'attemptId'=$1",aid)

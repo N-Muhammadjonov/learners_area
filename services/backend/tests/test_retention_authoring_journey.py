@@ -62,3 +62,42 @@ async def test_retention_create_edit_archive_restore_and_remove_record_the_right
     assert [r['action'] for r in rows] == ['retention_text.' + a for a in
         ('archived', 'created', 'permanently_deleted', 'restored', 'version_created')]
     assert all(r['metadata']['label'] == initial['internalLabel'] for r in rows)
+
+
+@pytest.mark.asyncio
+async def test_rubric_edits_keep_dictionary_links_without_reusing_wrong_text_offsets(journey):
+    db, cl = journey
+    owner = await create_actor(db, 'Director', 'owner')
+    student = await create_actor(db, 'Reader', 'student')
+    initial = await request(cl, owner, 'POST', BASE, json=PAYLOAD)
+    previous = initial['versionId']
+    path = BASE + '/' + initial['textId'] + '/versions'
+    unit = await db.fetchval("""INSERT INTO lexical_units(lemma,lemma_norm,part_of_speech)
+                              VALUES('library','library','noun') RETURNING id""")
+    sense = await db.fetchval("""INSERT INTO lexemes(term,sense_key,definition_en,lexical_unit_id)
+                               VALUES('library','reading-room','A collection of books',$1) RETURNING id""", unit)
+    old_link = await db.fetchval("""INSERT INTO lexical_occurrences(source_type,retention_text_version_id,
+        surface_form,start_char,end_char,lexical_unit_id,lexeme_id,resolution_status,
+        resolution_source,occurrence_type,sentence_text,is_target_vocabulary)
+        VALUES('retention',$1,'library',4,11,$2,$3,'resolved','context_editorial','vocabulary',
+        'The library opened at noon.',true) RETURNING id""", previous, unit, sense)
+    bank = {**BANK, 'claims': [{**BANK['claims'][0], 'acceptedPhrases': ['The library opened at noon.']}]}
+    update = {'bodyText': PAYLOAD['bodyText'], 'scoringStructure': bank, 'expectedCurrentVersionId': previous}
+    revised = await request(cl, owner, 'POST', path, json=update)
+    await request(cl, owner, 'POST', path, 409, json=update)
+    links = await db.fetch("""SELECT id, retention_text_version_id, to_jsonb(o)-'id'-'retention_text_version_id' AS content
+                             FROM lexical_occurrences o WHERE source_type='retention'""")
+    assert len(links) == 2
+    assert links[0]['content'] == links[1]['content']
+    fresh = next(row for row in links if str(row['retention_text_version_id']) == revised['versionId'])
+    assert fresh['id'] != old_link
+    started = await request(cl, student, 'POST', '/api/retention/attempts', json={'level': 'A2'})
+    attempt = '/api/retention/attempts/' + started['attemptId']
+    reading = await request(cl, student, 'GET', attempt)
+    assert [o['id'] for o in reading['occurrences']] == [str(fresh['id'])]
+    changed = await request(cl, owner, 'POST', path, json={
+        **update, 'bodyText': PAYLOAD['bodyText'].replace('library', 'office'),
+        'expectedCurrentVersionId': revised['versionId']})
+    assert not await db.fetchval('SELECT 1 FROM lexical_occurrences WHERE retention_text_version_id=$1',
+                                 changed['versionId'])
+    assert (await request(cl, student, 'GET', attempt))['occurrences'] == reading['occurrences']
