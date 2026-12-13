@@ -65,7 +65,7 @@ def fuzzy(expected,actual):
 
 # A small edit distance can invert a proposition. Keep older score versions
 # reproducible while rejecting antonyms in approximate concept matches.
-_DIRECTION = {"before", "after", "over", "under", "above", "below", "most", "least", "more", "less"}
+_DIRECTION = {"on", "before", "after", "over", "under", "above", "below", "most", "least", "more", "less"}
 _PREFIX = ("un", "in", "im", "ir", "il", "dis", "non")
 _DOUBLE_NEGATIVE = re.compile(r"^\s*it (?:is|was) not false that\s+", re.IGNORECASE)
 
@@ -149,7 +149,7 @@ def disclaims(unit, *, strict=False):
     return False
 
 _CLOCK = re.compile(r"\b([ap])\.\s*m\.(?=\s|$|[.,;])", re.I)
-_WEAK = NEGATION | FILLER | {"i", "you", "he", "she", "they", "we", "her", "his", "them", "our",
+_WEAK = NEGATION | FILLER | {"on", "i", "you", "he", "she", "they", "we", "her", "his", "them", "our",
                              "my", "us", "him", "can", "could", "would", "should", "will", "only"}
 
 
@@ -180,10 +180,38 @@ def contextual_score(claim, unit, tokenize, anchors, *, guarded=False):
     return unit_score(claim, unit, tokenize, guarded=guarded)
 
 
+def rejects_claim(claim, unit, tokenize, guarded):
+    for phrase in claim.get('rejectPhrases', []):
+        rejected = tokenize(phrase)
+        for i in find_all(unit, rejected):
+            if negated(unit, i):
+                continue
+            # A shorter rejection may be the prefix of a valid compound.
+            # Only the longer match at this same position takes priority.
+            if guarded and any(len(span) > len(rejected) and at(unit, span, i, False)
+                               for span in map(tokenize, claim.get('acceptedPhrases', []))):
+                continue
+            return True
+    return False
+
+
 def claim_score(claim,evidence,sentences,tokenize=tokens,*,strict_disclaimers=False,contextual=False,guarded=False):
     denied=any(disclaims(s,strict=strict_disclaimers) and (relevant(claim,s,tokenize) or
         i>0 and anaphoric(s) and relevant(claim,sentences[i-1],tokenize)) for i,s in enumerate(sentences))
-    contradiction=denied or any(phrase_match(s,p,tokenize) for s in evidence for p in claim.get('rejectPhrases',[]))
+    # The introductory denial covers the entire proposition. A number
+    # near its end must not earn points just because distant words fall
+    # outside the local negation window. Keep other sentences independent.
+    if guarded and not denied:
+        for unit in sentences:
+            if unit[:2] not in (['not','true'], ['not','correct'], ['not','accurate']):
+                continue
+            proposition = unit[2:]
+            if (any(find_all(proposition, tokenize(p)) for p in claim.get('acceptedPhrases', []))
+                    or any(g['kind']=='concept' and group_match(g, proposition, tokenize, guarded=True)
+                           for g in claim['groups'])):
+                denied = True
+                break
+    contradiction=denied or any(rejects_claim(claim, s, tokenize, guarded) for s in evidence)
     possible=claim['points'];best=(0,[])
     if not contradiction:
         if contextual:

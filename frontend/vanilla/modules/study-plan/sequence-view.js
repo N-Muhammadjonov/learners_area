@@ -20,7 +20,7 @@ const DAILY_MINUTES = 120;
 const OWNER_MINUTES = 300;
 const ALLOWED_DAILY_MINUTES = [DAILY_MINUTES,180,OWNER_MINUTES,390,420];
 const KINDS = ['grammar','reading','listening','writing','speaking','vocabulary'];
-const OWNER_EXTRAS = ['retention','article','video'];
+const EXTRA_KINDS = ['retention','article','video'];
 const KIND_LABELS = {
   grammar:['Grammatika','Grammar'],reading:['O‘qish','Reading'],
   listening:['Tinglash','Listening'],writing:['Yozish','Writing'],
@@ -28,7 +28,7 @@ const KIND_LABELS = {
   retention:['Matnni eslab yozish','Retention'],
   article:['Maqola','Article'],video:['TED video','TED video'],
 };
-function ownerDayKinds(tasks) {
+function extendedDayKinds(tasks) {
   const kinds=tasks.map(task=>task.kind);
   return kinds.length>=7&&kinds.length<=8&&
     KINDS.every((kind,index)=>kinds[index]===kind)&&
@@ -96,14 +96,17 @@ export function validateSequence(value) {
   for (const [index, day] of value.days.entries()) {
     if (!day || day.day !== index + 1 || !DAY_STATES.includes(day.status) ||
         typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
-        !ALLOWED_DAILY_MINUTES.includes(day.minutes) || !Array.isArray(day.tasks) ||
+        !Array.isArray(day.tasks) ||
+        !(ALLOWED_DAILY_MINUTES.includes(day.minutes) ||
+          (day.minutes===130 && day.tasks.length===7 && day.tasks[6]?.kind==='retention' &&
+            day.tasks[6].minutes===10 && day.tasks.slice(0,6).some(task=>task?.status==='completed'))) ||
         !(day.tasks.length === KINDS.length ||
-          ownerDayKinds(day.tasks))) throw Error('invalid_day');
+          extendedDayKinds(day.tasks))) throw Error('invalid_day');
     let total = 0;
     for (const [slot, task] of day.tasks.entries()) {
       if (!task || task.slot !== slot ||
           (slot < KINDS.length ? task.kind !== KINDS[slot] :
-            !OWNER_EXTRAS.includes(task.kind)) ||
+            !EXTRA_KINDS.includes(task.kind)) ||
           typeof task.title !== 'string' || !task.title.trim() ||
           !STATES.includes(task.status) || !Number.isInteger(task.minutes) ||
           task.minutes <= 0 || task.minutes > 90) throw Error('invalid_task');
@@ -126,7 +129,9 @@ export function validateSequence(value) {
         if (day.status !== 'active' || day.day !== value.currentDay ||
             !validRoute(task.href)) throw Error('invalid_unlocked_task');
         if (task.kind==='retention' &&
-            !/^\/app\/reading\/retention\?level=(A2|B1|B2|C1)$/.test(task.href))
+            !/^\/app\/reading\/retention\?level=(A2|B1|B2|C1)$/.test(task.href) &&
+            !(day.minutes<=130 && task.minutes===10 && day.tasks.length===7 &&
+              task.href==='/app/reading/retention?level=C2'))
           throw Error('invalid_retention_route');
         if (task.kind==='article' &&
             !/^\/app\/reading\/articles\/[a-z0-9-]+$/.test(task.href))
@@ -398,7 +403,7 @@ function calendar(ctx, data, state, saveWritingAnswer) {
     h('div',{class:'sequence-calendar',role:'group',
       'aria-label':text(ctx,data.totalDays+' kunlik kalendar',data.totalDays+'-day calendar')},
       headers,blanks,buttons));
-  const visibleKinds = [...KINDS,...OWNER_EXTRAS.filter(kind =>
+  const visibleKinds = [...KINDS,...EXTRA_KINDS.filter(kind =>
     data.days.some(day => day.tasks.some(task => task.kind === kind)))];
   const legend = h('div',{
     class:'sequence-dots-legend',

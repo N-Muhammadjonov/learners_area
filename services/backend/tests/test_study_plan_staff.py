@@ -49,10 +49,12 @@ def test_monitor_query_enforces_teacher_student_links_and_never_exposes_proof():
     assert "u.account_status='active'" in VISIBLE_STUDENTS
     row = {"id": uuid4(), "name": "Existing Person", "status": "active",
            "cycle_id": uuid4(), "duration_days": 7, "current_day": 2,
-           "cefr_level": "B2", "completed_tasks": 9, "current_completed": 3}
+           "cefr_level": "B2", "completed_tasks": 9, "current_completed": 3,
+           "total_tasks": 42, "current_total": 6}
     public = summary(row)
     assert public["name"] == "Existing Person"
     assert public["totalTasks"] == 42
+    assert public["currentTotal"] == 6
     assert public["currentCompleted"] == 3
     assert "proof" not in public
     assert "email" not in public
@@ -174,17 +176,13 @@ async def test_student_plan_detail_adds_only_server_recorded_study_time(monkeypa
     async def pool():
         return FakePool()
 
-    async def sync(con, saved, now):
-        assert saved == cycle
-        return saved
-
     async def present(con, saved, now):
+        assert saved == cycle
         return {"state": "active", "totalDays": 7, "currentDay": 2,
                 "days": [{"day": 1, "tasks": [{"status": "completed"}]}]}
 
     monkeypatch.setattr(core, "current_user", current_user)
     monkeypatch.setattr(core, "pool", pool)
-    monkeypatch.setattr(staff, "_sync", sync)
     monkeypatch.setattr(staff, "_present", present)
 
     req = Request({"type": "http", "method": "GET",
@@ -193,6 +191,7 @@ async def test_student_plan_detail_adds_only_server_recorded_study_time(monkeypa
     response = await staff.detail_progress(req, str(ident))
     assert response.status_code == 200
     data = json.loads(response.body)
+    assert all("FOR UPDATE" not in sql for _, sql, _ in calls)
     assert data["trackedStudySeconds"] == 7260
     assert data["studentId"] == str(ident)
     assert "proof" not in str(data)

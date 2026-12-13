@@ -17,7 +17,7 @@ from .study_plan_evidence import EVENTS
 from .study_plan_port import failure, response, plan_participant
 from .study_plan_rules import saved_speaking_practice_href
 from .study_plan_speaking import completed_speaking_topic, repair_saved_speaking_topics
-from .study_plan_thirty import (DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
+from .study_plan_thirty import (PlanTask, DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
     make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
@@ -39,7 +39,7 @@ CYCLE = CYCLE_READ + " FOR UPDATE"
 
 
 def _repair_revision(owner: bool) -> str:
-    return "sequence-20261212-owner" if owner else "sequence-20261212-student"
+    return "sequence-20261212-owner" if owner else "sequence-20261213-student"
 
 
 class _SyncNeeded(Exception):
@@ -87,6 +87,69 @@ def _owner_slots_valid(tasks: list) -> bool:
             and (len(kinds) == 6 or
                  len(kinds) in (7, 8) and kinds[6] == "retention"
                  and (len(kinds) == 7 or kinds[7] in ("article", "video"))))
+
+
+STUDENT_RECALL_MINUTES = 10
+RECALL_LEVELS = ('A2', 'B1', 'B2', 'C1', 'C2')
+
+
+def _student_recall(day, level):
+    target = level if level in RECALL_LEVELS else 'A2'
+    return PlanTask(day, 6, 'retention',
+                    f'Retention {target} — read, recall and review (50+ points, at least 30 characters)',
+                    f'/app/reading/retention?level={target}', f'retention:{target}',
+                    STUDENT_RECALL_MINUTES)
+
+
+def _valid_day(tasks, owner):
+    if not _owner_slots_valid(tasks):
+        return False
+    minutes = sum(t['minutes'] for t in tasks)
+    if owner:
+        return minutes in VALID_DAILY_TOTALS
+    if len(tasks) == 6:  # seven-day plan, completed history or pre-upgrade preview
+        return minutes == TARGET_MINUTES
+    return (len(tasks) == 7 and tasks[6]['minutes'] == STUDENT_RECALL_MINUTES
+            and minutes in (TARGET_MINUTES, TARGET_MINUTES + STUDENT_RECALL_MINUTES))
+
+
+def student_retention_days(days, level):
+    """Add recall after material assignment. Leave core activity IDs intact."""
+    result = []
+    for day in days:
+        tasks = list(day['tasks'])
+        if len(tasks) == 6:
+            donor = max(range(6), key=lambda slot: tasks[slot].minutes)
+            tasks[donor] = replace(tasks[donor], minutes=tasks[donor].minutes - STUDENT_RECALL_MINUTES)
+            tasks.append(_student_recall(day['day'], level))
+        result.append({**day, 'tasks': tasks})
+    return result
+
+
+async def _upgrade_student_recall(con, cycle):
+    """Called once under the cycle lock. Never reopen or reprice completed work."""
+    if cycle.get('duration_days') != DAYS:
+        return
+    task = _student_recall(cycle['current_day'], cycle['cefr_level'])
+    # The current day may have only a five-minute exercise left. Preserve
+    # all historical estimates in that case and display the extra ten minutes.
+    await con.execute("""WITH missing AS (
+        SELECT day_number,
+               (array_agg(slot ORDER BY minutes DESC, slot)
+                FILTER (WHERE completed_at IS NULL AND minutes >= 5 + $6::int))[1] donor
+        FROM study_plan_30_tasks
+        WHERE cycle_id=$1 AND day_number >= $2
+        GROUP BY day_number
+        HAVING count(*)=6 AND max(slot)=5 AND bool_or(completed_at IS NULL)
+               AND NOT bool_or(kind='retention')
+    ), adjusted AS (
+        UPDATE study_plan_30_tasks t SET minutes=t.minutes-$6::int
+        FROM missing m WHERE t.cycle_id=$1 AND t.day_number=m.day_number
+          AND t.slot=m.donor AND t.completed_at IS NULL
+    )
+    INSERT INTO study_plan_30_tasks(cycle_id,day_number,slot,kind,title,href,source_key,minutes)
+    SELECT $1,day_number,6,'retention',$3,$4,$5,$6::int FROM missing""",
+        cycle['id'], cycle['current_day'], task.title, task.href, task.source_key, task.minutes)
 
 
 def _event_kind(key: str) -> str | None:
@@ -188,11 +251,7 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview
     evidence_zone = zone.key if owner else None
     uid, cid, day = cycle["user_id"], cycle["id"], cycle["current_day"]
     tasks = await con.fetch(CURRENT, cid, day)
-    allowed = VALID_DAILY_TOTALS if owner else {TARGET_MINUTES}
-    if ((not _owner_slots_valid(tasks) if owner else
-         len(tasks) != 6 or [task["kind"] for task in tasks] !=
-         ["grammar", "reading", "listening", "writing", "speaking", "vocabulary"])
-            or sum(task["minutes"] for task in tasks) not in allowed):
+    if not _valid_day(tasks, owner):
         raise ValueError("invalid_current_day_tasks")
     pending = {task["kind"]: task for task in tasks
                if task["completed_at"] is None and task["kind"] != "grammar"}
@@ -337,19 +396,19 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview
                         and (not owner or finished.astimezone(zone).weekday() != 6)):
                     verified["listening"] = (finished, source_key)
 
-        if owner:
-            retention_task = pending.get("retention")
-            if retention_task and retention_task["source_key"] in (
-                    'retention:A2', 'retention:B1', 'retention:B2', 'retention:C1'):
-                completed_at = await con.fetchval("""SELECT MIN(completed_at)
-                    FROM retention_attempts WHERE user_id=$1 AND level=$2
-                      AND status='completed' AND score >= 50
-                      AND length(btrim(coalesce(recall_text,''))) >= 30
-                      AND completed_at >= $3 AND completed_at <= $4""",
-                    uid, retention_task["source_key"].split(":")[1], cycle["opened_at"], now)
-                if completed_at is not None:
-                    verified["retention"] = (completed_at, retention_task["source_key"])
+        retention_task = pending.get("retention")
+        if retention_task and retention_task["source_key"] in {f'retention:{v}' for v in RECALL_LEVELS}:
+            completed_at = await con.fetchval("""SELECT MIN(completed_at)
+                FROM retention_attempts WHERE user_id=$1 AND level=$2
+                  AND status='completed' AND score >= 50
+                  AND length(btrim(coalesce(recall_text,''))) >= 30
+                  AND completed_at >= $3 AND completed_at <= $4
+                  AND ($5::text IS NULL OR EXTRACT(ISODOW FROM completed_at AT TIME ZONE $5) <> 7)""",
+                uid, retention_task["source_key"].split(":")[1], cycle["opened_at"], now, evidence_zone)
+            if completed_at is not None:
+                verified["retention"] = (completed_at, retention_task["source_key"])
 
+        if owner:
             article_task = pending.get("article")
             if article_task and article_task["source_key"].startswith("article:"):
                 article_id = article_task["source_key"].split(":", 1)[1]
@@ -523,12 +582,7 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
             "status": "completed" if completed else "ready" if can_open else "locked",
             **({"exercises": exercises} if exercises else {}),
         })
-    allowed = VALID_DAILY_TOTALS if owner else {TARGET_MINUTES}
-    if any((not _owner_slots_valid(tasks) if owner else
-            len(tasks) != 6 or [task["kind"] for task in tasks] !=
-            ["grammar", "reading", "listening", "writing", "speaking", "vocabulary"])
-           or sum(task["minutes"] for task in tasks) not in allowed
-           for tasks in groups.values()):
+    if any(not _valid_day(tasks, owner) for tasks in groups.values()):
         raise ValueError("incomplete_plan_schedule")
     zone = _timezone(cycle["timezone"])
     today = now.astimezone(zone).date()
@@ -665,6 +719,8 @@ async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
         plan = enrich_owner_plan(plan, await load_owner_video_pool(con),
                                  level=level, after_day=after_day)
         plan = adapt_owner_workload(plan, profile, after_day=after_day)
+    elif daily_full_tests:
+        plan = student_retention_days(plan, level)
     return plan
 
 
@@ -982,6 +1038,8 @@ async def _repair_cycle(con, cycle, owner):
             cycle['id'], days, [item[0] for item in targets],
             [item[1] for item in targets], [item[2] for item in targets])
     await _repair_mastery_grammar(con, cycle, owner=owner)
+    if not owner:
+        await _upgrade_student_recall(con, cycle)
 
 
 async def _available(con, uid, owner):
