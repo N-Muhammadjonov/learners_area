@@ -235,12 +235,15 @@ def record(row):
 async def existing(con,source_type,source_id):
     return record(await con.fetchrow('SELECT * FROM evaluations WHERE source_type=$1 AND source_id=$2',source_type,source_id))
 
-async def persist(user_id,kind,source_type,source_id,data,info):
+async def persist(user_id,kind,source_type,source_id,data,info,*,on_grade=None):
     db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
             prior=await existing(con,source_type,source_id)
-            if prior:return (prior,False) if prior['userId']==str(user_id) else (None,False)
+            if prior and prior['userId']!=str(user_id):return None,False
+            if on_grade:
+                await on_grade(con)
+            if prior:return prior,False
             vals=[user_id,kind,source_type,source_id,*[info[k] for k in ('providerId','providerDisplayName','providerType','providerVersion','model','promptVersion','rubricVersion','fallbackUsed','fallbackFrom')],PUBLIC,
                   data['overallEstimate'],data['confidence'],data['verdict'],*[json.dumps(data[k],ensure_ascii=False) for k in ('criteria','strengths','weaknesses','issues','nextActions','recommendedExercises')],info.get('processedInMs',0),
                   info.get('assessmentContractKey'),info.get('ownerPolicyScope'),info.get('ownerPolicyVersion'),
@@ -253,7 +256,11 @@ async def persist(user_id,kind,source_type,source_id,data,info):
                $21::jsonb,$22::jsonb,$23::jsonb,$24,$25,$26,$27,$28::jsonb) ON CONFLICT(source_type,source_id) DO NOTHING RETURNING *''',*vals)
             if not row:
                 prior=await existing(con,source_type,source_id)
-                return (prior,False) if prior and prior['userId']==str(user_id) else (None,False)
+                if not prior or prior['userId']!=str(user_id):
+                    # A conflicting receipt must also roll back any dependent writes.
+                    if on_grade:raise ValueError('evaluation_owner_changed')
+                    return None,False
+                return prior,False
             bycat={}
             for issue in data['issues']:
                 if issue['category'] in CATEGORIES:bycat.setdefault(issue['category'],[]).append(issue)
@@ -277,11 +284,15 @@ async def persist(user_id,kind,source_type,source_id,data,info):
     except Exception:pass
     return record(row),True
 
-async def evaluate(user_id,kind,source_type,source_id,params,language='en'):
+async def evaluate(user_id,kind,source_type,source_id,params,language='en',*,on_grade=None):
     db=await core.pool()
     async with db.acquire() as con:found=await existing(con,source_type,source_id)
     if found:
         if found['userId']!=str(user_id):return {'ok':False,'error':'not_found'}
+        if on_grade:
+            async with db.acquire() as con:
+                async with con.transaction():
+                    await on_grade(con)
         return {'ok':True,'evaluation':found,'reused':True}
     start=time.monotonic()
     from .riwi_assessment_contracts import derive_coach_contract
@@ -293,6 +304,6 @@ async def evaluate(user_id,kind,source_type,source_id,params,language='en'):
     metadata.update(assessmentContractKey=contract.key,ownerPolicyScope=scope,ownerPolicyVersion=version,
                     promptVersion=contract.version,rubricVersion=contract.rubric_version)
     metadata['processedInMs']=max(0,min(600000,int((time.monotonic()-start)*1000)))
-    row,created=await persist(user_id,kind,source_type,source_id,resolved,metadata)
+    row,created=await persist(user_id,kind,source_type,source_id,resolved,metadata,on_grade=on_grade)
     if not row:return {'ok':False,'error':'not_found'}
     return {'ok':True,'evaluation':row,'reused':not created}

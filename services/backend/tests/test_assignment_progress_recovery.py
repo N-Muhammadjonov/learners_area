@@ -97,3 +97,54 @@ async def test_evaluation_failure_retry_and_both_feedback_readers(journey, monke
     group = await browser_staff_academic._assignment_detail(con, owner, {'student':str(second['id']), 'id':str(aid)})
     assert group['assignment']['response']['content'] == text
     assert group['assignment']['evaluation']['verdict'] == 'correct'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["write", "receipt", "replaced", "retargeted", "newer_answer"])
+async def test_pending_grade_must_commit_with_its_original_target(journey, monkeypatch, failure):
+    con, http = journey
+    _, first, second, peer, aid = await shared(con)
+    url = f'/api/assignments/{aid}/evaluate'
+    payload = {'response': 'I find practising every day helpful for developing fluency.'}
+    if failure in ('write', 'receipt'):
+        await con.execute("""CREATE FUNCTION refuse_completion() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'synthetic failed completion'; END; $$;
+            CREATE TRIGGER fail_completion BEFORE UPDATE ON assignment_targets FOR EACH ROW
+            EXECUTE FUNCTION refuse_completion()""")
+
+    if failure == 'receipt':
+        await con.execute("""DROP TRIGGER fail_completion ON assignment_targets;
+            CREATE TRIGGER fail_receipt BEFORE INSERT ON evaluations FOR EACH ROW
+            EXECUTE FUNCTION refuse_completion()""")
+
+    async def resolve(*args, **kwargs):
+        if failure == 'replaced':
+            await con.execute("UPDATE assignments SET title='Changed work' WHERE id=$1", aid)
+        elif failure == 'retargeted':
+            await con.execute("UPDATE assignment_targets SET student_user_id=$1 WHERE assignment_id=$2 AND student_user_id=$3",
+                              peer['id'], aid, second['id'])
+        elif failure == 'newer_answer':
+            await con.execute("INSERT INTO assignment_responses(assignment_id,user_id,content) VALUES($1,$2,$3)",
+                              aid, second['id'], 'A second revision is ready for review.')
+        return dict(overallEstimate=None, confidence=0.9, verdict='correct', criteria=[], strengths=[],
+                    weaknesses=[], issues=[], nextActions=[], recommendedExercises=[]), dict(
+            providerId='test', providerDisplayName='Test', providerType='external', providerVersion='1',
+            model='synthetic', fallbackUsed=False, fallbackFrom=None)
+
+    monkeypatch.setattr(assignments.coach, 'resolve', resolve)
+    from app.security import issue_token
+    result = await http.post(url, headers={'origin': 'https://journey.test',
+        'cookie': 'la_session=' + issue_token(second)}, json=payload)
+    grades = await con.fetchval("SELECT count(*) FROM evaluations WHERE user_id=$1", second['id'])
+    done = await con.fetchval("SELECT count(*) FROM assignment_targets WHERE status='completed'")
+    assert (result.status_code, grades, done) == (503 if failure in ('write', 'receipt') else 409, 0, 0)
+    assert await con.fetchval("SELECT count(*) FROM activity_events WHERE type='COACH_EVALUATION_COMPLETED'") == 0
+    if failure in ('write', 'receipt'):
+        if failure == 'write':
+            await con.execute("DROP TRIGGER fail_completion ON assignment_targets")
+        else:
+            await con.execute("DROP TRIGGER fail_receipt ON evaluations")
+        await request(http, second, 'POST', url, json=payload)
+        assert await con.fetchval("SELECT count(*) FROM assignment_responses") == 1
+        assert await con.fetchval("SELECT count(*) FROM evaluations") == 1
+        assert await con.fetchval("SELECT count(*) FROM assignment_targets WHERE status='completed'") == 1
