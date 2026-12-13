@@ -8,7 +8,7 @@
 import {sessionDraft} from '../../js/session-draft.js';
 import {el, listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
-import {recordingSeekReady} from '../listening/exam-recording.js';
+import {resumeRecording} from './resume-recording.js';
 import {createLocalTranscriptCapture} from './local-transcript.js';
 import {renderObjectiveMaterial,renderObjectiveReview} from './objective-material.js';
 import {renderMockPreview} from './preview.js';
@@ -1703,9 +1703,20 @@ export async function renderExamRunnerScreen(context, host, attemptId) {
               authorizedSec = (nextState.positionMs || 0) / 1000;
               switchTrack(trackAt(authorizedSec));
               const offset=localPosition();
-              if(offset>0){
-                audioEl.currentTime=offset;
-                if(tracks.length>1)await recordingSeekReady(audioEl,offset,sectionSignal);
+              if (offset > 0) {
+                try {
+                  await resumeRecording(audioEl, offset, sectionSignal);
+                } catch {
+                  if (sectionSignal.aborted) return;
+                  await listeningController.reportNetworkInterruption(Math.floor(authorizedSec * 1000));
+                  if (sectionSignal.aborted) return;
+                  statusLine.setAttribute('data-mock-listening-status', 'interrupted');
+                  statusLine.textContent = message('Saqlangan joydan davom etib bo‘lmadi.', 'Could not resume at the saved position.');
+                  playBtn.textContent = message('Qayta urinish', 'Retry audio');
+                  playBtn.hidden = false;
+                  playBtn.disabled = false;
+                  return;
+                }
               }
               playbackAuthorized = true;
             }
