@@ -21,9 +21,24 @@ async def seed_source(dsn):
     con=await asyncpg.connect(dsn)
     await db.initialize_connection(con)
     assert await con.fetchval("SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")==0
-    for path in sorted((Path(__file__).resolve().parents[1]/'migrations').glob('*.sql')):
+    # Use the same fresh schema contract as the integration and load journeys.
+    # The recovery source starts empty, before curriculum imports.
+    tests=Path(__file__).resolve().parent
+    deferred=json.loads((tests/'migration-contract.json').read_text())['contentMigrations']
+    for path in sorted((tests.parent/'migrations').glob('*.sql')):
+        if path.name in deferred:
+            continue
         for sql in path.read_text().split('--> statement-breakpoint'):
-            if sql.strip():await con.execute(sql)
+            # A comment-only segment has no PostgreSQL command tag.
+            if any(line.strip() and not line.lstrip().startswith('--') for line in sql.splitlines()):
+                try:
+                    await con.execute(sql)
+                except Exception as exc:
+                    raise RuntimeError(f'Backup fixture migration failed: {path.name}') from exc
+    for manifest in ('platform-migrations.json','academy-platform-migrations.json'):
+        for relative in json.loads((tests/manifest).read_text()):
+            async with con.transaction():
+                await con.execute((tests.parents[2]/relative).read_text())
     uid=id('recovery-student');digest=bcrypt.hashpw(b'RecoveryFixture123!',bcrypt.gensalt(rounds=4)).decode()
     await con.execute("INSERT INTO users(id,name,email,password_hash,role,account_status,locale) VALUES($1,'Recovery learner','recovery@example.test',$2,'student','active','en')",uid,digest)
     await seed(con,uid,digest)
@@ -33,6 +48,7 @@ async def seed_source(dsn):
     await con.execute("INSERT INTO auth_session_revocations(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')",'c'*64,uid)
     await con.execute("INSERT INTO notifications(user_id,type,title,body) VALUES($1,'TEST_RECOVERY','Synthetic recovery','Only fixture data')",uid)
     await con.close()
+    return deferred
 
 
 async def snapshot(dsn):
@@ -59,7 +75,7 @@ def main():
         p=urlsplit(dsn)
         assert p.hostname in recovery.LOCAL and p.path.startswith('/learners_recovery_')
     assert source!=target
-    asyncio.run(seed_source(source));before=asyncio.run(snapshot(source));checks=0
+    deferred=asyncio.run(seed_source(source));before=asyncio.run(snapshot(source));checks=0
     base=Path(os.environ['RECOVERY_WORK_DIR']).resolve();base.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='recovery-',dir=base) as temp:
         temp=Path(temp);keys=temp/'keys';keys.mkdir(mode=0o700);key=keys/'key';key.write_bytes(os.urandom(32));key.chmod(0o600)
@@ -110,7 +126,7 @@ def main():
         assert all((extracted/r['file']).read_bytes()==contents[r['key']] for r in metadata)
         assert all(r['contentType']=='application/octet-stream' for r in metadata)
         checks+=4
-        report={'result':'passed','checks':checks,'scope':'synthetic full application schema/data; native PostgreSQL dump+restore; no production copy',
+        report={'result':'passed','freshContentMigrationsDeferred':deferred,'checks':checks,'scope':'synthetic full application schema/data; native PostgreSQL dump+restore; no production copy',
                 'tables':len(before['tables']),'populated_tables':sum(r['rows']>0 for r in before['tables'].values()),
                 'rows':sum(r['rows'] for r in before['tables'].values()),'constraints':before['constraints'],
                 'rls_and_function_acl_preserved':True,'database_archive':receipt,'media_archive':saved,'media_restored':restored,

@@ -1550,99 +1550,119 @@ async def finalize_mock_speaking_upload(req: Request, id: str):
         return _err('invalid_input', 'A valid 64-character hex SHA-256 digest is required.', 400)
 
     db = await core.pool()
+    async def authorized_source(con, *, lock):
+        nonlocal object_key, mime_type
+        attempt, own_err = await _check_attempt_ownership(con, aid, user, for_update=lock)
+        if own_err:
+            return own_err
+        from .mock_speaking_questions import question_mode
+        if question_mode(attempt):
+            return _err('question_capture_required','Record each Speaking question separately.',409)
+        if attempt['status'] != 'in_progress':
+            return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
+        if not await speaking_recording_window(con,attempt):
+            return _err('section_closed','Speaking is closed.',409)
+
+        existing_part = await con.fetchrow(
+            'SELECT id, sha256, object_key, bytes, duration_ms, capture_status FROM mock_speaking_audio WHERE attempt_id = $1 AND part = $2' + (' FOR UPDATE' if lock else ''),
+            aid,
+            part,
+        )
+        if existing_part and existing_part['capture_status'] == 'finalized':
+            if (
+                existing_part['sha256'] == client_sha256
+                and existing_part['object_key'] == (object_key or existing_part['object_key'])
+                and int(existing_part['bytes'] or 0) == declared_bytes
+            ):
+                stored_check = await read_object(existing_part['object_key'])
+                if stored_check is None or len(stored_check) != declared_bytes or sha256_hex(stored_check) != client_sha256:
+                    return _err('audio_object_missing', 'Stored audio object could not be verified.', 404)
+                return core.j({
+                    'ok': True,
+                    'part': part,
+                    'objectKey': existing_part['object_key'],
+                    'bytes': int(existing_part['bytes']),
+                    'durationMs': int(existing_part['duration_ms'] or duration_ms),
+                    'sha256': existing_part['sha256'],
+                    'captureStatus': 'finalized',
+                    'idempotent': True,
+                }, headers=PRIVATE_HEADERS)
+            return _err('part_already_finalized', f'Speaking {part} recording is already finalized and immutable.', 409)
+
+        mime_type = declared_mime
+        if upload_id:
+            intent = await con.fetchrow(
+                'SELECT * FROM upload_intents WHERE id = $1' + (' FOR UPDATE' if lock else ''),
+                upload_id,
+            )
+            if not intent:
+                return _err('upload_not_found', 'Audio upload intent not found.', 404)
+            if intent['user_id'] != user['id']:
+                return _err('forbidden', 'Cannot finalize an upload intent belonging to another user.', 403)
+            if intent.get('speaking_attempt_id') and str(intent['speaking_attempt_id']) != str(aid):
+                return _err('forbidden', 'Upload intent is bound to a different attempt.', 403)
+            if intent['status'] not in ('pending', 'finalized', 'attached'):
+                return _err('upload_not_active', 'Audio upload intent is not active.', 409)
+            if object_key and object_key != intent['object_key']:
+                return _err('object_key_mismatch', 'Provided objectKey does not match the upload intent.', 409)
+            object_key = intent['object_key']
+            mime_type = str(intent['mime_type'] or declared_mime).split(';', 1)[0].strip().lower()
+            if int(intent['size'] or 0) != declared_bytes:
+                return _err('size_mismatch', 'Declared bytes do not match the upload intent size.', 409)
+
+        expected_prefix = f'speaking/attempts/{aid}/'
+        if not valid_key(object_key) or not object_key.startswith(expected_prefix):
+            return _err('forbidden_object_key', 'Object key must be scoped to the authenticated attempt.', 403)
+
+    mime_type = declared_mime
+    async with db.acquire() as con:
+        error = await authorized_source(con, lock=False)
+        if error is not None:
+            return error
+    source = object_key, mime_type
+    # TASK 2: Fail closed if actual stored object is missing or unreadable in storage
+    raw_bytes = await read_object(object_key)
+    if raw_bytes is None:
+        return _err('audio_object_missing', 'Uploaded audio object does not exist in storage.', 404)
+
+    head = await head_object(object_key)
+    if head is not None:
+        head_mime = str(head.get('contentType') or '').split(';', 1)[0].strip().lower()
+        if head_mime and head_mime != 'application/octet-stream' and head_mime not in ALLOWED_SPEAKING_MIMES:
+            return _err('invalid_content_type', f'Stored object has disallowed content type: {head_mime}.', 422)
+        if isinstance(head.get('size'), int) and int(head['size']) != len(raw_bytes):
+            return _err('size_mismatch', 'Storage metadata size does not match stored object bytes.', 409)
+
+    actual_size = len(raw_bytes)
+    if actual_size <= 0 or actual_size < MIN_SPEAKING_AUDIO_BYTES:
+        return _err('empty_audio', 'Stored audio object is empty or truncated.', 400)
+    if actual_size > MAX_SPEAKING_AUDIO_BYTES:
+        return _err('file_too_large', 'Stored audio object exceeds maximum size.', 413)
+    if actual_size != declared_bytes:
+        return _err('size_mismatch', f'Stored byte length ({actual_size}) does not match declared size ({declared_bytes}).', 409)
+
+    actual_sha = sha256_hex(raw_bytes)
+    if actual_sha != client_sha256:
+        return _err('checksum_mismatch', 'Stored audio SHA-256 does not match client digest.', 409)
+
+    magic_err = _verify_audio_magic(raw_bytes, mime_type)
+    if magic_err:
+        return _err(magic_err, 'Stored audio object failed container signature verification.', 422)
+
+    from .speaking_duration import DecoderUnavailable, measure_recording
+    try:
+        duration_ms = await measure_recording(raw_bytes, mime_type)
+    except DecoderUnavailable:
+        return _err('audio_decoder_unavailable', 'Retry the recording upload.', 503)
+    if duration_ms is None:
+        return _err('invalid_audio', 'Recording cannot be decoded or exceeds one hour.', 422)
     async with db.acquire() as con:
         async with con.transaction():
-            attempt, own_err = await _check_attempt_ownership(con, aid, user, for_update=True)
-            if own_err:
-                return own_err
-            from .mock_speaking_questions import question_mode
-            if question_mode(attempt):
-                return _err('question_capture_required','Record each Speaking question separately.',409)
-            if attempt['status'] != 'in_progress':
-                return _err('attempt_closed', 'This mock attempt is already submitted.', 409)
-            if not await speaking_recording_window(con,attempt):
-                return _err('section_closed','Speaking is closed.',409)
-
-            existing_part = await con.fetchrow(
-                'SELECT id, sha256, object_key, bytes, duration_ms, capture_status FROM mock_speaking_audio WHERE attempt_id = $1 AND part = $2 FOR UPDATE',
-                aid,
-                part,
-            )
-            if existing_part and existing_part['capture_status'] == 'finalized':
-                if (
-                    existing_part['sha256'] == client_sha256
-                    and existing_part['object_key'] == (object_key or existing_part['object_key'])
-                    and int(existing_part['bytes'] or 0) == declared_bytes
-                ):
-                    stored_check = await read_object(existing_part['object_key'])
-                    if stored_check is None or len(stored_check) != declared_bytes or sha256_hex(stored_check) != client_sha256:
-                        return _err('audio_object_missing', 'Stored audio object could not be verified.', 404)
-                    return core.j({
-                        'ok': True,
-                        'part': part,
-                        'objectKey': existing_part['object_key'],
-                        'bytes': int(existing_part['bytes']),
-                        'durationMs': int(existing_part['duration_ms'] or duration_ms),
-                        'sha256': existing_part['sha256'],
-                        'captureStatus': 'finalized',
-                        'idempotent': True,
-                    }, headers=PRIVATE_HEADERS)
-                return _err('part_already_finalized', f'Speaking {part} recording is already finalized and immutable.', 409)
-
-            mime_type = declared_mime
-            if upload_id:
-                intent = await con.fetchrow(
-                    'SELECT * FROM upload_intents WHERE id = $1 FOR UPDATE',
-                    upload_id,
-                )
-                if not intent:
-                    return _err('upload_not_found', 'Audio upload intent not found.', 404)
-                if intent['user_id'] != user['id']:
-                    return _err('forbidden', 'Cannot finalize an upload intent belonging to another user.', 403)
-                if intent.get('speaking_attempt_id') and str(intent['speaking_attempt_id']) != str(aid):
-                    return _err('forbidden', 'Upload intent is bound to a different attempt.', 403)
-                if intent['status'] not in ('pending', 'finalized', 'attached'):
-                    return _err('upload_not_active', 'Audio upload intent is not active.', 409)
-                if object_key and object_key != intent['object_key']:
-                    return _err('object_key_mismatch', 'Provided objectKey does not match the upload intent.', 409)
-                object_key = intent['object_key']
-                mime_type = str(intent['mime_type'] or declared_mime).split(';', 1)[0].strip().lower()
-                if int(intent['size'] or 0) != declared_bytes:
-                    return _err('size_mismatch', 'Declared bytes do not match the upload intent size.', 409)
-
-            expected_prefix = f'speaking/attempts/{aid}/'
-            if not valid_key(object_key) or not object_key.startswith(expected_prefix):
-                return _err('forbidden_object_key', 'Object key must be scoped to the authenticated attempt.', 403)
-
-            # TASK 2: Fail closed if actual stored object is missing or unreadable in storage
-            raw_bytes = await read_object(object_key)
-            if raw_bytes is None:
-                return _err('audio_object_missing', 'Uploaded audio object does not exist in storage.', 404)
-
-            head = await head_object(object_key)
-            if head is not None:
-                head_mime = str(head.get('contentType') or '').split(';', 1)[0].strip().lower()
-                if head_mime and head_mime != 'application/octet-stream' and head_mime not in ALLOWED_SPEAKING_MIMES:
-                    return _err('invalid_content_type', f'Stored object has disallowed content type: {head_mime}.', 422)
-                if isinstance(head.get('size'), int) and int(head['size']) != len(raw_bytes):
-                    return _err('size_mismatch', 'Storage metadata size does not match stored object bytes.', 409)
-
-            actual_size = len(raw_bytes)
-            if actual_size <= 0 or actual_size < MIN_SPEAKING_AUDIO_BYTES:
-                return _err('empty_audio', 'Stored audio object is empty or truncated.', 400)
-            if actual_size > MAX_SPEAKING_AUDIO_BYTES:
-                return _err('file_too_large', 'Stored audio object exceeds maximum size.', 413)
-            if actual_size != declared_bytes:
-                return _err('size_mismatch', f'Stored byte length ({actual_size}) does not match declared size ({declared_bytes}).', 409)
-
-            actual_sha = sha256_hex(raw_bytes)
-            if actual_sha != client_sha256:
-                return _err('checksum_mismatch', 'Stored audio SHA-256 does not match client digest.', 409)
-
-            magic_err = _verify_audio_magic(raw_bytes, mime_type)
-            if magic_err:
-                return _err(magic_err, 'Stored audio object failed container signature verification.', 422)
-
+            error = await authorized_source(con, lock=True)
+            if error is not None:
+                return error
+            if source != (object_key, mime_type):
+                return _err('upload_changed', 'Audio upload changed during verification.', 409)
             if upload_id:
                 await con.execute(
                     "UPDATE upload_intents SET status = 'attached', finalized_at = COALESCE(finalized_at, NOW()), used_at = NOW() WHERE id = $1",

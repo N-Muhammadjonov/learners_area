@@ -84,6 +84,9 @@ def run(client, check, uid, password, con):
     assert foreign.post('/api/auth/login',json={'email':'other-student@browser.example.test','password':password},headers={'origin':'http://preview.test'}).status_code==200
     for path in ('/api/frontend/view?route='+route,'/api/listening/mcq/'+sid):
         r=foreign.get(path);assert r.status_code==404,(path,r.text);checks+=1
+    assert foreign.get('/api/frontend/view?'+urlencode({'route':lesson_route})).status_code==404
+    checks+=1
+    asyncio.run(con.execute('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2)',id('other-student'),id('course')))
     other_note=foreign.get('/api/frontend/view?'+urlencode({'route':lesson_route})).json()['data']['detail']['note']
     assert other_note=='';checks+=1
     teacher=TestClient(application,base_url='http://preview.test')

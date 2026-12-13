@@ -38,8 +38,8 @@ async def test_attendance_report_uses_held_roster_denominator_and_role_scope():
     row = {
         "group_id": uuid4(), "group_name": "Group A", "branch": "Namangan",
         "held_sessions": 3, "cancelled_sessions": 2, "scheduled_sessions": 1,
-        "eligible_marks": 8, "attended_marks": 5, "absent_marks": 1,
-        "excused_marks": 2, "not_marked": 0,
+        "eligible_marks": 11, "attended_marks": 5, "absent_marks": 1,
+        "excused_marks": 2, "not_marked": 3,
     }
     conn = ReadOnlyConnection([row])
     actor = uuid4()
@@ -47,10 +47,11 @@ async def test_attendance_report_uses_held_roster_denominator_and_role_scope():
         conn, actor, "teacher", branch="Namangan",
         start_date=date(2026, 11, 1), end_date=date(2026, 11, 15),
     )
-    assert report["denominatorPolicy"] == "held_sessions_only_excluding_excused"
+    assert report["denominatorPolicy"] == "held_sessions_only_present_late_absent"
     assert report["groups"][0]["attendanceRate"] == 5 / 6
     assert report["branches"][0]["attendanceRate"] == 5 / 6
     assert report["branches"][0]["cancelledSessions"] == 2
+    assert report["branches"][0]["notMarked"] == 3
     sql, params = conn.statements[0]
     assert "s.status='held'" in sql
     assert "academy_group_teachers" in sql

@@ -100,7 +100,8 @@ async def dashboard_sequential(req, con, uid):
         for skill,table in (('reading','reading_attempts'),('listening','listening_attempts'),('speaking','speaking_attempts'),('writing','writing_submissions')):
             counts[skill]=await read.read(skill+'Attempts',lambda table=table,skill=skill:con.fetchval(f'SELECT count(*)::int FROM {table} WHERE user_id=$1'+(' AND word_count>0' if skill=='writing' else ''),uid))
     upcoming=await read.read('nextLiveClass',lambda:con.fetchrow("SELECT l.id,l.title,l.scheduled_at FROM live_classes l JOIN courses c ON c.id=l.course_id WHERE c.slug='ielts' AND l.status='upcoming' ORDER BY l.scheduled_at LIMIT 1"))
-    assignments=await read.read('assignments',lambda:con.fetch("SELECT id,title,status,due_at FROM assignments WHERE target_user_id=$1 AND status<>'completed' ORDER BY due_at",uid))
+    from .browser_dashboard_snapshot import OPEN_TASKS
+    assignments=await read.read('assignments',lambda:con.fetch(OPEN_TASKS,uid))
     due=await read.read('vocabDue',lambda:con.fetchval('SELECT count(*)::int FROM user_vocabulary WHERE user_id=$1 AND next_review_at<=now()',uid))
     active_streak=await read.read('streak',lambda:streak(con,uid))
     async def legacy_last_activity():
@@ -314,6 +315,19 @@ async def live_classes(con, uid, user=None):
     }
 
 
+async def progress_region(con, uid, region):
+    if region == 'progressSummary':
+        return {region: await summary(con, uid)}
+    if region == 'progressStreak':
+        return {region: {'streak': await streak(con, uid)}}
+    if region == 'progressMocks':
+        return {region: await mocks(con, uid)}
+    if region == 'progressTrends':
+        from .browser_trends import trends
+        return {region: await trends(con, uid)}
+    raise HTTPException(400, 'invalid_region')
+
+
 async def read(req, user, path, q, region):
     db = await core.pool()
     uid = user['id']
@@ -335,16 +349,7 @@ async def read(req, user, path, q, region):
         if path == '/app/mocks':
             return {'mock': await mocks(con, uid)} if region == 'mock' else await mocks(con, uid)
         if path == '/app/progress':
-            if region == 'progressSummary':
-                return {region: await summary(con, uid)}
-            if region == 'progressStreak':
-                return {region: {'streak': await streak(con, uid)}}
-            if region == 'progressMocks':
-                return {region: await mocks(con, uid)}
-            if region == 'progressTrends':
-                from .browser_trends import trends
-                return {region: await trends(con, uid)}
-            raise HTTPException(400, 'invalid_region')
+            return await progress_region(con, uid, region)
         if path == '/app/assignments' and region == 'assignmentDetails':
             from .browser_staff_academic import ASSIGNMENT_RESPONSE_JOIN, ASSIGNMENT_EVALUATION_JOIN
             rows = await con.fetch(f"""SELECT a.id,r.id AS response_id,r.content,e.verdict FROM assignments a

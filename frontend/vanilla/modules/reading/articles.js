@@ -120,17 +120,27 @@ function mountExercise(context,article,t){
    const checkButton=doc.getElementById('im-check-btn');
    if(checkButton){
     let completionSaved=false,completionPending=false;
+    let submission, completionId;
     const progressMessage=doc.createElement('p');progressMessage.setAttribute('role','status');progressMessage.className='im-dict-meta';(doc.getElementById('im-score')??checkButton).after(progressMessage);
     checkButton.addEventListener('click',()=>{
      if(completionSaved||completionPending)return;
-     const answers=Array.from({length:article.questionCount},(_,index)=>{
+     const reviewed=[...doc.querySelectorAll('#im-review-body tr')];
+     const answers=reviewed.length===article.questionCount?reviewed.map(row=>{
+      const response=row.cells[1]?.textContent?.trim()??'';
+      return response==='—'?'':response.slice(0,500);
+     }):Array.from({length:article.questionCount},(_,index)=>{
       const fields=Array.from(doc.getElementsByName(`q${index+1}`));
       const selected=fields.filter(field=>field.matches('input[type=radio],input[type=checkbox]')?field.checked:true);
       return selected.map(field=>field.value?.trim()).filter(Boolean).join(', ').slice(0,500);
      });
      if(answers.some(answer=>!answer))return;
+     const nextSubmission=JSON.stringify(answers);
+     if(submission!==nextSubmission){
+      submission=nextSubmission;
+      completionId=globalThis.crypto?.randomUUID?.();
+     }
      completionPending=true;
-     void api.request(`/api/reading/articles/${encodeURIComponent(article.id)}/complete`,{method:'POST',body:{answers},keepalive:true}).then(()=>{completionSaved=true;if(!signal.aborted)progressMessage.textContent='';}).catch(()=>{if(!signal.aborted)progressMessage.textContent=t.progressSaveError;}).finally(()=>{completionPending=false;});
+     void api.request(`/api/reading/articles/${encodeURIComponent(article.id)}/complete`,{method:'POST',body:{answers,completionId},keepalive:true}).then(()=>{completionSaved=true;if(!signal.aborted)progressMessage.textContent='';}).catch(()=>{if(!signal.aborted)progressMessage.textContent=t.progressSaveError;}).finally(()=>{completionPending=false;});
     },{signal});
    }
    const titleRow=doc.querySelector('.im-dict-title-row'),wordsPanel=doc.querySelector('#im-dict-words');

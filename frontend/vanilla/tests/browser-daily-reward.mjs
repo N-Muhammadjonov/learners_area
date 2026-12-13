@@ -2,5 +2,12 @@
 export async function dismissDailyReward(page){
  await page.waitForLoadState('networkidle');
  const dialog=page.locator('[data-daily-reward]');
- if(await dialog.isVisible())await dialog.locator('.daily-reward-close').click();
+ try{
+  await dialog.waitFor({state:'visible',timeout:2000});
+ }catch(error){
+  if(error.name==='TimeoutError')return;
+  throw error;
+ }
+ await page.keyboard.press('Escape');
+ await dialog.waitFor({state:'hidden'});
 }

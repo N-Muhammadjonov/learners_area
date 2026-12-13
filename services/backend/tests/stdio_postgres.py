@@ -49,10 +49,16 @@ def decode(value, oid):
 
 
 class Transaction:
-    def __init__(self, con, readonly=False):self.con = con;self.readonly = readonly
+    def __init__(self, con, readonly=False, isolation=None):
+        self.con = con
+        self.begin = 'BEGIN' + {
+            None: '', 'read_committed': ' ISOLATION LEVEL READ COMMITTED',
+            'repeatable_read': ' ISOLATION LEVEL REPEATABLE READ',
+            'serializable': ' ISOLATION LEVEL SERIALIZABLE',
+        }[isolation] + (' READ ONLY' if readonly else '')
     async def __aenter__(self):
         self.depth = self.con.depth;self.con.depth += 1
-        await self.con.execute(('BEGIN READ ONLY' if self.readonly else 'BEGIN') if self.depth == 0 else f'SAVEPOINT probe_{self.depth}')
+        await self.con.execute(self.begin if self.depth == 0 else f'SAVEPOINT probe_{self.depth}')
         return self.con
     async def __aexit__(self, kind, value, trace):
         self.con.depth -= 1
@@ -65,7 +71,7 @@ class Connection:
     async def __aenter__(self):return self
     async def __aexit__(self, *args):return False
     def acquire(self):return self
-    def transaction(self, readonly=False):return Transaction(self, readonly)
+    def transaction(self, readonly=False, *, isolation=None):return Transaction(self, readonly, isolation)
     async def fetch(self, sql, *values):
         result = await asyncio.to_thread(exchange, 'query', sql, values)
         return [{field['name']: decode(row[field['name']], field['dataTypeID']) for field in result['fields']} for row in result['rows']]

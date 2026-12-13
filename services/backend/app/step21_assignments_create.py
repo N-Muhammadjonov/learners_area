@@ -5,8 +5,8 @@ from datetime import datetime
 from fastapi import APIRouter,Request
 from . import main as core
 from .db import row_to_dict
-from .assignable_content_port import KNOWN, live_target_sql
-from .step17_mcq_port import live
+from .assignable_content_port import KNOWN, assignable_target, live_target_sql
+from .writing_prompt_snapshot import live_prompt
 from .notification_events import notify_assignment_assigned
 router=APIRouter()
 
@@ -17,11 +17,11 @@ def issue(reason):
 def bad(issues,status=422):return core.j({'ok':False,'issues':issues},status)
 
 async def roster(con,actor,student):
-    row=await con.fetchrow('SELECT role FROM users WHERE id=$1',student)
+    row=await con.fetchrow("SELECT role FROM users WHERE id=$1 AND account_status='active' FOR SHARE",student)
     if not row or row['role']!='student':return 'not_a_student'
     if actor['role']=='owner':return None
-    allowed=await con.fetchval('''SELECT EXISTS(SELECT 1 FROM teacher_student_links
-      WHERE teacher_user_id=$1 AND student_user_id=$2)''',actor['id'],student)
+    allowed=await con.fetchval('''SELECT 1 FROM teacher_student_links
+      WHERE teacher_user_id=$1 AND student_user_id=$2 FOR SHARE''',actor['id'],student)
     return None if allowed else 'outside_roster'
 
 @router.post('/api/assignments')
@@ -58,32 +58,36 @@ async def assignments_create(req:Request):
                 if (module,typ) not in KNOWN:
                     return bad([{'code':'unknown_content_type','message':f'"{module}:{typ}" is not a known content type.','field':'reference'}])
                 if b.get('contentVersionId'):
-                    version=await con.fetchrow('SELECT * FROM content_versions WHERE id=$1',core.uuid_value(b['contentVersionId']))
+                    version=await con.fetchrow('SELECT * FROM content_versions WHERE id=$1 FOR SHARE',core.uuid_value(b['contentVersionId']))
                 else:
                     version=await con.fetchrow('''SELECT * FROM content_versions WHERE module=$1 AND content_type=$2 AND source_ref=$3
-                        AND status='published' ORDER BY version_no DESC LIMIT 1''',module,typ,source)
+                        AND status='published' AND publication_state='published' ORDER BY version_no DESC LIMIT 1 FOR SHARE''',module,typ,source)
                 if not version:return bad([{'code':'version_not_found','message':'That content revision does not exist (or has never been published).','field':'reference'}])
                 if version['module']!=module or version['content_type']!=typ or version['source_ref']!=source:
                     return bad([{'code':'version_identity_mismatch','message':'That revision belongs to different content.','field':'reference'}])
-                if version['status']!='published':
+                if version['status']!='published' or version['publication_state']!='published':
                     return bad([{'code':'version_not_published','message':'Only a published revision can be assigned to a learner.','field':'reference'}])
                 # The published revision owns the canonical table identity.
-                if version.get('target_id') or version.get('target_type'):
-                    sql=live_target_sql(version.get('target_type'))
-                    if not sql or not version.get('target_id') or not await con.fetchrow(sql,[version['target_id']]):
-                        return bad([{'code':'content_not_live','message':'That content is not open to learners.','field':'reference'}])
+                target_type = version['target_type']
+                if not assignable_target(module, typ, target_type, version['target_id']):
+                    return bad([{'code':'content_not_live','message':'The content reference is unavailable.','field':'reference'}])
+                sql = live_target_sql(target_type)
+                if not sql or not await con.fetchrow(sql + ' FOR SHARE', [version['target_id']]):
+                    return bad([{'code':'content_not_live','message':'That content is not open to learners.','field':'reference'}])
                 created=await con.fetchrow('''INSERT INTO assignments(title,description,instructions,created_by_user_id,target_user_id,
-                   module,content_type,source_ref,content_version_id,due_at,updated_at)
-                   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now()) RETURNING id''',
-                   title.strip(),description,instructions,user['id'],core.uuid_value(target),module,typ,source,version['id'],when)
+                   module,content_type,source_ref,content_version_id,due_at,related_writing_prompt_id,updated_at)
+                   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now()) RETURNING id''',
+                   title.strip(),description,instructions,user['id'],core.uuid_value(target),module,typ,source,version['id'],when,
+                   version['target_id'] if target_type=='writing_prompt' else None)
             else:
-                prompt=await con.fetchrow('''SELECT publication_state,publish_at FROM writing_prompts
-                  WHERE id=$1''',core.uuid_value(b['relatedWritingPromptId']))
-                if not prompt or not live(prompt):
+                prompt_id = core.uuid_value(b['relatedWritingPromptId'])
+                await con.fetchrow('SELECT id FROM writing_prompts WHERE id=$1 FOR SHARE',prompt_id)
+                prompt = await live_prompt(con,prompt_id)
+                if not prompt:
                     return bad([{'code':'content_not_live','message':'That writing prompt does not exist or is not open to learners, so it cannot be set as work.','field':'relatedWritingPromptId'}])
                 created=await con.fetchrow('''INSERT INTO assignments(title,description,instructions,created_by_user_id,target_user_id,
-                     related_writing_prompt_id,due_at) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *''',
-                     title,description,instructions,user['id'],core.uuid_value(target),core.uuid_value(b['relatedWritingPromptId']),when)
+                     related_writing_prompt_id,due_at,content_version_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *''',
+                     title,description,instructions,user['id'],core.uuid_value(target),prompt_id,when,prompt['version_id'])
             await con.execute('''INSERT INTO assignment_targets(assignment_id,student_user_id,due_at) VALUES($1,$2,$3)''',
                 created['id'],core.uuid_value(target),when)
             payload={'assignmentId':str(created['id']),'teacherId':str(user['id'])}

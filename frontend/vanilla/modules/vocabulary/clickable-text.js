@@ -100,7 +100,7 @@ export function clickableText(context,{text,sourceType='listening',sourceId,inli
  function open(i){if(!lexicalAssistance||signal.aborted||!wordNodes.has(i))return;if(active===i){close();return;}close();const anchor=wordNodes.get(i);if(!anchor)return;active=i;paint();const {word,occurrence}=target(i);if(verifiedOnly&&!occurrence)return;const popover=CONTEXTUAL_SOURCES.has(sourceType)?contextualWordPopover:wordPopover;popup=popover({...context,signal},{anchor,dict,word,sourceType,sourceId,occurrenceId:occurrence?.id,startChar:occurrence?.startChar??offsetBase+tokens[i].start,endChar:occurrence?.endChar??offsetBase+tokens[i].end,catalogueLookup,inlineContext:verifiedOnly&&occurrence?{definitionEn:occurrence.definitionEn,translationUz:occurrence.translationUz,partOfSpeech:occurrence.partOfSpeech}:null,onSavedStatus:saved=>markSaved(i,saved),onClose:()=>close(true)});}
  function cancelHold(){clearTimeout(hold);hold=null;}
  listen(region,'pointerdown',e=>{clearTimeout(pending);cancelHold();close();gesture={x:e.clientX,y:e.clientY,started:Date.now(),cancelled:e.button!==0};
-  const pressed=e.target instanceof Element?e.target.closest('[data-token]'):null;
+  const pressed=e.target?.closest?.('[data-token]');
   if(lexicalAssistance&&doubleClickLookup&&e.button===0&&pressed&&wordNodes.has(Number(pressed.dataset.token))&&region.contains(pressed)){const index=Number(pressed.dataset.token);hold=setTimeout(()=>{hold=null;if(gesture?.cancelled||signal.aborted)return;hideControl();window.getSelection()?.removeAllRanges();open(index);},3000);}
  },signal);
  listen(region,'pointermove',e=>{if(gesture&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>8){gesture.cancelled=true;cancelHold();}},signal);
@@ -160,7 +160,7 @@ export function clickableText(context,{text,sourceType='listening',sourceId,inli
  }
  listen(region,'mouseup',capture,signal);listen(region,'keyup',capture,signal);
  listen(region,'keydown',e=>{if(e.key==='Escape'){if(selection)hideControl();else close(true);return;}if(!lexicalAssistance||e.target!==region||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();const previous=cursor===null?-1:words.indexOf(cursor),next=e.key==='Home'?0:e.key==='End'?words.length-1:e.key==='ArrowRight'?Math.min(words.length-1,previous+1):Math.max(0,previous-1);if(words[next]!=null){cursor=words[next];paint();wordNodes.get(cursor)?.scrollIntoView?.({block:'nearest',inline:'nearest'});}}else if(e.key==='Enter'&&words.length){e.preventDefault();open(cursor??words[0]);}},signal);
- listen(document,'keydown',e=>{if(e.key==='Escape'&&active!==null)close(true);},signal);listen(document,'pointerdown',e=>{if(e.target instanceof Element&&!region.contains(e.target)&&!e.target.closest('[data-word-popover]'))close();},signal);
+ listen(document,'keydown',e=>{if(e.key==='Escape'&&active!==null)close(true);},signal);listen(document,'pointerdown',e=>{if(e.target?.nodeType===1&&!region.contains(e.target)&&!e.target.closest('[data-word-popover]'))close();},signal);
  signal.addEventListener('abort',()=>{clearTimeout(pending);cancelHold();popup?.stop();hideControl();},{once:true});
  return {node:host,stop(){own.abort();}};
 }

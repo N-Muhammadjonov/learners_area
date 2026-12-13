@@ -153,7 +153,7 @@ async def retention_create(req:Request):
      VALUES($1,1,$2,$3,$4::jsonb,$5) RETURNING id''',tid,text,count,json.dumps(structure),u['id'])
    await con.execute('UPDATE retention_texts SET current_version_id=$2,updated_at=NOW() WHERE id=$1',tid,vid)
    await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-    VALUES($1,'retention_text.created','retention_text',$2,$3::jsonb)''',u['id'],tid,
+    VALUES($1,'retention_text.created','retention_text',$2,$3::jsonb)''',u['id'],str(tid),
     json.dumps({'level':b['level'],'label':label,'version':1,'wordCount':count}))
  return core.j({'ok':True,'textId':str(tid),'versionId':str(vid),'internalLabel':label,'wordCount':count})
 
@@ -178,9 +178,25 @@ async def retention_version(req:Request,id:str):
    no=int(await con.fetchval('SELECT coalesce(max(version_number),0)::int FROM retention_text_versions WHERE retention_text_id=$1',uid))+1
    vid=await con.fetchval('''INSERT INTO retention_text_versions(retention_text_id,version_number,body_text,word_count,scoring_structure,created_by_user_id)
      VALUES($1,$2,$3,$4,$5::jsonb,$6) RETURNING id''',uid,no,text,count,json.dumps(structure),u['id'])
+   # Occurrence offsets belong to one exact body. Preserve resolved senses
+   # and unresolved spans for rubric-only revisions, with fresh row IDs.
+   if row['current_version_id']:
+    await con.execute("""INSERT INTO lexical_occurrences (
+        source_type, retention_text_version_id, lexeme_id, lexical_unit_id,
+        segment_key, section_number, surface_form, start_char, end_char,
+        start_ms, end_ms, sentence_text, occurrence_type, is_target_vocabulary,
+        resolution_status, resolution_source)
+      SELECT 'retention', $2, o.lexeme_id, o.lexical_unit_id,
+        o.segment_key, o.section_number, o.surface_form, o.start_char, o.end_char,
+        o.start_ms, o.end_ms, o.sentence_text, o.occurrence_type, o.is_target_vocabulary,
+        o.resolution_status, o.resolution_source
+      FROM retention_text_versions previous
+      JOIN lexical_occurrences o ON o.retention_text_version_id=previous.id
+      WHERE previous.id=$1 AND previous.retention_text_id=$3 AND previous.body_text=$4
+        AND o.source_type='retention'""",row['current_version_id'],vid,uid,text)
    await con.execute('UPDATE retention_texts SET current_version_id=$2,updated_at=NOW() WHERE id=$1',uid,vid)
    await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-    VALUES($1,'retention_text.version_created','retention_text',$2,$3::jsonb)''',u['id'],uid,
+    VALUES($1,'retention_text.version_created','retention_text',$2,$3::jsonb)''',u['id'],str(uid),
     json.dumps({'level':row['level'],'label':row['internal_label'],'version':no,'wordCount':count}))
  return core.j({'ok':True,'versionId':str(vid),'versionNumber':no,'wordCount':count,'internalLabel':row['internal_label']})
 

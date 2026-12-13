@@ -5,6 +5,18 @@ from zoneinfo import ZoneInfo
 from .browser_summary import STREAK_SQL
 
 
+# Target rows are authoritative, including their individual deadlines.
+# Only legacy assignments without any target rows use the parent recipient.
+OPEN_TASKS = """SELECT a.id,a.title,t.status,COALESCE(t.due_at,a.due_at) AS due_at
+    FROM assignment_targets t JOIN assignments a ON a.id=t.assignment_id
+    WHERE t.student_user_id=$1 AND t.status<>'completed'
+    UNION ALL
+    SELECT a.id,a.title,a.status,a.due_at FROM assignments a
+    WHERE a.target_user_id=$1 AND a.status<>'completed'
+      AND NOT EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id)
+    ORDER BY due_at,id"""
+
+
 SQL="""SELECT jsonb_build_object(
  'profile',(SELECT to_jsonb(p) FROM (SELECT target_band FROM onboarding_profiles WHERE user_id=$1) p),
  'evaluation',(SELECT to_jsonb(e) FROM (SELECT overall_estimate,weaknesses FROM evaluations WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1) e),
@@ -14,7 +26,7 @@ SQL="""SELECT jsonb_build_object(
    'speaking',(SELECT count(*)::int FROM speaking_attempts WHERE user_id=$1),
    'writing',(SELECT count(*)::int FROM writing_submissions WHERE user_id=$1 AND word_count>0)),
  'upcoming',(SELECT to_jsonb(l) FROM (SELECT l.id,l.title,l.scheduled_at FROM live_classes l JOIN courses c ON c.id=l.course_id WHERE c.slug='ielts' AND l.status='upcoming' ORDER BY l.scheduled_at LIMIT 1) l),
- 'assignments',(SELECT coalesce(jsonb_agg(a),'[]'::jsonb) FROM (SELECT id,title,status,due_at FROM assignments WHERE target_user_id=$1 AND status<>'completed' ORDER BY due_at) a),
+ 'assignments',(SELECT coalesce(jsonb_agg(a),'[]'::jsonb) FROM ("""+OPEN_TASKS+""") a),
  'due',(SELECT count(*)::int FROM user_vocabulary WHERE user_id=$1 AND next_review_at<=now()),
  'streak',("""+STREAK_SQL+"""),
  'last',(SELECT to_jsonb(latest) FROM (

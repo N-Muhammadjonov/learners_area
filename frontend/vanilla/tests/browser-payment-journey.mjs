@@ -7,7 +7,7 @@ import {chromium} from 'playwright-core';
 const origin=process.env.ACADEMY_UX_ORIGIN;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
 const input=JSON.parse(readFileSync(0,'utf8'));
-const directory=resolve('docs/verification/academy-ux/journey');mkdirSync(directory,{recursive:true});
+const directory=resolve(process.env.ACADEMY_UX_OUTPUT||'docs/verification/academy-ux','journey');mkdirSync(directory,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox']});
 const contexts=[],results=[],errors=[];
 async function open(role,locale='uz',width=390){

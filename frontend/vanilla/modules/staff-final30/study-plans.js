@@ -75,9 +75,9 @@ function detailView(ctx,data){
     el('div',{class:'card p-4 space-y-3'},
       el('h2',{class:'font-semibold text-xl'},currentText(ctx,{
         state:plan.state,currentDay:plan.currentDay,totalDays:plan.totalDays})),
-      el('p',{},day.date+' · '+completed+'/6 '+
+      el('p',{},day.date+' · '+completed+'/'+day.tasks.length+' '+
         label(ctx,'mashq bajarilgan','exercises completed')),
-      el('progress',{max:6,value:completed,'aria-label':label(ctx,'Kunlik progress','Daily progress')}),
+      el('progress',{max:day.tasks.length,value:completed,'aria-label':label(ctx,'Kunlik progress','Daily progress')}),
       el('ul',{class:'grid gap-2 sm:grid-cols-2','data-staff-plan-task-list':''},
         day.tasks.map(task=>el('li',{
           class:'border rounded-lg border-ink-100 p-3 flex justify-between gap-2',
@@ -92,7 +92,7 @@ function detailView(ctx,data){
           el('strong',{},label(ctx,'Kun ','Day ')+row.day),
           el('small',{class:'block text-ink-500'},row.date),
           el('small',{class:'block text-ink-500'},stateLabel(ctx,row.status)),
-          el('span',{class:'block'},String(row.tasks.filter(t=>t.status==='completed').length)+'/6'))))));
+          el('span',{class:'block'},String(row.tasks.filter(t=>t.status==='completed').length)+'/'+row.tasks.length))))));
 }
 export const mount=mountStaff({
   name:'management-study-plans',roles,

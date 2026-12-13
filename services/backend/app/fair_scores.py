@@ -38,7 +38,7 @@ WHERE a.user_id=$1 AND a.status IN ('submitted','reviewed') AND a.submitted_at I
 UNION ALL
 SELECT 'mocks',a.id::text,COALESCE(NULLIF(to_jsonb(t)->>'source_ref',''),'id:'||a.mock_test_id::text,NULLIF(a.mock_snapshot->>'sourceRef','')),a.finished_at,a.estimated_band::float8,NULL::float8,NULL::float8
 FROM mock_attempts a LEFT JOIN mock_tests t ON t.id=a.mock_test_id
-WHERE a.user_id=$1 AND a.status='submitted' AND a.finished_at IS NOT NULL AND a.estimated_band IS NOT NULL
+WHERE a.user_id=$1 AND a.status IN ('submitted','completed','published') AND a.finished_at IS NOT NULL AND a.estimated_band IS NOT NULL
 """
 
 def valid_score(r):

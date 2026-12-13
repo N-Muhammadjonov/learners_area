@@ -76,10 +76,12 @@ def run(con,client,check,uid,password):
     fallback=next(r for r in second['rows'] if r['id']==id('listening-lesson'))
     assert fallback['hasMedia'] and fallback['hasTeacherNotes'];checks+=4
 
+    from app.step17_mcq_port import mcq_source_day
     # Global MCQ totals survive a page without the completed first day.
     sql('''INSERT INTO listening_tests(id,created_by_user_id,title,audio_type,audio_url,publication_state,program_ref,program_ordinal)
       SELECT ('20000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1,'Page day '||n,'audio','/api/resources/listening/fixture.mp3',
-        'published','listening-mcq-program',n FROM generate_series(2,26) n''',id('teacher'))
+        'published','listening-mcq-program',src FROM unnest($2::int[]) WITH ORDINALITY AS days(src,n)''',
+        id('teacher'),[mcq_source_day(day) for day in range(2,27)])
     program=view('/app/listening/mcq?page=2')
     assert program['page']==2 and [d['day'] for d in program['days']]==[25,26]
     assert program['progress']=={'daysPublished':26,'daysCompleted':1,'questionsPublished':5,'questionsCompleted':5};checks+=2

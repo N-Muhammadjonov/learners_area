@@ -32,6 +32,13 @@ from app import mock_system_port as msp
 from app.mock_scoring_engine import sha256_hex
 
 
+def webm_tone(hz=440):
+    # A real non-seekable MediaRecorder-like WebM, without duration metadata.
+    import subprocess
+    return subprocess.check_output(['ffmpeg','-nostdin','-v','error','-f','lavfi',
+        '-i',f'sine=frequency={hz}:duration=1','-c:a','libopus','-f','webm','pipe:1'])
+
+
 class FakeRequest:
     def __init__(self, body=None, headers=None, query_params=None):
         self._body = body
@@ -353,7 +360,7 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
         corrupt/non-audio fails (422), cross-user access fails (403), and repeated finalize is idempotent.
         """
         self.db.enter_section('speaking')
-        valid_webm = b'\x1a\x45\xdf\xa3' + (b'OPUS-SPEECH-FRAME-DATA-' * 6)
+        valid_webm = webm_tone()
         valid_sha = sha256_hex(valid_webm)
 
         # 1. Unauthenticated request is rejected with 401
@@ -493,6 +500,7 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
         fin_payload = json.loads(r_fin.body)
         self.assertEqual(fin_payload['captureStatus'], 'finalized')
         self.assertEqual(fin_payload['sha256'], valid_sha)
+        self.assertAlmostEqual(fin_payload['durationMs'],1000,delta=10)
         finalized_part = self.db.speaking_audio[(self.attempt_id, 'P1')]
         self.assertEqual(finalized_part['capture_status'], 'finalized')
         self.assertIsNotNone(finalized_part['finalized_at'])
@@ -749,11 +757,7 @@ class TestCriticalMockRepairsBackend(unittest.TestCase):
 
         self.db.enter_section('speaking')
         # 1. Upload and finalize WebM fixture bytes for P1, P2, P3
-        part_blobs = {
-            'P1': b'\x1a\x45\xdf\xa3' + (b'REAL-OPUS-PART1-SPEECH-AUDIO-BYTES-' * 5),
-            'P2': b'\x1a\x45\xdf\xa3' + (b'REAL-OPUS-PART2-CUE-CARD-SPEECH-BYTES-' * 6),
-            'P3': b'\x1a\x45\xdf\xa3' + (b'REAL-OPUS-PART3-DISCUSSION-SPEECH-BYTES-' * 5),
-        }
+        part_blobs = {f'P{i}': webm_tone(330*i) for i in range(1,4)}
         for part_code, raw_audio in part_blobs.items():
             digest = sha256_hex(raw_audio)
             r_int = asyncio.run(msp.create_mock_speaking_upload_intent(

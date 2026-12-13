@@ -313,7 +313,8 @@ def part2_baseline(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_part2_release_preserves_history_and_rehearses_all_five_migrations(
+@pytest.mark.parametrize("journey", ["20261211193533"], indirect=True)
+async def test_part2_release_preserves_history_and_rehearses_all_seven_migrations(
     part2_baseline, journey, pg_bin: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     conn, _ = journey
@@ -341,8 +342,41 @@ async def test_part2_release_preserves_history_and_rehearses_all_five_migrations
         assert await conn.fetchval("SELECT to_regclass('public.mock_grading_revisions_current_uq')") is None
     result = await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part2')
     assert result['result'] == 'applied' and result['restore_rehearsal'] == 'passed'
-    assert result['verification']['part2_migrations'] == 5
-    assert await conn.fetchval('SELECT count(*) FROM supabase_migrations.schema_migrations') == 6
+    assert result['verification']['part2_migrations'] == 7
+    assert await conn.fetchval('SELECT count(*) FROM supabase_migrations.schema_migrations') == 8
     assert await learning.upgrade(conn) == []
     assert (await release.release(PROJECT, ACCOUNT, 'fixture', pg_bin, scope='part2'))['result'] == 'already_applied'
     assert storage.uploads == 1
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("journey", ["20261211193533"], indirect=True)
+async def test_existing_five_version_deployment_requires_both_additions(journey, monkeypatch):
+    conn, _ = journey
+    await conn.execute("""CREATE SCHEMA supabase_migrations;
+        CREATE TABLE supabase_migrations.schema_migrations (version text PRIMARY KEY, name text, statements text[])""")
+    files = learning.migration_files()
+    assert len(files) == 7
+    docker = (BACKEND / 'Dockerfile').read_text()
+    for name, digest, sql in files:
+        assert f'COPY supabase/migrations/{name} ./supabase/migrations/{name}' in docker
+    for name, digest, sql in files[5:]:
+        assert (BACKEND / 'migrations' / name).read_text() == sql
+    for name, _, sql in files[:5]:
+        version, label = Path(name).stem.split('_', 1)
+        await conn.execute("INSERT INTO supabase_migrations.schema_migrations VALUES ($1,$2,$3)",version,label,[sql])
+    pending = [row[0] for row in files[5:]]
+    assert await learning.upgrade(conn) == pending
+    with monkeypatch.context() as broken:
+        name, digest, sql = files[-1]
+        broken.setattr(learning, 'migration_files', lambda: [*files[:-1], (name, digest, sql + '\nSELECT 1/0;')])
+        with pytest.raises(asyncpg.DivisionByZeroError):
+            await learning.upgrade(conn, apply=True)
+    assert await learning.upgrade(conn) == pending
+    assert not await conn.fetchval("SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='writing_feedback_half_bands')")
+    assert await learning.upgrade(conn, apply=True) == pending
+    assert (await learning.verify_upgrade(conn))['part2_migrations'] == 7
+    assert await learning.upgrade(conn, apply=True) == []
+    assert await conn.fetchval("SELECT count(*) FROM supabase_migrations.schema_migrations") == 7
+    await conn.execute("ALTER TABLE study_plan_30_cycles DROP COLUMN repair_revision")
+    with pytest.raises(ValueError, match="schema verification failed"):
+        await learning.verify_upgrade(conn)

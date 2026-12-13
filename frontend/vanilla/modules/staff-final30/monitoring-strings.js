@@ -1,6 +1,9 @@
 import {STATS_EN,STATS_UZ} from './statistics-strings.js';
 
 export const ACADEMIC_EN={
+ assignmentMaterial:'Published material',chooseMaterial:'Select material',choosePrompt:'Choose a Writing prompt',
+ assignmentLinkHelp:'Select published material or a Writing prompt to save this assignment.',
+ materialVersionHelp:'The student receives the selected version of the material.',
  title:'Assigned students',homework:'Homework matrix',homeworkBody:'Filter assignments by student, module, status and due date; review authoritative per-student progress.',
  teacherScope:'Students explicitly assigned to you',ownerScope:'All centre students',
  visitTimeNote:'Website presence and visit duration are not active study time.',online:'Online now',offline:'Offline',neverSeen:'No website visit recorded',lastSeen:'Last website visit',websiteTime:'Website visit time',currentVisit:'Current visit',totalWebsiteTime:'Recorded website visit time',
@@ -15,6 +18,9 @@ export const ACADEMIC_EN={
  centreActive:'Active student accounts',onlineStudents:'Students online now',academicallyActiveStudents:'Academically active students',presenceNote:'Online means a site heartbeat within 90 seconds; it is not study time.',recordedActivity:'Students with recorded academic activity in the selected period',recordsInRange:'Recorded activity rows',writingSubmissions:'Writing submissions in the selected period',dailyActivity:'Recorded academic activity · selected period (last 7 days by default)',modulePerformance:'Recorded module performance',needsAttention:'Needs attention',lastAcademic:'Last recorded academic activity',noAttention:'No overdue assignments or unreviewed Writing submissions found.',completionRate:'Assignment completion',
 };
 export const ACADEMIC_UZ={
+ assignmentMaterial:'Nashr qilingan material',chooseMaterial:'Materialni tanlang',choosePrompt:'Writing mavzusini tanlang',
+ assignmentLinkHelp:'Topshiriqni saqlash uchun nashr qilingan material yoki Writing mavzusini tanlang.',
+ materialVersionHelp:'O‘quvchi materialning siz tanlagan versiyasini oladi.',
  title:'Biriktirilgan talabalar',homework:'Uy vazifalari jadvali',homeworkBody:'Topshiriqlarni talaba, modul, holat va muddat bo‘yicha saralang; har bir talabaning haqiqiy holatini ko‘ring.',
  teacherScope:'Sizga aniq biriktirilgan talabalar',ownerScope:'Markazdagi barcha talabalar',
  visitTimeNote:'Saytga kirish va tashrif davomiyligi faol o‘qish vaqti hisoblanmaydi.',online:'Hozir onlayn',offline:'Oflayn',neverSeen:'Saytga kirish qayd etilmagan',lastSeen:'Saytga oxirgi kirish',websiteTime:'Saytdagi tashrif vaqti',currentVisit:'Joriy tashrif',totalWebsiteTime:'Qayd etilgan jami sayt tashrifi',

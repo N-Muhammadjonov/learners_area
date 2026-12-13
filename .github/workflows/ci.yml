@@ -44,7 +44,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends postgresql-17 postgresql-client-17
+          sudo apt-get install -y --no-install-recommends postgresql-17 postgresql-client-17 ffmpeg
       - name: TypeScript and bounded validation contracts
         run: |
           npm run typecheck
@@ -70,24 +70,48 @@ jobs:
           test -n "$CHROMIUM_EXECUTABLE"
           cd services/backend
           python -m pytest -q -s --timeout=100 tests/rescue_browser_journey.py
+      - name: Prepare isolated Retention and upload database
+        run: |
+          node --input-type=module <<'JS'
+          import pg from 'pg';
+          import {applyTestMigrations} from './scripts/apply-test-migrations.mjs';
+          const local = {host:'127.0.0.1', port:55439, user:'coin_qa', password:'coin_qa_local'};
+          const admin = new pg.Client({...local,database:'coin_qa'});
+          await admin.connect();
+          try {
+            await admin.query('CREATE DATABASE part3_qa');
+            await admin.query("DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='postgres') THEN CREATE ROLE postgres NOLOGIN; END IF; END $$");
+          } finally { await admin.end(); }
+          const db = new pg.Client({...local,database:'part3_qa'});
+          await db.connect();
+          try {
+            await applyTestMigrations({exec:sql=>db.query(sql)}, process.cwd(), {academyAudit:true});
+          } finally { await db.end(); }
+          JS
       - name: Full backend suite
+        env:
+          PART3_POSTGRES_DSN: postgres://coin_qa:coin_qa_local@127.0.0.1:55439/part3_qa
         working-directory: services/backend
         run: python -m pytest -q --timeout=90 -ra
       - name: Academy role screenshots with PostgreSQL
         env:
           ACADEMY_UX_STAGE: after
-          ACADEMY_UX_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ACADEMY_UX_OUTPUT: ${{ runner.temp }}/academy-ux
         run: |
+          export ACADEMY_UX_SOURCE_SHA="$(git rev-parse HEAD)"
           export CHROMIUM_EXECUTABLE="$(command -v google-chrome || command -v chromium)"
           test -n "$CHROMIUM_EXECUTABLE"
           cd services/backend
           python -m pytest -q -s --timeout=220 tests/academy_ux_browser.py
+      - name: Validate Academy browser evidence
+        run: |
+          python scripts/academy_ux_evidence.py "$RUNNER_TEMP/academy-ux" "$(git rev-parse HEAD)"
+          python scripts/academy_ux_evidence.py "$RUNNER_TEMP/academy-ux" "$(git rev-parse HEAD)" --check
       - name: Academy browser evidence
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: academy-ux-personas
-          path: docs/verification/academy-ux/
+          path: ${{ runner.temp }}/academy-ux/
           if-no-files-found: error
           retention-days: 30
   frontend:

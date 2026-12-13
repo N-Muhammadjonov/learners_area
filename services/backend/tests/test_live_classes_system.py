@@ -1896,10 +1896,22 @@ async def main():
     notif_task = asyncio.create_task(poll_notifications())
     config = uvicorn.Config(core.app, host="127.0.0.1", port=port, log_level="error", ws="wsproto")
     server = uvicorn.Server(config)
+    async def announce_port():
+        while not server.started:
+            await asyncio.sleep(0.01)
+        # Only publish the OS-assigned port after the listener is ready.
+        path = os.path.join(os.path.dirname(db_path), worker_name + ".port")
+        with open(path + ".tmp", "w") as ready:
+            ready.write(str(server.servers[0].sockets[0].getsockname()[1]))
+        os.replace(path + ".tmp", path)
+
+    readiness = asyncio.create_task(announce_port())
     try:
         await server.serve()
     finally:
+        readiness.cancel()
         notif_task.cancel()
+        await asyncio.gather(readiness, notif_task, return_exceptions=True)
 
 asyncio.run(main())
 """
@@ -1931,8 +1943,8 @@ asyncio.run(main())
                 c.execute("INSERT INTO enrollments VALUES (?,?)", (str(CLASS_A_ID), str(STUDENT_1_ID)))
                 c.execute("INSERT INTO enrollments VALUES (?,?)", (str(CLASS_B_ID), str(STUDENT_2_ID)))
 
-            port_a = _free_tcp_port()
-            port_b = _free_tcp_port()
+            # Let both workers bind their actual ports without a free-port race.
+            port_a = port_b = 0
             env = {**os.environ, "PYTHONPATH": str(pathlib.Path(__file__).resolve().parents[1])}
             proc_a = subprocess.Popen([sys.executable, script_path, db_path, str(port_a), "worker-a"], env=env)
             proc_b = subprocess.Popen([sys.executable, script_path, db_path, str(port_b), "worker-b"], env=env)
@@ -1946,7 +1958,24 @@ asyncio.run(main())
             client_b_other = RealTCPWebSocketClient("127.0.0.1", port_b, f"/api/live-classes/{CLASS_B_ID}/ws", tok_s2)
 
             try:
-                # Wait for both worker processes to accept TCP connections
+                async def bound_port(process, name):
+                    path = pathlib.Path(tmpdir) / (name + ".port")
+                    deadline = time.monotonic() + 20
+                    while not path.exists():
+                        if process.poll() is not None:
+                            raise AssertionError(f"{name} exited before startup: {process.returncode}")
+                        if time.monotonic() >= deadline:
+                            raise AssertionError(f"{name} did not start within 20 seconds")
+                        await asyncio.sleep(0.025)
+                    return int(path.read_text())
+
+                # Count WebSocket handshakes separately from Python imports and startup.
+                port_a, port_b = await asyncio.gather(
+                    bound_port(proc_a, "worker-a"), bound_port(proc_b, "worker-b")
+                )
+                assert 0 < port_a != port_b and port_b > 0
+                client_a.port = port_a
+                client_b.port = client_b_other.port = port_b
                 for _ in range(60):
                     try:
                         if await client_a.connect(timeout=0.5):

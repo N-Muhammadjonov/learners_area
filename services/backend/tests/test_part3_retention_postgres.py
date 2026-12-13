@@ -19,7 +19,7 @@ async def test_retention_plan_identity_and_replay(monkeypatch):
     monkeypatch.setenv("AUTH_SECRET", "local-retention-test-secret-12345")
     monkeypatch.setenv("RETENTION_BATCH_SIZE", "500")
     now = datetime.now(timezone.utc)
-    owner = uuid4()
+    owner = None
     con = await asyncpg.connect(DSN)
     rival = await asyncpg.connect(DSN)
 
@@ -34,17 +34,22 @@ async def test_retention_plan_identity_and_replay(monkeypatch):
         async with con.transaction(isolation="repeatable_read", readonly=True):
             return await run_policy(con, True, owner, now=now)
 
-    async def apply(token, actor=owner, apply_time=now):
+    async def apply(token, actor=None, apply_time=now):
         async with con.transaction():
-            return await run_policy(con, False, actor, now=apply_time, preview_token=token)
+            return await run_policy(con, False, owner if actor is None else actor, now=apply_time, preview_token=token)
 
     def affected(result):
         return next(r["affected"] for r in result["results"] if r["rule"] == "learning_history")
 
     try:
-        await con.execute(
-            "INSERT INTO users(id,name,role,account_status) VALUES ($1,'Retention fixture','owner','active')", owner,
-        )
+        # Deleting the sole active owner is forbidden even in a migrated
+        # fixture. Reuse only the owner created by this test on a repeat run.
+        owner = await con.fetchval("""SELECT id FROM users WHERE name='Retention fixture'
+            AND role='owner' AND account_status='active'""")
+        if owner is None:
+            owner = await con.fetchval("""INSERT INTO users(id,name,role,account_status)
+                VALUES ($1,'Retention fixture','owner','active') RETURNING id""", uuid4())
+        assert owner is not None
         for count in (0, 1, 499, 500, 501, 1200):
             await stage(count)
             plan = await preview()
@@ -83,6 +88,6 @@ async def test_retention_plan_identity_and_replay(monkeypatch):
         assert await con.fetchval("SELECT count(*) FROM activity_events WHERE user_id=$1", owner) == 2
         assert affected(await apply(token)) == 2
     finally:
-        await con.execute("DELETE FROM activity_events WHERE user_id=$1", owner)
+        await con.execute("DELETE FROM activity_events WHERE user_id=$1 AND type='RETENTION_PART3_FIXTURE'", owner)
         await con.close()
         await rival.close()

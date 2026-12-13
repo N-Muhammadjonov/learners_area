@@ -68,7 +68,7 @@ export function questionCard(context,{dict,question,group,value,onChange,inputId
  const choices=question.options&&question.options.length>0?question.options:(group?.sharedChoices??[]);
  const showFull=!isTernary&&!isMulti&&!isText&&choices.length>0&&!lettersOnly(choices);
  const showChips=!isTernary&&!isMulti&&!isText&&choices.length>0&&lettersOnly(choices);
- const hint=/(?:ONE|TWO|THREE|FOUR|[1-9])\s+WORDS?/i.test(group?.instructionsText??'')?null:constraintLabel(constraint,t);
+ const hint=(constraint.source_multi_group && !isMulti) || /(?:ONE|TWO|THREE|FOUR|[1-9])\s+WORDS?/i.test(group?.instructionsText??'')?null:constraintLabel(constraint,t);
  const number=question.questionNo??question.order;
  const parts=isText?question.questionText.split(/_{3,}/):[question.questionText];
  const inline=isText&&parts.length>1;

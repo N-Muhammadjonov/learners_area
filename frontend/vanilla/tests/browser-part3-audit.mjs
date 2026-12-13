@@ -224,6 +224,8 @@ try {
   await page.evaluate(()=>{
    Object.defineProperties(HTMLMediaElement.prototype,{
     paused:{get(){return !this.fixturePlaying;}},
+    readyState:{get(){return 4;}},
+    seekable:{get(){return {length:1,start:()=>0,end:()=>60};}},
     currentTime:{get(){return this.fixtureTime??0;},set(value){this.fixtureTime=value;}},
    });
    HTMLMediaElement.prototype.play=function(){
@@ -466,11 +468,74 @@ try {
    return false;
   }});
  }
- await check('Mock section transition releases a playing Listening audio element',async page=>{
+ for(const mode of ['range','full','invalid']){
+  const actions=[],reads=[];
+  await check('Mock single recording reload: '+mode,async page=>{
+   await mockBoot(page);
+   const audio=page.locator('[data-mock-audio-player]');
+   if(mode==='invalid'){
+    await page.getByRole('button',{name:'Retry audio',exact:true}).waitFor();
+    assert.equal(await audio.evaluate(a=>a.paused),true);
+    assert.deepEqual(actions.map(p=>p.action),['resume','interrupt']);
+    assert.equal(actions.at(-1).positionMs,1500);
+    assert.equal(reads.filter(r=>r==='fetch').length,1);
+    return;
+   }
+   await page.locator('[data-mock-listening-status="playing"]').waitFor();
+   const pos=await audio.evaluate(a=>[a.currentTime,a.currentSrc.startsWith('blob:'),a.paused]);
+   assert(pos[0]>=1.45&&pos[0]<3,'Unexpected position: '+pos[0]);
+   assert.deepEqual(pos.slice(1),[mode==='full',false]);
+   assert.equal(reads.filter(r=>r==='fetch').length,mode==='full'?1:0);
+   assert.equal(actions[0].action,'resume');
+   assert.equal(actions[0].positionMs,1500);
+  },{routes:async(route,url)=>{
+   if(url.pathname===draftPath){
+    const snapshot=mockSnapshot(),section=snapshot.attempt.sections[0];
+    Object.assign(section,{skill:'listening',playback:{status:'interrupted',positionMs:1500},
+     material:{...listeningMaterial,questions:Array.from({length:40},(_,i)=>({
+      id:'item-'+(i+1),questionNo:i+1,sectionNo:Math.floor(i/10)+1,
+      type:'short_answer',questionText:'Practice question '+(i+1),
+     }))}});
+    await route.fulfill({json:snapshot});return true;
+   }
+   if(url.pathname==='/fixture-audio.wav'){
+    const type=route.request().resourceType();
+    reads.push(type);
+    if(mode==='invalid'&&type==='fetch'){
+     await route.fulfill({status:200,body:'not audio',contentType:'text/html'});return true;
+    }
+    const ranged=mode==='range';
+    await route.fulfill({status:ranged?206:200,body:wav,contentType:'audio/wav',
+     headers:ranged?{'Accept-Ranges':'bytes','Content-Range':'bytes 0-'+(wav.length-1)+'/'+wav.length}:{}});
+    return true;
+   }
+   if(url.pathname===draftPath+'/listening/playback'){
+    const action=route.request().postDataJSON();actions.push(action);
+    await route.fulfill({json:{playback:{status:action.action==='interrupt'?'interrupted':'playing',positionMs:action.positionMs}}});return true;
+   }
+   return false;
+  }});
+ }
+ for(const blocked of [false,true]){
+ await check('Mock section transition releases a playing Listening audio element'+(blocked?' after user activation':''),async page=>{
+  if(blocked)await page.evaluate(()=>{
+   const play=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(...args){
+    if(!this.hasAttribute('data-mock-audio-player'))return play.apply(this,args);
+    HTMLMediaElement.prototype.play=play;
+    return Promise.reject(new DOMException('Autoplay blocked','NotAllowedError'));
+   };
+  });
   await mockBoot(page);
   const audio=page.locator('[data-mock-audio-player]');
   const handle=await audio.elementHandle();
-  await page.getByRole('button',{name:/Start Listening audio/}).click();
+  if(blocked){
+   await page.locator('[data-mock-listening-status="waiting_for_gesture"]').waitFor();
+   await page.getByRole('button',{name:'Enable audio',exact:true}).click();
+  }else{
+   await page.locator('[data-mock-listening-status="playing"]').waitFor();
+   assert(await page.locator('[data-mock-listening-play]').isHidden());
+  }
   await page.waitForFunction(()=>document.querySelector('[data-mock-audio-player]')?.paused===false);
   await page.locator('[data-mock-submit-section=listening]').click();
   await page.locator('[data-mock-submit-section=reading]').waitFor();
@@ -489,6 +554,7 @@ try {
   else return false;
   return true;
  }});
+ }
  await check('Grammar catalogue reaches page 3 with 49 lessons',async page=>{
   const boot=()=>page.evaluate(async()=>{
    const {mount}=await import('/modules/grammar/lessons.js');

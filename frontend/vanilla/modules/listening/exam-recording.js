@@ -55,11 +55,11 @@ export function examRecording(url,testId,signal,parts=[],position=0){
 }
 
 
-export function recordingSeekReady(audio,position,signal){
+export function recordingSeekReady(audio,position,signal,requireRange=false){
  if(position<=0)return Promise.resolve();
  const deadline=anySignal([signal,AbortSignal.timeout(5000)]);
  return new Promise((resolve,reject)=>{
-  const events=['loadedmetadata','seeked','canplay','error'];
+  const events=['loadedmetadata','loadeddata','seeked','canplay','error'];
   function finish(error){
    for(const event of events)audio.removeEventListener(event,check);
    deadline.removeEventListener('abort',abort);
@@ -69,6 +69,9 @@ export function recordingSeekReady(audio,position,signal){
   function check(){
    if(deadline.aborted)return abort();
    if(audio.error)return finish(Error('Recording unavailable'));
+   if(requireRange&&audio.readyState>=2&&!audio.seeking&&
+      (!audio.seekable.length||audio.seekable.end(audio.seekable.length-1)===0))
+     return finish(Error('Recording has no seek range'));
    if(audio.readyState>0&&!audio.seeking&&Math.abs(audio.currentTime-position)<.25)finish();
   }
   for(const event of events)audio.addEventListener(event,check);

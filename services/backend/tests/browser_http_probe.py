@@ -70,6 +70,9 @@ def check(path, status=200):
 check('/api/frontend/public')
 check('/api/frontend/session')
 check('/api/assignments')
+check('/api/mocks/catalog')
+check('/api/academy/journey')
+check('/api/academy/calendar?page=1')
 for vocab_path in ('/api/vocabulary?limit=50&offset=0','/api/vocabulary/summary','/api/vocabulary/folders','/api/vocabulary/packs','/api/vocabulary/leaderboard','/api/vocabulary/leaderboard?view=standing','/api/vocabulary/sentences?view=words&limit=100&offset=0','/api/vocabulary/sentences?view=history','/api/vocabulary/due?limit=40','/api/vocabulary/games?set=due&limit=1'):
     check(vocab_path)
 check('/api/dictionary/recent',409)  # No active dictionary release is seeded in this isolated database.
@@ -105,6 +108,14 @@ assert pending.get('/api/frontend/view?route=/app/management').status_code==403
 assert pending.get('/api/frontend/staff/people').status_code==403
 assert pending.get('/api/frontend/view?route=/pending').status_code==200;checks+=3
 check('/api/frontend/view?'+urlencode({'route':'/app/reading/general?'+'&'.join('k'+str(i)+'=v' for i in range(81))}),400)
+# Check the real denial before enrollment, then exercise the enrolled workflows.
+for area in ('listening', 'reading', 'grammar'):
+    check('/api/frontend/view?'+urlencode({'route':f'/app/{area}/lessons/'+id(area+'-lesson')}),404)
+asyncio.run(con.execute('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2)',UID,id('course')))
+# Current display order starts at source 14, independently of media and question IDs.
+from app.step17_mcq_port import mcq_source_day
+asyncio.run(con.execute('UPDATE listening_tests SET program_ordinal=$1 WHERE id=$2',
+                        mcq_source_day(1),id('listening-mcq')))
 for route in ('/app/listening/lessons/'+id('listening-lesson'),'/app/reading/lessons/'+id('reading-lesson'),'/app/grammar/lessons/'+id('grammar-lesson'),'/app/grammar/'+id('topic'),'/app/video-lessons/'+id('video'),'/app/courses/ielts/lessons/'+id('listening-lesson'),'/app/reading/academic/'+id('reading-set'),'/app/reading/general/'+id('reading-set'),'/app/listening/academic/'+id('listening-academic'),'/app/listening/tests/'+id('listening-academic'),'/app/listening/tests/'+id('listening-academic')+'/2','/app/listening/tests/'+id('listening-academic')+'/study','/app/listening/tests/'+id('listening-academic')+'/mcq','/app/listening/mcq/day/1','/app/listening/general/'+id('listening-general'),'/app/writing/prompts/'+id('writing-prompt'),'/app/writing/submissions/'+id('submission'),'/app/writing/lessons/'+id('writing-lesson')):
     check('/api/frontend/view?'+urlencode({'route':route}))
 for route in ('/app/listening/lessons/'+id('reading-lesson'),'/app/reading/lessons/'+id('listening-lesson'),'/app/listening/general/'+id('listening-academic')):
@@ -211,7 +222,7 @@ check('/js/main.js')
 check('/campus/v2/src/campus-management.js')
 check('/healthz')
 check('/readyz')
-for path,destination in (('/dashboard','/app/dashboard'),('/listening/history','/app/listening/history'),('/app/vocabulary/review','/app/vocabulary?tab=revision'),('/app/courses','/app/courses/ielts'),('/app/reading','/app/reading/lessons'),('/app/reading?tab=types&q=word','/app/reading/general?q=word')):
+for path,destination in (('/dashboard','/app/dashboard'),('/listening/history','/app/listening/history'),('/app/vocabulary/review','/app/vocabulary?tab=revision'),('/app/courses','/app/courses/ielts'),('/app/reading','/app/reading/academic'),('/app/reading?tab=general','/app/reading/academic'),('/app/reading?tab=types&q=word','/app/reading/general?q=word')):
     r=client.get(path,follow_redirects=False)
     assert r.status_code==307 and r.headers['location']==destination,(path,r.status_code,r.headers)
     checks+=1

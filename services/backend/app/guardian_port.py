@@ -617,7 +617,7 @@ async def guardian_actor(req):
     return user, profile, None
 
 
-async def child_user(con, profile_id, student_id):
+async def child_user(con, profile_id, student_id, *, lock=False):
     """The ONLY way a student id from a URL becomes trusted: it must be an approved, live link of this guardian."""
     sid = core.uuid_value(student_id)
     if not sid:
@@ -625,7 +625,7 @@ async def child_user(con, profile_id, student_id):
     return await con.fetchrow('''SELECT u.id,u.name,u.email,u.role,u.account_status,u.locale,u.onboarding_completed_at,
               u.status_reason,u.auth_version,l.relationship FROM guardian_links l JOIN users u ON u.id=l.student_id
            WHERE l.guardian_profile_id=$1 AND l.student_id=$2 AND l.status='linked'
-             AND u.role='student' AND u.account_status='active' ''', profile_id, sid)
+             AND u.role='student' AND u.account_status='active' ''' + (' FOR SHARE OF l, u' if lock else ''), profile_id, sid)
 
 
 @router.get('/api/guardian/children')
@@ -651,14 +651,15 @@ async def guardian_progress(req: Request, student_id: str):
     if region not in PROGRESS_REGIONS:
         return err('invalid_region')
     db = await core.pool()
-    async with db.acquire() as con:
-        child = await child_user(con, profile['id'], student_id)
-    if not child:
-        return err('forbidden', 403)
-    # The SAME read the student's own My Progress page uses, pointed at the verified child. Shape is identical
-    # to /api/frontend/view so the existing progress renderers can be reused untouched.
-    from .browser_activity import read
-    data = await read(req, dict(child), '/app/progress', {}, region)
+    # Use one connection for link authorization and the protected read.
+    # Revocation takes FOR UPDATE on the same row, so whichever transaction
+    # obtains the link first defines the order. Never lease a nested pool slot.
+    from .browser_activity import progress_region
+    async with db.acquire() as con, con.transaction():
+        child = await child_user(con, profile['id'], student_id, lock=True)
+        if not child:
+            return err('forbidden', 403)
+        data = await progress_region(con, child['id'], region)
     return core.j({'version': 1, 'route': '/app/progress', 'region': region,
                    'data': core.row_to_dict({'value': data})['value'],
                    'child': {'studentId': str(child['id']), 'name': child['name']}}, headers=PRIVATE)
@@ -673,8 +674,8 @@ async def guardian_leaderboard(req: Request, student_id: str):
     if period not in PERIODS:
         return err('invalid_filter')
     db = await core.pool()
-    async with db.acquire() as con:
-        child = await child_user(con, profile['id'], student_id)
+    async with db.acquire() as con, con.transaction():
+        child = await child_user(con, profile['id'], student_id, lock=True)
         if not child:
             return err('forbidden', 403)
         from zoneinfo import ZoneInfo

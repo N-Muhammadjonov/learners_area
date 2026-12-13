@@ -2,7 +2,7 @@
 import {h} from '../../js/native.js';
 import {bookIndex} from './book-index.js';
 import {masteryIndex} from './mastery-v62/index.js';
-import {mountMasteryDetail, masteryProgress} from './mastery-v62/native.js';
+import {mountMasteryDetail, masteryProgress, loadMasteryHistory} from './mastery-v62/native.js';
 import {renderInteractiveBook} from './book-runtime.js';
 import {grammarPracticeHref, isConversationBook} from './practice-route.js';
 import {BackLink} from '../shared/presentation.js';
@@ -50,14 +50,14 @@ export function storedBookProgress(ctx) {
     return record && typeof record === 'object' && !Array.isArray(record) ? record : {};
   } catch { return {}; }
 }
-function completion(unit, progress) {
+function completion(unit, progress, history=0) {
   const recorded = progress[unit.id] || {};
   let done = 0, total = 0;
   unit.stageWeights.forEach((weights, si) => {
     const completed = recorded[si] || {};
     weights.forEach((_, ei) => {
       total++;
-      if (Object.prototype.hasOwnProperty.call(completed, ei)) done++;
+      if (Object.prototype.hasOwnProperty.call(completed, ei) || (history & (1 << (3*si+ei)))) done++;
     });
   });
   return {done, total};
@@ -129,6 +129,15 @@ export function mountBookCatalog(ctx, host) {
       h('div', {class: 'grammar-book-level-group', role: 'group', 'aria-label': t.group}, buttons)),
     count, grid, empty));
   refresh();
+  void loadMasteryHistory(ctx).then(history => {
+    if (ctx.signal.aborted) return;
+    for (const {unit, node} of entries) {
+      if (!history[unit.id]) continue;
+      const {done, total}=completion(unit, saved, history[unit.id]);
+      node.querySelector('.grammar-book-progress').textContent=done+'/'+total+' '+t.blocks;
+      node.querySelector('[data-grammar-book-open]').textContent=done===total?t.finished:t.resume;
+    }
+  });
 }
 export async function mountBookDetail(ctx, host, id) {
   ensureStyle();

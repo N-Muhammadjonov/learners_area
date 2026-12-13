@@ -58,7 +58,7 @@ async def read_lesson(req:Request,id:str):
     db=await core.pool()
     async with db.acquire() as con:
         lesson=await con.fetchrow('SELECT * FROM lessons WHERE id=$1',core.uuid_value(id))
-        if not lesson or not await can_read_course_lesson(con,user,lesson['id']):
+        if not lesson or not await can_read_course_lesson(con,user,lesson['id'],review=True):
             return core.j({'error':'not_found'},404)
         rows=await con.fetch('SELECT * FROM lesson_blocks WHERE lesson_id=$1 ORDER BY position',lesson['id'])
         answers=await con.fetch('SELECT * FROM lesson_block_responses WHERE lesson_id=$1 AND user_id=$2',lesson['id'],user['id'])

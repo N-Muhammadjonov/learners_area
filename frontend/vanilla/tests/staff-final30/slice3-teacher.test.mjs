@@ -43,21 +43,46 @@ test('feedback: required comment, optional band sent as number, success shows se
 test('feedback adapter: rejects out-of-range band, empty/oversized comment, non-uuid',async()=>{
  await assert.rejects(()=>sendFeedback({submissionId:ID(1),comment:'x',overallBand:'9.5'}),TypeError);await assert.rejects(()=>sendFeedback({submissionId:ID(1),comment:''}),TypeError);await assert.rejects(()=>sendFeedback({submissionId:ID(1),comment:'x'.repeat(2001)}),TypeError);await assert.rejects(()=>sendFeedback({submissionId:'bad',comment:'x'}),TypeError);
 });
-test('assignment: loads assignable lazily once; canonical choice pins revision and DROPS prompt link; free-form sends prompt; title min 3',async()=>{
+test('assignment: loads assignable lazily once; canonical choice pins revision and DROPS prompt link; writing fallback sends prompt; title min 3',async()=>{
  h=setup({role:'teacher',path:'/app/teacher/students/'+ID(2)});let loads=0,bodies=[];
  globalThis.fetch=async(p,o={})=>{if(p==='/api/assignments/assignable'){loads++;return jres(200,{items:[{module:'reading',contentType:'passage',sourceRef:'r1',title:'Passage',versionId:'abcdef0123456789'}]});}if(p==='/api/assignments'){bodies.push(JSON.parse(o.body));return jres(200,{ok:true});}return jres(404,{});};
  h.stub({'/api/frontend/staff/teacher-student':()=>detail()});await h.mount({mount:T.studentMount});assert.equal(loads,0);
  h.click([...h.qa('button')].find(b=>b.textContent===dicts.en.teacher.newAssignment));await tick(6);assert.equal(loads,1);
- const save=()=>h.q('[data-assignment-form] .btn-primary');assert(save().disabled);h.input(h.q('#assignment-title'),'ab');assert(save().disabled);h.input(h.q('#assignment-title'),'  Essay 1 ');assert(!save().disabled);
+ const save=()=>h.q('[data-assignment-form] .btn-primary');assert(save().disabled);h.change(h.q('#assignment-prompt'),ID(30));h.input(h.q('#assignment-title'),'ab');assert(save().disabled);h.input(h.q('#assignment-title'),'  Essay 1 ');assert(!save().disabled);
  h.change(h.q('#assignment-prompt'),ID(30));h.click(save());await tick(8);assert.deepEqual(bodies[0],{title:'Essay 1',description:null,targetUserId:ID(2),relatedWritingPromptId:ID(30)});
  assert(h.q('[data-assignment-form]'),'form stays open after save (source behaviour)');assert.equal(loads,1,'not reloaded');
  h.input(h.q('#assignment-title'),'Canon');h.change(h.q('[data-assignment-content-select]'),'reading:passage:r1');assert(h.q('#assignment-prompt').disabled);assert(h.q('[data-assignment-pinned-revision]').textContent.includes('abcdef01'));
  h.click(save());await tick(8);assert.deepEqual(bodies[1],{title:'Canon',description:null,targetUserId:ID(2),module:'reading',contentType:'passage',sourceRef:'r1',contentVersionId:'abcdef0123456789'});assert(!('relatedWritingPromptId' in bodies[1]));assert(h.ctx.root.textContent.includes(dicts.en.teacher.assignmentCreated));
 });
-test('assignment: assignable endpoint failure keeps free-form path and shows unavailable; API 403 shows localized message',async()=>{
+test('assignment: assignable endpoint failure keeps the linked writing path and shows unavailable; API 403 shows localized message',async()=>{
  h=setup({role:'teacher',path:'/app/teacher/students/'+ID(2)});globalThis.fetch=async(p)=>p==='/api/assignments/assignable'?jres(500,{error:'x'}):jres(403,{error:'forbidden'});h.stub({'/api/frontend/staff/teacher-student':()=>detail()});await h.mount({mount:T.studentMount});
- h.click([...h.qa('button')].find(b=>b.textContent===dicts.en.teacher.newAssignment));await tick(6);assert(h.q('[data-assignment-content-unavailable]'));h.input(h.q('#assignment-title'),'Free form');h.click(h.q('[data-assignment-form] .btn-primary'));await tick(8);assert(h.ctx.root.textContent.includes(dicts.en.apiErrors.forbidden));assert(h.q('#assignment-title').value==='Free form');
+ h.click([...h.qa('button')].find(b=>b.textContent===dicts.en.teacher.newAssignment));await tick(6);assert(h.q('[data-assignment-content-unavailable]'));h.input(h.q('#assignment-title'),'Free form');assert(h.q('[data-assignment-form] .btn-primary').disabled);h.change(h.q('#assignment-prompt'),ID(30));h.click(h.q('[data-assignment-form] .btn-primary'));await tick(8);assert(h.ctx.root.textContent.includes(dicts.en.apiErrors.forbidden));assert(h.q('#assignment-title').value==='Free form');
  await assert.rejects(()=>createAssignment({title:'x',studentId:ID(2)}),TypeError);
+});
+test('assignment requires a real reference even after clearing a choice or pressing save twice',async()=>{
+ h=setup({role:'teacher',path:'/app/teacher/students/'+ID(2)});
+ const sent=[];
+ globalThis.fetch=async(p,o={})=>{
+  if(p==='/api/assignments/assignable')return jres(200,{items:[{module:'reading',contentType:'passage',sourceRef:'r1',title:'Passage',versionId:ID(31)}]});
+  if(p==='/api/assignments'){sent.push(JSON.parse(o.body));return jres(201,{ok:true});}
+  return jres(404,{});
+ };
+ h.stub({'/api/frontend/staff/teacher-student':()=>detail()});
+ await h.mount({mount:T.studentMount});
+ h.click([...h.qa('button')].find(b=>b.textContent===dicts.en.teacher.newAssignment));await tick(6);
+ const save=()=>h.q('[data-assignment-form] .btn-primary');
+ const content=value=>h.change(h.q('#assignment-content'),value);
+ h.input(h.q('#assignment-title'),'Read a passage');
+ assert(save().disabled);assert.doesNotMatch(h.q('[data-assignment-form]').textContent,/free-form/i);
+ const Event=save().ownerDocument.defaultView.Event;save().dispatchEvent(new Event('click'));await tick(2);
+ assert.equal(sent.length,0);
+ h.change(h.q('#assignment-prompt'),ID(30));assert(!save().disabled);
+ h.change(h.q('#assignment-prompt'),'');assert(save().disabled);
+ content('reading:passage:r1');assert(!save().disabled);
+ content('');assert(save().disabled);
+ content('reading:passage:r1');const submit=save();h.click(submit);h.click(submit);await tick(8);
+ assert.equal(sent.length,1);assert.equal(sent[0].contentVersionId,ID(31));
+ assert(save().disabled);assert.equal(h.q('#assignment-content').value,'');
 });
 const rep=(n,status='open')=>({id:ID(n),route:'/app/reading',module:'reading',status,message:'<i>broken</i>',reporterName:'Rep',createdAt:iso,viewport:'390x844',lastErrorCode:'E42'});
 test('support inbox: open/resolved states, details line, escaped message, empty state, EN/UZ',async()=>{

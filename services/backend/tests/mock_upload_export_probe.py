@@ -66,14 +66,38 @@ try:
  check(legacy_view['speakingCaptureMode']=='part','disabled optional capability preserves original Part mode')
 finally:captures.available=original_available
 meta={'part':'P1','codec':'wav','mimeType':'audio/wav','bytes':len(audio),'durationMs':4000,'sha256':hashlib.sha256(audio).hexdigest(),'questionIds':[str(UUID(int=901)),str(UUID(int=904))]}
+def start_section(actor,identity,skill):
+ url=f'/api/mocks/attempts/{identity}/sections/{skill}/start'
+ payload={'acceptExamConditions':True}
+ started=ok(clients[actor].post(url,json=payload))
+ resumed=ok(clients[actor].post(url,json=payload))
+ check(not started['resumed'] and resumed['resumed'] and started['deadlineAt']==resumed['deadlineAt'],'resume retains the original timer')
+
+def through_writing(actor,identity):
+ base=f'/api/mocks/attempts/{identity}/sections/'
+ check(clients[actor].post(base+'writing/start',json={'acceptExamConditions':True}).status_code==409,'early Writing rejected')
+ for skill in ('listening','reading'):
+  start_section(actor,identity,skill)
+  answers={'answers':{str(i):'yes' for i in range(1,41)}}
+  grade=ok(clients[actor].post(base+skill+'/submit',json=answers))
+  check(grade['rawScore']==40,'all 40 authored answers scored')
+  check(ok(clients[actor].post(base+skill+'/submit',json=answers))['idempotent'],'submit retry reuses score')
+ start_section(actor,identity,'writing')
+ check(scalar("SELECT EXTRACT(epoch FROM deadline_at-started_at)::int FROM mock_section_submissions WHERE attempt_id=$1 AND skill='writing'",UUID(identity))==3600,'Task1 and Task2 receive the full shared 60 minutes')
+
+check(clients['other-student'].post('/api/mocks/attempts/'+legacy_id+'/speaking/upload-intent',json=meta).status_code==409,'premature Part capture is rejected')
+through_writing('other-student',legacy_id)
+ok(clients['other-student'].post('/api/mocks/attempts/'+legacy_id+'/sections/writing/submit',json={'tasks':{'task1':'First response.','task2':'Second response.'}}))
+start_section('other-student',legacy_id,'speaking')
 intent=ok(clients['other-student'].post('/api/mocks/attempts/'+legacy_id+'/speaking/upload-intent',json=meta))
 ok(clients['other-student'].put(intent['uploadUrl'],content=audio,headers={'content-type':'audio/wav'}))
 final=ok(clients['other-student'].post('/api/mocks/attempts/'+legacy_id+'/speaking/upload-finalize',json={**meta,'uploadId':intent['uploadId'],'objectKey':intent['objectKey']}))
+check(final["durationMs"]==8,"legacy finalize measures the stored WAV duration")
 check(clients['other-student'].get('/api/resources/'+final['objectKey']).content==audio,'legacy Part audio stays privately playable')
 start=ok(clients['student'].post('/api/mocks/'+test_id+'/attempts',json={}))
 attempt_id=start.get('attemptId') or start.get('id');assert attempt_id,start
 aid=UUID(attempt_id)
-check(scalar("SELECT EXTRACT(epoch FROM w.deadline_at-r.deadline_at)::int FROM mock_section_submissions w JOIN mock_section_submissions r ON r.attempt_id=w.attempt_id AND r.skill='reading' WHERE w.attempt_id=$1 AND w.skill='writing'",aid)==3600,'Task1 and Task2 receive the full shared 60 minutes')
+through_writing('student',attempt_id)
 view=ok(clients['student'].get('/api/mocks/attempts/'+attempt_id));attempt=view.get('attempt',view)
 task1=next(t for t in attempt['writingTasks'] if t['taskType']=='task1')
 media=clients['student'].get(task1['mediaUrl']);check(media.status_code==200 and media.content==image,'new Mock Task1 image accessible to its learner')
@@ -85,10 +109,8 @@ key=scalar('SELECT content_snapshot->>\'mediaObjectKey\' FROM content_versions W
 check(clients['unassigned-student'].get('/api/resources/'+key).status_code==403,'direct resource URL cannot bypass Mock roster authorization')
 check(clients['unassigned-student'].get('/api/mocks/media/'+versions['writingTask1']).status_code==403,'unassigned learner cannot read uploaded material')
 check(clients['admin'].get('/api/mocks/media/'+versions['writingTask1']).status_code==403,'operational admin cannot access private mock material')
-# Freeze synthetic submissions for export/round-trip checks; this does not simulate elapsed exam hours.
-for task,answer in [('task1','  Original task1\n\nwith ummm & <literal>  '),('task2','Original task2 answer.')]:
- sql('UPDATE mock_writing_answers SET content=$3,word_count=5,finalized_at=now() WHERE attempt_id=$1 AND task_type=$2',aid,task,answer)
-sql("UPDATE mock_section_submissions SET status='awaiting_export',submitted_at=now() WHERE attempt_id=$1 AND skill='writing'",aid)
+tasks={'task1':'  Original task1\n\nwith ummm & <literal>  ','task2':'Original task2 answer.'}
+ok(clients['student'].post('/api/mocks/attempts/'+attempt_id+'/sections/writing/submit',json={'tasks':tasks}))
 export=ok(clients['teacher'].post('/api/staff/mocks/exports',json={'section':'writing','attemptIds':[attempt_id]}))
 batch=export['batches'][0];download=clients['teacher'].get(batch['downloadUrl']);check(download.status_code==200,'Writing export download')
 from docx import Document
@@ -122,15 +144,18 @@ check(clone_ids[0]!=clone_ids[1],'each teacher binds an own immutable source ver
 # Per-question capture uses the site's recorder; no STT/AI endpoint is contacted.
 check(attempt['speakingCaptureMode']=='question','new attempts freeze question recording mode')
 sql('INSERT INTO teacher_student_links(teacher_user_id,student_user_id,assigned_by_user_id) VALUES($1,$2,$3)',ids['teacher'],ids['student'],ids['owner'])
-materials=next(s['material'] for s in attempt['sections'] if s['skill']=='speaking')['parts']
+check('parts' not in next(s['material'] for s in attempt['sections'] if s['skill']=='speaking'),'next section questions stay private')
 endpoint='/api/mocks/attempts/'+attempt_id+'/speaking/responses'
 raw_transcript='  ummm I I was uh ...\nNo correction!  '
 def upload(q,client=None,transcript=raw_transcript,sha=None):
  return (client or clients['student']).post(endpoint,data={'part':q['part'],'questionId':q['questionId'],'durationMs':'4000','sha256':sha or hashlib.sha256(audio).hexdigest(),'transcriptCapture':json.dumps({'text':transcript,'status':'browser_unverified','reason':''})},files={'audio':('original.wav',audio,'audio/wav')})
-check(upload(materials[0]).status_code==409,'recording before Speaking stage is refused')
-sql('UPDATE mock_attempts SET active_section_position=4 WHERE id=$1',aid)
+check(upload({'part':'P1','questionId':str(UUID(int=901))}).status_code==409,'recording before Speaking stage is refused')
+start_section('student',attempt_id,'speaking')
+attempt=ok(clients['student'].get('/api/mocks/attempts/'+attempt_id))['attempt']
+materials=next(s['material'] for s in attempt['sections'] if s['skill']=='speaking')['parts']
 check(upload(materials[0],clients['other-student']).status_code==403,'foreign student cannot attach audio')
 first=ok(upload(materials[0]));ok(upload(materials[0]))
+check(scalar('SELECT duration_ms FROM mock_speaking_question_captures WHERE attempt_id=$1',aid)==8,'decoded WAV overrides the incorrect four-second client claim')
 check(scalar('SELECT count(*)::int FROM mock_speaking_question_captures WHERE attempt_id=$1',aid)==1,'question retry is idempotent')
 check(upload(materials[0],transcript='changed').status_code==409,'finalized transcript cannot be replaced')
 check(upload(materials[1],sha='0'*64).status_code==409,'mismatched audio digest refused')
@@ -177,7 +202,11 @@ check(clients['student'].post('/api/staff/mocks/grade-imports/commit',json=body)
 committed=ok(clients['teacher'].post('/api/staff/mocks/grade-imports/commit',json=body));revision=committed['revisions'][0]['revisionId']
 check(scalar("SELECT status FROM mock_section_submissions WHERE attempt_id=$1 AND skill='speaking'",aid)=='imported_draft','external grade stays draft before approval')
 ok(clients['teacher'].post('/api/staff/mocks/grades/'+revision+'/approve',json={}))
-ok(clients['teacher'].post('/api/staff/mocks/batches/'+spoken['id']+'/publish',json={}))
+publish='/api/staff/mocks/batches/'+spoken['id']+'/publish'
+check(clients['teacher'].post(publish,json={}).status_code==409,'missing approval revision is refused')
+check(clients['teacher'].post(publish,json={'expectedRevisionIds':[str(UUID(int=99999))]}).status_code==409,'stale approval revision is refused')
+ok(clients['teacher'].post(publish,json={'expectedRevisionIds':[revision]}))
+ok(clients['teacher'].post(publish,json={'expectedRevisionIds':[revision]}))
 section=row("SELECT status,band FROM mock_section_submissions WHERE attempt_id=$1 AND skill='speaking'",aid)
 check(section['status']=='published' and section['band']==6,'server calculates and publishes approved Speaking band')
 check(scalar('SELECT estimated_band FROM mock_attempts WHERE id=$1',aid) is None,'partial attempt never fabricates a full Mock band')

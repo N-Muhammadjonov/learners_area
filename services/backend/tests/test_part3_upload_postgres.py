@@ -13,6 +13,8 @@ import pytest
 
 from app import main as core
 from app.security import SESSION_COOKIE
+from app.step19_uploads_speaking_port import install as install_attachment
+from app.step32_speaking_submit import router as submit_router
 from app.step20_upload_finalize_port import install as install_finalize
 from app.step22_upload_port import install as install_upload
 
@@ -33,6 +35,8 @@ async def test_upload_retries_keep_one_intent_and_one_object(monkeypatch, tmp_pa
     app = FastAPI()
     install_upload(app)
     install_finalize(app)
+    install_attachment(app)
+    app.include_router(submit_router)
 
     async def local_pool():
         return pool
@@ -88,6 +92,29 @@ async def test_upload_retries_keep_one_intent_and_one_object(monkeypatch, tmp_pa
                 assert finalized.json() == replay.json()
                 assert (tmp_path / key).read_bytes() == content
                 assert (await client.post('/api/uploads/intent', json=body)).json()['finalized'] is True
+        # A 1 MiB mono signed 16-bit fixture has 524288 samples at 16 kHz.
+        # Neither the attachment nor the final request may invent a duration.
+        endpoint = '/api/speaking/attempts/' + str(attempt)
+        attachment = {'uploadId': str(request_ids[0]), 'durationMs': 599999}
+        async with httpx.AsyncClient(transport=transport, base_url='http://fixture.test', cookies=cookies[teacher]) as client:
+            assert (await client.patch(endpoint, json=attachment)).status_code == 404
+        async with httpx.AsyncClient(transport=transport, base_url='http://fixture.test', cookies=cookies[student]) as client:
+            from app import step19_uploads_speaking_port as attach
+            from app.speaking_duration import DecoderUnavailable
+            from unittest.mock import AsyncMock
+            with monkeypatch.context() as unavailable:
+                unavailable.setattr(attach, 'measure_recording', AsyncMock(side_effect=DecoderUnavailable()))
+                assert (await client.patch(endpoint, json=attachment)).status_code == 503
+            assert await pool.fetchval('SELECT status FROM upload_intents WHERE id=$1',request_ids[0])=='finalized'
+            assert await pool.fetchval('SELECT recording_duration_ms FROM speaking_attempts WHERE id=$1',attempt) is None
+            saved = await asyncio.gather(*(client.patch(endpoint,json=attachment) for _ in range(2)))
+            assert all(r.status_code == 200 for r in saved), [r.text for r in saved]
+            assert await pool.fetchval('SELECT recording_duration_ms FROM speaking_attempts WHERE id=$1',attempt)==32768
+            final = await client.post(endpoint+'/submit?mode=practice',json={'durationMs':1})
+            assert final.status_code == 200, final.text
+            assert final.json()['attempt']['recordingDurationMs']==32768
+            assert await pool.fetchval('SELECT recording_duration_ms FROM speaking_attempts WHERE id=$1',attempt)==32768
+            assert (await client.patch(endpoint,json=attachment)).status_code==409
         assert await pool.fetchval('SELECT count(*) FROM upload_intents WHERE id=ANY($1::uuid[])', request_ids) == 3
         assert sum(path.is_file() for path in tmp_path.rglob('*')) == 3
         async with httpx.AsyncClient(transport=transport, base_url='http://fixture.test', cookies=cookies[teacher]) as client:

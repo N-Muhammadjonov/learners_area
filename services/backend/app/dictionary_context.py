@@ -111,7 +111,7 @@ async def apply_context_bindings(con,plan):
             bodies[identity(m)]=body
             extra=' AND section_number=$3 AND segment_key=$4' if source=='listening' else ''
             arguments=[source,UUID(m['sourceId']),*([m['sectionNumber'],m['segmentKey']] if extra else [])]
-            existing=[dict(r) for r in await con.fetch('SELECT id,lexeme_id,resolution_status,start_char,end_char,surface_form,section_number,segment_key FROM lexical_occurrences WHERE source_type=$1 AND '+column+'=$2'+extra+' FOR UPDATE',*arguments)]
+            existing=[dict(r) for r in await con.fetch('SELECT id,lexeme_id,lexical_unit_id,resolution_status,start_char,end_char,surface_form,section_number,segment_key FROM lexical_occurrences WHERE source_type=$1 AND '+column+'=$2'+extra+' FOR UPDATE',*arguments)]
             old_rows[identity(m)]=existing
             ordered=sorted(m['spans'],key=lambda s:(s['start'],s['end']))
             for index,s in enumerate(ordered):
@@ -136,7 +136,16 @@ async def apply_context_bindings(con,plan):
                     existing=next((o for o in old_rows[identity(m)] if str(o['id'])==s['before']['id']),None)
                 else:
                     existing=next((o for o in old_rows[identity(m)] if o['start_char']==s['start'] and o['end_char']==s['end']),None)
-                if existing and str(existing['lexeme_id'])==str(app_sense) and existing['resolution_status']=='resolved' and existing['surface_form']==s['surface'] and existing['start_char']==s['start'] and existing['end_char']==s['end']:unchanged+=1;continue
+                if (existing and str(existing['lexeme_id']) == str(app_sense)
+                        and existing['resolution_status'] == 'resolved' and existing['surface_form'] == s['surface']
+                        and existing['start_char'] == s['start'] and existing['end_char'] == s['end']):
+                    if existing['lexical_unit_id'] == lexeme['lexical_unit_id']:
+                        unchanged += 1
+                    else:
+                        await con.execute('UPDATE lexical_occurrences SET lexical_unit_id=$2 WHERE id=$1',
+                                          existing['id'], lexeme['lexical_unit_id'])
+                        updated += 1
+                    continue
                 body=bodies[identity(m)];sentence=sentence_at(body,len(js_slice(body,0,s['start'])),len(js_slice(body,0,s['end'])))
                 if existing:
                     before=s.get('before');location=before.get('location',s) if before else s

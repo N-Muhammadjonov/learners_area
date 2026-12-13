@@ -196,9 +196,22 @@ async def create_vocabulary(req:Request):
         if source in SOURCED and any(not x.get('definitionEn') for x in items):
             return core.j({'ok':False,'error':'needs_definition','needsDefinition':[x['term'] for x in items if not x.get('definitionEn')]},422)
         unresolved=[]
+        missing = {normalize_term(item['term']) for item in items if not item.get('definitionEn')}
+        catalogue = {}
+        if len(missing) > 1:
+            rows = await con.fetch('''WITH candidates AS (
+                SELECT l.*,lower(translate(term,$2,$3)) AS lookup_key
+                FROM lexemes l WHERE lower(translate(term,$2,$3))=ANY($1::text[])
+                AND (provenance IS NULL OR provenance<>'user_provided')
+            ) SELECT * FROM (SELECT candidates.*,count(*) OVER (PARTITION BY lookup_key) AS n
+                FROM candidates) ranked WHERE n=1''', sorted(missing), "‘’ʼʻ", "''''")
+            catalogue = {row['lookup_key']:row for row in rows}
+        elif missing:
+            term = next(iter(missing))
+            catalogue[term] = await lookup_catalogue(con, term)
         for item in items:
             if item.get('definitionEn'):continue
-            lex=await lookup_catalogue(con,item['term'])
+            lex=catalogue.get(normalize_term(item['term']))
             if lex is None:unresolved.append(item['term']);continue
             item['canonicalLexemeId']=lex['id'];item['definitionEn']=lex['definition_en']
             for k,db_k in [('translationUz','translation_uz'),('exampleSentence','example_sentence'),('partOfSpeech','part_of_speech')]:

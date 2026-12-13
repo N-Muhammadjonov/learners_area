@@ -5,6 +5,7 @@ import re
 from fastapi import HTTPException
 from . import main as core
 from .browser_common import camel, identifier, live, number, safe_resource
+from . import mcq_programme_copy as programme_copy
 from .step17_mcq_port import (available_set, sequence, programme_snapshot, staff, live as is_live,
                               mcq_day_title, mcq_display_day, mcq_source_day)
 from .step17_listening_course_port import runtime_source, SPEC, current_work, course_status
@@ -38,12 +39,12 @@ async def content(con, user, id):
     return row, payload(row)
 
 
-async def mcq_rows(con, uid, id, missing=None):
+async def mcq_rows(con, uid, id, missing=None, *, day=None):
     ids = await available_set(con,id)
     rows = await con.fetch('''SELECT q.id,q."order",q.question_text,q.type_code,q.type,q.options,s.stage
       FROM listening_questions q LEFT JOIN listening_mcq_sessions s ON s.question_id=q.id AND s.user_id=$1
       WHERE q.test_id=$2 ORDER BY q."order",q.id''',uid,id)
-    return [{'id':str(r['id']),'order':r['order'],'questionText':r['question_text'],'stage':r['stage'] or missing}
+    return [{'id':str(r['id']),'order':r['order'],'questionText':programme_copy.prompt(day, r['order'], r['question_text']),'stage':r['stage'] or missing}
             for r in rows if str(r['id']) in ids and r['type']=='multiple_choice' and r['options'] and not (r['type_code'] or '').startswith(('matching','map','plan'))]
 
 
@@ -100,7 +101,7 @@ async def days(con, user, q, ordinal=None):
         if not rows: raise HTTPException(404,'not_found')
         t = rows[0]
         if not await sequence(con,user,t): raise HTTPException(403,'sequence_locked')
-        questions = await mcq_rows(con,user['id'],t['id'])
+        questions = await mcq_rows(con,user['id'],t['id'],day=source_day)
         questions = await attach_programme_clips(con, source_day, t, questions)
         return {'day':ordinal,'testId':str(t['id']),'title':mcq_day_title(ordinal),'audioUrl':t['audio_url'],'draft':not is_live(t),'questions':questions,'status':day_status(questions)}
     snapshot = await programme_snapshot(con,user,include_drafts=staff(user))

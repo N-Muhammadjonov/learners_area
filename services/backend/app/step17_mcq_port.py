@@ -1,9 +1,11 @@
 """Listening MCQ Mastery: server-locked stages, session ownership, source version binding."""
 from __future__ import annotations
 import json,re
+import asyncpg
 from fastapi import APIRouter,Request
 from . import main as core
 from .listening_order import material_order
+from . import mcq_programme_copy as programme_copy
 router=APIRouter()
 PRIVATE={'Cache-Control':'private, no-store'}
 FLOW=[
@@ -62,14 +64,17 @@ def correct(text,key,opts,multi):
     expected=correct_options(key,opts,multi)
     chosen=selected(text,opts,multi) or (correct_options(text,opts,False) if not multi else None)
     return bool(expected and chosen and len(expected)==len(chosen) and all(x in chosen for x in expected))
-def view(session,question):
+def view(session,question,day=None):
     stage=session['stage']; at=STAGES.index(stage); visible=at>=3; graded=at>=4
     step=next(({'to':v,'field': {'own_answer':'ownAnswer','chosen_answer':'chosenAnswer'}.get(field,field),'minLength':n} for start,v,field,n in FLOW if start==stage),None)
     options=question['options'] or [];options=json.loads(options) if isinstance(options,str) else options;multi=question['type_code']=='mcq_multi'
-    return {'session':{'id':str(session['id']),'stage':stage,'notes':session['notes'],'ownAnswer':session['own_answer'],'chosenAnswer':session['chosen_answer'],'reasoning':session['reasoning']},
-        'question':{'id':str(question['id']),'order':question['order'],'questionText':question['question_text']},
-        'multiple':multi if visible else None,'options':options if visible else None,
-        'correctAnswer':question['correct_answer'] if graded else None,
+    labels = programme_copy.option_labels(day, question, options) if visible else {}
+    chosen = session['chosen_answer']
+    mastered = stage == 'reasoned' and correct(session['chosen_answer'] or '', question['correct_answer'], options, multi)
+    return {'mastered':mastered, 'session':{'id':str(session['id']),'stage':stage,'notes':session['notes'],'ownAnswer':session['own_answer'],'chosenAnswer':labels.get(chosen, chosen),'reasoning':session['reasoning']},
+        'question':{'id':str(question['id']),'order':question['order'],'questionText':programme_copy.prompt(day, question['order'], question['question_text'])},
+        'multiple':multi if visible else None,'options':([labels.get(v, v) for v in options] if labels else options) if visible else None,
+        'correctAnswer':labels.get(question['correct_answer'], question['correct_answer']) if graded else None,
         'explanation':question['explanation'] if graded else None,
         'outcome':('correct' if correct(session['chosen_answer'] or '',question['correct_answer'],options,multi) else 'incorrect') if graded else None,'next':step}
 async def available_set(con,test):
@@ -89,9 +94,13 @@ async def programme_snapshot(con,user,include_drafts=False):
     ids=[r['id'] for r in tests]
     questions=await con.fetch("""WITH latest AS (SELECT DISTINCT ON (target_id) target_id,id FROM content_versions
       WHERE target_type='listening_test' AND target_id=ANY($2::uuid[]) AND status='published' ORDER BY target_id,version_no DESC)
-      SELECT q.test_id,q.id,s.stage FROM listening_questions q LEFT JOIN latest v ON v.target_id=q.test_id
+      SELECT q.test_id,q.id,s.stage,s.updated_at FROM listening_questions q LEFT JOIN latest v ON v.target_id=q.test_id
       LEFT JOIN listening_mcq_sessions s ON s.question_id=q.id AND s.user_id=$1
-      WHERE q.test_id=ANY($2::uuid[]) AND CASE
+      WHERE q.test_id=ANY($2::uuid[]) AND q.type='multiple_choice'
+       AND q.options IS NOT NULL AND q.options<>'[]'::jsonb
+       AND coalesce(q.type_code,'') NOT LIKE 'matching%'
+       AND coalesce(q.type_code,'') NOT LIKE 'map%'
+       AND coalesce(q.type_code,'') NOT LIKE 'plan%' AND CASE
        WHEN EXISTS(SELECT 1 FROM listening_questions x WHERE x.test_id=q.test_id AND x.content_version_id=v.id) THEN q.content_version_id=v.id
        WHEN EXISTS(SELECT 1 FROM listening_questions x WHERE x.test_id=q.test_id AND x.content_version_id IS NULL) THEN q.content_version_id IS NULL
        ELSE true END""",user['id'],ids)
@@ -100,7 +109,10 @@ async def programme_snapshot(con,user,include_drafts=False):
     result=[]
     for test in tests:
         values=grouped[test['id']];total=len(values);completed=sum(q['stage']=='reasoned' for q in values)
-        result.append({**dict(test),'status':{'state':'completed' if total and completed==total else 'in_progress' if any(q['stage'] for q in values) else 'not_started','total':total,'completed':completed}})
+        # Do not expose a timestamp for incomplete, foreign or legacy sessions.
+        times = [q.get('updated_at') for q in values if q['stage']=='reasoned' and q.get('updated_at')]
+        finished = max(times) if total and len(times) == total else None
+        result.append({**dict(test),'reasoned_at':finished,'status':{'state':'completed' if total and completed==total else 'in_progress' if any(q['stage'] for q in values) else 'not_started','total':total,'completed':completed}})
     return result
 
 async def plan_listening_access(con, uid, cache):
@@ -157,12 +169,12 @@ async def sequence(con,user,test,cache=None):
     return access.get(test['id'],True)
 async def access(con,user,q):
     test=await con.fetchrow('SELECT * FROM listening_tests WHERE id=$1',q['test_id'])
-    if not test or (not staff(user) and not live(test)):return 'not_found'
-    if not await sequence(con,user,test):return 'sequence_locked'
+    if not test or (not staff(user) and not live(test)):return 'not_found', None
+    if not await sequence(con,user,test):return 'sequence_locked', None
     in_progress=await con.fetchval("SELECT EXISTS(SELECT 1 FROM listening_attempts WHERE user_id=$1 AND test_id=$2 AND status='in_progress')",user['id'],q['test_id'])
-    if in_progress:return 'exam_in_progress'
-    if str(q['id']) not in await available_set(con,q['test_id']):return 'not_found'
-    return 'ok'
+    if in_progress:return 'exam_in_progress', None
+    if str(q['id']) not in await available_set(con,q['test_id']):return 'not_found', None
+    return 'ok', programme_copy.source_day(test)
 def err(error):return core.j({'error':error},404 if error=='not_found' else 403 if error=='sequence_locked' else 409)
 @router.post('/api/listening/mcq')
 async def start(req:Request):
@@ -174,13 +186,13 @@ async def start(req:Request):
     async with db.acquire() as con:
         question=await con.fetchrow('SELECT * FROM listening_questions WHERE id=$1',core.uuid_value(body['questionId']))
         if not question or question['type']!='multiple_choice':return err('not_found')
-        status=await access(con,user,question)
+        status,day=await access(con,user,question)
         if status!='ok':return err(status)
         session=await con.fetchrow('SELECT * FROM listening_mcq_sessions WHERE user_id=$1 AND question_id=$2',user['id'],question['id'])
         if not session:
             session=await con.fetchrow('''INSERT INTO listening_mcq_sessions(user_id,test_id,question_id) VALUES($1,$2,$3) ON CONFLICT(user_id,question_id) DO NOTHING RETURNING *''',user['id'],question['test_id'],question['id'])
             if not session:session=await con.fetchrow('SELECT * FROM listening_mcq_sessions WHERE user_id=$1 AND question_id=$2',user['id'],question['id'])
-    return core.j(view(session,question),headers=PRIVATE)
+    return core.j(view(session,question,day),headers=PRIVATE)
 async def owned(con,user,id):
     return await con.fetchrow('SELECT * FROM listening_mcq_sessions WHERE user_id=$1 AND id=$2',user['id'],core.uuid_value(id))
 @router.get('/api/listening/mcq/{id}')
@@ -194,9 +206,9 @@ async def get(req:Request,id:str):
         if not session:return err('not_found')
         q=await con.fetchrow('SELECT * FROM listening_questions WHERE id=$1',session['question_id'])
         if not q:return err('not_found')
-        status=await access(con,user,q)
+        status,day=await access(con,user,q)
         if status!='ok':return err(status)
-    return core.j(view(session,q),headers=PRIVATE)
+    return core.j(view(session,q,day),headers=PRIVATE)
 @router.patch('/api/listening/mcq/{id}')
 async def advance(req:Request,id:str):
     if not core.uuid_value(id):return err('not_found')
@@ -210,24 +222,48 @@ async def advance(req:Request,id:str):
         if not isinstance(body,dict) or not isinstance(body.get('step'),str) or not 1<=len(body['step'])<=20 or 'text' in body and (not isinstance(body['text'],str) or len(body['text'])>2000):return core.j({'error':'invalid_input'},400)
         q=await con.fetchrow('SELECT * FROM listening_questions WHERE id=$1',session['question_id'])
         if not q:return err('not_found')
-        status=await access(con,user,q)
+        status,day=await access(con,user,q)
         if status!='ok':return err(status)
         action=next((row for row in FLOW if row[:2]==(session['stage'],body['step'])),None)
+        if (session['stage'] == body['step'] == 'reasoned' and
+                session['reasoning'] == (body.get('text') or '').strip()):
+            return core.j(view(session,q,day),headers=PRIVATE)
         if action is None:action=LEGACY_TRANSITIONS.get((session['stage'],body['step']))
         if not action:return core.j({'error':'out_of_order','stage':session['stage']},409)
         text=(body.get('text') or '').strip()
         if action[2] and len(text)<action[3]:return core.j({'error':'missing_text','stage':session['stage']},409)
-        if action[2]=='chosen_answer' and not selected(text,json.loads(q['options']) if isinstance(q['options'],str) else q['options'] or [],q['type_code']=='mcq_multi'):
-            return core.j({'error':'not_in_options','stage':session['stage']},400)
+        if action[2]=='chosen_answer':
+            options = json.loads(q['options']) if isinstance(q['options'], str) else q['options'] or []
+            # Both a newly rendered label and a selection made before deployment
+            # resolve to the original option. The database and grader use that value.
+            for stored, label in programme_copy.option_labels(day, q, options).items():
+                if text == label:
+                    text = stored
+            if not selected(text, options, q['type_code']=='mcq_multi'):
+                return core.j({'error':'not_in_options','stage':session['stage']},400)
         field=action[2]
         statement=f'UPDATE listening_mcq_sessions SET stage=$1,updated_at=now()'+(f',{field}=$2 WHERE id=$3 AND user_id=$4 AND stage=$5 RETURNING *' if field else ' WHERE id=$2 AND user_id=$3 AND stage=$4 RETURNING *')
         args=(action[1],text,session['id'],user['id'],session['stage']) if field else (action[1],session['id'],user['id'],session['stage'])
-        updated=await con.fetchrow(statement,*args)
-        if not updated:return err('not_found')
-        if updated['stage']=='reasoned':
-            from .coin_rewards import award_coin
-            await award_coin(con,user['id'],f"listening:mcq:{q['id']}",module='listening',
-                             activity_type='mcq_mastery',parent_content_id=str(q['test_id']),
-                             exercise_id='mcq:'+str(q['id']),evidence_id=str(updated['id']))
-    return core.j(view(updated,q),headers=PRIVATE)
+        if action[1] != 'reasoned':
+            updated = await con.fetchrow(statement, *args)
+            if not updated:
+                return core.j({'error':'out_of_order'}, 409)
+        else:
+            # Finishing an explanation unlocks subsequent practice. A mastery
+            # coin additionally requires a correct server-graded choice.
+            try:
+                async with con.transaction():
+                    updated = await con.fetchrow(statement, *args)
+                    if not updated:
+                        updated = await owned(con, user, id)
+                        if not updated or updated['stage'] != 'reasoned' or updated['reasoning'] != text:
+                            return core.j({'error':'out_of_order'}, 409)
+                    elif view(updated, q,day)['mastered']:
+                        from .coin_rewards import award_coin
+                        await award_coin(con,user['id'],f"listening:mcq:{q['id']}",module='listening',
+                                         activity_type='mcq_mastery',parent_content_id=str(q['test_id']),
+                                         exercise_id='mcq:'+str(q['id']),evidence_id=str(updated['id']),strict=True)
+            except asyncpg.PostgresError:
+                return core.j({'error':'mcq_save_failed'},503,PRIVATE)
+    return core.j(view(updated,q,day),headers=PRIVATE)
 def install(app):app.include_router(router)

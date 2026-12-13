@@ -8,7 +8,7 @@ import {bookIndex} from './book-index.js';
 import {storedBookProgress} from './book.js';
 import {adaptSkillUnit} from './book-skill-adapter.js';
 import {api} from '../../js/api-client.js';
-import {SEQUENCE_API} from '../study-plan/sequence-view.js';
+import {SEQUENCE_API,loadSequence} from '../study-plan/sequence-view.js';
 import {grammarPracticeHref, isConversationBook} from './practice-route.js';
 
 const TRACKS={
@@ -170,7 +170,7 @@ export async function mountSkillBookDetail(context,host,track,unitId){
      verifying=true;proofStatus.textContent=localized(context,
        'Mashqlar tekshirilmoqda…','Verifying plan exercises…');
      try{
-      const data=await api.request(SEQUENCE_API,{signal:context.signal,fresh:true});
+      const data=await loadSequence(context.signal);
       if(context.signal.aborted)return;
       const day=data?.days?.[data.currentDay-1];
       const expected='/app/grammar?tab='+encodeURIComponent(track)+'&book='+encodeURIComponent(unitId);

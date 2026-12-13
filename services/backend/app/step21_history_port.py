@@ -10,8 +10,9 @@ KINDS=('reading','listening','writing','speaking','grammar','mock','assignment')
 PRIVATE={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
 SQL={
  'reading':'''SELECT a.id,a.status,a.started_at AS "occurredAt",a.submitted_at AS "completedAt",a.score AS "scoreEarned",
-   a.total_questions AS "scoreTotal",a.content_version_id AS "versionId",p.title,p.passage_no AS "passageNo"
-   FROM reading_attempts a LEFT JOIN reading_passages p ON p.id=a.passage_id WHERE a.user_id=$1 ORDER BY a.started_at DESC LIMIT $2''',
+   a.total_questions AS "scoreTotal",a.content_version_id AS "versionId",coalesce(v.title,p.title) title,p.passage_no AS "passageNo"
+   FROM reading_attempts a LEFT JOIN reading_passages p ON p.id=a.passage_id
+   LEFT JOIN content_versions v ON v.id=a.content_version_id AND v.content_type='attempt_snapshot' WHERE a.user_id=$1 ORDER BY a.started_at DESC LIMIT $2''',
  'listening':'''SELECT a.id,a.status,a.started_at AS "occurredAt",a.submitted_at AS "completedAt",a.score AS "scoreEarned",
    a.total_questions AS "scoreTotal",a.content_version_id AS "versionId",t.title
    FROM listening_attempts a LEFT JOIN listening_tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.started_at DESC LIMIT $2''',

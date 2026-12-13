@@ -2,7 +2,7 @@
 import {h} from '../../js/native.js';
 import {BackLink} from '../shared/presentation.js';
 import {api} from '../../js/api-client.js';
-import {SEQUENCE_API} from '../study-plan/sequence-view.js';
+import {SEQUENCE_API,loadSequence} from '../study-plan/sequence-view.js';
 import {grammarPracticeHref} from './practice-route.js';
 import {mountSiteWritingCourse,writingPracticeHref} from './writing-course/site.js';
 
@@ -70,7 +70,7 @@ export function isWritingPlanTask(task,ruleId){
 
 async function verifyWritingPlan(context,ruleId,answers){
  try{
-  const data=await api.request(SEQUENCE_API,{signal:context.signal,fresh:true});
+  const data=await loadSequence(context.signal);
   if(context.signal?.aborted)return '';
   const kind=context.url.searchParams.get('kind');
   const task=data?.days?.[data.currentDay-1]?.tasks?.find(t=>(kind!=='writing'||t.kind===kind)&&isWritingPlanTask(t,ruleId));

@@ -449,3 +449,46 @@ test('owner Day 1 Writing opens cumulative typing and saves the academic paragra
   assert.equal(activity('note').dataset.writingExerciseStatus,'completed');
   assert.equal(activity('typing').dataset.writingExerciseStatus,'ready');
 });
+
+test('only a server-detected plan change triggers sync and no button requests roles',async()=>{
+  const calls=[];
+  api.request=async(path,options={})=>{
+    calls.push([path,options.method??'GET']);
+    return path===SEQUENCE_API ? {...activePlan(),needsSync:true} : activePlan(2,1);
+  };
+  mountSequenceAssignments(context(),host);
+  await flush();
+  assert.equal(host.querySelector('[data-sequence-day="2"]').getAttribute('aria-pressed'),'true');
+  for(const day of [1,2,1,2]) host.querySelector('[data-sequence-day="'+day+'"]').click();
+  await flush();
+  assert.deepEqual(calls,[[SEQUENCE_API,'GET'],[SEQUENCE_API+'/sync','POST']]);
+});
+
+test('student month renders seven required slots, with one C2 recall and no media',async()=>{
+  const plan=activePlan(2,1);
+  plan.level='C2';
+  for(const day of plan.days.slice(1)){
+    day.tasks[1].minutes-=10;
+    day.tasks.push({slot:6,kind:'retention',title:'Retention C2',minutes:10,
+      status:day.day===2?'ready':'locked',
+      href:day.day===2?'/app/reading/retention?level=C2':null});
+  }
+  assert.equal(validateSequence(plan),plan);
+  const invalid=structuredClone(plan);
+  invalid.days[1].tasks[6].href='/app/reading/retention?level=A0';
+  assert.throws(()=>validateSequence(invalid),/invalid_retention_route/);
+  const upgraded=structuredClone(plan);
+  upgraded.days[1].minutes=130;
+  upgraded.days[1].tasks[1].minutes+=10;
+  assert.throws(()=>validateSequence(upgraded),/invalid_day/);
+  upgraded.days[1].tasks[1].status='completed';
+  upgraded.days[1].tasks[1].href=null;
+  assert.equal(validateSequence(upgraded),upgraded);
+  const calls=[];
+  api.request=async(path)=>{calls.push(path);return plan;};
+  mountSequenceAssignments(context(),host);
+  await flush();
+  assert.equal(host.querySelectorAll('a[href="/app/reading/retention?level=C2"]').length,1);
+  assert.equal(host.querySelectorAll('[data-kind="video"],[data-kind="article"]').length,0);
+  assert.deepEqual(calls,[SEQUENCE_API]);
+});
