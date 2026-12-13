@@ -14,6 +14,8 @@ MIGRATIONS = (
     '20261201080300_translation_answer_claim.sql',
     '20261201080301_vocabulary_usage_evaluation_reference.sql',
     '20261201080302_learning_evaluation_recovery.sql',
+    '20261211193533_writing_feedback_half_band.sql',
+    '20261212050000_study_plan_repair_revision.sql',
 )
 
 
@@ -68,6 +70,14 @@ async def verify_upgrade(conn: asyncpg.Connection) -> dict[str, int]:
     foreign_key = await conn.fetchval("""SELECT EXISTS(SELECT 1 FROM pg_constraint
         WHERE conrelid='public.vocabulary_usages'::regclass AND conname='vocabulary_usages_evaluation_id_fkey'
           AND contype='f' AND confrelid='public.evaluations'::regclass AND confdeltype='n')""")
-    if columns != 12 or indexes != 3 or not foreign_key:
+    stage_two = await conn.fetchval("""SELECT EXISTS (
+        SELECT 1 FROM information_schema.columns WHERE table_schema='public'
+        AND table_name='study_plan_30_cycles' AND column_name='repair_revision'
+        AND data_type='text' AND is_nullable='YES'
+    ) AND EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conrelid='public.writing_feedback'::regclass
+        AND conname='writing_feedback_half_bands' AND contype='c'
+    )""")
+    if columns != 12 or indexes != 3 or not foreign_key or not stage_two:
         raise ValueError('Part 2 schema verification failed')
     return {'part2_migrations': len(MIGRATIONS), 'part2_columns': columns, 'part2_indexes': indexes}

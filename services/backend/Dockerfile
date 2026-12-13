@@ -46,6 +46,8 @@ COPY supabase/migrations/20261201080100_mock_grading_current_and_export_retries.
 COPY supabase/migrations/20261201080300_translation_answer_claim.sql ./supabase/migrations/20261201080300_translation_answer_claim.sql
 COPY supabase/migrations/20261201080301_vocabulary_usage_evaluation_reference.sql ./supabase/migrations/20261201080301_vocabulary_usage_evaluation_reference.sql
 COPY supabase/migrations/20261201080302_learning_evaluation_recovery.sql ./supabase/migrations/20261201080302_learning_evaluation_recovery.sql
+COPY supabase/migrations/20261211193533_writing_feedback_half_band.sql ./supabase/migrations/20261211193533_writing_feedback_half_band.sql
+COPY supabase/migrations/20261212050000_study_plan_repair_revision.sql ./supabase/migrations/20261212050000_study_plan_repair_revision.sql
 # Ship the generated same-commit site guide, never the stale checkout snapshot.
 COPY --from=assets /build/services/backend/app/data/riwi_site_catalog.json ./services/backend/app/data/riwi_site_catalog.json
 COPY services/backend/assets/ ./services/backend/assets/
