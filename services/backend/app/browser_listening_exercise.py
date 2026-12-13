@@ -4,6 +4,7 @@ from fastapi import HTTPException
 from . import main as core
 from .browser_common import camel, material_blocks, safe_resource
 from .browser_listening import content, mcq_rows
+from .mcq_programme_copy import source_day
 from .step22_listening_submit import assigned_questions
 from .step17_listening_work_port import exam_results, speed_allowed
 from .listening_draft import listening_draft_hash
@@ -139,7 +140,7 @@ async def attempt_view(con, user, id, revision=False):
     vocabulary = [camel(r) for r in await con.fetch('''SELECT DISTINCT l.id,l.term,l.translation_uz FROM lexical_occurrences o
       JOIN lexemes l ON l.id=o.lexeme_id WHERE o.listening_test_id=$1 AND o.resolution_status='resolved' ''',test['id'])]
     ratio = row['score']/row['total_questions'] if row['score'] is not None and row['total_questions'] else 0
-    return {'kind':'revision','revision':{**result,'test':{**result['test'],**media(test)},'mistakeMap':{'byType':types,'weakest':types[0] if types else None,'recent':recent},'keywords':keywords,'vocabulary':vocabulary,'speed':{'unlocked':await speed_allowed(con,user,str(test['id']),1.25),'notAttemptedYet':False,'percent':ratio*100,'thresholdPercent':80},'mcq':await mcq_rows(con,user['id'],test['id'],'listen')}}
+    return {'kind':'revision','revision':{**result,'test':{**result['test'],**media(test)},'mistakeMap':{'byType':types,'weakest':types[0] if types else None,'recent':recent},'keywords':keywords,'vocabulary':vocabulary,'speed':{'unlocked':await speed_allowed(con,user,str(test['id']),1.25),'notAttemptedYet':False,'percent':ratio*100,'thresholdPercent':80},'mcq':await mcq_rows(con,user['id'],test['id'],'listen',day=source_day(test))}}
 
 
 async def exercise(con, user, test, p, segment):
@@ -151,7 +152,7 @@ async def exercise(con, user, test, p, segment):
     required,_=await exam_gate(con,user,id)
     if required:return {'kind':'exam-start','title':test['title']}
     if segment=='mcq':
-        return {'kind':'mcq','mcq':{'id':str(id),'title':test['title'],'audioUrl':playback_url(test['audio_url']),'questions':await mcq_rows(con,uid,id,'listen')}}
+        return {'kind':'mcq','mcq':{'id':str(id),'title':test['title'],'audioUrl':playback_url(test['audio_url']),'questions':await mcq_rows(con,uid,id,'listen',day=source_day(test))}}
     if segment=='study':
         occurrences,segments = await spans(con,id)
         return {'kind':'study','study':{'id':str(id),'title':test['title'],'audioUrl':playback_url(test['audio_url']),'imageUrl':safe_resource(test['image_object_key']),'lexicalAssistance':True,'questions':[public(q) for q in p.get('questions',[])],'sections':p.get('sections',[]),'mapDiagram':p.get('mapDiagram'),'mapSections':map_sections(p),'occurrences':occurrences,'segmentOccurrences':segments}}
@@ -182,7 +183,7 @@ async def exercise(con, user, test, p, segment):
         exam = await con.fetchrow("SELECT * FROM listening_attempts WHERE user_id=$1 AND test_id=$2 AND status='completed' ORDER BY submitted_at DESC LIMIT 1",uid,id)
         result = await report(con,user,exam,test) if exam else None
         speeds = [s for s in (1,1.25,1.5,1.75,2) if await speed_allowed(con,user,str(id),s)]
-        mcq = await mcq_rows(con,uid,id,'listen')
+        mcq = await mcq_rows(con,uid,id,'listen',day=source_day(test))
         data = {'studyPack':p.get('studyPack'),'questions':p.get('questions',[]),'sections':p.get('sections',[]),'mapDiagram':p.get('mapDiagram'),'speeds':speeds,'mcq':[r for r in mcq if 21<=r['order']<=24],
           'report':{'score':exam['score'],'total':exam['total_questions'],'answers':[{'number':q['order'],**next((a for a in result['answers'] if a['questionId']==q['id']),{})} for q in result['questions']]} if exam else None}
     occurrences,segments = await spans(con,id)
