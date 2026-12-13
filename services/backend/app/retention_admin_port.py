@@ -128,7 +128,7 @@ async def active(req:Request,id:str):
                 await conn.execute('UPDATE retention_texts SET active=$2,updated_at=NOW() WHERE id=$1',r['id'],b['active'])
                 await conn.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
                  VALUES($1,$2,'retention_text',$3,$4::jsonb)''',u['id'],
-                 'retention_text.restored' if b['active'] else 'retention_text.archived',r['id'],
+                 'retention_text.restored' if b['active'] else 'retention_text.archived',str(r['id']),
                  json.dumps({'level':r['level'],'label':r['internal_label']}))
     return core.j({'ok':True,'textId':str(r['id']),'active':b['active']})
 
@@ -153,7 +153,7 @@ async def delete(req:Request,id:str):
             await conn.execute('UPDATE retention_texts SET current_version_id=NULL WHERE id=$1',row['id'])
             await conn.execute('DELETE FROM retention_texts WHERE id=$1',row['id'])
             await conn.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-             VALUES($1,'retention_text.permanently_deleted','retention_text',$2,$3::jsonb)''',u['id'],row['id'],
+             VALUES($1,'retention_text.permanently_deleted','retention_text',$2,$3::jsonb)''',u['id'],str(row['id']),
              json.dumps({'level':row['level'],'label':row['internal_label'],'preservedAttempts':count}))
     return core.j({'ok':True,'textId':str(row['id']),'deleted':True,'preservedAttempts':count})
 

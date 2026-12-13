@@ -153,7 +153,7 @@ async def retention_create(req:Request):
      VALUES($1,1,$2,$3,$4::jsonb,$5) RETURNING id''',tid,text,count,json.dumps(structure),u['id'])
    await con.execute('UPDATE retention_texts SET current_version_id=$2,updated_at=NOW() WHERE id=$1',tid,vid)
    await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-    VALUES($1,'retention_text.created','retention_text',$2,$3::jsonb)''',u['id'],tid,
+    VALUES($1,'retention_text.created','retention_text',$2,$3::jsonb)''',u['id'],str(tid),
     json.dumps({'level':b['level'],'label':label,'version':1,'wordCount':count}))
  return core.j({'ok':True,'textId':str(tid),'versionId':str(vid),'internalLabel':label,'wordCount':count})
 
@@ -180,7 +180,7 @@ async def retention_version(req:Request,id:str):
      VALUES($1,$2,$3,$4,$5::jsonb,$6) RETURNING id''',uid,no,text,count,json.dumps(structure),u['id'])
    await con.execute('UPDATE retention_texts SET current_version_id=$2,updated_at=NOW() WHERE id=$1',uid,vid)
    await con.execute('''INSERT INTO audit_log(actor_user_id,action,target_type,target_id,metadata)
-    VALUES($1,'retention_text.version_created','retention_text',$2,$3::jsonb)''',u['id'],uid,
+    VALUES($1,'retention_text.version_created','retention_text',$2,$3::jsonb)''',u['id'],str(uid),
     json.dumps({'level':row['level'],'label':row['internal_label'],'version':no,'wordCount':count}))
  return core.j({'ok':True,'versionId':str(vid),'versionNumber':no,'wordCount':count,'internalLabel':row['internal_label']})
 
