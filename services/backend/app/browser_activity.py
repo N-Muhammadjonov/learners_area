@@ -100,7 +100,8 @@ async def dashboard_sequential(req, con, uid):
         for skill,table in (('reading','reading_attempts'),('listening','listening_attempts'),('speaking','speaking_attempts'),('writing','writing_submissions')):
             counts[skill]=await read.read(skill+'Attempts',lambda table=table,skill=skill:con.fetchval(f'SELECT count(*)::int FROM {table} WHERE user_id=$1'+(' AND word_count>0' if skill=='writing' else ''),uid))
     upcoming=await read.read('nextLiveClass',lambda:con.fetchrow("SELECT l.id,l.title,l.scheduled_at FROM live_classes l JOIN courses c ON c.id=l.course_id WHERE c.slug='ielts' AND l.status='upcoming' ORDER BY l.scheduled_at LIMIT 1"))
-    assignments=await read.read('assignments',lambda:con.fetch("SELECT id,title,status,due_at FROM assignments WHERE target_user_id=$1 AND status<>'completed' ORDER BY due_at",uid))
+    from .browser_dashboard_snapshot import OPEN_TASKS
+    assignments=await read.read('assignments',lambda:con.fetch(OPEN_TASKS,uid))
     due=await read.read('vocabDue',lambda:con.fetchval('SELECT count(*)::int FROM user_vocabulary WHERE user_id=$1 AND next_review_at<=now()',uid))
     active_streak=await read.read('streak',lambda:streak(con,uid))
     async def legacy_last_activity():

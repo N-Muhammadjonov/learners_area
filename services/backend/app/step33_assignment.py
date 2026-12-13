@@ -70,10 +70,15 @@ async def completed(assignment_id,subject):
     db=await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
-            await con.execute("""UPDATE assignment_targets
-                    SET status='completed',completed_at=COALESCE(completed_at,now()),updated_at=now()
-                    WHERE assignment_id=$1 AND student_user_id=$2
-                      AND (status<>'completed' OR completed_at IS NULL)""",assignment_id,subject)
+            # Serialize sibling completions within this assignment. The following
+            # parent update then sees all previously committed target changes.
+            await con.execute("""WITH parent AS (
+                        SELECT id FROM assignments WHERE id=$1 FOR NO KEY UPDATE
+                    )
+                    UPDATE assignment_targets t
+                    SET status='completed',completed_at=COALESCE(t.completed_at,now()),updated_at=now()
+                    FROM parent p WHERE t.assignment_id=p.id AND t.student_user_id=$2
+                      AND (t.status<>'completed' OR t.completed_at IS NULL)""",assignment_id,subject)
             # The legacy parent status describes the whole assignment, not one
             # target. Do not mark a multi-student assignment complete until every
             # authoritative target row is complete.

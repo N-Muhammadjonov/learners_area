@@ -121,9 +121,14 @@ def normalized_check(kind,p):
     issues=p['issues'];fixes=[*p['nextActions'],*p['weaknesses']][:3]
     return {'verdict':verdict,'bands':bands,'feedback':issues[0].get('message') if issues else (p['weaknesses'][0] if p['weaknesses'] else None),'improved':next((i['suggestion'] for i in issues if i.get('suggestion')),None),'fixes':fixes,'evaluationId':None}
 
-async def check(language,kind,req,mode='writing',*,user_id=None):
+async def check(language,kind,req,mode='writing',*,user_id=None,receipt=None):
     key={'translation':'writing.check.translation','activation':f'writing.check.activation-{mode}','pattern':'writing.check.pattern-adaptation'}[kind]
     contract=get_assessment_contract(key)
     x,error=await evaluate(language,'writing-check',req,check_system(kind,mode),user_id=user_id,contract=contract)
     if error:return None,error
+    if receipt is not None and kind == 'activation':
+        # The caller persists the validated assessment in its own transaction.
+        # Never include transport headers or credentials in the assessment.
+        receipt.update(provider=x['provider']['id'], model=x['provider']['model'],
+                       result=x['data'])
     return {**normalized_check(kind,x['data']),'assessmentContractKey':contract.key,'promptVersion':contract.version,'rubricVersion':contract.rubric_version},None
