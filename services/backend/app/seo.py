@@ -36,12 +36,16 @@ def canonical_home():
     return f'{parsed.scheme}://{host}' + (f':{parsed.port}' if parsed.port else '') + '/'
 
 
-def robots_document():
+def robots_document() -> str:
     home = canonical_home()
     if environment() == 'preview':
         return 'User-agent: *\nDisallow: /\n'
+    google_extended = ''
+    if home == CANONICAL:
+        google_extended = '\nUser-agent: Google-Extended\nAllow: /$\nDisallow: /\n'
     return ('User-agent: *\nAllow: /$\n' +
             ''.join(f'Disallow: /{segment}\n' for segment in PRIVATE_SEGMENTS) +
+            google_extended +
             f'\nSitemap: {home}sitemap.xml\nSitemap: {home}ielts/sitemap.xml\n')
 
 
