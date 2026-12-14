@@ -100,9 +100,11 @@ def test_deleted_speaking_activity_is_a_real_404_without_login_or_redirect(monke
 def test_discovery_documents_only_list_the_public_canonical_home():
     robots = client.get('/robots.txt')
     assert robots.status_code == 200 and robots.headers['content-type'].startswith('text/plain')
+    general, google_extended, _ = robots.text.split('\n\n', 2)
     for path in ('app', 'api', 'owner', 'admin', 'profile', 'onboarding', 'pending'):
-        assert f'Disallow: /{path}\n' in robots.text
-    assert 'Disallow: /\n' not in robots.text
+        assert f'Disallow: /{path}' in general.splitlines()
+    assert 'Disallow: /' not in general.splitlines()
+    assert google_extended.splitlines() == ['User-agent: Google-Extended', 'Allow: /$', 'Disallow: /']
     assert 'Sitemap: https://learnersarea.uz/sitemap.xml' in robots.text
     assert 'Sitemap: https://learnersarea.uz/ielts/sitemap.xml' in robots.text
     sitemap = client.get('/sitemap.xml')
@@ -167,7 +169,9 @@ def test_explicit_origin_is_shared_by_metadata_robots_and_sitemap_without_host_p
         data = json.loads(re.search(r'<script[^>]+type="application/ld\+json">(.*?)</script>', html, re.S)[1])
         assert data['url'] == 'https://study.example/'
         assert 'forged.example' not in html and 'generated-preview.example' not in html
-        assert 'Sitemap: https://study.example/sitemap.xml' in client.get('/robots.txt', headers={'host': host}).text
+        robots = client.get('/robots.txt', headers={'host': host}).text
+        assert 'Sitemap: https://study.example/sitemap.xml' in robots
+        assert 'Google-Extended' not in robots
         document = ET.fromstring(client.get('/sitemap.xml', headers={'host': host}).text)
         assert [node.text for node in document.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')] == ['https://study.example/']
 
