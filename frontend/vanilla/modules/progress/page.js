@@ -8,6 +8,7 @@ import {skillCards} from './skills.js';
 import {trendCards} from './trends.js';
 import {statCards, vocabularyCard, courseCard} from './summary.js';
 import {attemptBandCards} from './attempt-bands.js';
+import {mockTrend, practiceWeek, weekDelay} from './weekly.js';
 import {mockAttemptHistory} from './mocks.js';
 import {api} from '../../js/api-client.js';
 import {anySignal} from '../../js/signals.js';
@@ -24,6 +25,8 @@ export async function mount(context) {
   const retry = dict.errorPage.retry;
   const pulse = () => h('div', {class: 'h-32 animate-pulse rounded-xl bg-ink-50', 'aria-hidden': 'true'});
 
+  const curveHost = h('div', {'data-mock-trend': ''},pulse());
+  const weekHost = h('div', {'data-practice-week': ''},pulse());
   const bandsHost = h('div', {'data-progress-bands-host': ''});
   const modulesHost = h('div', {'data-progress-summary-host': ''});
   const mocksHost = h('div', {'data-progress-mocks-host': ''});
@@ -37,6 +40,7 @@ export async function mount(context) {
       h('p', {class: 'text-sm text-ink-500'}, dict.progress.subtitle),
       h('a', {class: 'mt-1 inline-block text-sm font-semibold text-ink-900 underline', href: '/app/reports', 'data-progress-reports-link': ''},
         dict.reporter.openFromProgress)),
+    h('div',{class:'practice-overview'},curveHost,weekHost),
     bandsHost,
     h('div', {class: 'flex flex-col gap-4', 'data-progress-content': '', 'data-async-content': 'progress'},
       mocksHost, modulesHost, trendsHost, statsHost, vocabHost, courseHost));
@@ -92,10 +96,13 @@ export async function mount(context) {
       trendsHost.replaceChildren(loadingNode(dict, 'progress-trends'));
     },
     ready(trends) {
+      weekHost.replaceChildren(trends.weeklyPractice ? practiceWeek(trends.weeklyPractice,uz)
+        : failureNode({region:'practice-week',message:dict.errors.unknown,retry,refresh:refreshTrends}));
       bandsHost.replaceChildren(attemptBandCards(trends.attemptBands, trends.generalReadingPractice, dict, locale, refreshTrends));
       trendsHost.replaceChildren(trendCards(trends, dict));
     },
     failed(refresh) {
+      weekHost.replaceChildren();
       bandsHost.replaceChildren(failureNode({region: 'progress-attempt-bands', message: dict.errors.unknown, retry, refresh}));
       trendsHost.replaceChildren(failureNode({region: 'progress-trends', message: dict.errors.unknown, retry, refresh}));
     },
@@ -112,14 +119,25 @@ export async function mount(context) {
       const catalog=await api.request('/api/mocks/catalog',{signal:requestSignal,fresh:true});
       if(requestSignal.aborted||generation!==mockGeneration)return;
       if(catalog?.ok!==true||!Array.isArray(catalog.attempts))throw new Error('Invalid mock catalogue');
+      curveHost.replaceChildren(mockTrend(catalog.attempts,uz));
       mocksHost.replaceChildren(mockAttemptHistory(catalog.attempts,uz));
     }catch{
       if(requestSignal.aborted||generation!==mockGeneration)return;
+      curveHost.replaceChildren();
       mocksHost.replaceChildren(failureNode({region:'progress-mocks',message:dict.errors.unknown,retry,refresh:refreshMocks}));
     }
   };
-  context.onPause?.(()=>{mockGeneration++;mockRequest?.abort();});
-  context.onResume?.(()=>{for(const refresh of [refreshSummary,refreshStreak,refreshTrends,refreshMocks])void refresh({background:true});});
+  let rollover;
+  const schedule=()=>{
+    clearTimeout(rollover);
+    if(signal.aborted)return;
+    rollover=setTimeout(()=>{void refreshTrends();schedule();},weekDelay());
+    rollover.unref?.();
+  };
+  schedule();
+  signal.addEventListener('abort',()=>clearTimeout(rollover),{once:true});
+  context.onPause?.(()=>{clearTimeout(rollover);mockGeneration++;mockRequest?.abort();});
+  context.onResume?.(()=>{schedule();void refreshTrends();for(const refresh of [refreshSummary,refreshStreak,refreshMocks])void refresh({background:true});});
   renderStats();
   void refreshSummary();
   void refreshStreak();

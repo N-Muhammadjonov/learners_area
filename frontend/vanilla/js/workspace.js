@@ -10,14 +10,15 @@ import {BRANCH_HOME} from './roles.js';
 import {watchAuthority} from './authority.js';
 import {watchPresence} from './presence.js';
 import {watchStudyTime} from './study-time.js';
+import {learningMotion} from '../modules/riwi/motion.js';
 import {dailyReward} from '../modules/shared/daily-reward.js';
 import {moduleLayout} from '../modules/shell/module-layout.js';
 import {createShell,focusFrame} from '../modules/shell/layout.js';
 /** Shell and authority are separate lifetimes: focus routes retain the access gate. */
 export function createWorkspace(root){let pendingScroll,lastPresentation;let shell,shellController,session,key,locationKey,authorityController,authorityKey,release;const scroll=new Map();
- let rewards;
+ let rewards,showCompanion;
  function closeShell(){shellController?.abort();shell=null;shellController=null;key=null;locationKey=null;pendingScroll=undefined;}
- function closeAuthority(){authorityController?.abort();authorityController=null;authorityKey=null;rewards=null;release?.();release=null;}
+ function closeAuthority(){authorityController?.abort();authorityController=null;authorityKey=null;rewards=null;showCompanion=null;release?.();release=null;}
  function invalidate(){session=null;}
  async function prepare(context){const {url,signal}=context,{locale}=readPreferences(),dict=await dictionary(locale);
   if(signal.aborted)return {};if(!shell&&!root.childNodes.length){const routeKey=workspaceKey(url.pathname),frames=sectionEntryFrames(dict);root.replaceChildren(SectionEntryFrame({routeKey,frame:frames[routeKey]??frames.other,privateBoundary:true}));}
@@ -44,12 +45,13 @@ export function createWorkspace(root){let pendingScroll,lastPresentation;let she
  function ensureAuthority(context){const current=context.session;if(!current)return;const next=current.user.id+':'+current.user.role+':'+current.user.accountStatus+':'+current.expiresAt;
   if(authorityKey===next)return;closeAuthority();authorityController=new AbortController();authorityKey=next;const persistent={...context,signal:authorityController.signal,scope:privateScope,refresh:()=>{invalidate();return context.refresh();}};
   release=privateScope.own(()=>{session=null;api.clear();scroll.clear();closeShell();closeAuthority();root.replaceChildren();});
+  showCompanion=learningMotion(persistent);
   rewards=dailyReward({session:current,signal:persistent.signal,client:api});
   watchAuthority(current,persistent);watchPresence(persistent);watchStudyTime(persistent);
  }
  function commit(staging,context){const {url}=context,protectedRoute=!!context.session;const ordinary=protectedRoute&&url.pathname.startsWith('/app')&&context.route?.layout!=='focus';
   if(!protectedRoute){closeShell();closeAuthority();session=null;privateScope.setScope(null);scroll.clear();root.replaceChildren(...staging.childNodes);return;}
-  ensureAuthority(context);rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
+  ensureAuthority(context);showCompanion?.(ordinary);rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
   if(!ordinary){closeShell();const frame=context.route?.layout==='focus'?focusFrame(context,staging):staging;root.replaceChildren(...(frame===staging?staging.childNodes:[frame]));return;}
   const nextKey=context.session.user.id+':'+context.session.user.role+':'+context.locale;
   const priorScroll=pendingScroll??shell?.main.scrollTop??0;pendingScroll=undefined;shell?.end(true);

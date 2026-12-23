@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import routes from '../../modules/staff-final30/routes.js';
 import existing from '../../js/routes.js';
@@ -14,6 +15,6 @@ test('patterns are unique, match their own example path, and exist in the V4 rou
  for(const r of routes){assert(existing.some(e=>e.pattern===r.pattern),'missing in V4 routes: '+r.pattern);const ex=r.pattern.replace(/:\w+/g,'00000000-0000-4000-8000-000000000001');assert(compilePattern(r.pattern).test(ex));}
 });
 test('no staff module touches browser storage, innerHTML, eval or dangerous URL schemes',async()=>{
- const fs=await import('node:fs'),path=await import('node:path');const dirs=['modules/staff-final30','js/adapters/staff-final30'].map(d=>new URL('../../'+d+'/',import.meta.url).pathname);
+ const fs=await import('node:fs'),path=await import('node:path');const dirs=['modules/staff-final30','js/adapters/staff-final30'].map(d=>fileURLToPath(new URL('../../'+d+'/',import.meta.url)));
  for(const d of dirs)for(const f of fs.readdirSync(d)){const s=fs.readFileSync(path.join(d,f),'utf8');for(const bad of [/localStorage|sessionStorage|indexedDB/,/\.innerHTML\s*=/,/insertAdjacentHTML/,/\beval\(/,/new Function\(/,/document\.write/,/dangerouslySetInnerHTML/])assert(!bad.test(s),`${f} matches ${bad}`);}
 });

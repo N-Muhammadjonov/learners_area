@@ -1,8 +1,9 @@
+import {completedExercise} from '../../js/exercise-completion.js';
 import {h,button,loading,fail,request,guardArray,fmt,notifyLedger} from './shared.js';
 /** Submit a self-assessed review for the current due word. */
 export function mountRevision(ctx,host){const {dict,signal}=ctx,t=dict.vocabulary.revision;let queue=[],index=0,revealed=false,busy=false,results=[],error='';
  async function reload(){host.replaceChildren(loading(dict,'revision'));try{const result=await request('/api/vocabulary/due?limit=40',{signal});if(signal.aborted)return;queue=guardArray(result,'due');index=0;revealed=false;results=[];error='';paint();}catch{if(!signal.aborted)host.replaceChildren(fail(ctx,'revision',reload));}}
- async function review(outcome){const word=queue[index];if(!word||busy||!revealed)return;busy=true;error='';paint();try{const result=await request(`/api/vocabulary/${word.id}/review`,{method:'POST',body:{outcome},signal});if(signal.aborted)return;if(!Number.isInteger(result.srsStage)||!Number.isFinite(result.intervalDays)||!Number.isFinite(result.points))throw Error('invalid_review');results.push({term:word.term,outcome,result});index++;revealed=false;if(result.points>0)notifyLedger();}catch(failure){
+ async function review(outcome){const word=queue[index];if(!word||busy||!revealed)return;busy=true;error='';paint();try{const result=await request(`/api/vocabulary/${word.id}/review`,{method:'POST',body:{outcome},signal});if(signal.aborted)return;if(!Number.isInteger(result.srsStage)||!Number.isFinite(result.intervalDays)||!Number.isFinite(result.points))throw Error('invalid_review');results.push({term:word.term,outcome,result});index++;if(index===queue.length)completedExercise('vocabulary/revision');revealed=false;if(result.points>0)notifyLedger();}catch(failure){
    if(failure.status===409&&failure.code==='not_due'){index++;revealed=false;}
    else error=dict.errors.unknown;
   }finally{busy=false;if(!signal.aborted)paint();}}

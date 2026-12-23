@@ -1,3 +1,4 @@
+import {completedExercise} from '../../js/exercise-completion.js';
 import {el,listen} from '../../js/dom.js';
 import {BackLink} from '../shared/presentation.js';
 import {createFluencyEngine,DIFFICULTIES} from './fluency-engine.js';
@@ -64,6 +65,7 @@ export function mount(context,dependencies={}){
   if(preparing){const remaining=Math.max(0,Math.ceil(readingRemainingMs/1000));text(preparation.querySelector('[data-fluency-read-seconds]'),String(remaining));}
   const signature=JSON.stringify([phase,state.speaking,state.error,question?.id,level,pauseReason]);
   if(signature===presentation)return;presentation=signature;
+  if(phase==='won'&&host.dataset.fluencyState!==phase)completedExercise('fluency/'+question?.id);
   host.dataset.fluencyState=phase;intro.hidden=!selecting;levels.hidden=!selecting;prompt.hidden=!question;timer.hidden=phase!=='running'&&!ended;preparation.hidden=!preparing;
   if(question){text(questionLabel,question.topic||t.question);text(questionText,question.promptText);text(cueCard,question.cueCard??'');cueCard.hidden=!question.cueCard;}
   levelButtons.forEach(b=>{const selected=b.dataset.fluencyLevel===level;b.setAttribute('aria-checked',String(selected));b.tabIndex=selected?0:-1;});

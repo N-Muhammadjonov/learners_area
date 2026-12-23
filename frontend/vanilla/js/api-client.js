@@ -1,3 +1,4 @@
+import {confirmedExercise,completedExercise} from './exercise-completion.js';
 import {privateScope} from './private-scope.js';
 import {anySignal} from './signals.js';
 import {affectsLearningData} from './cache-policy.js';
@@ -54,6 +55,10 @@ export function createApi(fetcher=globalThis.fetch.bind(globalThis),onUnauthoriz
    const error=new ApiError(response.status,typeof data?.error==='string'?data.error:typeof data?.error?.code==='string'?data.error.code:'request_failed');
    if(typeof data?.error?.message==='string')error.detail=data.error.message;
    throw error;
+  }
+  if(method==='POST'&&!signal?.aborted){
+   const key=confirmedExercise(path,body,data);
+   if(key)completedExercise(key);
   }
   return data;
  }

@@ -182,3 +182,33 @@ async def test_only_the_first_scored_attempt_per_passage_or_test_counts():
             assert mock_only['weeklyBand'][-1] == {'weekStart': '2026-11-23', 'count': 1, 'value': band}
     finally:
         await connection.close()
+
+
+@pytest.mark.asyncio
+async def test_weekly_practice_uses_tashkent_submission_week_without_mock_scores():
+    from app.browser_trends import weekly_practice
+    from app.mock_scoring_engine import convert_raw_to_band
+
+    owner = uuid4()
+
+    class Week:
+        async def fetch(self, sql, uid, start, end):
+            assert uid == owner
+            assert start.isoformat() == '2026-12-28T00:00:00+05:00'
+            assert end.isoformat() == '2027-01-04T00:00:00+05:00'
+            assert 'mock_' not in sql
+            assert 'DISTINCT ON (skill,id)' in sql
+            assert sql.count('total_questions=40') == 2
+            return [
+                {'skill': 'reading', 'raw': 0, 'band': None},
+                {'skill': 'writing', 'raw': None, 'band': 6.0},
+                {'skill': 'writing', 'raw': None, 'band': 7.5},
+                {'skill': 'speaking', 'raw': None, 'band': 0.0},
+            ]
+
+    week = await weekly_practice(Week(), owner, date(2027, 1, 3))
+    assert week['weekStart'] == '2026-12-28'
+    assert week['reading'] == {'count': 1, 'value': convert_raw_to_band('reading', 0)['band']}
+    assert week['listening'] == {'count': 0, 'value': None}
+    assert week['writing'] == {'count': 2, 'value': 6.8}
+    assert week['speaking'] == {'count': 1, 'value': 0.0}

@@ -1,6 +1,7 @@
 import {h} from '../../js/native.js';
 import {RiwiClientAdapter} from '../../js/adapters/riwi.js';
 import {tRiwi} from '../../js/i18n/riwi_i18n.js';
+import {companion} from './companion.js';
 import {FILE_ACCEPT,stageFile,readFile,exportPayload,fileError} from '../../js/riwi-files.js';
 import {anySignal} from '../../js/signals.js';
 import {siteQuestion,siteContext,safeNavigation} from '../../js/riwi-site-context.js';
@@ -288,7 +289,7 @@ export function mount(ctx,{readAttachment=readFile,dictationFactory=createLocalD
   const downloadURLs=new Map(),attachmentURLs=new Set();
   const transcript = h('div', {class: 'riwi-transcript', role: 'log', 'aria-live': 'polite', 'aria-label': text('conversation')});
   const conversation = h('div',{class:'riwi-conversation'},transcript,
-    h('p',{class:'riwi-transcript__notice','aria-live':'off'},'RIWI is AI and can make mistakes, please double check important info!'));
+    h('p',{class:'riwi-transcript__notice','aria-live':'off'},uz?'RIWI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.':'RIWI is AI and can make mistakes, please double check important info!'));
   const input = h('textarea', {class: 'riwi-chat-input', rows: '1', maxlength: '4000',
     'aria-label': text('message'), placeholder: text('placeholder'),
     'aria-autocomplete':'list','aria-controls':'riwi-slash-suggestions','aria-expanded':'false',
@@ -388,7 +389,7 @@ export function mount(ctx,{readAttachment=readFile,dictationFactory=createLocalD
         if(!ctrl.setReplyLocale(value))return;
         languageMenu.open=false;renderMessages();languageSummary.focus();
       }},label))));
-  const greeting = () => h('div',{class:'riwi-welcome'},
+  const greeting = () => h('div',{class:'riwi-welcome'},companion(),
     h('h2',{},text('welcome')),
     h('p',{},text('welcomeBody')));
   function downloadLink(m){
@@ -454,7 +455,7 @@ export function mount(ctx,{readAttachment=readFile,dictationFactory=createLocalD
   const fileInput=h('input',{type:'file',accept:FILE_ACCEPT,multiple:true,hidden:true,'aria-label':uz?'Fayl biriktirish':'Attach files',onChange:()=>{
     void addFiles([...fileInput.files]);fileInput.value='';
   }});
-  const attachButton=h('button',{type:'button',class:'riwi-attach','aria-label':uz?'Fayl biriktirish':'Attach files',onClick:()=>fileInput.click()},'+');
+  const attachButton=h('button',{type:'button',class:'riwi-attach',title:uz?'Har bir fayl 5 MB gacha':'Up to 5 MB per file','aria-label':uz?'Fayl biriktirish':'Attach files',onClick:()=>fileInput.click()},'+');
   const cancelRead=h('button',{type:'button',hidden:true,onClick:()=>readAbort?.abort()},uz?'To‘xtatish':'Cancel');
   function renderFiles(){
     if(lastFileCount>0&&!ctrl.state.attachments.length&&!filesReading){fileStatus.hidden=true;editor.open=false;}
@@ -552,7 +553,7 @@ export function mount(ctx,{readAttachment=readFile,dictationFactory=createLocalD
     }
     finally{pending=null;filesReading=false;renderMessages();}
   }},slashList,filesList,fileStatus,h('div',{class:'riwi-composer__field'},attachButton,input,micButton,sendBtn),voicePanel,fileInput,editor,
-    h('div',{class:'riwi-composer__toolbar'},commandMenu,languageMenu));
+    h('div',{class:'riwi-composer__toolbar'},commandMenu,languageMenu,h('small',{class:'riwi-limit'},uz?'5 MB gacha':'5 MB per file')));
   root.append(h('section',{class:'riwi-workspace','data-route-usable':'riwi'},
     h('header',{class:'riwi-chat-header'},
       h('div',{class:'riwi-chat-identity'},h('span',{class:'riwi-avatar','aria-hidden':'true'},'R'),

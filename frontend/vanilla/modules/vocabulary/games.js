@@ -1,3 +1,4 @@
+import {completedExercise} from '../../js/exercise-completion.js';
 import {h,request,guardArray,params,SETS,GAMES,notifyLedger} from './shared.js';
 import {anySignal} from '../../js/signals.js';
 import {privateScope} from '../../js/private-scope.js';
@@ -374,7 +375,7 @@ export function mountGames(ctx,host,id=null){
      if(sectionData&&result.correct===true&&result.verified===true&&!verifiedSectionWords.has(entryId)){
       verifiedSectionWords.add(entryId);
       const section=sectionData.batches.find(group=>group.index===batch);
-      if(section){section.known=Math.min(section.count,(section.known??0)+1);section.complete=section.known===section.count;}
+      if(section){section.known=Math.min(section.count,(section.known??0)+1);section.complete=section.known===section.count;if(section.complete)completedExercise('vocabulary/'+id+'/'+batch);}
      }
      privateScope.invalidate('vocabulary:');if(result.awarded>0||result.revisionPoints>0)notifyLedger();
      return result;

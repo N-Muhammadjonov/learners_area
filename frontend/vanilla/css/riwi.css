@@ -130,3 +130,68 @@
 .riwi-question-suggestion:hover{filter:brightness(.95)}
 .riwi-question-suggestion:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .riwi-question-suggestion:disabled{opacity:.55;cursor:wait}
+
+/* Shared RIWI character. All decorative motion stays out of the hit-test tree. */
+.riwi-character{display:block;position:relative;aspect-ratio:1;flex:none;isolation:isolate}
+.riwi-character img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+.riwi-character[hidden]{display:none}
+.riwi-intro{background:radial-gradient(ellipse at center,#d5f6ffeb,#eaf2ffdf 55%,#e9e8fbbd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html[data-theme=night] .riwi-intro{background:radial-gradient(ellipse at 50% 55%,#114364eb,#0a1e3aee 56%,#10132fdd)}
+.riwi-intro .riwi-character{position:absolute;left:50%;top:48%;width:min(70vw,52dvh,356px);transform:translate(-50%,-50%)}
+.riwi-intro .riwi-throw{position:absolute;left:50%;top:50%;width:min(92vw,68dvh,466px);height:auto;max-width:none;max-height:none;transform:translate(-50%,-50%);opacity:0}
+.riwi-intro .riwi-throw.is-playing{opacity:1}
+.riwi-intro[data-burst]{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.riwi-intro[data-burst] :is(.riwi-character,.riwi-throw){opacity:0;transition:opacity .23s ease-out}
+.riwi-welcome .riwi-character{width:clamp(88px,17vh,148px);margin:0 auto .65rem}
+.riwi-composer__toolbar{flex-wrap:wrap}
+.riwi-limit{font-size:.75rem;color:var(--riwi-muted);white-space:nowrap}
+.riwi-scene{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147482000;contain:strict}
+.riwi-scene:not(.riwi-intro) .riwi-character,.riwi-scene canvas:not(.riwi-throw){position:absolute;left:0;top:0}
+.riwi-scene canvas:not(.riwi-throw){width:100%;height:100%}
+.riwi-scene .riwi-character{filter:drop-shadow(0 7px 10px #081f4e4a)}
+.riwi-scene strong:not(:empty){position:absolute;inset:66% 0 auto;margin:auto;width:fit-content;padding:.56em 1.12em;font-weight:760;font-size:clamp(19px,4.8vw,36px);letter-spacing:-.035em;color:white;border-radius:60px;background:linear-gradient(120deg,#076fa9,#3447b9 65%,#6b3bbf);border:1px solid #ffffff87;box-shadow:inset 0 2px 4px #fff5,0 15px 45px #111e6b54}
+.riwi-snow{position:absolute;left:11%;top:17%;width:16%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 22%,#fff 34%,#d6f2ff 68%,#8bc3ff);box-shadow:0 0 30px #e5fbff,0 6px 15px #07276133}
+.riwi-popper{position:absolute;left:11%;top:16%;width:15%;height:23%;transform-origin:50% 85%;background:repeating-linear-gradient(-36deg,#ffcf37 0 15%,#ee4062 16% 30%);border:2px solid #872444;border-radius:12% 12% 28% 28%}
+.riwi-popper::after{content:'★';color:#fff4b8;position:absolute;inset:0;display:grid;place-items:center;text-shadow:0 1px 2px #602908;box-shadow:inset 4px 0 5px #fff7,inset -4px 0 5px #69232e73;border-radius:inherit}
+body:has([data-riwi-scene="complete"]) .la-dashboard-companion{opacity:0}
+.riwi-popper i{position:absolute;top:-12%;left:-13%;width:126%;height:31%;background:linear-gradient(90deg,#df8d0b,#ffeabc,#ffb813);border-radius:20%;border:1px solid #bc6714}
+@media(prefers-reduced-motion:no-preference){
+ .riwi-character:not(.riwi-scene *) img{animation:riwi-float 4.2s ease-in-out infinite}
+ .riwi-character.riwi-running{filter:drop-shadow(-10px 0 3px #44cbee99) drop-shadow(-24px 0 7px #7596ff70)}
+ .riwi-running img{animation:riwi-stride .11s ease-in-out infinite alternate}
+ .riwi-intro{animation:riwi-arrive .18s ease-out}
+}
+@keyframes riwi-arrive{from{opacity:0}}
+@keyframes riwi-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5%) rotate(-1.5deg)}}
+@keyframes riwi-stride{from{transform:translateY(4%) rotate(-4deg)}to{transform:translateY(-4%) rotate(5deg)}}
+
+[data-campus-shell] dialog.riwi-drawer{
+ position:fixed;inset:0 max(14px,env(safe-area-inset-right)) 0 auto;
+ width:min(435px,calc(100vw - 28px));height:min(825px,calc(100dvh - 32px));max-height:none;max-width:none;
+ margin:auto 0;overflow:hidden;padding:0;border:1px solid rgb(var(--workspace-line)/.83);
+ border-radius:27px;color:rgb(var(--workspace-ink));background:rgb(var(--workspace-raised)/.96);
+ box-shadow:0 15px 75px #0219404d,inset 0 1px 1px #fff5;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)
+}
+.riwi-drawer::backdrop{background:#03153040;backdrop-filter:none}
+.riwi-drawer-content,.riwi-drawer .riwi-workspace{width:100%;height:100%;min-height:0;margin:0;background:none}
+.riwi-drawer .riwi-chat-header{flex-wrap:wrap;gap:8px;padding:16px 58px 14px 16px;background:linear-gradient(110deg,#27dcf42b,#5b69ff18);border-bottom:1px solid var(--riwi-line)}
+.riwi-drawer .riwi-chat-actions{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+.riwi-drawer .riwi-transcript{flex:1;min-height:0;height:auto;padding:16px}
+.riwi-drawer .riwi-composer{padding:12px}
+.riwi-drawer .riwi-composer__toolbar{gap:6px}
+.riwi-drawer .riwi-chat-actions .riwi-clear{font-size:.79rem;padding:.55rem .75rem;min-width:max-content}
+.riwi-drawer .riwi-chat-identity p{font-size:.78rem}
+.riwi-drawer .riwi-chat-identity{min-width:0}
+.riwi-drawer .riwi-welcome>p{line-height:1.5}
+.riwi-drawer .riwi-msg__body{font-size:.96rem;line-height:1.6}
+.riwi-drawer .riwi-close-drawer{position:absolute;z-index:2;top:14px;right:12px;border-radius:50%;background:rgb(var(--workspace-raised)/.74);color:inherit;display:grid;place-items:center;width:40px;height:40px;border:1px solid rgb(var(--workspace-line));font-size:25px;line-height:1;cursor:pointer}
+@media(max-width:760px){
+ [data-campus-shell] dialog.riwi-drawer{margin:0;inset:auto 0 0;width:100%;height:95dvh;border-radius:26px 26px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .riwi-drawer .riwi-workspace{margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .riwi-drawer[open]{animation:riwi-enter .32s cubic-bezier(.14,.82,.2,1)}
+ @media(max-width:760px){.riwi-drawer[open]{animation-name:riwi-rise}}
+}
+@keyframes riwi-enter{from{transform:translateX(80px);opacity:.25}}
+@keyframes riwi-rise{from{transform:translateY(65px);opacity:.25}}

@@ -25,7 +25,7 @@ export function dailyReward({session,signal,client,storage}){
   returnFocus=null;
  }
  function show(){
-  if(signal.aborted||!eligible||!context||!state||state.claimed||alreadySeen(state.date)||dialog||document.visibilityState==='hidden'||document.querySelector('dialog[open],[aria-modal="true"]'))return;
+  if(signal.aborted||!eligible||!context||!state||state.claimed||alreadySeen(state.date)||dialog||document.visibilityState==='hidden'||document.querySelector('[data-riwi-scene],dialog[open],[aria-modal="true"]'))return;
   const uz=context.locale==='uz',t=(a,b)=>uz?a:b,next=state.nextCoins;
   const completedDays=state.streak===7?0:state.streak;
   const close=el('button',{type:'button',class:'daily-reward-close','aria-label':t('Yopish','Close')},'×');

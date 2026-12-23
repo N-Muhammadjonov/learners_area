@@ -16,6 +16,14 @@ import {telegram} from './telegram.js';
 export async function mount(context){
  // Use the native landing route without a nested document or entrance audio.
  if(context.url.pathname==='/'||context.url.pathname==='/landing'){
+  // Keep public previews and deep links accessible. Only the site's front door
+  // resumes an already authenticated workspace.
+  if(context.url.pathname==='/'){
+   const {entryDestination}=await import('../../js/session.js');
+   const destination=await entryDestination(context.signal).catch(()=>null);
+   if(context.signal.aborted)return;
+   if(destination&&destination!=='/login')return context.navigate(destination,{replace:true});
+  }
   const {mountLanding}=await import('../landing-page.js');
   if(context.signal.aborted)return;
   return mountLanding(context);

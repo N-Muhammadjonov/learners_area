@@ -94,14 +94,20 @@
 .la-dashboard-companion-link{display:grid;place-items:center;flex:0 0 auto;width:120px;height:120px;border-radius:18px;margin-top:.6rem;align-self:flex-start}
 .la-dashboard-companion-link:focus-visible{outline:2px solid rgb(var(--workspace-accent-strong));outline-offset:3px}
 .la-dashboard-companion{width:120px;height:120px;pointer-events:none}
-.la-dashboard-companion .fluency-companion,.la-dashboard-companion svg{display:block;width:100%;height:100%;overflow:visible}
-.la-dashboard-companion .fluency-companion-body{transform-origin:50px 80px;animation:sequence-mascot-sway 5.8s ease-in-out infinite}
-.la-dashboard-companion .fluency-companion-eyes{transform-origin:50px 49px;animation:sequence-mascot-blink 4.4s ease-in-out infinite}
-.la-dashboard-companion .fluency-companion-gaze{animation:sequence-mascot-look 5.8s ease-in-out infinite}
-.la-dashboard-companion .fluency-companion-half{display:none}
-@keyframes sequence-mascot-sway{0%,100%{transform:rotate(-3deg)}30%{transform:translate(-2px,-2px) rotate(-7deg)}60%{transform:translate(2px,-5px) rotate(6deg)}}
-@keyframes sequence-mascot-blink{0%,89%,95%,100%{transform:scaleY(1)}92%{transform:scaleY(.1)}}
-@keyframes sequence-mascot-look{0%,100%{transform:translate(0)}30%{transform:translate(-3px,-1px)}60%{transform:translate(3px,-2px)}}
+@media(min-width:921px){
+ .la-dashboard-hero:has(.la-dashboard-companion)>div:first-child{
+  position:relative;display:flex;flex-direction:column;justify-content:center;min-height:192px;flex:1;
+  padding-right:36%;overflow-wrap:anywhere;
+ }
+ .la-dashboard-hero .la-dashboard-companion{
+  position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(36%,270px);height:auto;
+  background:radial-gradient(ellipse,#23bdef2e,transparent 69%);
+ }
+}
+.sequence-dashboard-card progress{appearance:none;overflow:hidden;border:0;background:rgb(var(--workspace-line)/.75)}
+.sequence-dashboard-card progress::-webkit-progress-bar{background:transparent}
+.sequence-dashboard-card progress::-webkit-progress-value{background:linear-gradient(95deg,#0bb9ba,#517cfb);border-radius:8px}
+.sequence-dashboard-card progress::-moz-progress-bar{background:linear-gradient(95deg,#0bb9ba,#517cfb);border-radius:8px}
 @media(max-width:950px){.sequence-calendar-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:920px){.la-dashboard-top-grid{grid-template-columns:minmax(0,1fr)}.la-dashboard-top-grid>.sequence-dashboard-card{min-height:0}}
 @media(max-width:650px){.sequence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.la-dashboard-companion-link,.la-dashboard-companion{width:102px;height:102px}.sequence-task{grid-template-columns:1.3rem minmax(0,1fr)}.sequence-task-action,.sequence-task-status{grid-column:2;justify-self:start}}

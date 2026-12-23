@@ -506,3 +506,79 @@ html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar :is
   display:block;font-size:18px;line-height:1.15;white-space:nowrap;
  }
 }
+
+/* The glass layer belongs to the dock workspace. Exam frames own their surfaces. */
+#root [data-dock-shell] {
+ --glass-sheen:#ffffffce;--glass-edge:#fff9;--glass-face:rgb(var(--workspace-raised)/.73);
+ --glass-reflex:#ffffff7a;--curve:#2d59cc;
+ --sky-a:#36e7e629;--sky-b:#489aff33;--sky-c:#956aff26;
+ --glass-depth:inset 0 1px 1px var(--glass-sheen),inset 0 -1px 2px #284ec015,0 5px 16px #10347111;
+}
+html[data-theme="night"] #root [data-dock-shell] {
+ --glass-sheen:#dcf6ff42;--glass-edge:#bbdcff38;--glass-face:rgb(var(--workspace-raised)/.79);
+ --glass-reflex:#b9ddff0f;--curve:#83caff;
+ --sky-a:#00d3ff23;--sky-b:#2386e840;--sky-c:#7441ef30;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill="leaderboard"]) [data-shell-main] {
+ background:radial-gradient(ellipse at 5% -6%,var(--sky-a),transparent 54%),
+ radial-gradient(ellipse at 90% 4%,var(--sky-b),transparent 53%),
+ radial-gradient(ellipse at 72% 108%,var(--sky-c),transparent 58%),rgb(var(--workspace-paper));
+}
+html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill="leaderboard"])
+ :is([data-workspace-header],[data-shell-topbar],.la-dashboard-hero,.sequence-dashboard-card,.practice-score,[data-route-usable="progress"] .card) {
+ background:linear-gradient(148deg,var(--glass-reflex),transparent 42%),var(--glass-face);
+ box-shadow:var(--glass-depth);border-color:var(--glass-edge);color:rgb(var(--workspace-ink));
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] :is([data-workspace-header],[data-shell-topbar],[data-utilities-launcher]){
+ -webkit-backdrop-filter:saturate(155%) blur(18px);backdrop-filter:saturate(155%) blur(18px);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] :is(.btn-primary,.btn-secondary,.btn-gold-solid,.btn-ghost,[data-module-section],[data-utilities-launcher]):not(:where(
+ [data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *,
+ .btn-danger,[data-destructive="true"],[data-confirm-action],[data-interaction-type="destructive"],:disabled,[aria-disabled=true])){
+ border-radius:999px;max-width:100%;box-sizing:border-box;box-shadow:var(--glass-depth);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] :is(.btn-ghost,.btn-secondary):not(:where(:disabled,[aria-disabled=true],[aria-selected=true],[aria-pressed=true],[aria-current],.btn-danger,[data-destructive=true],[data-confirm-action],[data-interaction-type=destructive])){
+ background:linear-gradient(165deg,var(--glass-reflex),transparent 50%),var(--glass-face);
+ border-color:rgb(var(--workspace-line)/.72);color:rgb(var(--workspace-ink));
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.btn-primary,.btn-gold-solid):not(:where(
+ [role=tab],[role=tablist] *,[data-module-section],[data-writing-tab],.tab,.chip,:disabled,[aria-disabled=true],
+ .btn-danger,[data-destructive=true],[data-interaction-type=destructive],[data-confirm-action],
+ [data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
+ background:linear-gradient(180deg,#ffffff3b,transparent 46%),linear-gradient(108deg,#50ead8,#74bbff);
+ border-color:#a7eaff9c;color:#06192f;box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 3px #163c9b28,0 6px 16px #207abc24;
+}
+html[data-theme] #root :is([data-back-link],[data-general-back],[data-retention-session-back],[data-retention-levels-back],.reading-back,.btn-ghost):is(:hover,:focus-visible,:active,:any-link,button){
+ border-radius:999px!important;background-clip:padding-box;
+}
+html[data-theme] #root :is([data-back-link],[data-general-back],.reading-back,.btn-ghost)::before,
+html[data-theme] #root :is([data-back-link],[data-general-back],.reading-back,.btn-ghost)::after{border-radius:inherit}
+.riwi-daily{display:grid;gap:9px;margin-block:6px;min-width:0;font-size:.87rem}
+.riwi-daily ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr));gap:6px 14px;padding:0;margin:0;list-style:none}
+.riwi-daily li>:is(a,span){display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:40px;color:inherit;border-radius:12px}
+.riwi-daily li span{overflow-wrap:anywhere}
+.riwi-daily a:hover{background:rgb(var(--workspace-sunken)/.74)}
+.riwi-daily li i{width:18px;height:18px;border-radius:50%;border:1.5px solid rgb(var(--workspace-muted)/.76);display:grid;place-items:center;font:700 .77rem/1 system-ui}
+.riwi-daily [data-evidence=completed] i{background:#087a5b;color:white;border-color:transparent}
+.riwi-daily [data-evidence=completed] span span{text-decoration:line-through}
+.riwi-daily small,.practice-score small{color:rgb(var(--workspace-muted));font-size:.78rem}
+.practice-overview{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.practice-overview>div:empty{display:none}
+.practice-overview>div:has(+div:empty),.practice-overview>div:empty+div{grid-column:1/-1}
+#root .practice-score{display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:clamp(16px,2vw,25px);height:100%;min-width:0}
+.practice-score header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.practice-score h2{font-weight:700;font-size:1.12rem;letter-spacing:-.025em}
+.practice-score svg{width:100%;margin:auto;max-height:265px;overflow:visible}
+.practice-score p{color:rgb(var(--workspace-muted));font-size:.87rem}
+.practice-row{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:baseline;font-size:.9rem}
+.practice-row strong{font-variant-numeric:tabular-nums}
+.practice-row>div{grid-column:1/-1;border-radius:9px;background:rgb(var(--workspace-line)/.52);height:7px}
+.practice-row i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#249995,#49c2b2)}
+.practice-row:nth-of-type(2) i{background:linear-gradient(90deg,#385cde,#73b4ff)}
+.practice-row:nth-of-type(3) i{background:linear-gradient(90deg,#cc7526,#fdb761)}
+.practice-row:nth-of-type(4) i{background:linear-gradient(90deg,#8851cb,#bc94fa)}
+@media(max-width:820px){.practice-overview{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){
+ .practice-row i{transform-origin:left;animation:practice-fill .5s cubic-bezier(.24,.75,.25,1)}
+ @keyframes practice-fill{from{transform:scaleX(0)}}
+}
