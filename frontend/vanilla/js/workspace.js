@@ -17,14 +17,25 @@ import {createShell,focusFrame} from '../modules/shell/layout.js';
 /** Shell and authority are separate lifetimes: focus routes retain the access gate. */
 export function createWorkspace(root){let pendingScroll,lastPresentation;let shell,shellController,session,key,locationKey,authorityController,authorityKey,release;const scroll=new Map();
  let rewards,showCompanion;
+ const homeEntry=url=>/^\/app(?:\/dashboard)?\/?$/.test(url.pathname);
+ // Conceal the transient authenticated skeleton before any network or module await.
+ // This is presentation only; the existing authority check still owns access.
+ const revealEntry=()=>{root.removeAttribute('data-riwi-entry-pending');root.removeAttribute('inert');};
+ const concealEntry=()=>{root.setAttribute('data-riwi-entry-pending','');root.setAttribute('inert','');};
+ function holdEntry(context){
+  if(!authorityController&&homeEntry(context.url)&&context.route?.layout!=='focus'){
+   concealEntry();
+   context.signal.addEventListener('abort',revealEntry,{once:true});
+  }
+ }
  function closeShell(){shellController?.abort();shell=null;shellController=null;key=null;locationKey=null;pendingScroll=undefined;}
- function closeAuthority(){authorityController?.abort();authorityController=null;authorityKey=null;rewards=null;showCompanion=null;release?.();release=null;}
+ function closeAuthority(){revealEntry();authorityController?.abort();authorityController=null;authorityKey=null;rewards=null;showCompanion=null;release?.();release=null;}
  function invalidate(){session=null;}
- async function prepare(context){const {url,signal}=context,{locale}=readPreferences(),dict=await dictionary(locale);
+ async function prepare(context){holdEntry(context);const {url,signal}=context,{locale}=readPreferences(),dict=await dictionary(locale);
   if(signal.aborted)return {};if(!shell&&!root.childNodes.length){const routeKey=workspaceKey(url.pathname),frames=sectionEntryFrames(dict);root.replaceChildren(SectionEntryFrame({routeKey,frame:frames[routeKey]??frames.other,privateBoundary:true}));}
-  if(!session||session.expiresAt*1000<=Date.now())try{session=await sessionPresentation(signal);}catch(e){if(e.status===401)return {redirect:'/login'};throw e;}
+  if(!session||session.expiresAt*1000<=Date.now())try{session=await sessionPresentation(signal);}catch(e){if(e.status===401){revealEntry();return {redirect:'/login'};}revealEntry();throw e;}
   if(signal.aborted)return {};
-  const resolved=session,presentation=resolved.user.id+':'+resolved.user.role+':'+resolved.user.accountStatus;if(lastPresentation&&lastPresentation!==presentation){if(context.state)for(const k of Object.keys(context.state))delete context.state[k];privateScope.clear('authority-change');session=resolved;}lastPresentation=presentation;document.documentElement.lang=locale;
+  const resolved=session;if(!['owner','student'].includes(resolved.user.role)||resolved.user.accountStatus!=='active')revealEntry();const presentation=resolved.user.id+':'+resolved.user.role+':'+resolved.user.accountStatus;if(lastPresentation&&lastPresentation!==presentation){if(context.state)for(const k of Object.keys(context.state))delete context.state[k];privateScope.clear('authority-change');session=resolved;}lastPresentation=presentation;document.documentElement.lang=locale;
   if(session.expiresAt*1000<=Date.now()){session=null;return {redirect:'/login'};}
   if(url.pathname==='/pending'&&session.user.accountStatus==='active')return {redirect:'/app'};
   if(url.pathname!=='/pending'&&session.user.accountStatus!=='active')return {redirect:'/pending'};
@@ -43,15 +54,26 @@ export function createWorkspace(root){let pendingScroll,lastPresentation;let she
   privateScope.setScope(session.user.id);return {dict,locale,session,invalidateSession:()=>{session=null;}};
  }
  function ensureAuthority(context){const current=context.session;if(!current)return;const next=current.user.id+':'+current.user.role+':'+current.user.accountStatus+':'+current.expiresAt;
-  if(authorityKey===next)return;closeAuthority();authorityController=new AbortController();authorityKey=next;const persistent={...context,signal:authorityController.signal,scope:privateScope,refresh:()=>{invalidate();return context.refresh();}};
+  if(authorityKey===next)return;const wasHeld=root.hasAttribute('data-riwi-entry-pending');closeAuthority();if(wasHeld)concealEntry();authorityController=new AbortController();authorityKey=next;const persistent={...context,signal:authorityController.signal,scope:privateScope,refresh:()=>{invalidate();return context.refresh();}};
   release=privateScope.own(()=>{session=null;api.clear();scroll.clear();closeShell();closeAuthority();root.replaceChildren();});
-  showCompanion=learningMotion(persistent);
+  showCompanion=learningMotion({...persistent,onWelcomeEnd:()=>{
+   const concealed=root.hasAttribute('data-riwi-entry-pending');
+   revealEntry();
+   // Navigation initially focuses the heading while the shell is inert.
+   // Restore that focus after the actual entrance closes, not during it.
+   if(concealed&&!persistent.signal.aborted)requestAnimationFrame(()=>{
+    if(persistent.signal.aborted||!homeEntry(new URL(window.location.href)))return;
+    if(document.activeElement!==document.body&&document.activeElement!==document.documentElement)return;
+    const heading=root.querySelector('h1:not([hidden])')??root.querySelector('[data-shell-main]');
+    if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+   });
+  }});
   rewards=dailyReward({session:current,signal:persistent.signal,client:api});
   watchAuthority(current,persistent);watchPresence(persistent);watchStudyTime(persistent);
  }
  function commit(staging,context){const {url}=context,protectedRoute=!!context.session;const ordinary=protectedRoute&&url.pathname.startsWith('/app')&&context.route?.layout!=='focus';
   if(!protectedRoute){closeShell();closeAuthority();session=null;privateScope.setScope(null);scroll.clear();root.replaceChildren(...staging.childNodes);return;}
-  ensureAuthority(context);showCompanion?.(ordinary);rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
+  ensureAuthority(context);const showingIntro=showCompanion?.(ordinary,homeEntry(url));if(!showingIntro&&!document.querySelector('[data-riwi-scene="welcome"]'))revealEntry();rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
   if(!ordinary){closeShell();const frame=context.route?.layout==='focus'?focusFrame(context,staging):staging;root.replaceChildren(...(frame===staging?staging.childNodes:[frame]));return;}
   const nextKey=context.session.user.id+':'+context.session.user.role+':'+context.locale;
   const priorScroll=pendingScroll??shell?.main.scrollTop??0;pendingScroll=undefined;shell?.end(true);

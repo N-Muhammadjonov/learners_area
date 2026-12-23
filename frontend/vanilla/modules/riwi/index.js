@@ -390,7 +390,8 @@ export function mount(ctx,{readAttachment=readFile,dictationFactory=createLocalD
         if(!ctrl.setReplyLocale(value))return;
         languageMenu.open=false;renderMessages();languageSummary.focus();
       }},label))));
-  const greeting = () => h('div',{class:'riwi-welcome'},companion(),
+  const greetingMascot=companion({live:true,signal});
+  const greeting = () => h('div',{class:'riwi-welcome'},greetingMascot,
     h('h2',{},text('welcome')),
     h('p',{},text('welcomeBody')));
   function downloadLink(m){

@@ -35,13 +35,13 @@ function confetti(parent,x,y,snow=false){
  requestAnimationFrame(tick);
 }
 
-function scene(kind,signal){
+function scene(kind,signal,onWelcomeEnd){
  const intro=kind==='welcome',quiet=reduced();
  if(signal.aborted||document.hidden||(intro&&quiet))return;
- if(intro)return snowWelcome(signal,confetti);
+ if(intro){snowWelcome(signal,confetti,onWelcomeEnd);return true;}
  const layer=document.createElement('div');
  layer.className='riwi-scene';layer.dataset.riwiScene=kind;
- const actor=companion();
+ const actor=companion({live:!quiet,signal});
  const w=innerWidth,h=innerHeight,size=Math.min(215,Math.round(w*.39),Math.round(h*.34));
  const transform=(x,y,s=1,a=0)=>`translate3d(${Math.round(x*w-size/2)}px,${Math.round(y*h-size/2)}px,0) rotate(${a}deg) scale(${s})`;
  const at=(offset,x,y,s,a)=>({offset,transform:transform(x,y,s,a)});
@@ -79,7 +79,7 @@ function scene(kind,signal){
 }
 
 // One subscription per authorized workspace, including transitions through focus routes.
-export function learningMotion({session,signal}){
+export function learningMotion({session,signal,onWelcomeEnd}){
  const user=session?.user;
  if(!['owner','student'].includes(user?.role)||user.accountStatus!=='active')return ()=>{};
  let welcomed=false,timer;
@@ -87,7 +87,7 @@ export function learningMotion({session,signal}){
  let current;
  function play(kind){
   current?.abort();current=new AbortController();
-  scene(kind,current.signal);
+  return scene(kind,current.signal,onWelcomeEnd);
  }
  const onComplete=e=>{
   const id=e.detail;
@@ -101,10 +101,11 @@ export function learningMotion({session,signal}){
  };
  window.addEventListener('la:exercise-complete',onComplete,{signal});
  signal.addEventListener('abort',()=>{clearTimeout(timer);current?.abort();},{once:true});
- return ordinary=>{
-  if(ordinary&&!welcomed){
-   welcomed=true;
-   if(!document.hidden)play('welcome');
-  }
+ return (ordinary,homeEntry=true)=>{
+  if(welcomed)return;
+  // Deep links into study, chat, progress or exams must be usable immediately
+  // and must not replay a splash when navigating to the dashboard later.
+  welcomed=true;
+  if(ordinary&&homeEntry&&!document.hidden)return play('welcome');
  };
 }

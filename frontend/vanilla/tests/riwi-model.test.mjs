@@ -53,3 +53,22 @@ test('compact mascot stays below 1 MB and contains genuine compressed mesh and t
  assert.equal(json.textures.length,1);
  assert(json.extensionsRequired.includes('EXT_meshopt_compression'));
 });
+
+test('snow-free, real quantized model stays under 1 MB and retains the approved mesh',async()=>{
+ const url=new URL('../images/riwi/mascot-idle.glb',import.meta.url);
+ const raw=await readFile(url);assert.equal(raw.toString('ascii',0,4),'glTF');
+ assert(raw.byteLength<1000000);const doc=JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12)));
+ const mesh=doc.meshes[0].primitives[0];assert.equal(doc.accessors[mesh.indices].count/3,44678);
+ assert.equal(doc.accessors[mesh.attributes.POSITION].count,34915);
+ assert(doc.extensionsRequired.includes('KHR_mesh_quantization'));
+ assert.equal(doc.images[0].mimeType,'image/jpeg');
+});
+
+test('idle animation is a transparent multi-frame asset within its web budget',async()=>{
+ const url=new URL('../images/riwi/idle-motion.webp',import.meta.url),raw=await readFile(url);
+ assert.equal(raw.toString('ascii',0,4),'RIFF');assert.equal(raw.toString('ascii',8,12),'WEBP');
+ assert(raw.length>10000&&raw.length<=1000000);
+ let count=0,offset=12;
+ while(offset+8<=raw.length){const name=raw.toString('ascii',offset,offset+4),size=raw.readUInt32LE(offset+4);if(name==='ANMF')count++;offset+=8+size+(size%2);}
+ assert.equal(count,32);
+});

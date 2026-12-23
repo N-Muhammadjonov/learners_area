@@ -41,7 +41,7 @@ for(const role of ['student','teacher','admin','owner'])test(role+': optional na
   assert.equal(document.activeElement,link);
   for(const root of [list,dock.node]){
    const image=root.querySelector('[data-dock-artwork="leaderboard"] image');
-   assert.equal(image.getAttribute('href'),'/images/dock/neon/leaderboard.webp');
+   assert.equal(image.getAttribute('href'),'/images/dock/prism/leaderboard.webp');
   }
  }finally{h.dispose();delete globalThis.MutationObserver;}
 });
@@ -62,7 +62,7 @@ test('leaderboard has a dedicated vector, and unknown module artwork emits a dia
    assert.deepEqual(warn.mock.calls.at(-1).arguments,['Missing Learners Area module icon:',kind]);
   }
   assert.equal(warn.mock.callCount(),3);
-  const webp=readFileSync(new URL('../images/dock/neon/leaderboard.webp',import.meta.url));
+  const webp=readFileSync(new URL('../images/dock/prism/leaderboard.webp',import.meta.url));
   assert.equal(webp.toString('ascii',0,4),'RIFF');
   assert.equal(webp.toString('ascii',8,12),'WEBP');
  }finally{h.dispose();}

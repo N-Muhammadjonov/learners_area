@@ -1,37 +1,24 @@
-import {dockTexture} from './dock-texture.js';
-
 const NS='http://www.w3.org/2000/svg';let serial=0;
 function svg(tag,attrs={},...children){const node=document.createElementNS(NS,tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,String(value));node.append(...children.flat());return node;}
 
-const referenceKeys = [
- 'dashboard', 'live-classes', 'assignments', 'mocks', 'video-lessons',
- 'listening', 'reading', 'writing', 'speaking', 'grammar',
- 'vocabulary', 'progress', 'management',
-];
-const tileWidth = 192;
-const tileHeight = 197;
-const atlasColumns = 4;
-
-/** Dock-only references; entries without a supplied image keep their artwork.
- * The rest of the site's module icons keep their existing appearance. */
+/** Navigation art; roles without reference art retain existing icons. */
 export function dockIcon(key,{reference=true}={}){
- if(reference&&key==='leaderboard'){
-  // Same visual frame and responsive sizing as the other Dock reference assets.
-  // The 104px WebP is stored alongside the existing neon icon assets.
-  return svg('svg',{viewBox:'0 0 104 104',class:'dock-artwork dock-artwork--reference',
+ // The exact Tutor reference atlas is cropped once into independently cached,
+ // transparent, high-density WebP assets. The same artwork is used in both rails.
+ const prismKeys=['dashboard','live-classes','assignments','mocks','video-lessons',
+  'listening','reading','writing','speaking','grammar','vocabulary','progress','leaderboard'];
+ if(key==='management'){
+  // Management exists only in staff/owner navigation, not in the student
+  // Tutor atlas, so retain its original reviewed artwork.
+  return svg('svg',{viewBox:'0 0 192 192',class:'dock-artwork dock-artwork--reference',
    'data-dock-artwork':key,'data-dock-reference':'','aria-hidden':'true',focusable:'false'},
-   svg('image',{href:'/images/dock/neon/leaderboard.webp',x:0,y:0,width:104,height:104,
-    preserveAspectRatio:'xMidYMid meet'}));
+   svg('image',{href:'/images/dock/neon/management.webp',x:0,y:0,width:192,height:192,preserveAspectRatio:'xMidYMid meet'}));
  }
- const tile = referenceKeys.indexOf(key);
- if(reference&&tile >= 0){
-  const clip='dock-reference-'+(++serial);
-  const column = tile % atlasColumns;
-  const row = Math.floor(tile / atlasColumns);
-  return svg('svg',{viewBox:`0 0 ${tileWidth} ${tileHeight}`,class:'dock-artwork dock-artwork--reference','data-dock-artwork':key,'data-dock-reference':'','aria-hidden':'true',focusable:'false'},
-   svg('defs',{},svg('clipPath',{id:clip,clipPathUnits:'userSpaceOnUse'},
-    svg('rect',{x:tileWidth/541,y:tileHeight/555,width:539*tileWidth/541,height:553*tileHeight/555,rx:127*tileWidth/541,ry:126*tileHeight/555}))),
-   svg('image',{href:dockTexture,x:-column*tileWidth,y:-row*tileHeight,width:768,height:788,'clip-path':'url(#'+clip+')'}));
+ if(prismKeys.includes(key)){
+  return svg('svg',{viewBox:'0 0 192 192',class:'dock-artwork dock-artwork--reference dock-artwork--prism',
+   'data-dock-artwork':key,'data-dock-reference':'','aria-hidden':'true',focusable:'false'},
+   svg('image',{href:'/images/dock/prism/'+key+'.webp',x:0,y:0,width:192,height:192,
+    preserveAspectRatio:'xMidYMid meet'}));
  }
  const prefix='dock-art-'+(++serial),paper='url(#'+prefix+'-paper)',metal='url(#'+prefix+'-metal)',gold='url(#'+prefix+'-gold)',ink='#214469';
  const gradient=(name,top,bottom)=>svg('linearGradient',{id:prefix+'-'+name,x1:0,y1:0,x2:0,y2:1},svg('stop',{offset:0,'stop-color':top}),svg('stop',{offset:1,'stop-color':bottom}));

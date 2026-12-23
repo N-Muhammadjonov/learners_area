@@ -53,10 +53,11 @@ async function compareState(theme,width,preference){
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   const selector='.la-dashboard-companion img';
   await page.locator(selector).evaluate(img=>img.decode());
-  const animation=preference==='reduce'?'none':'riwi-float';
-  await page.waitForFunction(({selector,animation})=>getComputedStyle(document.querySelector(selector)).animationName===animation,{selector,animation});
-  const companion=await css(selector,['display','visibility']);
-  assert.equal(await page.locator(selector).getAttribute('src'),'/images/riwi/companion.webp');
+  await page.locator('#root[data-riwi-entry-pending]').waitFor({state:'detached'}).catch(()=>{});
+  const companion=await css('.la-dashboard-companion',['display','visibility']);
+  assert.equal(await page.locator(selector).getAttribute('src'),'/images/riwi/idle.webp');
+  const current=await page.locator(selector).evaluate(img=>img.currentSrc);
+  assert(current.endsWith(preference==='reduce'?'/idle.webp':'/idle-motion.webp'));
   const dock=page.locator('[data-module-dock]');
   const dockListening=dock.locator('[data-dock-module="listening"]');
   await dockListening.scrollIntoViewIfNeeded();
@@ -67,10 +68,10 @@ async function compareState(theme,width,preference){
   // Browser decode also catches WebP serving and case-sensitive path regressions.
   assert.deepEqual(await page.evaluate(async()=>{
    const image=new Image();
-   image.src='/images/dock/neon/leaderboard.webp';
+   image.src='/images/dock/prism/leaderboard.webp';
    await image.decode();
    return [image.naturalWidth,image.naturalHeight];
-  }),[104,104]);
+  }),[192,192]);
   const dockStyle=await css('[data-dock-module="listening"] .module-dock__icon',['transition-duration','display']);
   const scrollable=await dock.locator('nav').evaluate(node=>node.scrollWidth>node.clientWidth);
   if(width===390)assert(scrollable);

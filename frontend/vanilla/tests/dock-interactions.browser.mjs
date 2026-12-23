@@ -133,7 +133,7 @@ test('study tools stay above Dock, Focus matches other actions and its active ba
  },{'/app':shellFixture});
 });
 
-test('the thirteen reference photographs share a decoded inline atlas and keep their requested mapping',async()=>{
+test('the thirteen exact Tutor enamel illustrations decode and keep their requested mapping',async()=>{
  await withDockBrowser(async(browser,origin)=>{
   const context=await browser.newContext({viewport:{width:1680,height:700}}),page=await context.newPage();
   try{
@@ -143,21 +143,23 @@ test('the thirteen reference photographs share a decoded inline atlas and keep t
    const artwork=await page.evaluate(()=>[...document.querySelectorAll('[data-dock-module]')].map(a=>({key:a.dataset.dockModule,art:a.querySelector('svg')?.dataset.dockArtwork,label:a.getAttribute('aria-label')})));
    assert.equal(artwork.length,14);assert(artwork.every(a=>a.key===a.art&&a.label));
    assert(!artwork.some(a=>['courses','coach','reports','support'].includes(a.key)));
-   const {references,atlas}=await page.evaluate(async()=>{
-    const pictures=[...document.querySelectorAll('[data-dock-reference]:not([data-dock-artwork=leaderboard])')];
-    const href=pictures[0].querySelector('image').getAttribute('href'),image=new Image();
-    image.src=href;await image.decode();
-    return {atlas:{inline:href.startsWith('data:image/webp;base64,'),size:href.length,width:image.naturalWidth,height:image.naturalHeight},references:pictures.map(svg=>{
-     const image=svg.querySelector('image'),container=svg.parentElement;
-     return {key:svg.dataset.dockArtwork,shared:image.getAttribute('href')===href,x:Number(image.getAttribute('x')),y:Number(image.getAttribute('y')),viewBox:svg.getAttribute('viewBox'),background:getComputedStyle(container).backgroundImage,overlay:getComputedStyle(container,'::before').display};
-    })};
+   const references=await page.evaluate(async()=>{
+    const pictures=[...document.querySelectorAll('.dock-artwork--prism')];
+    return Promise.all(pictures.map(async svg=>{
+     const href=svg.querySelector('image').getAttribute('href'),image=new Image();
+     image.src=href;await image.decode();
+     return {key:svg.dataset.dockArtwork,href,width:image.naturalWidth,height:image.naturalHeight,
+      viewBox:svg.getAttribute('viewBox'),background:getComputedStyle(svg.parentElement).backgroundImage,
+      overlay:getComputedStyle(svg.parentElement,'::before').display};
+    }));
    });
-   assert.deepEqual(references.map(r=>r.key),['dashboard','live-classes','assignments','mocks','video-lessons','listening','reading','writing','speaking','grammar','vocabulary','progress','management']);
-   assert(atlas.inline&&atlas.size<135000);assert.equal(atlas.width,768);assert.equal(atlas.height,788);assert.deepEqual(imageRequests,[origin+'/images/dock/neon/leaderboard.webp']);
-   for(const [index,ref] of references.entries()){
-    assert(ref.shared);assert.equal(ref.x,0-(index%4)*192);assert.equal(ref.y,0-Math.floor(index/4)*197);
-    assert.equal(ref.viewBox,'0 0 192 197');assert.equal(ref.background,'none');assert.equal(ref.overlay,'none');
+   assert.deepEqual(references.map(r=>r.key),['dashboard','live-classes','assignments','mocks','video-lessons','listening','reading','writing','speaking','grammar','vocabulary','progress','leaderboard']);
+   for(const ref of references){
+    assert.equal(ref.href,'/images/dock/prism/'+ref.key+'.webp');
+    assert.equal(ref.width,192);assert.equal(ref.height,192);assert.equal(ref.viewBox,'0 0 192 192');
+    assert.equal(ref.background,'none');assert.equal(ref.overlay,'none');
    }
+   assert.equal(new Set(imageRequests.filter(url=>url.includes('/images/dock/prism/'))).size,13);
    const ids=await page.evaluate(()=>[...document.querySelectorAll('[data-module-dock] [id]')].map(n=>n.id));assert.equal(new Set(ids).size,ids.length);
   }finally{await context.close();}
  });

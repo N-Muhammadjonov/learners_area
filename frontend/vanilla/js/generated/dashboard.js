@@ -1,7 +1,6 @@
 // Shared dashboard presentation over the existing independent data regions.
 import {h,fragment,Link} from '../native.js';
 import {Card,StatCard} from './ui.js';
-import {ModuleEmoji} from './module-emoji.js';
 import {RegionFailureNotice as FailureNotice} from '../../modules/shared/presentation.js';
 import {BandBadge,StateBadge} from './badges.js';
 import {formatDate,formatDateTime} from './time.js';
@@ -23,17 +22,23 @@ export function render(scope) {
         const data=scope.dashboard;
         const action=(href,label,variant='secondary',attrs={})=>h(Link,{href,className:'btn-'+variant,...attrs},label,h('span',{'aria-hidden':true},' →'));
         const target=data.profile?.targetBand;
+        const stat=(icon,props)=>{
+            const card=StatCard(props);
+            card.classList.add('la-tutor-stat');
+            card.prepend(h('img',{className:'la-tutor-stat-gem',src:'/images/dock/prism/'+icon+'.webp',alt:'',width:192,height:192}));
+            return card;
+        };
         return h('div',{className:'la-dashboard-content','data-dashboard-content':true,'data-async-content':'dashboard'},
             Object.entries(data.unavailable).filter(([,failed])=>failed).map(([region])=>h(RegionFailureNotice,{region:`dashboard-${region}`,message:dict.errors.unknown,retryLabel:dict.errorPage.retry})),
             h('div',{'data-dashboard-stats':true},
-                typeof target==='number'&&h(StatCard,{label:dict.dashboard.targetBand,value:target.toFixed(1)}),
-                h(StatCard,{label:dict.dashboard.streak,value:data.streak===null?'—':String(data.streak)}),
-                h(StatCard,{label:dict.writing.historyTitle,value:data.writingAttempts===null?'—':String(data.writingAttempts)}),
-                h(StatCard,{label:dict.dashboard.vocabDue,value:data.vocabDueCount===null?'—':String(data.vocabDueCount)})),
+                typeof target==='number'&&stat('target',{label:dict.dashboard.targetBand,value:target.toFixed(1)}),
+                stat('flame',{label:dict.dashboard.streak,value:data.streak===null?'—':String(data.streak)}),
+                stat('writing',{label:dict.writing.historyTitle,value:data.writingAttempts===null?'—':String(data.writingAttempts)}),
+                stat('vocabulary',{label:dict.dashboard.vocabDue,value:data.vocabDueCount===null?'—':String(data.vocabDueCount)})),
             h('section',{'data-dashboard-skills':true},
                 h('h2',{className:'mb-3 section-title'},dict.dashboard.skillSummary),
                 h('div',{},SKILLS.map(skill=>h(Link,{href:({listening:'/app/listening/tests',reading:'/app/reading/academic',writing:'/app/writing',speaking:'/app/speaking'})[skill],className:'card la-skill-shortcut','data-skill':skill,'data-ui-skill':skill,'data-ui-card':'module'},
-                    h('span',{className:'la-skill-icon'},h(ModuleEmoji,{kind:skill})),
+                    h('span',{className:'la-skill-icon'},h('img',{className:'la-tutor-gem',src:'/images/dock/prism/'+skill+'.webp',alt:'',width:192,height:192,loading:'lazy'})),
                     h('span',{className:'font-semibold text-ink-900'},dict.nav[skill]),
                     data.skillCounts[skill]===null?h('span',{'data-skill-unavailable':true,className:'text-xs text-ink-500'},'—'):
                     data.skillCounts[skill]===0?h('span',{className:'text-xs text-ink-500'},dict.dashboard.noAttemptsYet):h('span',{'data-skill-count':data.skillCounts[skill],className:'text-xs text-ink-500'},data.skillCounts[skill]+' '+dict.dashboard.attempts),

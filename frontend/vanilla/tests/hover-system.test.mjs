@@ -133,6 +133,27 @@ test('gallery, login and Campus respect their motion settings',()=>{
    assert.match(source,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.rw>div[\s\S]*?animation:none/);
    continue;
   }
+  if(name==='css/tutor-liquid.css'){
+   // The shared interaction rules remain independent of OS settings.
+   // Only the new decorative wallpaper may stop under reduced motion.
+   const parsed=postcss.parse(source);
+   const branches=parsed.nodes.filter(n=>n.type==='atrule'&&n.name==='media'&&n.params.includes('prefers-reduced-motion'));
+   assert.equal(branches.length,1);
+   assert.equal(branches[0].params,'(prefers-reduced-motion:reduce)');
+   const wallpaper=branches[0].nodes;
+   assert.equal(wallpaper.length,1);
+   assert.equal(wallpaper[0].selector,'.la-tutor-sky::before,.la-tutor-sky::after');
+   assert.equal(wallpaper[0].nodes.length,1);
+   assert.equal(wallpaper[0].nodes[0].prop,'animation');
+   assert.equal(wallpaper[0].nodes[0].value,'none');
+   continue;
+  }
+  if(name==='modules/riwi/companion.js'){
+   assert.match(source,/motion\.media='\(prefers-reduced-motion: no-preference\)'/);
+   assert.match(source,/motion\.srcset='\/images\/riwi\/idle-motion\.webp'/);
+   assert.match(source,/image\.src=entry\?'\/images\/riwi\/companion\.webp':'\/images\/riwi\/idle\.webp'/);
+   continue;
+  }
   if(name==='css/riwi.css'||name==='modules/shared/design-system.css'){
    assert.match(source,/@media\(prefers-reduced-motion:no-preference\)/);
    assert.match(source,name==='css/riwi.css'?/animation:riwi-float/:/animation:practice-fill/);

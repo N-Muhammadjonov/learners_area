@@ -41,7 +41,7 @@ export async function mount(context){
    hero.replaceWith(top);
    top.append(hero);
    if(heading){
-   const mascot=companion();
+   const mascot=companion({live:true,signal});
    // The companion is decorative; practice routes have their own explicit actions.
    mascot.classList.add('la-dashboard-companion');
    heading.after(mascot);

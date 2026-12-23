@@ -36,8 +36,8 @@ for(const role of ['student','teacher','admin','owner'])test(`${role}: Dock pres
   const rankingArtwork=ranking.querySelector('svg[data-dock-reference][data-dock-artwork="leaderboard"]');
   assert(rankingArtwork,'Leaderboard must use the existing Dock reference icon wrapper');
   assert.equal(rankingArtwork.querySelector('image')?.getAttribute('href'),
-    '/images/dock/neon/leaderboard.webp');
-  assert.equal(rankingArtwork.getAttribute('viewBox'),'0 0 104 104');
+    '/images/dock/prism/leaderboard.webp');
+  assert.equal(rankingArtwork.getAttribute('viewBox'),'0 0 192 192');
   assert.equal(ranking.querySelectorAll('.module-dock__icon').length,1);
   assert.deepEqual(keys.slice(0,13),['dashboard','live-classes','assignments','mocks','video-lessons','listening','reading','writing','speaking','grammar','vocabulary','progress','leaderboard']);
   assert.equal(keys.includes('management'),role!=='student');

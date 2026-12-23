@@ -16,7 +16,7 @@ builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 
 
 def fixture(tmp_path):
-    for name in ('index.html','js/main.js','js/generated/view-registry.js','css/global.css'):
+    for name in ('index.html','js/main.js','js/generated/view-registry.js','css/global.css','css/tutor-liquid.css','images/riwi/mascot-idle.glb','images/dock/prism/dashboard.webp'):
         p=tmp_path/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('')
     (tmp_path/'routes.json').write_text(json.dumps({'version':1,'routes':['/app'],'redirects':[]}))
     return tmp_path
@@ -36,19 +36,21 @@ def test_stale_riwi_snapshot_does_not_block_browser_packaging(tmp_path, monkeypa
     assert (base / 'build' / 'asset-manifest.json').is_file()
 
 
-def test_riwi_glb_is_versioned_without_startup_preload(tmp_path):
+@pytest.mark.parametrize('filename',['mascot.glb','mascot-idle.glb'])
+def test_riwi_glb_is_versioned_without_startup_preload(tmp_path, filename):
     base = fixture(tmp_path)
-    model = base / 'images' / 'riwi' / 'mascot.glb'
-    model.parent.mkdir(parents=True)
+    relative_path = 'images/riwi/' + filename
+    model = base / relative_path
+    model.parent.mkdir(parents=True, exist_ok=True)
     model.write_bytes(b'glTF' + bytes(64))
     entry = base / 'js/main.js'
-    entry.write_text("export const onDemand = () => fetch('/images/riwi/mascot.glb');")
+    entry.write_text(f"export const onDemand = () => fetch('/{relative_path}');")
     summary = builder.build(base)
     manifest = json.loads((base / 'build' / 'asset-manifest.json').read_text())
-    assert 'images/riwi/mascot.glb' in manifest['files']
-    assert (base / 'build' / 'images/riwi/mascot.glb').read_bytes() == model.read_bytes()
-    assert '/assets/' + summary['revision'] + '/images/riwi/mascot.glb' in (base / 'build' / 'js/main.js').read_text()
-    assert 'mascot.glb' not in (base / 'build' / 'index.html').read_text()
+    assert relative_path in manifest['files']
+    assert (base / 'build' / relative_path).read_bytes() == model.read_bytes()
+    assert '/assets/' + summary['revision'] + '/' + relative_path in (base / 'build' / 'js/main.js').read_text()
+    assert filename not in (base / 'build' / 'index.html').read_text()
 
 
 def test_build_excludes_symlinks_and_rejects_framework_import(tmp_path):
