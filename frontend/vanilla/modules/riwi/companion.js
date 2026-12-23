@@ -1,11 +1,11 @@
-/** Transparent poster rendered from the original RIWI 3D model. */
+/** Transparent poster from the user-provided winter-character reference. */
 export function companion(){
  const host=document.createElement('span');
  host.className='riwi-character';
  host.setAttribute('aria-hidden','true');
  const image=document.createElement('img');
  image.src='/images/riwi/companion.webp';
- image.alt='';image.width=390;image.height=575;image.draggable=false;
+ image.alt='';image.width=672;image.height=640;image.draggable=false;
  host.append(image);
  return host;
 }

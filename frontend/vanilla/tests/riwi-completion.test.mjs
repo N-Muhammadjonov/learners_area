@@ -33,10 +33,8 @@ test('RIWI arrival stays within the one-megabyte transfer budget',async()=>{
  const {stat,readFile}=await import('node:fs/promises');
  const clip=new URL('../images/riwi/welcome.webm',import.meta.url);
  const poster=new URL('../images/riwi/companion.webp',import.meta.url);
- const model=new URL('../../../reference/riwi-3d/riwi.glb',import.meta.url);
  assert.ok((await stat(clip)).size<=1000000,'welcome animation exceeds 1 MB');
  assert.ok((await stat(poster)).size<=100000,'companion poster exceeds 100 KB');
- const bytes=await readFile(model);assert.equal(bytes.subarray(0,4).toString(),'glTF');
- const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
- assert.ok(json.meshes.length>1);assert.ok(json.animations.some(a=>a.name==='RIWI snow throw'));
+ const bytes=await readFile(clip);assert.deepEqual([...bytes.subarray(0,4)],[0x1a,0x45,0xdf,0xa3]);
+ const image=await readFile(poster);assert.equal(image.subarray(8,12).toString(),'WEBP');
 });

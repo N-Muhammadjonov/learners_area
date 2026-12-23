@@ -1,5 +1,0 @@
-# RIWI winter companion
-
-Original stylized 3D character for Learners Area. `riwi.glb` contains the mesh, materials and the 1.6-second snow-throw animation. `model.js` is the procedural visual source and `index.html` is its local preview. Render with Three.js 0.180.0 (MIT; license adjacent); copy `build/three.module.js`, `build/three.core.js`, `examples/jsm/exporters/GLTFExporter.js`, and `examples/jsm/utils/BufferGeometryUtils.js` into `vendor/` preserving paths. Serve the directory on localhost and call `window.renderFrame(seconds)` for frame capture, `window.exportModel()` for binary GLB. No runtime WebGL or third-party CDN is needed by the website: its transparent 440×680 VP9 WebM (1.60 s, 60 fps) and WebP companion poster are independently rendered from this model. The development model is only kept here for future editing, not downloaded to the learner browser.
-
-Encoding: 60 fps PNG sequence, FFmpeg libvpx-vp9, yuva420p, CRF 18, b:v 0, auto-alt-ref 0. The final animation is 925,653 bytes; the poster is 27,460 bytes. The 3D animated GLB is 324,200 bytes.
