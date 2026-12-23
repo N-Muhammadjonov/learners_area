@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright-core';
-import {dismissDailyReward} from './browser-daily-reward.mjs';
+import {dismissDailyReward,waitForDailyReward} from './browser-daily-reward.mjs';
 
 const origin=process.env.ACADEMY_UX_ORIGIN;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -18,6 +18,13 @@ try {
   for(const theme of ['day','night']) for(const width of [1440,390]) {
    const context=await browser.newContext({viewport:{width,height:width===1440?900:844},serviceWorkers:'block'});
    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+   // Record actual overlap, including transient overlap before screenshots.
+   await context.addInitScript(()=>{
+    window.__academyRewardOverlapped=false;
+    new MutationObserver(()=>{
+     if(document.querySelector('[data-riwi-scene]')&&document.querySelector('[data-daily-reward][open]'))window.__academyRewardOverlapped=true;
+    }).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+   });
    await context.addCookies([{name:'la_session',value:tokens[role],url:origin,httpOnly:true,sameSite:'Lax'},
     {name:'la_locale',value:'uz',url:origin},{name:'la_theme',value:theme,url:origin}]);
    const page=await context.newPage();page.setDefaultTimeout(15000);
@@ -27,15 +34,23 @@ try {
    await page.waitForLoadState('networkidle');
    let dailyReward=null;
    if(role!=='guardian'){
-    const dialog=page.locator('[data-daily-reward]');await dialog.waitFor();
+    const dialog=await waitForDailyReward(page,{required:true});
     assert.equal(await dialog.locator('.daily-reward-day').count(),7);
+    assert.equal(await page.evaluate(()=>window.__academyRewardOverlapped),false,'daily reward never overlaps RIWI motion');
     dailyReward=await dialog.evaluate(node=>{const r=node.getBoundingClientRect();return {width:r.width,left:r.left,right:r.right,viewport:innerWidth};});
     assert(dailyReward.left>=0&&dailyReward.right<=width,role+' daily receipt fits');
     await page.screenshot({path:resolve(directory,`daily-${role}-${theme}-${width}.png`)});
     await dismissDailyReward(page);
-    await page.reload();await page.waitForLoadState('networkidle');
-    assert.equal(await page.locator('[data-daily-reward]').count(),1,
+    await page.reload();
+    const reloaded=await waitForDailyReward(page,{required:true});
+    assert.equal(await reloaded.count(),1,
      'dismissed but unclaimed reward remains available on reload');
+    assert.equal(await page.locator('[data-riwi-scene]').count(),0,'daily reward never covers welcome motion');
+    assert.equal(await page.evaluate(()=>window.__academyRewardOverlapped),false,'reload never overlaps RIWI motion');
+    assert.equal(await reloaded.locator('[data-daily-reward-claim]').isEnabled(),true,'unclaimed reward can still be claimed');
+    const rewardResponse=await context.request.get(origin+'/api/coins/daily');
+    assert.equal(rewardResponse.status(),200);
+    assert.equal((await rewardResponse.json()).claimed,false,'dismiss and reload must not claim coins');
     await dismissDailyReward(page);
    }
    const filename=`${role}-${theme}-${width}.png`;
