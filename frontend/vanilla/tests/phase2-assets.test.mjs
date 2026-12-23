@@ -1,28 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {dockIcon} from '../modules/shell/dock-icons.js';
 
-test('Dock photographs share one bounded WebP atlas with the expected tile layout',()=>{
+test('Tutor Dock and sidebar share bounded independent transparent WebP tiles',()=>{
  const dom=new JSDOM('<main></main>');
  globalThis.document=dom.window.document;
  try{
-  const keys=['dashboard','live-classes','assignments','mocks','video-lessons','listening','reading','writing','speaking','grammar','vocabulary','progress','management'];
-  const icons=keys.map(dockIcon);
-  const atlas=icons[0].querySelector('image').getAttribute('href');
-  const prefix='data:image/webp;base64,';
-  assert(atlas.startsWith(prefix));
-  const data=Buffer.from(atlas.slice(prefix.length),'base64');
-  assert.equal(data.toString('ascii',0,4),'RIFF');
-  assert.equal(data.toString('ascii',8,12),'WEBP');
-  assert(data.byteLength<100*1024,`Dock atlas exceeded the 100 KiB budget: ${data.byteLength}`);
-  for(const [index,icon] of icons.entries()){
-   const image=icon.querySelector('image');
-   assert.equal(icon.getAttribute('data-dock-artwork'),keys[index]);
-   assert.equal(icon.getAttribute('viewBox'),'0 0 192 197');
-   assert.equal(image.getAttribute('href'),atlas);
-   assert.equal(Number(image.getAttribute('x')),0-(index%4)*192);
-   assert.equal(Number(image.getAttribute('y')),0-Math.floor(index/4)*197);
+  const keys=['dashboard','live-classes','assignments','mocks','video-lessons','listening','reading','writing','speaking','grammar','vocabulary','progress','leaderboard'];
+  const hashes=new Set();
+  let bytes=0;
+  for(const key of keys){
+   const icon=dockIcon(key),image=icon.querySelector('image'),href=image.getAttribute('href');
+   assert.equal(href,`/images/dock/prism/${key}.webp`);
+   assert.equal(dockIcon(key,{reference:false}).querySelector('image').getAttribute('href'),href);
+   assert.equal(icon.getAttribute('data-dock-artwork'),key);
+   assert.equal(icon.getAttribute('viewBox'),'0 0 192 192');
+   assert.equal(Number(image.getAttribute('x')),0);
+   assert.equal(Number(image.getAttribute('y')),0);
+   assert.equal(Number(image.getAttribute('width')),192);
+   assert.equal(Number(image.getAttribute('height')),192);
+   const data=readFileSync(new URL('..'+href,import.meta.url));
+   assert.equal(data.toString('ascii',0,4),'RIFF');
+   assert.equal(data.toString('ascii',8,12),'WEBP');
+   assert.equal(data.toString('ascii',12,16),'VP8X');
+   assert.ok(data[20]&0x10,'Transparent Tutor art must retain its alpha channel');
+   assert.equal(data.readUIntLE(24,3)+1,192);
+   assert.equal(data.readUIntLE(27,3)+1,192);
+   assert(data.byteLength<20*1024,`${key} exceeded the independent 20 KiB budget`);
+   bytes+=data.byteLength;
+   hashes.add(createHash('sha256').update(data).digest('hex'));
   }
- }finally{dom.window.close();}
+  assert.equal(hashes.size,keys.length,'Each module has distinct art');
+  const management=dockIcon('management').querySelector('image').getAttribute('href');
+  assert.equal(management,'/images/dock/neon/management.webp','Staff-only art is retained');
+  bytes+=readFileSync(new URL('..'+management,import.meta.url)).byteLength;
+  assert(bytes<200*1024,`Dock assets exceeded the complete 200 KiB budget: ${bytes}`);
+ }finally{dom.window.close();delete globalThis.document;}
 });
