@@ -207,3 +207,16 @@ body:has([data-riwi-scene="complete"]) .la-dashboard-companion{opacity:0}
 .riwi-model-status{font-size:.75rem;text-align:center;color:var(--riwi-muted);margin:0}
 .riwi-model-controls{width:min(100%,240px);display:flex;gap:.5rem;align-items:center;font-size:.7rem;color:var(--riwi-muted)}
 .riwi-model-controls input{min-width:0;flex:1;accent-color:#5368ef}
+
+/* Keep the private document concealed until its full-screen entry has resolved.
+   No alpha bleed from the underlying workspace during video or burst. */
+#root[data-riwi-entry-pending]{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+.riwi-intro,.riwi-intro[data-burst]{background:radial-gradient(ellipse at 50% 48%,#d5f6ff,#eaf2ff 55%,#e9e8fb);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme=night] .riwi-intro,html[data-theme=night] .riwi-intro[data-burst]{background:radial-gradient(ellipse at 50% 55%,#114364,#0a1e3a 56%,#10132f)}
+.riwi-intro .riwi-character{width:min(84vw,68dvh,540px)}
+.riwi-intro .riwi-throw{width:min(95vw,76dvh,640px)}
+@media(min-width:921px){.riwi-intro .riwi-character{width:min(74vw,77dvh,700px)}.riwi-intro .riwi-throw{width:min(86vw,90dvh,900px)}}
+
+/* Rendered animation is from the actual snow-free 3D mesh; the browser
+   falls back to the independently rendered poster when motion is reduced. */
+.riwi-character picture{display:block;width:100%;height:100%}

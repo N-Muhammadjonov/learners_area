@@ -31,12 +31,12 @@ function renderer(video,layer){
  return canvas;
 }
 
-export function snowWelcome(signal,burst){
+export function snowWelcome(signal,burst,onEnd){
  const layer=document.createElement('div');
  layer.className='riwi-scene riwi-intro';
  layer.dataset.riwiScene='welcome';
  layer.setAttribute('aria-hidden','true');
- const still=companion();
+ const still=companion({entry:true});
  const video=document.createElement('video');
  video.className='riwi-throw';
  video.muted=true;video.playsInline=true;video.disablePictureInPicture=true;
@@ -53,6 +53,7 @@ export function snowWelcome(signal,burst){
   document.removeEventListener('keydown',dispose,true);
   video.pause();video.removeAttribute('src');video.load();
   layer.remove();
+  onEnd?.();
  }
  signal.addEventListener('abort',dispose,{once:true});
  document.addEventListener('visibilitychange',dispose);

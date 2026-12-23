@@ -16,7 +16,7 @@ builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 
 
 def fixture(tmp_path):
-    for name in ('index.html','js/main.js','js/generated/view-registry.js','css/global.css'):
+    for name in ('index.html','js/main.js','js/generated/view-registry.js','css/global.css','css/tutor-liquid.css','images/riwi/mascot-idle.glb','images/dock/prism/dashboard.webp'):
         p=tmp_path/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('')
     (tmp_path/'routes.json').write_text(json.dumps({'version':1,'routes':['/app'],'redirects':[]}))
     return tmp_path

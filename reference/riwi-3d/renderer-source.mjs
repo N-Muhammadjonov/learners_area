@@ -2,7 +2,7 @@ import {WebGLRenderer,Scene,PerspectiveCamera,Box3,Vector3,HemisphereLight,Direc
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'meshoptimizer';
 import {MeshoptDecoder as FallbackDecoder} from './node_modules/meshoptimizer/meshopt_decoder_reference.js';
-/** A single bounded WebGL renderer, created only for an explicit 3D request. */
+/** A bounded WebGL renderer for the explicit snow-free RIWI 3D turntable. */
 export async function openMascot(surface,{signal,onLoss}){
  let renderer,scene,observer,disposed=false;
  const destroy=()=>{
@@ -30,7 +30,7 @@ export async function openMascot(surface,{signal,onLoss}){
   let decoder=MeshoptDecoder;
   try{await decoder.ready;if(!decoder.supported)throw Error('decoder unavailable');}catch{decoder=FallbackDecoder;}
   if(disposed)throw new DOMException('Aborted','AbortError');
-  const response=await fetch('/images/riwi/mascot.glb',{signal,credentials:'same-origin'});
+  const response=await fetch('/images/riwi/mascot-idle.glb',{signal,credentials:'same-origin'});
   if(!response.ok)throw Error('model unavailable');
   const data=await response.arrayBuffer();
   if(data.byteLength>1000000)throw Error('model exceeds budget');
@@ -51,7 +51,10 @@ export async function openMascot(surface,{signal,onLoss}){
   function draw(){
    if(disposed||signal?.aborted||!surface.isConnected)return;
    const width=Math.max(1,surface.clientWidth),h=Math.max(1,surface.clientHeight);
-   camera.aspect=width/h;camera.updateProjectionMatrix();renderer.setSize(width,h,false);
+   if(renderer.domElement.style.width!==width+'px'||renderer.domElement.style.height!==h+'px'){
+    camera.aspect=width/h;camera.updateProjectionMatrix();renderer.setSize(width,h,false);
+    renderer.domElement.style.width=width+'px';renderer.domElement.style.height=h+'px';
+   }
    const a=angle*Math.PI/180;
    camera.position.set(center.x+Math.sin(a)*height*2.3,center.y+height*.10,center.z+Math.cos(a)*height*2.3);
    camera.lookAt(center);renderer.render(scene,camera);

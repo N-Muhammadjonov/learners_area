@@ -1,0 +1,138 @@
+/* Tutor reference motion background, confined to the ordinary workspace shell. */
+
+.la-tutor-sky{
+ position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1;
+ background:
+ radial-gradient(ellipse at 46% 22%,#207fc168,transparent 48%),
+ radial-gradient(ellipse at 82% 0%,#305cb74a,transparent 52%),
+ radial-gradient(ellipse at 62% 92%,#563baf77,transparent 52%),
+ linear-gradient(130deg,#030b14,#0a1936 53%,#0a0b24 89%);
+}
+.la-tutor-sky::before,.la-tutor-sky::after{
+ content:"";position:absolute;inset:-17% -25%;pointer-events:none;
+ transform-origin:50% 50%;will-change:transform,opacity;
+}
+:root{--sky-art:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAwIiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxNTAwIDEwMjQiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiPgo8ZGVmcz4KIDxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjAiPgogIDxzdG9wIHN0b3AtY29sb3I9IiM1N2JjZjkiIHN0b3Atb3BhY2l0eT0iLjEiLz48c3RvcCBvZmZzZXQ9Ii4yOSIgc3RvcC1jb2xvcj0iIzZkZTFmZiIvPgogIDxzdG9wIG9mZnNldD0iLjU2IiBzdG9wLWNvbG9yPSIjMzg4OWZhIi8+PHN0b3Agb2Zmc2V0PSIuNzQiIHN0b3AtY29sb3I9IiNiY2FiZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YzkyZmYiIHN0b3Atb3BhY2l0eT0iLjI4Ii8+CiA8L2xpbmVhckdyYWRpZW50PgogPGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMCIgeDI9IjEiIHkxPSIwIiB5Mj0iMCI+CiAgPHN0b3Agc3RvcC1jb2xvcj0iIzc0N2ZmZiIgc3RvcC1vcGFjaXR5PSIuMiIvPjxzdG9wIG9mZnNldD0iLjQiIHN0b3AtY29sb3I9IiNjMjlhZmYiLz4KICA8c3RvcCBvZmZzZXQ9Ii42IiBzdG9wLWNvbG9yPSIjOGQ3MGZmIi8+PHN0b3Agb2Zmc2V0PSIuOTMiIHN0b3AtY29sb3I9IiM2ODQ3ZmEiIHN0b3Atb3BhY2l0eT0iLjUiLz4KIDwvbGluZWFyR3JhZGllbnQ+CiA8ZmlsdGVyIGlkPSJmb2ciIHg9Ii0zMCUiIHk9Ii0xMDAlIiB3aWR0aD0iMTYwJSIgaGVpZ2h0PSIzMDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIzMSIvPjwvZmlsdGVyPgogPGZpbHRlciBpZD0iZ2xvdyIgeD0iLTMwJSIgeT0iLTEwMCUiIHdpZHRoPSIxNjAlIiBoZWlnaHQ9IjMwMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjgiLz48L2ZpbHRlcj4KIDxmaWx0ZXIgaWQ9ImxpbmUiIHg9Ii0zMCUiIHk9Ii0xMDAlIiB3aWR0aD0iMTYwJSIgaGVpZ2h0PSIzMDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIyLjYiLz48L2ZpbHRlcj4KIDxwYXRoIGlkPSJyMSIgZD0iTS01MCAxMDAgQzQ1NSAzMzEgODQxIDEyNSAxNTUwIDM3OSIvPgogPHBhdGggaWQ9InIyIiBkPSJNLTUwIDU4MiBDNDM1IDQyNCA4ODAgMTc2IDE1NTAgMjk1Ii8+CiA8cGF0aCBpZD0icjMiIGQ9Ik0tNzAgNzMxIEM2MTkgNjgzIDczMCAxMDQxIDE1NzAgODk5Ii8+CiA8cGF0aCBpZD0icjQiIGQ9Ik0tOTAgODg5IEM1MjQgOTkwIDExNzIgNjY1IDE1NjAgNTQ1Ii8+CjwvZGVmcz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2EpIiBvcGFjaXR5PSIuNzgiPgogPGcgZmlsdGVyPSJ1cmwoI2ZvZykiIHN0cm9rZS13aWR0aD0iNDQiPjx1c2UgaHJlZj0iI3IxIiBvcGFjaXR5PSIuNCIvPjx1c2UgaHJlZj0iI3IyIiBvcGFjaXR5PSIuMjkiLz48L2c+CiA8ZyBmaWx0ZXI9InVybCgjZ2xvdykiIHN0cm9rZS13aWR0aD0iMTIiPjx1c2UgaHJlZj0iI3IxIiBvcGFjaXR5PSIuNTgiLz48dXNlIGhyZWY9IiNyMiIgb3BhY2l0eT0iLjQiLz48L2c+CiA8ZyBmaWx0ZXI9InVybCgjbGluZSkiIHN0cm9rZS13aWR0aD0iMyI+PHVzZSBocmVmPSIjcjEiIG9wYWNpdHk9Ii42MyIvPjx1c2UgaHJlZj0iI3IyIiBvcGFjaXR5PSIuNDIiLz48L2c+CjwvZz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2IpIj4KIDxnIGZpbHRlcj0idXJsKCNmb2cpIiBzdHJva2Utd2lkdGg9IjU3Ij48dXNlIGhyZWY9IiNyMyIgb3BhY2l0eT0iLjM2Ii8+PHVzZSBocmVmPSIjcjQiIG9wYWNpdHk9Ii4xOSIvPjwvZz4KIDxnIGZpbHRlcj0idXJsKCNnbG93KSIgc3Ryb2tlLXdpZHRoPSIxMCI+PHVzZSBocmVmPSIjcjMiIG9wYWNpdHk9Ii41NCIvPjx1c2UgaHJlZj0iI3I0IiBvcGFjaXR5PSIuMzIiLz48L2c+CiA8ZyBmaWx0ZXI9InVybCgjbGluZSkiIHN0cm9rZS13aWR0aD0iMy40Ij48dXNlIGhyZWY9IiNyMyIgb3BhY2l0eT0iLjY0Ii8+PHVzZSBocmVmPSIjcjQiIG9wYWNpdHk9Ii4yNiIvPjwvZz4KPC9nPgo8L3N2Zz4K")}
+.la-tutor-sky::before{
+ background:var(--sky-art) center / 100% 100% no-repeat;
+ animation:sky-current 10s ease-in-out -2s infinite;
+}
+.la-tutor-sky::after{
+ background:
+ radial-gradient(ellipse 42% 17% at 64% 32%,#31adff60,transparent 85%),
+ radial-gradient(ellipse 33% 15% at 28% 67%,#8151ff88,transparent 96%),
+ radial-gradient(ellipse 19% 9% at 81% 79%,#9b84ff6a,transparent 96%),
+ radial-gradient(ellipse 36% 8% at 21% 22%,#69e8ff4d,transparent);
+ animation:glow-current 7.8s ease-in-out -1.6s infinite alternate;
+}
+@keyframes sky-current{
+ 0%,100%{transform:translate3d(-9%,-4%,0) rotate(-4deg) scale(1.04);opacity:.8}
+ 32%{transform:translate3d(7%,5%,0) rotate(5deg) scale(1.1);opacity:1}
+ 68%{transform:translate3d(6%,-6%,0) rotate(-2deg) scale(1.02);opacity:.87}
+}
+@keyframes glow-current{
+ 0%{transform:translate3d(8%,8%,0) rotate(6deg);opacity:.74}
+ 50%{transform:translate3d(-8%,-5%,0) rotate(-12deg);opacity:1}
+ 100%{transform:translate3d(-6%,3%,0) rotate(4deg);opacity:.85}
+}
+/* Preserve all functional route structures. Only workspace shells, card surfaces
+   and named chrome controls get the reference material; focus/exam frames and
+   leaderboard podium remain on their established presentation. */
+html[data-theme] #root [data-dock-shell]{
+ isolation:isolate;background:transparent;
+ --tutor-surface:rgba(240,248,255,.37);--tutor-edge:#ffffffdb;
+ --tutor-fill:linear-gradient(122deg,#fff9 1%,#ffffff40 55%,#ffffff85);
+ --tutor-pool:linear-gradient(156deg,#ffffffa3,#f1f7ff73 65%,#edf8ff82);
+ --tutor-rim:#fff;--tutor-side:#fff9;--tutor-ink:#11294b;--tutor-muted:#354c6c;
+ --tutor-depth:inset 0 1px 1px var(--tutor-rim),inset 1px 0 1px var(--tutor-side),0 12px 33px -17px #24519d44,0 2px 3px -2px #24499c35;
+ --tutor-frost:linear-gradient(142deg,#ffffffe6 4%,#ffffff4a 52%,#f9feff99);
+ --tutor-selected:linear-gradient(148deg,#ffffffd6,#dbf3ff91 45%,#bbcfff87 84%,#e5edffbd);
+ --tutor-selected-ink:#103a96;--tutor-line:#4a6fa42e;
+}
+html[data-theme=night] #root [data-dock-shell]{
+ --tutor-surface:rgba(9,23,52,.6);--tutor-edge:#c6edff3b;
+ --tutor-fill:linear-gradient(137deg,#133557b0 2%,#091c3aa8 54%,#1c2451b0);
+ --tutor-pool:linear-gradient(156deg,#132e50bf,#0a1831ab 58%,#272453a6);
+ --tutor-rim:#eefaff69;--tutor-side:#e2fbff1a;--tutor-ink:#f8fcff;--tutor-muted:#dae9ff;
+ --tutor-frost:linear-gradient(145deg,#d4f4ff30,#8bb4fc09 54%,#dccdff1f),#13274f40;
+ --tutor-selected:linear-gradient(145deg,#afebff4f,#2082ea66 50%,#8577ff3b),#12386861;
+ --tutor-selected-ink:#fff;--tutor-line:#bcdeff2e;
+}
+html[data-theme=day] .la-tutor-sky{
+ background:radial-gradient(ellipse 55% 63% at 78% 24%,#91c9ff85,transparent 85%),
+ radial-gradient(ellipse 53% 60% at 21% 19%,#a1f7fdb5,transparent 77%),
+ radial-gradient(ellipse 56% 56% at 73% 88%,#c4b7f8bb,transparent 86%),
+ linear-gradient(153deg,#f4fdff,#cee2fa 39%,#e8edff 66%,#fff8fb)
+}
+html[data-theme=day] .la-tutor-sky::before{mix-blend-mode:overlay;filter:saturate(1.24)}
+html[data-theme=day] .la-tutor-sky::after{background:radial-gradient(ellipse 47% 14% at 46% 22%,#ffffffdc,transparent 96%),radial-gradient(ellipse 31% 16% at 67% 58%,#fff4fdcb,transparent 87%),radial-gradient(ellipse 29% 18% at 27% 52%,#8fdfff9e,transparent),radial-gradient(ellipse 48% 13% at 31% 75%,#b7a4ff9e,transparent)}
+#root [data-dock-shell][data-workspace-skill=leaderboard]>.la-tutor-sky{display:none}
+html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill=leaderboard]) [data-shell-main]{background:transparent}
+html[data-theme] #root [data-ui-system][data-dock-shell] :is([data-workspace-header],.module-sidebar){
+ background:var(--tutor-pool);border-color:var(--tutor-edge)!important;
+ box-shadow:var(--tutor-depth);backdrop-filter:blur(25px) saturate(152%);-webkit-backdrop-filter:blur(25px) saturate(152%);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-topbar]{background:transparent;box-shadow:none;border-color:var(--tutor-edge)}
+html[data-theme] #root [data-dock-shell] .module-sidebar__links a{
+ border-radius:19px;color:var(--tutor-ink);border:1px solid transparent;min-height:46px;
+}
+html[data-theme] #root [data-dock-shell] .module-sidebar__links a:is(:hover,[aria-current=page]){
+ background:var(--tutor-selected);color:var(--tutor-selected-ink);box-shadow:var(--tutor-depth);border-color:var(--tutor-edge);
+}
+html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork--prism{
+ width:38px;height:38px;padding:0;background:none;border:0;box-shadow:none;filter:drop-shadow(0 3px 3px #23364e45);
+}
+html[data-theme] #root [data-dock-shell] .module-dock__icon--reference .dock-artwork--prism{
+ filter:drop-shadow(0 4px 4px #0a214a45);
+}
+html[data-theme] #root [data-dock-shell] .module-dock::before{
+ background:var(--tutor-pool);border-color:var(--tutor-edge)!important;
+ box-shadow:var(--tutor-depth),0 15px 26px -10px #184a8d5c;border-radius:28px;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill=leaderboard])
+ :is(.la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-stats]>*,[data-dashboard-content]>.card,[data-ui-card=module],.card,[data-ui-card=statistics]):not(:where(
+ [data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *,[data-cd-exam] *,[data-retention-workspace] *,
+ [data-ui-card=destructive], [data-confirm-action], [data-ui-state=error], [data-region-failure], [data-region-failure] *)){
+ background:var(--tutor-fill);background-color:var(--tutor-surface);border-color:var(--tutor-edge);
+ box-shadow:var(--tutor-depth);color:var(--tutor-ink);
+}
+html[data-theme=night] #root [data-ui-system][data-dock-shell] .la-dashboard-hero{
+ background:radial-gradient(ellipse 51% 113% at 76% 55%,#6198f151,transparent),linear-gradient(130deg,#061e42d6,#15357187 58%,#362f6f5b);
+}
+html[data-theme=day] #root [data-ui-system][data-dock-shell] .la-dashboard-hero{
+ background:radial-gradient(ellipse at 65% 42%,#efffff6b,transparent 55%),linear-gradient(122deg,#ffffffca,#dffbff63 43%,#c5c8ff85 79%,#dcdfff96);
+}
+html[data-theme] #root [data-dock-shell] :is(.btn-secondary,.btn-ghost,.module-nav-hamburger,.module-nav-switch,[data-utilities-launcher])
+ :where(svg){color:inherit}
+html[data-theme] #root [data-ui-system][data-dock-shell] :is(.btn-secondary,.btn-ghost,.module-nav-hamburger,.module-nav-switch,[data-utilities-launcher]):not(:where(
+ :disabled,[aria-disabled=true],[aria-pressed=true],[aria-selected=true],[aria-current],.btn-danger,[data-destructive=true],[data-confirm-action],[data-interaction-type=destructive],
+ [data-reading-full-focus] *,[data-listening-full-focus] *,[data-cd-exam] *,[data-listening-cd-exam] *)){
+ background:var(--tutor-frost);border:1px solid var(--tutor-edge);border-radius:999px;color:var(--tutor-ink);box-shadow:var(--tutor-depth);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.btn-primary,.btn-gold-solid):not(:where(
+ :disabled,[aria-disabled=true],[aria-selected=true],[aria-pressed=true],[aria-current],[role=tab],[role=tablist] *,[data-module-section],
+ .btn-danger,[data-destructive=true],[data-confirm-action],[data-interaction-type=destructive],[data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
+ background:radial-gradient(ellipse 68% 57% at 17% 0%,#a2f7ff80,transparent),linear-gradient(178deg,#ecfcff53,transparent 44%,#14176a30 78%,#b4e8ff35),linear-gradient(112deg,#0560b8,#244fce 54%,#5140c6);
+ color:white;border:1px solid #c7e7ff85;border-radius:999px;
+ text-shadow:0 1px 2px #00235a5e;box-shadow:inset 0 1px 1px #e7ffffc2,inset 1px 0 3px #7fdcffb0,inset -1px -1px 3px #cad7ff8f,0 5px 12px -4px #153a9d60;
+}
+html[data-theme] #root [data-dock-shell] .la-skill-shortcut .la-skill-icon{
+ background:none;box-shadow:none;width:clamp(58px,6.3vw,90px);height:auto;aspect-ratio:1;
+}
+.la-tutor-gem{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 5px 4px #14225236)}
+@media(prefers-reduced-motion:reduce){.la-tutor-sky::before,.la-tutor-sky::after{animation:none}}
+@media(max-width:767px){html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork--prism{width:34px;height:34px}}
+
+/* Dashboard artwork follows the reference without inventing new progress or
+   moving any study content. Every stat still uses its existing DTO value. */
+html[data-theme] #root [data-dock-shell] [data-dashboard-stats] .la-tutor-stat{
+ display:grid;grid-template-columns:minmax(28px,44px) minmax(0,1fr);column-gap:11px;row-gap:2px;align-items:center;
+}
+.la-tutor-stat-gem{grid-column:1;grid-row:1 / span 2;width:100%;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 3px #23364e30)}
+.la-tutor-stat>span{grid-column:2;overflow-wrap:anywhere}
+html[data-theme] #root [data-dock-shell] [data-dashboard-skills] .la-skill-shortcut{
+ background:radial-gradient(ellipse 105% 54% at 8% -7%,var(--tutor-rim),transparent),var(--tutor-fill);
+ border:1px solid var(--tutor-edge);border-radius:23px;
+}
+html[data-theme] #root [data-dock-shell] [data-dashboard-skills] .la-skill-shortcut .la-skill-icon{align-self:center}
+@media(max-width:650px){html[data-theme] #root [data-dock-shell] [data-dashboard-stats] .la-tutor-stat{grid-template-columns:32px minmax(0,1fr);padding:12px;gap:3px 7px}}

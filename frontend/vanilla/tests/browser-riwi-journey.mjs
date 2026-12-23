@@ -48,16 +48,31 @@ async function compareState(theme,width,preference){
   });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
+  await page.addInitScript(()=>{
+   window.entryFrames=[];
+   function observe(){
+    const root=document.querySelector('#root'),intro=document.querySelector('[data-riwi-scene=welcome]');
+    const shell=root?.querySelector('[data-dock-shell],[data-section-entry-frame]');
+    if(root&&(intro||shell)&&window.entryFrames.length<300){
+     window.entryFrames.push({intro:!!intro,shell:!!shell,video:intro?.dataset.video==='playing',
+      hidden:getComputedStyle(root).opacity==='0',inert:root.hasAttribute('inert'),
+      videoWidth:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().width??0});
+    }
+    requestAnimationFrame(observe);
+   }
+   requestAnimationFrame(observe);
+  });
   const errors=[];let modelRequests=0;
-  page.on('request',request=>{if(new URL(request.url()).pathname==='/images/riwi/mascot.glb')modelRequests++;});
+  page.on('request',request=>{if(new URL(request.url()).pathname==='/images/riwi/mascot-idle.glb')modelRequests++;});
   page.on('pageerror',e=>errors.push(e.message));
   async function verifyModel(surface){
-  assert.equal(modelRequests,0,'The 3D mesh must never load eagerly');
+  assert.equal(modelRequests,0,'The actual mesh is lazy; the visible idle animation is rendered from the mesh beforehand');
+  assert.equal(await surface.locator('[data-riwi-model-panel] canvas').count(),0);
   if(process.env.WEBKIT!=='1'){
    await surface.locator('[data-riwi-model-open]').click();
    const model=surface.locator('[data-riwi-model-ready="44678"]');
    await model.waitFor({timeout:20000});
-   assert.equal(modelRequests,1);
+   assert.equal(modelRequests,1,'The visible turntable downloads one real mesh');
    const canvas=model.locator('canvas');await canvas.waitFor();
    const frames=[];
    for(const angle of [0,45,90,180,270]){
@@ -86,6 +101,13 @@ async function compareState(theme,width,preference){
   if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/welcome'+width+'.png'});
   await page.locator('[data-riwi-scene]').waitFor({state:'detached'});
   await page.locator('[data-daily-evidence]').waitFor();
+  const frames=await page.evaluate(()=>window.entryFrames);
+  const introFrames=frames.filter(f=>f.intro);
+  assert(introFrames.length>0,'Real entry animation was sampled');
+  assert(introFrames.every(f=>f.hidden&&f.inert),'No private shell frame may flash through the entrance');
+  assert(introFrames.some(f=>f.video&&f.videoWidth>=Math.min(width*.8,600)),'Entry is proportionate to viewport');
+  assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
+  assert.equal(await page.locator('.la-dashboard-companion img').getAttribute('src'),'/images/riwi/idle.webp');
   if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/home'+width+'.png'});
   await page.locator('[data-utilities-launcher]').first().click();
   await page.locator('[data-coach-fab]').first().click();
