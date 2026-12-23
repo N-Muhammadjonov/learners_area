@@ -110,6 +110,10 @@ async function compareState(theme,width,preference){
   assert(introFrames.some(f=>f.video&&f.videoWidth>=Math.min(width*.8,600)),'Entry is proportionate to viewport');
   assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
   assert.equal(await page.locator('.la-dashboard-companion img').getAttribute('src'),'/images/riwi/idle.webp');
+  assert.equal(await page.locator('[data-shell-main]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('[data-module-sidebar-link="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
+  assert.equal(await page.locator('[data-dock-module="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
+  assert.equal(await page.locator('[data-theme-switch]').evaluate(el=>getComputedStyle(el).borderRadius),'999px');
   if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/home'+width+'.png'});
   await page.locator('[data-utilities-launcher]').first().click();
   await page.locator('[data-coach-fab]').first().click();

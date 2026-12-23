@@ -141,3 +141,37 @@ html[data-theme] #root [data-dock-shell] [data-dashboard-skills] .la-skill-short
 }
 html[data-theme] #root [data-dock-shell] [data-dashboard-skills] .la-skill-shortcut .la-skill-icon{align-self:center}
 @media(max-width:650px){html[data-theme] #root [data-dock-shell] [data-dashboard-stats] .la-tutor-stat{grid-template-columns:32px minmax(0,1fr);padding:12px;gap:3px 7px}}
+
+/* The existing workspace theme uses opaque surfaces and flat cyan controls.
+   Override those only at the ordinary Tutor chrome boundary, not in exams. */
+html[data-theme]:not([data-study-focus=on]):not([data-retention-focus=on]) #root
+ [data-dock-shell]:not([data-workspace-skill=leaderboard]) :is([data-dock-workspace],[data-shell-main]){
+ background:transparent!important;background-image:none!important;
+}
+html[data-theme] #root [data-dock-shell] [data-shell-topbar] :is(
+ [data-theme-switch],[data-profile-menu-trigger],[data-global-search-trigger],
+ [data-campus-header-profile]>a[href="/app/notifications"],[data-module-nav-hamburger]){
+ border-radius:999px!important;background:var(--tutor-frost)!important;color:var(--tutor-ink)!important;
+ border:1px solid var(--tutor-edge)!important;box-shadow:var(--tutor-depth)!important;
+}
+html[data-theme] #root [data-dock-shell] [data-profile-menu-trigger] [data-profile-name]{color:var(--tutor-ink)!important}
+html[data-theme] #root [data-dock-shell] [data-global-search-field]{
+ background:var(--tutor-fill)!important;color:var(--tutor-ink)!important;border:1px solid var(--tutor-edge)!important;
+ border-radius:999px!important;box-shadow:var(--tutor-depth)!important;
+}
+html[data-theme] #root [data-dock-shell] [data-global-search-field] input{color:var(--tutor-ink)!important}
+html[data-theme] #root [data-dock-shell] [data-locale-switcher]>[role=group]{
+ border-radius:999px!important;background:var(--tutor-frost)!important;border-color:var(--tutor-edge)!important;
+}
+html[data-theme] #root [data-dock-shell] [data-locale-switcher] button{
+ color:var(--tutor-ink)!important;background:transparent!important;border-radius:999px!important;
+}
+html[data-theme] #root [data-dock-shell] [data-locale-switcher] button[aria-pressed=true]{
+ background:var(--tutor-selected)!important;color:var(--tutor-selected-ink)!important;box-shadow:var(--tutor-depth);
+}
+html[data-theme] #root [data-dock-shell] [data-utilities-launcher]{
+ border-radius:999px!important;background:var(--tutor-selected)!important;color:var(--tutor-selected-ink)!important;border:1px solid var(--tutor-edge)!important;box-shadow:var(--tutor-depth)!important;
+}
+html[data-theme] #root [data-dock-shell] [data-utilities-launcher][aria-expanded=true]{
+ background:linear-gradient(148deg,#2a79dd,#4945b7)!important;color:#fff!important;
+}
