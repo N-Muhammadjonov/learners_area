@@ -17,7 +17,7 @@ const sequence={state:'active',totalDays:30,currentDay:1,completedDays:0,today:'
    status:i?'locked':'ready',href:i?null:'/app/'+kind})),
  }))};
 
-const browser=process.env.WEBKIT==='1'?await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE||undefined}):await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
+const browser=process.env.WEBKIT==='1'?await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE||undefined}):await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 async function compareState(theme,width,preference){
  const context=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,reducedMotion:preference,
   serviceWorkers:'block'});
@@ -47,10 +47,39 @@ async function compareState(theme,width,preference){
    return route.fulfill({path:file});
   });
   const page=await context.newPage();
-  page.setDefaultTimeout(12000);
-  const errors=[];
+  page.setDefaultTimeout(20000);
+  const errors=[];let modelRequests=0;
+  page.on('request',request=>{if(new URL(request.url()).pathname==='/images/riwi/mascot.glb')modelRequests++;});
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(origin+'/');
+  async function verifyModel(surface){
+  assert.equal(modelRequests,0,'The 3D mesh must never load eagerly');
+  if(process.env.WEBKIT!=='1'){
+   await surface.locator('[data-riwi-model-open]').click();
+   const model=surface.locator('[data-riwi-model-ready="44678"]');
+   await model.waitFor({timeout:20000});
+   assert.equal(modelRequests,1);
+   const canvas=model.locator('canvas');await canvas.waitFor();
+   const frames=[];
+   for(const angle of [0,45,90,180,270]){
+    const frame=await canvas.evaluate((c,a)=>{const slider=c.closest('[data-riwi-model-panel]').querySelector('input');slider.value=String(a);slider.dispatchEvent(new Event('input',{bubbles:true}));return c.toDataURL('image/png');},angle);
+    assert(frame.startsWith('data:image/png;base64,')&&frame.length>5000,'Expected visible model pixels');
+    assert(!frames.includes(frame),'Model angle must affect visible pixels');frames.push(frame);
+    if(process.env.RIWI_SHOTS)await fs.writeFile(process.env.RIWI_SHOTS+'/model'+width+'-'+angle+'.png',Buffer.from(frame.split(',')[1],'base64'));
+   }
+   console.log(width,'RIWI 3D 5 angles verified',modelRequests,'model download');
+   await surface.locator('[data-riwi-model-open]').click();
+   assert.equal(await surface.locator('[data-riwi-model-panel] canvas').count(),0);
+  }
+  }
+  if(process.env.RIWI_MODEL_ONLY==='1'){
+    await page.goto(origin+'/app/riwi',{waitUntil:'domcontentloaded',timeout:30000});
+    const workspace=page.locator('.riwi-workspace');
+    await workspace.locator('[data-riwi-model-open]').waitFor({timeout:30000});
+    await verifyModel(workspace);
+    assert.deepEqual(errors,[]);
+    return;
+  }
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForURL(origin+'/app');
   await page.locator('[data-riwi-scene=welcome][data-video=playing] .riwi-throw.is-playing').waitFor({state:'attached'});
   await page.waitForTimeout(550);
@@ -64,6 +93,7 @@ async function compareState(theme,width,preference){
   await drawer.waitFor({timeout:4000}).catch(async err=>{console.log(page.url(),errors,await page.locator('body').innerText().then(s=>s.slice(-200)));throw err;});
   await drawer.locator('.riwi-welcome .riwi-character').waitFor();
   await drawer.locator('.riwi-limit').waitFor();
+  await verifyModel(drawer);
   await page.waitForTimeout(460);
   if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/chat'+width+'.png'});
   await drawer.locator('.riwi-close-drawer').click();
@@ -81,7 +111,7 @@ async function compareState(theme,width,preference){
   if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/congrats'+width+'.png'});
   await page.locator('[data-riwi-scene]').waitFor({state:'detached'});
   guest=true;
-  await page.goto(origin+'/');
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('.hero a.hc').first().waitFor({state:'attached'});
   await page.waitForTimeout(400);
   assert.equal(await page.locator('[data-riwi-scene]').count(),0);
@@ -101,5 +131,5 @@ async function compareState(theme,width,preference){
  }finally{await context.close();}
 }
 try{
- for(const [theme,width] of [['night',1440],['day',390]])await compareState(theme,width,'no-preference');
+ for(const [theme,width] of [['night',1440],['day',390]])if(!process.env.RIWI_VIEWPORT||Number(process.env.RIWI_VIEWPORT)===width)await compareState(theme,width,'no-preference');
 }finally{await browser.close();}

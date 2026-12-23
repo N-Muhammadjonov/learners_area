@@ -1,0 +1,55 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,stat} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+import {modelPanel} from '../modules/riwi/model-panel.js';
+const later=()=>new Promise(r=>setTimeout(r,0));
+function fixture(){
+ const dom=new JSDOM('<dialog open><main></main></dialog>');
+ const previous={document:globalThis.document,Node:globalThis.Node};
+ globalThis.document=dom.window.document;globalThis.Node=dom.window.Node;
+ const root=document.querySelector('main'),scope=new dom.window.AbortController();
+ return {dom,root,scope,cleanup(){scope.abort();dom.window.close();Object.assign(globalThis,previous);}};
+}
+test('RIWI 3D is loaded only after explicit request and released on drawer close',async()=>{
+ const f=fixture();let imports=0,disposals=0,angle=-1,loadSignal;
+ try{
+  const controller=modelPanel({root:f.root,signal:f.scope.signal,locale:'uz',loadRenderer:async()=>{
+   imports++;return {openMascot:async(_surface,{signal})=>{loadSignal=signal;return {triangles:44678,dispose(){disposals++;},rotate(v){angle=Number(v);}}}};
+  }});
+  f.root.append(controller.toggle,controller.panel);
+  assert.equal(imports,0);assert(controller.panel.hidden);
+  controller.toggle.click();await later();
+  assert.equal(imports,1);assert.equal(controller.panel.dataset.riwiModelReady,'44678');
+  assert.equal(controller.toggle.getAttribute('aria-expanded'),'true');
+  const slider=controller.panel.querySelector('input');slider.value='180';slider.dispatchEvent(new f.dom.window.Event('input'));assert.equal(angle,180);
+  f.root.closest('dialog').dispatchEvent(new f.dom.window.Event('close'));
+  assert(controller.panel.hidden);assert(loadSignal.aborted);assert.equal(disposals,1);assert(slider.disabled);
+ }finally{f.cleanup();}
+});
+test('RIWI 3D keeps its fallback, aborts stale opening, and can retry',async()=>{
+ const f=fixture();let attempts=0,resolveImport;
+ try{
+  const controller=modelPanel({root:f.root,signal:f.scope.signal,locale:'en',loadRenderer:()=>{
+   attempts++;return attempts===1?new Promise(r=>resolveImport=r):Promise.reject(Error('unavailable'));
+  }});
+  f.root.append(controller.toggle,controller.panel);controller.toggle.click();controller.toggle.click();
+  resolveImport({openMascot(){assert.fail('stale renderer must not start');}});await later();assert(controller.panel.hidden);
+  controller.toggle.click();await later();assert.equal(attempts,2);
+  assert.match(controller.panel.querySelector('[role=status]').textContent,/unavailable/);
+  assert(!controller.panel.querySelector('.riwi-character').hidden);
+  assert(controller.panel.querySelector('input').disabled);f.scope.abort();assert(controller.panel.hidden);
+ }finally{f.cleanup();}
+});
+test('compact mascot stays below 1 MB and contains genuine compressed mesh and texture',async()=>{
+ const url=new URL('../images/riwi/mascot.glb',import.meta.url);
+ const raw=await readFile(url);
+ assert.equal(raw.toString('ascii',0,4),'glTF');assert.equal(raw.readUInt32LE(4),2);
+ assert.ok((await stat(url)).size<=1000000);
+ const json=JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12)));
+ const primitive=json.meshes[0].primitives[0];
+ assert.equal(json.accessors[primitive.indices].count/3,44678);
+ assert.ok(json.accessors[primitive.attributes.POSITION].count>=22337);
+ assert.equal(json.textures.length,1);
+ assert(json.extensionsRequired.includes('EXT_meshopt_compression'));
+});

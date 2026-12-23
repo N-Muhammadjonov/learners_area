@@ -57,6 +57,7 @@ function patterns(node, bindings, seen = new Set()) {
 
 function group(id, project) {
   const name = relative(project,id).split(sep).join('/');
+  if (name.startsWith('js/vendor/riwi-3d/')) return 'riwi-3d';
   if (name.startsWith('modules/staff-final30/')) return 'management';
   if (name.startsWith('modules/')) {
     const part = name.split('/')[1];
@@ -195,8 +196,10 @@ export async function buildBrowser({project=resolve('frontend/vanilla'), outDir=
     const entry=byName.get('js/main.js'), startup=new Set();
     function eager(name) {if(startup.has(name))return;startup.add(name);byName.get(name).imports.forEach(eager);}
     eager(entry.fileName);
-    const features=['listening','reading','speaking','writing','vocabulary','grammar','management'];
+    const features=['listening','reading','speaking','writing','vocabulary','grammar','management','riwi-3d'];
     for(const name of startup) if(features.some(feature=>name.startsWith('js/bundles/'+feature+'-'))) throw new Error('Eager feature chunk: '+name);
+    const modelChunk=chunks.find(chunk=>Object.keys(chunk.modules).some(id=>id.endsWith('/js/vendor/riwi-3d/renderer.mjs')));
+    if(modelChunk&&chunks.some(chunk=>chunk.imports.includes(modelChunk.fileName))) throw new Error('RIWI 3D must be requested only on demand');
     const sourceFiles=Object.fromEntries([...info.keys()].sort().map(id=>[relative(project,id).split(sep).join('/'),sha(readFileSync(id))]));
     const report={version:2,entry:entry.fileName,chunkCount:chunks.length,sourceFiles,
       startup:[...startup].sort(),dynamicImports:dynamic,resourceAnchors:[...new Set(resources)].sort(),

@@ -140,6 +140,7 @@ jobs:
           test -n "$CHROMIUM_EXECUTABLE"
           node tests/browser-motion-parity.mjs
           node tests/browser-progress-v54.mjs
+          RIWI_MODEL_ONLY=1 node tests/browser-riwi-journey.mjs
       - name: General and Academic Reading CD review in Chromium
         working-directory: frontend/vanilla
         run: |
