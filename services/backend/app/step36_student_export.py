@@ -40,44 +40,31 @@ def archive_lines(archive):
     return lines
 
 def pdf_bytes(title,lines,id):
-    from reportlab.pdfgen import canvas
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
     import os
     from pathlib import Path
-    candidates = [Path(__file__).resolve().parents[1]/'assets/fonts/DejaVuSans.ttf',
-                  Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')]
-    path=os.environ.get('LEARNERS_PDF_UNICODE_FONT') or str(next((p for p in candidates if p.is_file()), candidates[0]))
-    pdfmetrics.registerFont(TTFont('LA-DejaVuSans',path))
-    buf=io.BytesIO();p=canvas.Canvas(buf,pagesize=(595,842),pageCompression=1)
-    p.setTitle(title);p.setAuthor('Learners Area');p.setCreator('Learners Area')
-    y=790;page=1
-    def draw(source,size=9):
-        nonlocal y,page
-        for original in source.splitlines() or ['']:
-            txt=''.join(c for c in original if c in ('\t',) or ord(c)>=32)
-            line='';pieces=__import__('re').findall(r'\S+\s*|\s+',txt)
-            def write(s):
-                nonlocal y,page
-                if y<55:
-                    p.setFont('LA-DejaVuSans',7);p.setFillColorRGB(.4,.42,.5);p.drawString(50,28,f'{id} · {page}')
-                    p.showPage();page+=1;y=790
-                if s:
-                    p.setFont('LA-DejaVuSans',size);p.setFillColorRGB(.12,.14,.23);p.drawString(50,y,s.rstrip())
-                y-=size+5
-            for piece in pieces:
-                if line and pdfmetrics.stringWidth(line+piece,'LA-DejaVuSans',size)>495:
-                    write(line);line=''
-                if pdfmetrics.stringWidth(piece,'LA-DejaVuSans',size)<=495:line+=piece
-                else:
-                    for char in piece:
-                        if pdfmetrics.stringWidth(line+char,'LA-DejaVuSans',size)>495:write(line);line=''
-                        line+=char
-            write(line)
-    draw(title,16);y-=12
-    for line in lines:draw(line)
-    p.setFont('LA-DejaVuSans',7);p.setFillColorRGB(.4,.42,.5);p.drawString(50,28,f'{id} · {page}')
-    p.save();return buf.getvalue()
+    from .pdf_text import DEFAULT_FONT, font_metrics, wrap_text, text_pdf, finish_pdf
+    candidates = [DEFAULT_FONT, Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')]
+    path = os.environ.get('LEARNERS_PDF_UNICODE_FONT') or str(next((p for p in candidates if p.is_file()), candidates[0]))
+    metrics = font_metrics(path)
+    characters=set(title + str(id) + ' · 0123456789')
+    for line in lines: characters.update(line)
+    with text_pdf(path, characters=characters) as p:
+        p.new_page()
+        y=790;page=1
+        def footer(): p.draw(f'{id} · {page}',50,28,7,(102,107,128))
+        def draw(source,size=9):
+            nonlocal y,page
+            for original in source.splitlines() or ['']:
+                txt=''.join(c for c in original if c == '\t' or ord(c)>=32).replace('\t',' ')
+                for line in wrap_text(txt,495,size,metrics):
+                    if y<55:
+                        footer();p.new_page();page+=1;y=790
+                    p.draw(line,50,y,size);y-=size+5
+        draw(title,16);y-=12
+        for line in lines:draw(line)
+        footer()
+        return finish_pdf(p,title,'Learners Area')
+
 
 def docx_bytes(title,lines):
     from docx import Document

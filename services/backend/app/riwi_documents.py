@@ -4,7 +4,6 @@ import ctypes
 import io
 import itertools
 import re
-import threading
 import zipfile
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from .request_body_limits import MAX_RIWI_DOCUMENT_BYTES
 MAX_TEXT = 120_000
 MAX_SOURCE_BYTES = MAX_RIWI_DOCUMENT_BYTES
 KINDS = ('pdf', 'docx', 'txt', 'md', 'html', 'csv', 'json', 'image')
-_EXPORT_LOCK = threading.Lock()  # PDFium's process-wide native state is not thread safe.
+from .pdf_text import PDF_LOCK as _EXPORT_LOCK  # Shared with student archive PDF generation.
 
 
 def validate_attachments(value):
@@ -270,16 +269,10 @@ def edit_pdf(data, old, new):
 
 
 def create_pdf(text):
-    from html import escape
     import unicodedata
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.lib.styles import ParagraphStyle
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-    font_path = Path(__file__).resolve().parents[1]/'assets/fonts/DejaVuSans.ttf'
-    font = TTFont('RIWI-DejaVuSans', str(font_path))
-    pdfmetrics.registerFont(font)
-    supported = font.face.charToGlyph
+    from .pdf_text import DEFAULT_FONT, font_metrics, wrap_text, text_pdf, finish_pdf
+    metrics = font_metrics(str(DEFAULT_FONT))
+    supported = metrics[1]
     clean = []
     for char in text:
         if char.isspace() or ord(char) in supported:
@@ -288,14 +281,20 @@ def create_pdf(text):
             continue  # Decorative emoji have no glyph in the bundled document font.
         else:
             raise ValueError('document_glyph_unsupported')
-    stream = io.BytesIO()
-    document = SimpleDocTemplate(stream, pagesize=(595,842),leftMargin=45,rightMargin=45,topMargin=42,bottomMargin=42,
-                                 title='RIWI document',author='RIWI')
-    style = ParagraphStyle('RIWI',fontName='RIWI-DejaVuSans',fontSize=11,leading=17,spaceAfter=6)
-    story = [Paragraph(escape(line),style) if line.strip() else Spacer(1,10) for line in ''.join(clean).splitlines()]
-    document.build(story)
-    return stream.getvalue()
-
+    with text_pdf(characters=set(clean) | {' '}) as document:
+        document.new_page()
+        y=782
+        for line in ''.join(clean).splitlines():
+            if not line.strip():
+                y-=10
+                continue
+            # Preserve literal markup and the original paragraph spacing.
+            for wrapped in wrap_text(' '.join(line.split()),493,11,metrics):
+                if y<59:
+                    document.new_page();y=782
+                document.draw(wrapped,51,y,11,(0,0,0));y-=17
+            y-=6
+        return finish_pdf(document,'RIWI document','RIWI')
 
 def export_document(payload):
     if not isinstance(payload, dict) or set(payload) - {'format', 'mode', 'text', 'sourceBase64', 'find', 'replacement'}:

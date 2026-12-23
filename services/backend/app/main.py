@@ -515,21 +515,24 @@ async def presence(req: Request):
     return Response(status_code=204, headers=PRIVATE)
 
 def _profile_avatar(content: bytes) -> bytes | None:
-    from io import BytesIO
-    from PIL import Image, ImageOps
+    import pyvips
 
+    # Avatar data must not persist in libvips' process-wide operation cache.
+    pyvips.cache_set_max(0)
     try:
-        with Image.open(BytesIO(content), formats=('PNG', 'JPEG')) as original:
-            if original.width * original.height > 1024 * 1024:
-                return None
-            with ImageOps.exif_transpose(original) as oriented:
-                oriented.thumbnail((96, 96), Image.Resampling.LANCZOS)
-                with oriented.convert('RGBA') as pixels:
-                    thumbnail = BytesIO()
-                    pixels.save(thumbnail, format='WEBP', quality=78)
-    except (OSError, ValueError, Image.DecompressionBombError):
+        if content.startswith(b'\x89PNG\r\n\x1a\n'):
+            original = pyvips.Image.pngload_buffer(content, access='sequential', fail_on='error')
+        elif content.startswith(b'\xff\xd8\xff'):
+            original = pyvips.Image.jpegload_buffer(content, access='sequential', fail_on='error')
+        else:
+            return None
+        if original.width * original.height > 1024 * 1024:
+            return None
+        thumbnail = original.thumbnail_image(96, height=96, size='down', fail_on='error')
+        result = thumbnail.webpsave_buffer(Q=78, keep=0)
+    except (pyvips.Error, OSError, ValueError):
         return None
-    return thumbnail.getvalue() if thumbnail.tell() < len(content) else None
+    return result if len(result) < len(content) else None
 
 
 @router.get('/api/profile/photo/{id}')
