@@ -177,3 +177,147 @@ html[data-theme] #root [data-dock-shell] [data-utilities-launcher]{
 html[data-theme] #root [data-dock-shell] [data-utilities-launcher][aria-expanded=true]{
  background:linear-gradient(148deg,#2a79dd,#4945b7)!important;color:#fff!important;
 }
+
+/* Tutor HTML reference .sectionBar and .libStates: use the original wrapping
+   geometry, capsule material, and selected gradient on native navigation.
+   Explicitly limited to header navigation and catalogue filters; exercise
+   tabs and authored reading/listening passages do not opt in. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header]{
+ background:transparent!important;
+ padding-block:4px 10px;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-sections],[data-writing-tablist],[data-video-header-sections]){
+ width:100%;min-width:0;display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:4px 1px 8px;
+ align-items:stretch;overflow:visible;border:0;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-section],[data-writing-tab],[data-video-header-sections] a,[data-video-header-sections] button){
+ display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-width:0;flex:0 1 auto;
+ padding:10px 16px;min-height:41px;height:auto;white-space:normal;overflow-wrap:anywhere;
+ line-height:1.25;font-size:14px;font-weight:520;text-align:center;border-radius:999px;
+ color:var(--tutor-ink);background:var(--tutor-frost);border:1px solid var(--tutor-edge);
+ box-shadow:var(--tutor-depth);text-decoration:none;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-section],[data-writing-tab],[data-video-header-sections] a,[data-video-header-sections] button):is([aria-current=page],[aria-selected=true],[aria-pressed=true]),
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-status][aria-pressed=true],
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-typing-trainer] .typing-presets [aria-checked=true]{
+ background:radial-gradient(ellipse 68% 57% at 17% 0%,#a2f7ff80,transparent),
+ linear-gradient(178deg,#ecfcff53,transparent 44%,#14176a30 78%,#b4e8ff35),
+ linear-gradient(112deg,#0560b8,#244fce 54%,#5140c6);
+ color:white;border:1px solid #c7e7ff85;border-radius:999px;
+ text-shadow:0 1px 2px #00235a5e;
+ box-shadow:inset 0 1px 1px #e7ffffc2,inset 1px 0 3px #7fdcffb0,inset -1px -1px 3px #cad7ff8f,0 5px 12px -4px #153a9d60;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-section],[data-writing-tab])::before{content:none!important}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([data-reading-filters],[data-passage]){
+ background:var(--tutor-fill);border-color:var(--tutor-edge);box-shadow:var(--tutor-depth);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([data-reading-status],[data-reading-filter]>summary){
+ display:inline-flex;align-items:center;gap:8px;min-height:36px;min-width:0;max-width:100%;
+ padding:8px 13px;border-radius:999px;line-height:1.25;font-size:13px;
+ white-space:normal;overflow-wrap:anywhere;color:var(--tutor-ink);background:var(--tutor-frost);
+ border:1px solid var(--tutor-edge);box-shadow:var(--tutor-depth);text-decoration:none;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-status][aria-pressed=true]{
+ background:linear-gradient(156deg,#1563bf,#383ebb);color:white;box-shadow:var(--tutor-depth);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filter]>summary{
+ width:100%;min-height:44px;justify-content:space-between;border-radius:999px;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filter]>summary>span{color:inherit}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filter]>summary::before{content:none}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filters] input[type=search]{
+ border:1px solid var(--tutor-edge);border-radius:14px;color:var(--tutor-ink);
+ background:var(--tutor-fill);box-shadow:inset 0 1px 3px #102e590e,0 1px 1px var(--tutor-side);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filter] .dropdown-menu{
+ color:var(--tutor-ink);border-color:var(--tutor-edge);box-shadow:var(--tutor-depth);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filter] .dropdown-item:is(:hover,:focus-visible,[aria-current=true]){
+ background:var(--tutor-selected);color:var(--tutor-selected-ink);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] :is(.typing-pause-orb,.typing-icon-button,.typing-presets button){
+ color:var(--tutor-ink)!important;background:var(--tutor-frost)!important;
+ border:1px solid var(--tutor-edge);border-radius:999px;box-shadow:var(--tutor-depth);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-presets [aria-checked=true]{
+ background:linear-gradient(160deg,#296acf,#2848b7)!important;color:#fff!important;border-color:#b3dbff7a;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-pause-orb{
+ flex:none;width:44px;height:44px;min-width:44px;min-height:44px;
+ color:var(--tutor-ink)!important;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-pause-orb:disabled{
+ opacity:.85;filter:none;cursor:not-allowed;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-pause-orb:disabled svg *{
+ animation:none;opacity:1;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-pause-orb:enabled:hover{
+ color:var(--tutor-selected-ink)!important;background:var(--tutor-selected)!important;
+}
+html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork--management{
+ width:38px;height:38px;padding:0;background:none;border:0;box-shadow:none;filter:drop-shadow(0 3px 3px #23364e45);
+}
+@media(max-width:767px){
+ html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-sections],[data-writing-tablist],[data-video-header-sections]){gap:4px;padding-bottom:5px}
+ html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-section],[data-writing-tab],[data-video-header-sections] a,[data-video-header-sections] button){padding:8px 10px;min-height:38px;font-size:13px}
+ html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork--management{width:34px;height:34px}
+}
+/* Keep the desktop catalogue selectors wide enough for long topic labels,
+   while mobile uses the full container instead of a clipped fixed width. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-filter]{
+ min-width:min(100%,200px);
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-filter]>summary{
+ min-height:44px;width:100%;justify-content:space-between;
+}
+/* Other catalogue panels use the same reference surface, without touching
+   authored exercises, embedded materials or full-focus exam page content. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is([data-native-view=listening-lessons],[data-native-view=listening-academic],[data-native-view=listening-tests],
+ [data-native-view=listening-history],[data-native-view=reading-lessons],[data-native-view=reading-academic],
+ [data-native-view=reading-history],[data-native-mcq-index],[data-writing-lessons],[data-speaking-hub-cards])
+ :is(.panel,.card):not(:where([data-ui-state=error],[data-region-failure],[data-region-failure] *)){
+ background:var(--tutor-fill);border-color:var(--tutor-edge);box-shadow:var(--tutor-depth);
+}
+/* Legacy typing preset rules are !important and otherwise flatten these
+   capsules; retain disabled semantics while making all labels readable. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-presets button{
+ border:1px solid var(--tutor-edge)!important;border-radius:999px!important;
+ box-shadow:var(--tutor-depth)!important;text-decoration:none!important;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] :is(.typing-presets button,.typing-icon-button):disabled{
+ opacity:.8;filter:none;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-filters] input[type=search]{
+ border:1px solid var(--tutor-edge)!important;border-radius:14px!important;
+ color:var(--tutor-ink)!important;background:var(--tutor-fill)!important;
+}
+/* The reference's inner-tinted search field must remain visible even against
+   a white day-mode catalogue panel. The edge, not the placeholder, identifies
+   the control. The overlay rail is frosted more strongly than normal cards,
+   preventing the dimmed page's text from showing through its labels. */
+html[data-theme=day] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-filters] input[type=search]{
+ border-color:#4a6fa463!important;background:rgba(63,121,200,.09)!important;
+}
+html[data-theme=night] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-filters] input[type=search]{
+ border-color:#bcdeff63!important;background:#0d244d9e!important;
+}
+html[data-theme=day] #root [data-ui-system][data-dock-shell] .module-sidebar{
+ background:linear-gradient(139deg,#ffffffed,#ecf4ffdc)!important;
+}
+html[data-theme=night] #root [data-ui-system][data-dock-shell] .module-sidebar{
+ background:linear-gradient(145deg,#122c4cf2,#131d40f5)!important;
+}
+/* These were hard-coded white/bright green on both themes, making the
+   existing typing text invisible on the day-mode white panel. Correct only
+   character-state ink, preserving the exercise layout/keystroke semantics. */
+html[data-theme=day] #root [data-ui-system][data-dock-shell] [data-typing-trainer] :is(.typing-char-future,.typing-char-missed){
+ color:#11294b!important;
+}
+html[data-theme=day] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-char-correct{
+ color:#087153!important;
+}
+html[data-theme=day] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-caret{
+ background:#154da3;
+}

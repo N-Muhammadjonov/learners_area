@@ -1,14 +1,15 @@
-/** Snowball poster is entrance-only. Normal workspace motion is rendered from
- * the separate snow-free 3D mesh, not a flat picture being rotated. The live
- * WebGL turntable is available in RIWI chat without making every page use a GPU. */
+/** Snow stays in the entrance only. A high-resolution articulated 3D render
+ * independently moves head, shoulders, elbows and knees with a fixed camera.
+ * No live WebGL turntable or model transfer is needed in chat or dashboard. */
 export function companion({entry=false,live=false}={}){
  const host=document.createElement('span');
  host.className='riwi-character';
  host.setAttribute('aria-hidden','true');
  const image=document.createElement('img');
  image.src=entry?'/images/riwi/companion.webp':'/images/riwi/idle.webp';
- image.alt='';image.width=entry?672:400;image.height=entry?640:400;image.draggable=false;
+ image.alt='';image.width=entry?1000:640;image.height=entry?1000:640;image.draggable=false;image.decoding='async';
  if(live&&!entry){
+  host.dataset.riwiMotion='articulated';
   const picture=document.createElement('picture');
   const motion=document.createElement('source');
   motion.media='(prefers-reduced-motion: no-preference)';

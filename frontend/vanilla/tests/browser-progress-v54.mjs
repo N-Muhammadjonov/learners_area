@@ -69,7 +69,7 @@ const attemptBands = {
     weekly: series([null, null, null, null, null, null, null, 0]), weeklyBand: emptyWeeks},
 };
 const trendsFull = {
-  weeklyPractice: {weekStart:'2026-12-21',listening:{count:2,value:6.3},reading:{count:3,value:7.2},
+  weeklyPractice: {weekStart:'2026-12-21',listening:{count:2,value:63.0,unit:'percent'},reading:{count:3,value:72.0,unit:'percent'},
     writing:{count:0,value:null},speaking:{count:1,value:0}},
   attemptBands,
   generalReadingPractice: {completed: 2, accuracy: 85},
@@ -161,19 +161,26 @@ const open = async (f, path = '/app/progress') => {
 const text = (f, sel) => f.page.locator(sel).first().textContent();
 const attr = (f, sel, name) => f.page.locator(sel).first().getAttribute(name);
 
-await check('weekly practice and the mock chart use separate evidence',async()=>{
-  const a={id:'m',kind:'full',status:'completed',finishedAt:'2026-12-20T15:00:00Z',estimatedBand:8.5,sections:{}};
-  const f=await fixture({locale:'uz',theme:'night',regions:{mockCatalog:{ok:true,tests:[],attempts:[a,{...a,id:'n',kind:'reading',estimatedBand:5.5}]}}});
-  try{
-    await open(f);
-    const labels=await f.page.locator('[data-mock-trend] svg text').allTextContents();
-    assert.deepEqual(labels.slice(0,6),['4.0','5.0','6.0','7.0','8.0','9.0']);
-    assert.equal(labels[6],'8.5');
-    assert.ok(!labels.includes('5.5'));
-    assert.deepEqual(await f.page.locator('[data-practice-week] .practice-row strong').allTextContents(),['6.3','7.2','—','0.0']);
-    await noOverflow(f);
-    noErrors(f);
-  }finally{await f.close();}
+await check('one upper weekly band chart and adjacent current-week practice use separate evidence',async()=>{
+  const a={id:'m',kind:'full',status:'completed',finishedAt:'2026-10-19T15:00:00Z',estimatedBand:8.5,sections:{}};
+  for(const width of [1440,390]) {
+    const f=await fixture({locale:'uz',theme:'night',width,regions:{mockCatalog:{ok:true,tests:[],attempts:[a,{...a,id:'n',kind:'reading',estimatedBand:5.5}]}}});
+    try{
+      await open(f);
+      const chart=f.page.locator('.practice-overview [data-progress-attempt-bands] svg');
+      await chart.waitFor();
+      assert.equal(await f.page.locator('svg[data-band-scale="4.0-9.0"]').count(),1,'Only one 4–9 chart');
+      assert.equal(await f.page.locator('[data-progress-attempt-band-details] svg').count(),0,'Do not duplicate chart below');
+      assert.deepEqual(await chart.locator('[data-band-tick]').evaluateAll(nodes=>nodes.map(node=>node.dataset.bandTick)),['4.0','5.0','6.0','7.0','8.0','9.0']);
+      assert.equal(await chart.locator('[data-weekly-band-series="reading"] [data-weekly-band-point]').count(),3);
+      assert.equal(await chart.locator('[data-weekly-band-series="mock"] [data-weekly-band-point="8.5"]').count(),1);
+      assert.equal(await chart.locator('[data-weekly-band-series="mock"] [data-weekly-band-point="5.5"]').count(),0);
+      assert.deepEqual(await f.page.locator('[data-practice-week] .practice-row strong').allTextContents(),['63.0%','72.0%','—','0.0']);
+      await noOverflow(f);
+      noErrors(f);
+      if(process.env.PROGRESS_SCREENSHOTS)await f.page.locator('.practice-overview').screenshot({path:process.env.PROGRESS_SCREENSHOTS+'/progress-week-'+width+'.png'});
+    }finally{await f.close();}
+  }
 });
 
 // ---------- routing, shell and states ----------
@@ -282,6 +289,7 @@ await check('Reading and Listening use the attempt projection with separate accu
     assert.equal(await chart.locator('[data-weekly-band-point] text').count(), 0);
     assert.equal(await chart.locator('[data-weekly-band-point] circle, [data-weekly-band-point] rect').count(), await chart.locator('[data-weekly-band-point]').count());
     assert.match(await chart.locator('[data-weekly-band-point="3.5"] title').textContent(), /3\.5.*↓/);
+    assert.equal(await chart.locator('[data-weekly-band-point="3.5"] [data-band-below-scale]').count(),1);
     assert.equal(await text(f, '[data-attempt-band-table] tbody tr:first-child td'), '3.5');
     assert.match(await reading.locator('[data-general-reading-practice]').textContent(), /2.*85%/);
     assert.equal(await listening.locator('[data-attempt-band-stat="accuracy"]').textContent(), '60%');

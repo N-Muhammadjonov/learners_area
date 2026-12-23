@@ -150,3 +150,14 @@ try{
   console.log(JSON.stringify({theme,width,...normal}));
  }
 }finally{await browser.close();}
+
+// Tutor reference chrome and dashboard geometry are part of the same browser
+// gate. Run after the motion browser closes, to avoid contending for the GPU.
+await import('./browser-tutor-controls.mjs');
+await import('./browser-dashboard-plan-layout.mjs');
+// Resolve the authenticated video through native ended on both viewport sizes.
+// The separate RIWI chat-only gate does not exercise entrance decoding.
+const priorEntryMode=process.env.RIWI_ENTRY_ONLY;
+process.env.RIWI_ENTRY_ONLY='1';
+try{await import('./browser-riwi-journey.mjs');}
+finally{if(priorEntryMode===undefined)delete process.env.RIWI_ENTRY_ONLY;else process.env.RIWI_ENTRY_ONLY=priorEntryMode;}

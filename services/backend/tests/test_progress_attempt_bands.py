@@ -187,7 +187,6 @@ async def test_only_the_first_scored_attempt_per_passage_or_test_counts():
 @pytest.mark.asyncio
 async def test_weekly_practice_uses_tashkent_submission_week_without_mock_scores():
     from app.browser_trends import weekly_practice
-    from app.mock_scoring_engine import convert_raw_to_band
 
     owner = uuid4()
 
@@ -198,17 +197,90 @@ async def test_weekly_practice_uses_tashkent_submission_week_without_mock_scores
             assert end.isoformat() == '2027-01-04T00:00:00+05:00'
             assert 'mock_' not in sql
             assert 'DISTINCT ON (skill,id)' in sql
-            assert sql.count('total_questions=40') == 2
+            assert 'total_questions=40' not in sql
+            assert 'general_reading_progress' in sql
+            assert 'listening_activity_runs' in sql
+            assert 'activity<>2 OR speed_rate IS NOT NULL' in sql
             return [
-                {'skill': 'reading', 'raw': 0, 'band': None},
-                {'skill': 'writing', 'raw': None, 'band': 6.0},
-                {'skill': 'writing', 'raw': None, 'band': 7.5},
-                {'skill': 'speaking', 'raw': None, 'band': 0.0},
+                {'skill': 'reading', 'raw': 0, 'total': 10, 'band': None},
+                {'skill': 'reading', 'raw': 8, 'total': 10, 'band': None},
+                {'skill': 'reading', 'raw': 30, 'total': 40, 'band': None},
+                {'skill': 'listening', 'raw': 3, 'total': 5, 'band': None},
+                {'skill': 'writing', 'raw': None, 'total': None, 'band': 6.0},
+                {'skill': 'writing', 'raw': None, 'total': None, 'band': 7.5},
+                {'skill': 'speaking', 'raw': None, 'total': None, 'band': 0.0},
             ]
 
     week = await weekly_practice(Week(), owner, date(2027, 1, 3))
     assert week['weekStart'] == '2026-12-28'
-    assert week['reading'] == {'count': 1, 'value': convert_raw_to_band('reading', 0)['band']}
-    assert week['listening'] == {'count': 0, 'value': None}
-    assert week['writing'] == {'count': 2, 'value': 6.8}
-    assert week['speaking'] == {'count': 1, 'value': 0.0}
+    assert week['reading'] == {'count': 3, 'value': 51.7, 'unit': 'percent'}
+    assert week['listening'] == {'count': 1, 'value': 60.0, 'unit': 'percent'}
+    assert week['writing'] == {'count': 2, 'value': 6.8, 'unit':'band'}
+    assert week['speaking'] == {'count': 1, 'value': 0.0, 'unit':'band'}
+
+
+@pytest.mark.asyncio
+async def test_weekly_practice_includes_real_short_objective_scores_and_resets_on_monday():
+    """Exercise the actual query on the same isolated PostgreSQL CI fixture."""
+    import os
+    import asyncpg
+    from app.browser_trends import weekly_practice
+    try:
+        con = await asyncpg.connect('postgresql://coin_qa:coin_qa_local@127.0.0.1:55439/coin_qa')
+    except OSError:
+        if os.getenv('CI'):
+            raise
+        pytest.skip('Disposable PostgreSQL is unavailable')
+    try:
+        await con.execute("""
+            CREATE TEMP TABLE reading_attempts(id int,user_id int,status text,score int,total_questions int,submitted_at timestamptz);
+            CREATE TEMP TABLE listening_attempts(id int,user_id int,status text,score int,total_questions int,submitted_at timestamptz);
+            CREATE TEMP TABLE general_reading_progress(user_id int,score int,total int,checked_at timestamptz);
+            CREATE TEMP TABLE listening_activity_runs(user_id int,activity int,speed_rate real,completed bool,score int,total int,created_at timestamptz);
+            CREATE TEMP TABLE writing_submissions(id int,user_id int,submitted_at timestamptz);
+            CREATE TEMP TABLE evaluations(source_id int,user_id int,overall_estimate float8,created_at timestamptz,source_type text,evaluation_type text);
+            CREATE TEMP TABLE writing_feedback(submission_id int,teacher_id int,overall_band float8,created_at timestamptz);
+            CREATE TEMP TABLE speaking_attempts(id int,user_id int,status text,submitted_at timestamptz);
+            -- 2026-12-27 19:00 UTC is Monday midnight in Tashkent; previous week rows do not leak.
+            INSERT INTO reading_attempts VALUES
+                (1,1,'completed',10,10,'2026-12-27T18:59:59Z'),
+                (2,1,'completed',0,10,'2026-12-27T19:00:00Z'),
+                (3,1,'completed',30,40,'2026-12-28T08:00:00Z'),
+                (4,1,'in_progress',10,10,'2026-12-28T08:00:00Z'),
+                (5,1,'completed',11,10,'2026-12-28T08:00:00Z'),
+                (6,2,'completed',10,10,'2026-12-28T08:00:00Z');
+            INSERT INTO general_reading_progress VALUES
+                (1,8,10,'2026-12-29T08:00:00Z'),
+                (1,8,10,'2026-12-27T18:59:59Z'),
+                (1,null,10,'2026-12-29T08:00:00Z');
+            INSERT INTO listening_attempts VALUES
+                (1,1,'completed',2,5,'2026-12-28T08:00:00Z');
+            INSERT INTO listening_activity_runs VALUES
+                (1,3,null,true,3,5,'2026-12-29T08:00:00Z'),
+                (1,2,null,true,10,10,'2026-12-29T08:00:00Z'),
+                (1,2,1.25,true,7,10,'2026-12-29T08:00:00Z'),
+                (1,3,null,false,5,5,'2026-12-29T08:00:00Z');
+            INSERT INTO writing_submissions VALUES(1,1,'2026-12-28T08:00:00Z');
+            INSERT INTO evaluations VALUES
+                (1,1,6.0,'2026-12-28T09:00:00Z','writing_submission','writing'),
+                (1,1,6.5,'2026-12-29T09:00:00Z','writing_submission','writing');
+            INSERT INTO writing_feedback VALUES(1,2,7.0,'2026-12-29T09:00:00Z');
+            INSERT INTO speaking_attempts VALUES(1,1,'reviewed','2026-12-28T08:00:00Z');
+            INSERT INTO evaluations VALUES(1,1,0,'2026-12-29T09:00:00Z','speaking_attempt','speaking');
+        """)
+        current = await weekly_practice(con, 1, date(2026,12,30))
+        assert current == {
+            'weekStart':'2026-12-28',
+            'reading': {'count':3,'value':51.7,'unit':'percent'},
+            'listening': {'count':3,'value':56.7,'unit':'percent'},
+            'writing': {'count':1,'value':7.0,'unit':'band'},
+            'speaking': {'count':1,'value':0.0,'unit':'band'},
+        }
+        previous = await weekly_practice(con, 1, date(2026,12,27))
+        assert previous['reading'] == {'count':2,'value':90.0,'unit':'percent'}
+        next_week = await weekly_practice(con, 1, date(2027,1,4))
+        assert next_week['weekStart'] == '2027-01-04'
+        assert all(next_week[skill]['value'] is None and next_week[skill]['count']==0
+                   for skill in ('reading','listening','writing','speaking'))
+    finally:
+        await con.close()

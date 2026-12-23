@@ -34,9 +34,13 @@ test('Tutor Dock and sidebar share bounded independent transparent WebP tiles',(
    hashes.add(createHash('sha256').update(data).digest('hex'));
   }
   assert.equal(hashes.size,keys.length,'Each module has distinct art');
-  const management=dockIcon('management').querySelector('image').getAttribute('href');
-  assert.equal(management,'/images/dock/neon/management.webp','Staff-only art is retained');
-  bytes+=readFileSync(new URL('..'+management,import.meta.url)).byteLength;
+  const management=dockIcon('management');
+  assert.equal(management.querySelector('image'),null,'Staff gear is vector, not a rectangular picture');
+  assert.equal(management.getAttribute('viewBox'),'0 0 48 48');
+  assert.equal(management.querySelectorAll('polygon').length,2);
+  assert(management.hasAttribute('data-dock-reference'));
+  assert.equal(dockIcon('management',{reference:false}).querySelectorAll('polygon').length,2);
+  bytes+=Buffer.byteLength(management.outerHTML);
   assert(bytes<200*1024,`Dock assets exceeded the complete 200 KiB budget: ${bytes}`);
  }finally{dom.window.close();delete globalThis.document;}
 });

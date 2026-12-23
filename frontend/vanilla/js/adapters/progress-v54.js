@@ -156,8 +156,14 @@ function parsePractice(data) {
   const result = {weekStart: data.weekStart};
   for (const skill of ['reading','listening','writing','speaking']) {
     const row = data[skill];
-    if (!object(row) || !count(row.count) || (row.count ? !band(row.value) : row.value !== null)) return null;
-    result[skill] = {value: row.value, count: row.count};
+    if (!object(row) || !count(row.count)) return null;
+    const objective = skill === 'reading' || skill === 'listening';
+    // Old API snapshots without a unit represented full-test bands only;
+    // explicitly typed objective accuracy from the new API also includes short drills.
+    const unit = row.unit ?? 'band';
+    if (unit !== 'band' && !(objective && unit === 'percent')) return null;
+    if (row.count ? !(unit === 'percent' ? accuracy : band)(row.value) : row.value !== null) return null;
+    result[skill] = {value: row.value, count: row.count, unit};
   }
   return result;
 }
