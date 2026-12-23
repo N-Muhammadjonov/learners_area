@@ -101,10 +101,11 @@ export function learningMotion({session,signal,onWelcomeEnd}){
  };
  window.addEventListener('la:exercise-complete',onComplete,{signal});
  signal.addEventListener('abort',()=>{clearTimeout(timer);current?.abort();},{once:true});
- return ordinary=>{
-  if(ordinary&&!welcomed){
-   welcomed=true;
-   if(!document.hidden)return play('welcome');
-  }
+ return (ordinary,homeEntry=true)=>{
+  if(welcomed)return;
+  // Deep links into study, chat, progress or exams must be usable immediately
+  // and must not replay a splash when navigating to the dashboard later.
+  welcomed=true;
+  if(ordinary&&homeEntry&&!document.hidden)return play('welcome');
  };
 }

@@ -140,13 +140,20 @@ async def test_held_lesson_deducts_once_attendance_edits_never_charge(family,mon
     intent=await new_intent(client,a['student'],amountMinor=150000,servicePolicyId=p['id'])
     await pay(client,payme_config,intent)
     day=ledger.business_date(datetime.now(timezone.utc))
+    from app import academy_groups,academy_sessions
+    lesson_day=day-timedelta(days=1)
     group=await request(client,a['owner'],'POST',API+'/groups',201,json={
         'id':str(uuid4()),'name':'Configured lessons','courseId':body['courseId'],'teacherIds':[str(a['teacher']['id'])],
         'branch':'QA','room':'P1','capacity':10,'startsOn':str(day-timedelta(days=2)),'status':'active'})
     path=API+'/groups/'+group['id']
-    await request(client,a['owner'],'POST',path+'/memberships',201,json={'studentId':str(a['student']['id'])})
-    sessions=await request(client,a['owner'],'POST',path+'/sessions',201,json={
-        'seriesId':str(uuid4()),'room':'P1','localDate':str(day),'localStart':'00:00','durationMinutes':15})
+    # The held session must already be over even when CI runs just after
+    # midnight in Tashkent. Seed real historical enrollment for its roster.
+    with monkeypatch.context() as historical:
+        historical.setattr(academy_groups,'today',lambda: lesson_day)
+        historical.setattr(academy_sessions,'today',lambda: lesson_day)
+        await request(client,a['owner'],'POST',path+'/memberships',201,json={'studentId':str(a['student']['id'])})
+        sessions=await request(client,a['owner'],'POST',path+'/sessions',201,json={
+            'seriesId':str(uuid4()),'room':'P1','localDate':str(lesson_day),'localStart':'00:00','durationMinutes':15})
     route=path+'/sessions/'+sessions['sessions'][0]['id']
     await request(client,a['owner'],'PUT',route,json={'status':'held','revision':1})
     await request(client,a['owner'],'PUT',route,json={'status':'held','revision':1})

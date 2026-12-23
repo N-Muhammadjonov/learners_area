@@ -17,12 +17,13 @@ import {createShell,focusFrame} from '../modules/shell/layout.js';
 /** Shell and authority are separate lifetimes: focus routes retain the access gate. */
 export function createWorkspace(root){let pendingScroll,lastPresentation;let shell,shellController,session,key,locationKey,authorityController,authorityKey,release;const scroll=new Map();
  let rewards,showCompanion;
+ const homeEntry=url=>/^\/app(?:\/dashboard)?\/?$/.test(url.pathname);
  // Conceal the transient authenticated skeleton before any network or module await.
  // This is presentation only; the existing authority check still owns access.
  const revealEntry=()=>{root.removeAttribute('data-riwi-entry-pending');root.removeAttribute('inert');};
  const concealEntry=()=>{root.setAttribute('data-riwi-entry-pending','');root.setAttribute('inert','');};
  function holdEntry(context){
-  if(!authorityController&&context.url.pathname.startsWith('/app')&&context.route?.layout!=='focus'){
+  if(!authorityController&&homeEntry(context.url)&&context.route?.layout!=='focus'){
    concealEntry();
    context.signal.addEventListener('abort',revealEntry,{once:true});
   }
@@ -55,13 +56,24 @@ export function createWorkspace(root){let pendingScroll,lastPresentation;let she
  function ensureAuthority(context){const current=context.session;if(!current)return;const next=current.user.id+':'+current.user.role+':'+current.user.accountStatus+':'+current.expiresAt;
   if(authorityKey===next)return;const wasHeld=root.hasAttribute('data-riwi-entry-pending');closeAuthority();if(wasHeld)concealEntry();authorityController=new AbortController();authorityKey=next;const persistent={...context,signal:authorityController.signal,scope:privateScope,refresh:()=>{invalidate();return context.refresh();}};
   release=privateScope.own(()=>{session=null;api.clear();scroll.clear();closeShell();closeAuthority();root.replaceChildren();});
-  showCompanion=learningMotion({...persistent,onWelcomeEnd:revealEntry});
+  showCompanion=learningMotion({...persistent,onWelcomeEnd:()=>{
+   const concealed=root.hasAttribute('data-riwi-entry-pending');
+   revealEntry();
+   // Navigation initially focuses the heading while the shell is inert.
+   // Restore that focus after the actual entrance closes, not during it.
+   if(concealed&&!persistent.signal.aborted)requestAnimationFrame(()=>{
+    if(persistent.signal.aborted||!homeEntry(new URL(window.location.href)))return;
+    if(document.activeElement!==document.body&&document.activeElement!==document.documentElement)return;
+    const heading=root.querySelector('h1:not([hidden])')??root.querySelector('[data-shell-main]');
+    if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+   });
+  }});
   rewards=dailyReward({session:current,signal:persistent.signal,client:api});
   watchAuthority(current,persistent);watchPresence(persistent);watchStudyTime(persistent);
  }
  function commit(staging,context){const {url}=context,protectedRoute=!!context.session;const ordinary=protectedRoute&&url.pathname.startsWith('/app')&&context.route?.layout!=='focus';
   if(!protectedRoute){closeShell();closeAuthority();session=null;privateScope.setScope(null);scroll.clear();root.replaceChildren(...staging.childNodes);return;}
-  ensureAuthority(context);const showingIntro=showCompanion?.(ordinary);if(!showingIntro&&!document.querySelector('[data-riwi-scene="welcome"]'))revealEntry();rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
+  ensureAuthority(context);const showingIntro=showCompanion?.(ordinary,homeEntry(url));if(!showingIntro&&!document.querySelector('[data-riwi-scene="welcome"]'))revealEntry();rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
   if(!ordinary){closeShell();const frame=context.route?.layout==='focus'?focusFrame(context,staging):staging;root.replaceChildren(...(frame===staging?staging.childNodes:[frame]));return;}
   const nextKey=context.session.user.id+':'+context.session.user.role+':'+context.locale;
   const priorScroll=pendingScroll??shell?.main.scrollTop??0;pendingScroll=undefined;shell?.end(true);

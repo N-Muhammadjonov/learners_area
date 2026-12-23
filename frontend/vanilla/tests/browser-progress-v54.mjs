@@ -182,6 +182,9 @@ await check('route resolves to native My Progress with heading, subtitle and Rep
   try {
     await open(f);
     assert.equal(await text(f, 'h1'), en.nav.progress);
+    assert.equal(await f.page.locator('#root').getAttribute('inert'),null);
+    assert.equal(await f.page.locator('[data-riwi-scene=welcome]').count(),0,'Direct Progress entry must not interrupt study');
+    assert.equal(await f.page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/images/riwi/welcome.webm'))),false);
     assert.equal(await attr(f, '[data-progress-reports-link]', 'href'), '/app/reports');
     assert.equal(await text(f, '[data-progress-reports-link]'), en.reporter.openFromProgress);
     assert.ok(f.state.views.some(v => v.region === 'progressSummary' && v.route === '/app/progress'));
