@@ -467,22 +467,31 @@ await check('loading placeholders announce status and clear when data arrives', 
 });
 
 await check('stale response from a navigated-away mount never paints into the new page', async () => {
-  let calls = 0;
-  const f = await fixture({regions: {progressSummary: async () => (++calls === 1
-    ? (await new Promise(r => setTimeout(r, 1500)), {...summaryFull, vocabulary: {...summaryFull.vocabulary, total: 999}})
-    : {...summaryFull, vocabulary: {...summaryFull.vocabulary, total: 7}})}});
+  let calls = 0, releaseStale;
+  const staleResponse = new Promise(resolve=>{releaseStale=resolve;});
+  const f = await fixture({regions: {progressSummary: async () => {
+    if(++calls===1){await staleResponse;return {...summaryFull,vocabulary:{...summaryFull.vocabulary,total:999}};}
+    return {...summaryFull,vocabulary:{...summaryFull.vocabulary,total:7}};
+  }}});
   try {
     await f.page.goto(base + '/app/progress');
     await f.page.locator('[data-route-usable="progress"]').waitFor();
+    await until(()=>calls===1,'the original projection request did not start');
     await f.page.locator('[data-progress-reports-link]').click();
-    await until(async () => new URL(f.page.url()).pathname === '/app/reports', 'no navigation to reports');
+    await f.page.locator('[data-reports-native]').waitFor();
+    assert.equal(new URL(f.page.url()).pathname,'/app/reports');
+    assert.equal(await f.page.locator('[data-route-usable="progress"]').count(),0);
     await f.page.goBack();
-    await until(async () => (await f.page.locator('[data-progress-module]').count()) === 4, 'back did not repaint progress');
+    await until(()=>calls===2,'return did not issue a fresh projection');
+    await until(async () => (await f.page.locator('[data-progress-stats] .font-display').nth(2).textContent())==='7','back did not repaint fresh progress');
+    // Release the original network response only after the new route has
+    // rendered the new value; fixed delays are racy on slow browsers.
+    releaseStale();
     await f.page.waitForTimeout(1800);
     assert.doesNotMatch(await f.page.locator('[data-progress-stats]').textContent(), /999/);
     assert.equal(await f.page.locator('[data-progress-stats] .font-display').nth(2).textContent(), '7');
     noErrors(f);
-  } finally { await f.close(); }
+  } finally { releaseStale(); await f.close(); }
 });
 
 await check('reload re-requests every region and repaints from scratch', async () => {
