@@ -172,8 +172,9 @@ for(const theme of (localFixture?['day','night']:['day']))await check('Completio
   });
   const headerStyle=await readHeader();
   assert.match(headerStyle.background,/linear-gradient/,'profile uses the shared gradient');
-  assert.equal(headerStyle.color,'rgb(0, 0, 0)');
-  assert.equal(headerStyle.fill,'rgb(0, 0, 0)');
+  const expectedInk=theme==='night'?'rgb(248, 252, 255)':'rgb(17, 41, 75)';
+  assert.equal(headerStyle.color,expectedInk,'theme-appropriate profile text contrast');
+  assert.equal(headerStyle.fill,expectedInk,'WebKit text fill matches profile text contrast');
   await page.locator('[data-general-check]').dblclick();
   await page.locator('[data-general-result]').first().waitFor({timeout:6000});
   await page.waitForTimeout(300);

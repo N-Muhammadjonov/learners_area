@@ -36,10 +36,11 @@
  100%{transform:translate3d(-6%,3%,0) rotate(4deg);opacity:.85}
 }
 /* Preserve all functional route structures. Only workspace shells, card surfaces
-   and named chrome controls get the reference material; focus/exam frames and
-   leaderboard podium remain on their established presentation. */
-html[data-theme] #root [data-dock-shell]{
- isolation:isolate;background:transparent;
+   and named chrome controls get the reference material. Shared topbar controls
+   retain the same palette in focus frames; exam content and leaderboard podium
+   remain on their established presentation. */
+html[data-theme] #root [data-dock-shell]{isolation:isolate;background:transparent}
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]){
  --tutor-surface:rgba(240,248,255,.37);--tutor-edge:#ffffffdb;
  --tutor-fill:linear-gradient(122deg,#fff9 1%,#ffffff40 55%,#ffffff85);
  --tutor-pool:linear-gradient(156deg,#ffffffa3,#f1f7ff73 65%,#edf8ff82);
@@ -49,7 +50,7 @@ html[data-theme] #root [data-dock-shell]{
  --tutor-selected:linear-gradient(148deg,#ffffffd6,#dbf3ff91 45%,#bbcfff87 84%,#e5edffbd);
  --tutor-selected-ink:#103a96;--tutor-line:#4a6fa42e;
 }
-html[data-theme=night] #root [data-dock-shell]{
+html[data-theme=night] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]){
  --tutor-surface:rgba(9,23,52,.6);--tutor-edge:#c6edff3b;
  --tutor-fill:linear-gradient(137deg,#133557b0 2%,#091c3aa8 54%,#1c2451b0);
  --tutor-pool:linear-gradient(156deg,#132e50bf,#0a1831ab 58%,#272453a6);
@@ -68,14 +69,14 @@ html[data-theme=day] .la-tutor-sky::before{mix-blend-mode:overlay;filter:saturat
 html[data-theme=day] .la-tutor-sky::after{background:radial-gradient(ellipse 47% 14% at 46% 22%,#ffffffdc,transparent 96%),radial-gradient(ellipse 31% 16% at 67% 58%,#fff4fdcb,transparent 87%),radial-gradient(ellipse 29% 18% at 27% 52%,#8fdfff9e,transparent),radial-gradient(ellipse 48% 13% at 31% 75%,#b7a4ff9e,transparent)}
 #root [data-dock-shell][data-workspace-skill=leaderboard]>.la-tutor-sky{display:none}
 html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill=leaderboard]) [data-shell-main]{background:transparent}
-html[data-theme] #root [data-ui-system][data-dock-shell] :is([data-workspace-header],.module-sidebar){
+html[data-theme] #root :is([data-ui-system][data-dock-shell],[data-focus-workspace][data-ui-system]) :is([data-workspace-header],.module-sidebar){
  background:var(--tutor-pool);border-color:var(--tutor-edge)!important;
  box-shadow:var(--tutor-depth);
  /* The abstract wallpaper already supplies a soft-focus field. Live blur of
     an entire animating desktop is expensive on integrated/mobile GPUs. */
  backdrop-filter:none;-webkit-backdrop-filter:none;
 }
-html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-topbar]{background:transparent;box-shadow:none;border-color:var(--tutor-edge);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme] #root :is([data-ui-system][data-dock-shell],[data-focus-workspace][data-ui-system]) [data-shell-topbar]{background:transparent;box-shadow:none;border-color:var(--tutor-edge);backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-theme] #root [data-dock-shell] .module-sidebar__links a{
  border-radius:19px;color:var(--tutor-ink);border:1px solid transparent;min-height:46px;
 }
@@ -143,30 +144,31 @@ html[data-theme] #root [data-dock-shell] [data-dashboard-skills] .la-skill-short
 @media(max-width:650px){html[data-theme] #root [data-dock-shell] [data-dashboard-stats] .la-tutor-stat{grid-template-columns:32px minmax(0,1fr);padding:12px;gap:3px 7px}}
 
 /* The existing workspace theme uses opaque surfaces and flat cyan controls.
-   Override those only at the ordinary Tutor chrome boundary, not in exams. */
+   Override those only at the Tutor chrome boundary. Detached reading/listening
+   frames share the topbar; exam content is not restyled. */
 html[data-theme]:not([data-study-focus=on]):not([data-retention-focus=on]) #root
  [data-dock-shell]:not([data-workspace-skill=leaderboard]) :is([data-dock-workspace],[data-shell-main]){
  background:transparent!important;background-image:none!important;
 }
-html[data-theme] #root [data-dock-shell] [data-shell-topbar] :is(
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-shell-topbar] :is(
  [data-theme-switch],[data-profile-menu-trigger],[data-global-search-trigger],
  [data-campus-header-profile]>a[href="/app/notifications"],[data-module-nav-hamburger]){
  border-radius:999px!important;background:var(--tutor-frost)!important;color:var(--tutor-ink)!important;
  border:1px solid var(--tutor-edge)!important;box-shadow:var(--tutor-depth)!important;
 }
-html[data-theme] #root [data-dock-shell] [data-profile-menu-trigger] [data-profile-name]{color:var(--tutor-ink)!important}
-html[data-theme] #root [data-dock-shell] [data-global-search-field]{
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-shell-topbar].native-topbar [data-profile-menu-trigger] > [data-profile-name]{--la-profile-name-ink:var(--tutor-ink);color:var(--tutor-ink)!important;-webkit-text-fill-color:var(--tutor-ink)!important}
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-global-search-field]{
  background:var(--tutor-fill)!important;color:var(--tutor-ink)!important;border:1px solid var(--tutor-edge)!important;
  border-radius:999px!important;box-shadow:var(--tutor-depth)!important;
 }
-html[data-theme] #root [data-dock-shell] [data-global-search-field] input{color:var(--tutor-ink)!important}
-html[data-theme] #root [data-dock-shell] [data-locale-switcher]>[role=group]{
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-global-search-field] input{color:var(--tutor-ink)!important}
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-locale-switcher]>[role=group]{
  border-radius:999px!important;background:var(--tutor-frost)!important;border-color:var(--tutor-edge)!important;
 }
-html[data-theme] #root [data-dock-shell] [data-locale-switcher] button{
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-locale-switcher] button{
  color:var(--tutor-ink)!important;background:transparent!important;border-radius:999px!important;
 }
-html[data-theme] #root [data-dock-shell] [data-locale-switcher] button[aria-pressed=true]{
+html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-locale-switcher] button[aria-pressed=true]{
  background:var(--tutor-selected)!important;color:var(--tutor-selected-ink)!important;box-shadow:var(--tutor-depth);
 }
 html[data-theme] #root [data-dock-shell] [data-utilities-launcher]{
