@@ -55,8 +55,8 @@ def test_docx_edit_preserves_tables_styles_images_and_replaces_across_runs():
     from docx import Document
     document=Document();p=document.add_paragraph();p.add_run('I am ').bold=True;p.add_run('agree.')
     document.add_table(rows=1,cols=1).cell(0,0).text='Keep this table.'
-    from PIL import Image
-    image=io.BytesIO();Image.new('RGB',(12,12),'blue').save(image,format='PNG');document.add_picture(io.BytesIO(image.getvalue()))
+    import pyvips
+    image=(pyvips.Image.black(12,12,bands=3)+[0,0,255]).cast('uchar').pngsave_buffer();document.add_picture(io.BytesIO(image))
     source=io.BytesIO();document.save(source)
     result=d.export_document({'mode':'replace','format':'docx','sourceBase64':base64.b64encode(source.getvalue()).decode(),
                               'find':'I am agree.','replacement':'I agree.'})
@@ -71,9 +71,25 @@ def test_docx_edit_preserves_tables_styles_images_and_replaces_across_runs():
 
 def test_pdf_edit_changes_actual_text_and_retains_other_page_graphics():
     import pypdfium2 as pdfium
-    from reportlab.pdfgen import canvas
-    stream=io.BytesIO();c=canvas.Canvas(stream,pagesize=(400,400));c.drawString(40,350,'I am agree.')
-    c.setFillColorRGB(.2,.5,.8);c.rect(40,40,180,100,fill=1);c.showPage();c.drawString(40,350,'Keep page two.');c.save()
+    from pypdf import PdfWriter
+    from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+    # Independent fixture with standard Helvetica, two pages and vector graphics.
+    stream=io.BytesIO()
+    with PdfWriter() as writer:
+        font=writer._add_object(DictionaryObject({NameObject('/Type'):NameObject('/Font'),NameObject('/Subtype'):NameObject('/Type1'),NameObject('/BaseFont'):NameObject('/Helvetica')}))
+        for content in (b'BT /F1 12 Tf 40 350 Td (I am agree.) Tj ET\n.2 .5 .8 rg 40 40 180 100 re f',
+                        b'BT /F1 12 Tf 40 350 Td (Keep page two.) Tj ET'):
+            page=writer.add_blank_page(400,400)
+            page[NameObject('/Resources')]=DictionaryObject({NameObject('/Font'):DictionaryObject({NameObject('/F1'):font})})
+            data=DecodedStreamObject();data.set_data(content);page[NameObject('/Contents')]=writer._add_object(data)
+        writer.write(stream)
+    def pixels(page, top=0):
+        bitmap=page.render(scale=1)
+        try:
+            # Preserve all pixel comparisons without the optional PIL adapter.
+            return bytes(bitmap.buffer)[top*bitmap.stride:]
+        finally:
+            bitmap.close()
     result=d.export_document({'mode':'replace','format':'pdf','sourceBase64':base64.b64encode(stream.getvalue()).decode(),
                               'find':'I am agree.','replacement':'I agree.'})
     with pdfium.PdfDocument(stream.getvalue()) as before,pdfium.PdfDocument(base64.b64decode(result['base64'])) as after:
@@ -81,9 +97,8 @@ def test_pdf_edit_changes_actual_text_and_retains_other_page_graphics():
         text=after[0].get_textpage()
         try:assert text.get_text_range().strip()=='I agree.'
         finally:text.close()
-        assert before[1].render(scale=1).to_pil().tobytes()==after[1].render(scale=1).to_pil().tobytes()
-        a,b=before[0].render(scale=1).to_pil(),after[0].render(scale=1).to_pil()
-        assert a.crop((0,100,400,400)).tobytes()==b.crop((0,100,400,400)).tobytes()
+        assert pixels(before[1])==pixels(after[1])
+        assert pixels(before[0],100)==pixels(after[0],100)
 
 
 @pytest.mark.parametrize('format',['txt','docx','pdf'])
@@ -141,3 +156,53 @@ def test_deployment_and_backend_dependency_pins_match():
     def pins(path):return {line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith('#')}
     assert pins(root/'requirements.txt')==pins(root/'services/backend/requirements.txt')
     assert 'pypdfium2==5.14.0' in pins(root/'requirements.txt')
+
+
+def test_riwi_pdf_multipage_unicode_metadata_and_generated_document_edit():
+    import pypdfium2 as pdfium
+    from pypdf import PdfReader
+    text='O‘zbekcha: I am agree.\n'+'\n'.join(f'Paragraph {n}: Привет, kitob o‘qiyman.' for n in range(90))
+    data=d.create_pdf(text)
+    assert len(data)<100_000
+    reader=PdfReader(io.BytesIO(data))
+    assert reader.metadata.title=='RIWI document' and reader.metadata.author=='RIWI'
+    assert len(reader.pages)>=2
+    with pdfium.PdfDocument(data) as pdf:
+        extracted=[]
+        for page in pdf:
+            try:
+                textpage=page.get_textpage()
+                try:extracted.append(textpage.get_text_range())
+                finally:textpage.close()
+                for obj in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_TEXT]):
+                    left,bottom,right,top=obj.get_bounds()
+                    assert 45<=left<right<=551 and 40<=bottom<top<=800
+            finally:page.close()
+        assert 'Paragraph 0: Привет' in extracted[0]
+        assert 'Paragraph 89: Привет' in extracted[-1]
+    edited,count=d.edit_pdf(data,'I am agree.','I agree.')
+    with pdfium.PdfDocument(edited) as pdf:
+        page=pdf[0];textpage=page.get_textpage()
+        try:assert 'O‘zbekcha: I agree.' in textpage.get_text_range() and count==1
+        finally:textpage.close();page.close()
+
+
+def test_student_archive_pdf_footer_unicode_pagination_and_metadata():
+    import pypdfium2 as pdfium
+    from pypdf import PdfReader
+    from app.step36_student_export import pdf_bytes
+    lines=[f'{i}: O‘zbekcha — Привет. '+'Words '*18 for i in range(100)]
+    data=pdf_bytes('Learners Area - Student records',lines,'archive-test-id')
+    reader=PdfReader(io.BytesIO(data))
+    assert reader.metadata.title=='Learners Area - Student records'
+    assert reader.metadata.author=='Learners Area' and len(reader.pages)>1
+    with pdfium.PdfDocument(data) as pdf:
+        for index,page in enumerate(pdf):
+            try:
+                textpage=page.get_textpage()
+                try:content=textpage.get_text_range()
+                finally:textpage.close()
+                assert f'archive-test-id · {index+1}' in content
+                if index==0:assert '0: O‘zbekcha — Привет.' in content
+                if index==len(pdf)-1:assert '99: O‘zbekcha — Привет.' in content
+            finally:page.close()

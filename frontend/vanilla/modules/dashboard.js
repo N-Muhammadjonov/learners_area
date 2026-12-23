@@ -4,7 +4,7 @@ import {viewData,viewSnapshot,requireFields} from '../js/adapters/frontend.js';
 import {dashboardDTO,openLessonsDTO,mockDTO} from '../js/adapters/dashboard.js';
 import {RegionFailureNotice} from './shared/presentation.js';
 import {mountSequenceDashboard} from './study-plan/sequence-view.js';
-import {fluencyCompanion} from './speaking/fluency-art.js';
+import {companion} from './riwi/companion.js';
 /** Three independent reads/DOM lifetimes. Nested lessons may arrive before summary.
  * No settled private cache or fabricated fallback data; route signal owns all work. */
 export async function mount(context){
@@ -41,10 +41,10 @@ export async function mount(context){
    hero.replaceWith(top);
    top.append(hero);
    if(heading){
-   const mascot=fluencyCompanion();
+   const mascot=companion();
    // The companion is decorative; practice routes have their own explicit actions.
-   mascot.node.classList.add('la-dashboard-companion');
-   heading.after(mascot.node);
+   mascot.classList.add('la-dashboard-companion');
+   heading.after(mascot);
   }
   mountSequenceDashboard(context,top);
   }

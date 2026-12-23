@@ -80,7 +80,7 @@ def main():
     if not StaticFrontend().build():
         raise SystemExit('Static frontend missing. Run python3 scripts/build_native_assets.py first.')
     if args.check:
-        import app.asgi,asyncpg,bcrypt,reportlab,docx,jwt
+        import app.asgi,asyncpg,bcrypt,pypdfium2,pyvips,docx,jwt
         print('Python ASGI + allowlisted static frontend ready; no Node server required')
         return
     import uvicorn

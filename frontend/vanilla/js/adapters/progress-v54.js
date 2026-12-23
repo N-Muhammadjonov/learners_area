@@ -138,6 +138,7 @@ export function progressTrendsDTO(d) {
   const practice = d.generalReadingPractice;
   if (practice != null && (!object(practice) || !count(practice.completed) || !nullable(practice.accuracy, accuracy))) bad();
   return {
+    weeklyPractice: parsePractice(d.weeklyPractice),
     attemptBands: {reading: attemptBands(d.attemptBands?.reading), listening: attemptBands(d.attemptBands?.listening)},
     generalReadingPractice: practice == null ? null : {completed: practice.completed, accuracy: practice.accuracy},
     reading: weekSeries(d.reading, 100),
@@ -147,6 +148,18 @@ export function progressTrendsDTO(d) {
     heatmap,
     retention,
   };
+}
+
+// A missing or malformed optional region must not suppress the other trends.
+function parsePractice(data) {
+  if (!object(data) || !day(data.weekStart)) return null;
+  const result = {weekStart: data.weekStart};
+  for (const skill of ['reading','listening','writing','speaking']) {
+    const row = data[skill];
+    if (!object(row) || !count(row.count) || (row.count ? !band(row.value) : row.value !== null)) return null;
+    result[skill] = {value: row.value, count: row.count};
+  }
+  return result;
 }
 
 /** Mock catalogue and attempts (the mock region). Attempt rows never carry snapshots, questions or answers. */

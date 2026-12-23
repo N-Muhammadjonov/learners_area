@@ -133,7 +133,12 @@ test('gallery, login and Campus respect their motion settings',()=>{
    assert.match(source,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.rw>div[\s\S]*?animation:none/);
    continue;
   }
-  if(['js/components/auth-shell.js','campus/v2/src/campus-scene.js'].includes(name)){
+  if(name==='css/riwi.css'||name==='modules/shared/design-system.css'){
+   assert.match(source,/@media\(prefers-reduced-motion:no-preference\)/);
+   assert.match(source,name==='css/riwi.css'?/animation:riwi-float/:/animation:practice-fill/);
+   continue;
+  }
+  if(['js/components/auth-shell.js','modules/riwi/motion.js','campus/v2/src/campus-scene.js'].includes(name)){
    assert.match(source,/prefers-reduced-motion: reduce/);
    continue;
   }

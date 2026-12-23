@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"esbuild renderer-source.mjs --bundle --minify --format=esm --target=es2022 --legal-comments=inline --outfile=../../frontend/vanilla/js/vendor/riwi-3d/renderer.mjs"},"devDependencies":{"three":"0.180.0","meshoptimizer":"1.3.0","esbuild":"0.27.3"}}

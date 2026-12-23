@@ -51,13 +51,12 @@ async function compareState(theme,width,preference){
   await page.goto(origin+'/app');
   assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),preference==='reduce');
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
-  const companion={};
-  for(const [part,animation] of Object.entries({body:'sway',eyes:'blink',gaze:'look'})){
-   const selector='.la-dashboard-companion .fluency-companion-'+part;
-   await page.waitForFunction(({selector,animation})=>document.querySelector(selector)&&
-    getComputedStyle(document.querySelector(selector)).animationName==='sequence-mascot-'+animation,{selector,animation});
-   companion[part]=await css(selector,['animation-name','animation-duration','display','visibility']);
-  }
+  const selector='.la-dashboard-companion img';
+  await page.locator(selector).evaluate(img=>img.decode());
+  const animation=preference==='reduce'?'none':'riwi-float';
+  await page.waitForFunction(({selector,animation})=>getComputedStyle(document.querySelector(selector)).animationName===animation,{selector,animation});
+  const companion=await css(selector,['display','visibility']);
+  assert.equal(await page.locator(selector).getAttribute('src'),'/images/riwi/companion.webp');
   const dock=page.locator('[data-module-dock]');
   const dockListening=dock.locator('[data-dock-module="listening"]');
   await dockListening.scrollIntoViewIfNeeded();

@@ -69,6 +69,8 @@ const attemptBands = {
     weekly: series([null, null, null, null, null, null, null, 0]), weeklyBand: emptyWeeks},
 };
 const trendsFull = {
+  weeklyPractice: {weekStart:'2026-12-21',listening:{count:2,value:6.3},reading:{count:3,value:7.2},
+    writing:{count:0,value:null},speaking:{count:1,value:0}},
   attemptBands,
   generalReadingPractice: {completed: 2, accuracy: 85},
   reading: series([99, null, 99, 99, null, 99, 99, 99]),
@@ -158,6 +160,21 @@ const open = async (f, path = '/app/progress') => {
 };
 const text = (f, sel) => f.page.locator(sel).first().textContent();
 const attr = (f, sel, name) => f.page.locator(sel).first().getAttribute(name);
+
+await check('weekly practice and the mock chart use separate evidence',async()=>{
+  const a={id:'m',kind:'full',status:'completed',finishedAt:'2026-12-20T15:00:00Z',estimatedBand:8.5,sections:{}};
+  const f=await fixture({locale:'uz',theme:'night',regions:{mockCatalog:{ok:true,tests:[],attempts:[a,{...a,id:'n',kind:'reading',estimatedBand:5.5}]}}});
+  try{
+    await open(f);
+    const labels=await f.page.locator('[data-mock-trend] svg text').allTextContents();
+    assert.deepEqual(labels.slice(0,6),['4.0','5.0','6.0','7.0','8.0','9.0']);
+    assert.equal(labels[6],'8.5');
+    assert.ok(!labels.includes('5.5'));
+    assert.deepEqual(await f.page.locator('[data-practice-week] .practice-row strong').allTextContents(),['6.3','7.2','—','0.0']);
+    await noOverflow(f);
+    noErrors(f);
+  }finally{await f.close();}
+});
 
 // ---------- routing, shell and states ----------
 await check('route resolves to native My Progress with heading, subtitle and Reports link', async () => {

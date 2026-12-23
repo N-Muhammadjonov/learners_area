@@ -1,3 +1,4 @@
+import {completedExercise} from '../../js/exercise-completion.js';
 /* Original book exercise engine scoped to a single unit and ShadowRoot. */
 export function renderInteractiveBook(root, units, signal, storageKey, level, onStageComplete = null) {
 const U=units;const CON=[["i'm","i am"],["you're","you are"],["he's","he is"],["she's","she is"],["it's","it is"],["we're","we are"],["they're","they are"],["there's","there is"],["that's","that is"],["what's","what is"],["where's","where is"],["who's","who is"],["isn't","is not"],["aren't","are not"],["don't","do not"],["doesn't","does not"],["can't","can not"],["won't","will not"],["didn't","did not"],["wasn't","was not"],["weren't","were not"],["i've","i have"],["let's","let us"]];
@@ -48,6 +49,7 @@ function exCard(u,si,ei,e){
       const result=await response.json();
       if(!result?.ok||result.reason==='incomplete'||result.reason==='audio_not_verified')
         throw Error('grammar_evidence_rejected');
+      if(!signal?.aborted)completedExercise('grammar/'+u.id+'/'+si+'/'+ei);
       proofStatus.textContent='Serverda tasdiqlandi';
     }catch{
       if(!signal?.aborted)proofStatus.textContent='Serverda saqlanmadi. Ushbu blokni qayta ishlang.';

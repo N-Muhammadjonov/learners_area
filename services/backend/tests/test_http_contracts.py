@@ -1,11 +1,10 @@
 import base64
 from contextlib import asynccontextmanager
-from io import BytesIO
 import os
 from random import Random
 
 from fastapi.testclient import TestClient
-from PIL import Image
+import pyvips
 
 from app import main
 from app.main import app
@@ -103,10 +102,7 @@ def test_unauthed_protected():
 def test_profile_avatar_uses_small_private_webp_and_preserves_original(monkeypatch):
     photo_id = '1d10c7f7-7420-4e12-a73c-fd4f6dd8607d'
     path = '/api/profile/photo/' + photo_id
-    with Image.frombytes('RGB', (256, 256), Random(41).randbytes(256 * 256 * 3)) as photo:
-        source = BytesIO()
-        photo.save(source, 'PNG')
-    original = source.getvalue()
+    original = pyvips.Image.new_from_memory(Random(41).randbytes(256 * 256 * 3), 256, 256, 3, 'uchar').pngsave_buffer()
 
     class PhotoPool:
         @asynccontextmanager
@@ -137,16 +133,13 @@ def test_profile_avatar_uses_small_private_webp_and_preserves_original(monkeypat
     assert thumbnail.headers['content-type'] == 'image/webp'
     assert thumbnail.headers['cache-control'] == 'private, no-store'
     assert len(thumbnail.content) < len(original) / 10
-    with Image.open(BytesIO(thumbnail.content)) as avatar:
-        assert avatar.size == (96, 96)
+    avatar = pyvips.Image.webpload_buffer(thumbnail.content)
+    assert (avatar.width, avatar.height) == (96, 96)
     full = client.get(path, headers=headers)
     assert full.headers['content-type'] == 'image/png'
     assert full.content == original
 
-    with Image.new('RGB', (1025, 1025)) as oversized:
-        source = BytesIO()
-        oversized.save(source, 'PNG')
-    original = source.getvalue()
+    original = pyvips.Image.black(1025, 1025, bands=3).pngsave_buffer()
     fallback = client.get(path, params={'variant': 'avatar'}, headers=headers)
     assert fallback.headers['content-type'] == 'image/png'
     assert fallback.content == original
@@ -175,3 +168,21 @@ def test_normalize_origin():
     assert normalize_origin('https://Example.com:443/') == 'https://example.com'
     assert normalize_origin('https://example.com/path') is None
     assert normalize_origin('https://a:secret@example.com') is None
+
+
+def test_profile_avatar_rotates_jpeg_retains_alpha_and_rejects_other_formats():
+    source=pyvips.Image.new_from_memory(Random(52).randbytes(200*100*3),200,100,3,'uchar')
+    source.set_type(pyvips.GValue.gint_type,'orientation',6)
+    jpeg=source.jpegsave_buffer(Q=90)
+    output=main._profile_avatar(jpeg)
+    assert output and len(output)<len(jpeg)
+    thumbnail=pyvips.Image.webpload_buffer(output)
+    assert (thumbnail.width,thumbnail.height)==(48,96)
+    assert thumbnail.get_typeof('orientation')==0
+    rgba=pyvips.Image.new_from_memory(Random(53).randbytes(200*200*4),200,200,4,'uchar').copy(interpretation='srgb')
+    png=rgba.pngsave_buffer()
+    output=main._profile_avatar(png)
+    thumbnail=pyvips.Image.webpload_buffer(output)
+    assert thumbnail.hasalpha() and (thumbnail.width,thumbnail.height)==(96,96)
+    assert main._profile_avatar(b'GIF89a') is None
+    assert main._profile_avatar(b'\x89PNG\r\n\x1a\n') is None

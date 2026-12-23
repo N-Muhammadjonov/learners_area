@@ -1,6 +1,6 @@
 /** File parsing stays on this device; only extracted text is sent with the question. */
 export const FILE_ACCEPT='.png,.jpg,.jpeg,.webp,.pdf,.docx,.txt,.md,.html,.htm,.csv,.json';
-export const MAX_FILE_BYTES=20*1024*1024;
+export const MAX_FILE_BYTES=5*1024*1024;
 export const MAX_FILE_TEXT=60000;
 export const MAX_SOURCE_BYTES=3000000;
 const extension=name=>String(name).split('.').at(-1).toLowerCase();
@@ -146,7 +146,7 @@ export async function exportPayload(action,attachments=[]){
 export function fileError(code,locale='uz'){
  const texts={
   unsupported_file:['PNG/JPG/WebP, PDF, DOCX, TXT, MD, HTML, CSV yoki JSON tanlang. ZIP qabul qilinmaydi.','Choose PNG/JPG/WebP, PDF, DOCX, TXT, MD, HTML, CSV or JSON. ZIP is not accepted.'],
-  file_size_limit:['Har bir fayl 20 MB dan kichik bo‘lsin.','Each file must be under 20 MB.'],
+  file_size_limit:['Har bir fayl ko‘pi bilan 5 MB bo‘lishi mumkin.','Each file must be 5 MB or smaller.'],
   file_text_limit:['Fayl matni 60 000 belgidan oshdi. Kerakli qismini alohida yuboring.','File text exceeds 60,000 characters. Send the relevant part separately.'],
   file_no_text:['O‘qiladigan matn topilmadi. Rasmni tiniqroq yuboring yoki matnni yozing.','No readable text found. Use a clearer image or type the text.'],
   pdf_page_limit:['PDF 60 sahifadan oshmasin. Kerakli sahifalarni alohida yuboring.','Send up to 60 PDF pages at a time.'],

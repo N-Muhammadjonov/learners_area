@@ -630,6 +630,21 @@ export function mountSequenceDashboard(ctx, root) {
   root.append(panel);
   let generation=0;
 
+  function dailyTasks(data){
+    const day=data.days?.find(row=>row.day===data.currentDay);
+    if(!day)return null;
+    const completed=day.tasks.filter(task=>task.status==='completed').length;
+    return h('div',{class:'riwi-daily','data-daily-evidence':''},
+      h('strong',{},text(ctx,'Bugungi reja','Today’s plan')+' · '+completed+' / '+day.tasks.length),
+      h('ul',{},day.tasks.map(task=>{
+        const ready=task.status==='ready'&&!task.exercises&&task.href;
+        const href=ready&&task.href.startsWith('/app/grammar')?grammarPracticeHref(task.href,{fromPlan:true,taskKind:task.kind}):task.href;
+        return h('li',{'data-evidence':task.status},
+          h(ready?'a':'span',ready?{href}:{},h('i',{'aria-label':statusLabel(ctx,task.status)},task.status==='completed'?'✓':task.status==='locked'?'–':''),
+            h('span',{},task.title||text(ctx,...KIND_LABELS[task.kind])),h('small',{},task.minutes+' '+text(ctx,'daq','min'))));
+      })));
+  }
+
   function draw(data,error) {
     if (ctx.signal.aborted) return;
     if (error) {
@@ -660,7 +675,7 @@ export function mountSequenceDashboard(ctx, root) {
         h('div',{},h('h2',{},title),h('p',{class:'sequence-subtitle'},description)),
         h('span',{class:'sequence-dashboard-number','aria-hidden':'true'},
           data.state==='active'?String(data.currentDay):data.state==='completed'?String(data.totalDays):'—')),
-      progress,
+      progress, dailyTasks(data),
       h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-dashboard-link',
         'data-dashboard-plan-open':''},
         ['available','level_required'].includes(data.state)
@@ -680,5 +695,8 @@ export function mountSequenceDashboard(ctx, root) {
   }
   void load();
   ctx.onResume?.(()=>void load());
+  const onComplete=()=>{if(panel.isConnected)void load();};
+  window.addEventListener('la:exercise-complete',onComplete);
+  ctx.signal.addEventListener('abort',()=>window.removeEventListener('la:exercise-complete',onComplete),{once:true});
   return {refresh:()=>void load()};
 }

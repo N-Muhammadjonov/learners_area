@@ -145,6 +145,51 @@ async def general_reading_summary(con, uid):
     return dict(row)
 
 
+async def weekly_practice(con, uid, today: date) -> dict:
+    """Graded practice only. Credit the submission week, not the review date."""
+    start = datetime.combine(monday(today), time.min, TASHKENT)
+    rows = await con.fetch("""
+        WITH reviews AS (
+            SELECT 'writing' AS skill, w.id, e.overall_estimate AS band, e.created_at, 0 AS priority
+            FROM writing_submissions w JOIN evaluations e ON e.source_id=w.id AND e.user_id=w.user_id
+            WHERE w.user_id=$1 AND w.submitted_at >= $2 AND w.submitted_at < $3
+              AND e.source_type='writing_submission' AND e.evaluation_type='writing'
+            UNION ALL
+            SELECT 'writing', w.id, f.overall_band, f.created_at, 1
+            FROM writing_submissions w JOIN writing_feedback f ON f.submission_id=w.id
+            WHERE w.user_id=$1 AND w.submitted_at >= $2 AND w.submitted_at < $3 AND f.teacher_id IS NOT NULL
+            UNION ALL
+            SELECT 'speaking', s.id, e.overall_estimate, e.created_at, 0
+            FROM speaking_attempts s JOIN evaluations e ON e.source_id=s.id AND e.user_id=s.user_id
+            WHERE s.user_id=$1 AND s.status='reviewed' AND s.submitted_at >= $2 AND s.submitted_at < $3
+              AND e.source_type='speaking_attempt' AND e.evaluation_type='speaking'
+        ), graded AS (
+            SELECT DISTINCT ON (skill,id) skill, id, band FROM reviews
+            WHERE band BETWEEN 0 AND 9 ORDER BY skill, id, priority DESC, created_at DESC
+        )
+        SELECT skill, NULL::int AS raw, band::float8 AS band FROM graded
+        UNION ALL
+        SELECT 'reading', score, NULL FROM reading_attempts
+        WHERE user_id=$1 AND submitted_at >= $2 AND submitted_at < $3 AND status='completed'
+          AND total_questions=40 AND score BETWEEN 0 AND 40
+        UNION ALL
+        SELECT 'listening', score, NULL FROM listening_attempts
+        WHERE user_id=$1 AND submitted_at >= $2 AND submitted_at < $3 AND status='completed'
+          AND total_questions=40 AND score BETWEEN 0 AND 40
+    """, uid, start, start + timedelta(days=7))
+    scores = {key: [] for key in ('reading', 'listening', 'writing', 'speaking')}
+    for row in rows:
+        skill, raw = row['skill'], row['raw']
+        band = convert_raw_to_band(skill, raw)['band'] if raw is not None else row['band']
+        if band is not None:
+            scores[skill].append(float(band))
+    return {
+        'weekStart': start.date().isoformat(),
+        **{key: {'count': len(values), 'value': rounded(sum(values)/len(values), 1) if values else None}
+           for key, values in scores.items()},
+    }
+
+
 async def trends(con, uid):
     from .browser_optional import OptionalReads
     reads=OptionalReads()
@@ -160,6 +205,7 @@ async def trends(con, uid):
           FROM {skill}_attempts WHERE user_id=$1 AND status='completed' AND submitted_at>=$2
           AND score IS NOT NULL AND total_questions>0 GROUP BY day_key''', uid, since)
         attempt_bands[skill] = await reads.read(skill+'-attempt-bands', lambda:attempt_band_summary(con, uid, skill, today=today))
+    practice = await reads.read('weekly-practice', lambda: weekly_practice(con, uid, today))
     general_reading = await reads.read('general-reading-practice', lambda: general_reading_summary(con, uid))
     bands = {}
     for skill, source in (('writing','writing_submission'),('speaking','speaking_attempt')):
@@ -181,4 +227,4 @@ async def trends(con, uid):
         for r in rows or []:
             counts[r['day_key']] = counts.get(r['day_key'],0)+r['count']
     heatmap = [[{'day': (datetime.fromisoformat(w).date()+timedelta(days=d)).isoformat(), 'count': counts.get((datetime.fromisoformat(w).date()+timedelta(days=d)).isoformat(),0)} for d in range(7)] for w in weeks(today,12)]
-    return {'attemptBands': attempt_bands, 'generalReadingPractice': general_reading, **{k:series(v,today) if v is not None else None for k,v in graded.items()}, **{k:series(v,today,True) if v is not None else None for k,v in bands.items()}, 'heatmap':heatmap if all(v is not None for v in (*graded.values(),submitted,retention_days)) else None, 'retention':retention if aggregates is not None and recent is not None else None}
+    return {'weeklyPractice': practice, 'attemptBands': attempt_bands, 'generalReadingPractice': general_reading, **{k:series(v,today) if v is not None else None for k,v in graded.items()}, **{k:series(v,today,True) if v is not None else None for k,v in bands.items()}, 'heatmap':heatmap if all(v is not None for v in (*graded.values(),submitted,retention_days)) else None, 'retention':retention if aggregates is not None and recent is not None else None}
