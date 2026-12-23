@@ -91,6 +91,8 @@
 .la-dashboard-top-grid>.la-dashboard-hero{min-width:0;height:100%;display:flex;flex-direction:column;align-items:flex-start}
 .la-dashboard-top-grid>.sequence-dashboard-card{height:100%;min-width:0}
 .la-dashboard-hero>div:first-child{min-width:0;width:100%}
+.la-dashboard-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.la-dashboard-hero-actions>a{min-height:44px;white-space:normal;max-width:100%;text-align:center}
 .la-dashboard-companion-link{display:grid;place-items:center;flex:0 0 auto;width:120px;height:120px;border-radius:18px;margin-top:.6rem;align-self:flex-start}
 .la-dashboard-companion-link:focus-visible{outline:2px solid rgb(var(--workspace-accent-strong));outline-offset:3px}
 .la-dashboard-companion{width:120px;height:120px;pointer-events:none}
@@ -100,10 +102,31 @@
   padding-right:36%;overflow-wrap:anywhere;
  }
  .la-dashboard-hero .la-dashboard-companion{
-  position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(36%,270px);height:auto;
+  position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(34%,220px);height:auto;max-height:220px;
   background:radial-gradient(ellipse,#23bdef2e,transparent 69%);
  }
 }
+/* Dashboard only: a compact hero and a full-width daily schedule, like the
+ * Tutor reference. Long owner-supplied titles must never narrow into a stack
+ * of syllables or inflate the greeting to the full list's height. */
+.la-dashboard-top-grid{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:clamp(14px,1.6vw,22px)}
+.la-dashboard-top-grid>.la-dashboard-hero,.la-dashboard-top-grid>.sequence-dashboard-card{height:auto;min-height:248px}
+.la-dashboard-top-grid>.sequence-dashboard-card{justify-content:center;gap:1.15rem;padding:clamp(18px,2vw,30px)}
+.la-dashboard-top-grid>.sequence-dashboard-card .sequence-dashboard-link{margin-top:.7rem}
+.la-dashboard-daily-card{grid-column:1/-1;min-width:0;padding:clamp(16px,2vw,26px);border:1px solid rgb(var(--workspace-line));border-radius:24px;background:radial-gradient(ellipse 105% 54% at 8% -7%,var(--tutor-rim,transparent),transparent),var(--tutor-fill,var(--la-surface,rgb(var(--workspace-raised))))}
+.la-dashboard-daily-card[hidden]{display:none}
+[data-dashboard-skills]>div{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1023px){[data-dashboard-skills]>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){[data-dashboard-skills]>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.la-dashboard-daily-card .riwi-daily{gap:12px;margin:0}
+.la-dashboard-daily-card .riwi-daily>strong{font-size:1.17rem}
+.la-dashboard-daily-card .riwi-daily ul{grid-template-columns:minmax(0,1fr);gap:0}
+.la-dashboard-daily-card .riwi-daily li+li{border-top:1px solid rgb(var(--workspace-line)/.6)}
+.la-dashboard-daily-card .riwi-daily li>:is(a,span){grid-template-columns:24px minmax(0,1fr) max-content;gap:12px;min-height:56px;padding:12px 2px}
+.la-dashboard-daily-card .riwi-daily li span{overflow-wrap:break-word;word-break:normal;line-height:1.45}
+.la-dashboard-daily-card .riwi-daily small{white-space:nowrap}
+@media(max-width:920px){.la-dashboard-top-grid>.la-dashboard-hero{min-height:200px}.la-dashboard-top-grid>.sequence-dashboard-card{min-height:180px}}
+@media(max-width:650px){.la-dashboard-daily-card .riwi-daily li>:is(a,span){gap:8px;grid-template-columns:20px minmax(0,1fr) max-content}}
 .sequence-dashboard-card progress{appearance:none;overflow:hidden;border:0;background:rgb(var(--workspace-line)/.75)}
 .sequence-dashboard-card progress::-webkit-progress-bar{background:transparent}
 .sequence-dashboard-card progress::-webkit-progress-value{background:linear-gradient(95deg,#0bb9ba,#517cfb);border-radius:8px}

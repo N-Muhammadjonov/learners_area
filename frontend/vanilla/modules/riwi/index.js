@@ -2,7 +2,6 @@ import {h} from '../../js/native.js';
 import {RiwiClientAdapter} from '../../js/adapters/riwi.js';
 import {tRiwi} from '../../js/i18n/riwi_i18n.js';
 import {companion} from './companion.js';
-import {modelPanel} from './model-panel.js';
 import {FILE_ACCEPT,stageFile,readFile,exportPayload,fileError} from '../../js/riwi-files.js';
 import {anySignal} from '../../js/signals.js';
 import {siteQuestion,siteContext,safeNavigation} from '../../js/riwi-site-context.js';
@@ -556,12 +555,11 @@ export function mount(ctx,{readAttachment=readFile,dictationFactory=createLocalD
     finally{pending=null;filesReading=false;renderMessages();}
   }},slashList,filesList,fileStatus,h('div',{class:'riwi-composer__field'},attachButton,input,micButton,sendBtn),voicePanel,fileInput,editor,
     h('div',{class:'riwi-composer__toolbar'},commandMenu,languageMenu,h('small',{class:'riwi-limit'},uz?'5 MB gacha':'5 MB per file')));
-  const mascot=modelPanel({root,signal,locale});
   root.append(h('section',{class:'riwi-workspace','data-route-usable':'riwi'},
     h('header',{class:'riwi-chat-header'},
       h('div',{class:'riwi-chat-identity'},h('span',{class:'riwi-avatar','aria-hidden':'true'},'R'),
-        h('div',{},h('h1',{},'RIWI'),h('p',{},text('subtitle')))),h('div',{class:'riwi-chat-actions'},mascot.toggle,clearBtn,sizeLabel)),
-    mascot.panel,conversation,status,form));
+        h('div',{},h('h1',{},'RIWI'),h('p',{},text('subtitle')))),h('div',{class:'riwi-chat-actions'},clearBtn,sizeLabel)),
+    conversation,status,form));
   const dropHost=root.querySelector('.riwi-workspace');
   dropHost.addEventListener('dragover',event=>{if([...event.dataTransfer?.types??[]].includes('Files')){event.preventDefault();dropHost.classList.add('riwi-drop-active');}},{signal});
   dropHost.addEventListener('dragleave',event=>{if(!dropHost.contains(event.relatedTarget))dropHost.classList.remove('riwi-drop-active');},{signal});

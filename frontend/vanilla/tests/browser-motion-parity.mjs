@@ -150,3 +150,8 @@ try{
   console.log(JSON.stringify({theme,width,...normal}));
  }
 }finally{await browser.close();}
+
+// Tutor reference chrome and dashboard geometry are part of the same browser
+// gate. Run after the motion browser closes, to avoid contending for the GPU.
+await import('./browser-tutor-controls.mjs');
+await import('./browser-dashboard-plan-layout.mjs');

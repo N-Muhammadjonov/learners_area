@@ -135,3 +135,23 @@ test('attempt bands retain real zero and validate separate skill aggregates', ()
   assert.deepEqual(progressTrendsDTO(empty).attemptBands, {reading: null, listening: null});
   assert.equal(progressTrendsDTO(empty).generalReadingPractice, null);
 });
+
+test('weekly practice validates accuracy separately from IELTS bands and preserves true zero', () => {
+  const base = {reading: null, listening: null, writing: null, speaking: null, heatmap: null, retention: null};
+  const practice = {weekStart:'2026-12-28', reading:{count:4,value:72.5,unit:'percent'},
+    listening:{count:1,value:0,unit:'percent'}, writing:{count:2,value:6.5,unit:'band'}, speaking:{count:0,value:null,unit:'band'}};
+  assert.deepEqual(progressTrendsDTO({...base,weeklyPractice:practice}).weeklyPractice,practice);
+  for(const changes of [{reading:{count:1,value:101,unit:'percent'}},
+    {writing:{count:1,value:70,unit:'percent'}}, {listening:{count:0,value:0,unit:'percent'}}]) {
+    assert.equal(progressTrendsDTO({...base,weeklyPractice:{...practice,...changes}}).weeklyPractice,null);
+  }
+});
+
+import {weeklyBandAxisWeeks} from '../modules/progress/attempt-bands.js';
+test('upper chart includes missing calendar weeks rather than spacing sparse mocks evenly',()=>{
+  assert.deepEqual(weeklyBandAxisWeeks(['2026-12-07','2026-12-28']),[
+    '2026-11-09','2026-11-16','2026-11-23','2026-11-30',
+    '2026-12-07','2026-12-14','2026-12-21','2026-12-28',
+  ]);
+  assert.deepEqual(weeklyBandAxisWeeks([]),[]);
+});

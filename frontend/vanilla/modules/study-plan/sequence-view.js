@@ -622,7 +622,7 @@ export function mountSequenceAssignments(ctx, root) {
   return {refresh:()=>void load()};
 }
 
-export function mountSequenceDashboard(ctx, root) {
+export function mountSequenceDashboard(ctx, root, dailyHost=null) {
   if (!['student','owner'].includes(ctx.session?.user?.role)) return;
   stylesheet();
   const panel=h('section',{class:'sequence-dashboard-card',
@@ -647,6 +647,7 @@ export function mountSequenceDashboard(ctx, root) {
 
   function draw(data,error) {
     if (ctx.signal.aborted) return;
+    if(dailyHost){dailyHost.hidden=true;dailyHost.replaceChildren();}
     if (error) {
       panel.replaceChildren(h('h2',{},text(ctx,'O‘quv rejasi','Learning plan')),
         errorNotice(ctx,()=>void load()));
@@ -670,12 +671,14 @@ export function mountSequenceDashboard(ctx, root) {
     const progress=Number.isInteger(data.completedDays)?
       h('progress',{max:data.totalDays,value:data.completedDays,
         'aria-label':text(ctx,'Yakunlangan kunlar','Completed days')}):null;
+    const tasks=dailyTasks(data);
+    if(dailyHost&&tasks){dailyHost.replaceChildren(tasks);dailyHost.hidden=false;}
     panel.replaceChildren(...[
       h('div',{class:'sequence-dashboard-heading'},
         h('div',{},h('h2',{},title),h('p',{class:'sequence-subtitle'},description)),
         h('span',{class:'sequence-dashboard-number','aria-hidden':'true'},
           data.state==='active'?String(data.currentDay):data.state==='completed'?String(data.totalDays):'—')),
-      progress, dailyTasks(data),
+      progress, dailyHost?null:tasks,
       h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-dashboard-link',
         'data-dashboard-plan-open':''},
         ['available','level_required'].includes(data.state)

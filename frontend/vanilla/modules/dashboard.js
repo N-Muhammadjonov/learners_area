@@ -16,7 +16,7 @@ export async function mount(context){
  const validators={dashboard:dashboardDTO,openLessons:openLessonsDTO,mock:mockDTO},fields={dashboard:'dashboard',openLessons:'openLessonsResult',mock:'mock'};
  function paint(key){const slot=slots[key],state=states[key];if(!slot||!state||signal.aborted)return;
   slot.setAttribute('aria-busy',String(state.pending));if(state.pending)return;
-  if(state.error){const notice=RegionFailureNotice({region:key==='openLessons'?'dashboard-open-lessons':key==='dashboard'?'dashboard-summary':'mock-overview',message:dict.errors.unknown,retryLabel:dict.errorPage.retry,refresh:()=>load(key,{fresh:true})});slot.replaceChildren(notice,...(key==='dashboard'&&slots.openLessons?[slots.openLessons]:[]));return;}
+  if(state.error){const notice=RegionFailureNotice({region:key==='openLessons'?'dashboard-open-lessons':key==='dashboard'?'dashboard-summary':'mock-overview',message:dict.errors.unknown,retryLabel:dict.errorPage.retry,refresh:()=>load(key,{fresh:true})});slot.replaceChildren(notice,...(key==='dashboard'?[scope.dailyHost,slots.openLessons].filter(Boolean):[]));return;}
   slot.replaceChildren(renderers[key]());
  }
  async function load(key,{fresh=false}={}){if(signal.aborted||inFlight.has(key))return;const request=new AbortController(),requestSignal=anySignal([signal,request.signal]);inFlight.set(key,request);
@@ -45,8 +45,17 @@ export async function mount(context){
    // The companion is decorative; practice routes have their own explicit actions.
    mascot.classList.add('la-dashboard-companion');
    heading.after(mascot);
+   const uz=context.locale==='uz';
+   mascot.after(el('div',{class:'la-dashboard-hero-actions'},
+     el('a',{class:'btn-primary',href:'/app/assignments#study-plan-30'},uz?'Rejani ochish →':'Open plan →'),
+     el('a',{class:'btn-secondary',href:'/app/riwi'},uz?'RIWI bilan mashq':'Practise with RIWI')));
   }
-  mountSequenceDashboard(context,top);
+  // Keep the compact goal summary adjacent to the greeting; the full daily
+  // schedule belongs in a readable full-width card after learning shortcuts.
+  const dailyHost=el('section',{class:'la-dashboard-daily-card','data-dashboard-daily-card':'',hidden:true});
+  scope.dailyHost=dailyHost;
+  (slots.dashboard??top).after(dailyHost);
+  mountSequenceDashboard(context,top,dailyHost);
   }
  }
  context.onPause?.(()=>{for(const request of inFlight.values())request.abort();inFlight.clear();});

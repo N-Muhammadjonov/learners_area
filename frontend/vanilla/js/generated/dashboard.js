@@ -9,7 +9,7 @@ import {MockBandPanel} from './mock-band.js';
 export function render(scope) {
     const { context, dict, locale, user } = scope;
     const openLessonsPromise = scope.openLessonsResult;
-    const SKILLS = ['listening', 'reading', 'writing', 'speaking'];
+    const SKILLS = ['listening', 'reading', 'writing', 'speaking', 'grammar', 'vocabulary'];
     // Source presentation with explicit native DOM slots, no framework renderer.
     const Suspense = ({ children }) => fragment({ children });
     const RegionFailureNotice = p => FailureNotice({ ...p, refresh: () => context.retryRegion ? context.retryRegion(p.region) : context.refresh() });
@@ -37,12 +37,13 @@ export function render(scope) {
                 stat('vocabulary',{label:dict.dashboard.vocabDue,value:data.vocabDueCount===null?'—':String(data.vocabDueCount)})),
             h('section',{'data-dashboard-skills':true},
                 h('h2',{className:'mb-3 section-title'},dict.dashboard.skillSummary),
-                h('div',{},SKILLS.map(skill=>h(Link,{href:({listening:'/app/listening/tests',reading:'/app/reading/academic',writing:'/app/writing',speaking:'/app/speaking'})[skill],className:'card la-skill-shortcut','data-skill':skill,'data-ui-skill':skill,'data-ui-card':'module'},
+                h('div',{},SKILLS.map(skill=>h(Link,{href:({listening:'/app/listening/tests',reading:'/app/reading/academic',writing:'/app/writing',speaking:'/app/speaking',grammar:'/app/grammar',vocabulary:'/app/vocabulary'})[skill],className:'card la-skill-shortcut','data-skill':skill,'data-ui-skill':skill,'data-ui-card':'module'},
                     h('span',{className:'la-skill-icon'},h('img',{className:'la-tutor-gem',src:'/images/dock/prism/'+skill+'.webp',alt:'',width:192,height:192,loading:'lazy'})),
                     h('span',{className:'font-semibold text-ink-900'},dict.nav[skill]),
-                    data.skillCounts[skill]===null?h('span',{'data-skill-unavailable':true,className:'text-xs text-ink-500'},'—'):
+                    !Object.hasOwn(data.skillCounts,skill)?null:data.skillCounts[skill]===null?h('span',{'data-skill-unavailable':true,className:'text-xs text-ink-500'},'—'):
                     data.skillCounts[skill]===0?h('span',{className:'text-xs text-ink-500'},dict.dashboard.noAttemptsYet):h('span',{'data-skill-count':data.skillCounts[skill],className:'text-xs text-ink-500'},data.skillCounts[skill]+' '+dict.dashboard.attempts),
                     skill==='writing'&&data.latestEvaluation&&h(BandBadge,{band:data.latestEvaluation.overallEstimate}))))),
+            scope.dailyHost??null,
             h(Card,{'data-continue':true},h('h2',{className:'section-title'},dict.dashboard.continueLearning),
                 data.unavailable.lastActivity?h('p',{'data-dashboard-region':'last-activity-unavailable',className:'mt-2 text-sm text-ink-500'},dict.errors.unknown):
                 data.lastActivity?h(fragment,{},h('p',{'data-last-module':data.lastActivity.module,className:'mt-2 text-sm text-ink-500'},dict.dashboard.lastModule+': '+dict.nav[data.lastActivity.module]+' · '+formatDateTime(data.lastActivity.at,locale)),h('div',{className:'mt-4 flex flex-wrap gap-2'},action(data.lastActivity.href,dict.dashboard.pickUp,'primary',{'data-continue-link':data.lastActivity.href}),action('/app/vocabulary',dict.dashboard.reviewVocab))):

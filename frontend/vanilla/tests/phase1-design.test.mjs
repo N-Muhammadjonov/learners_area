@@ -72,7 +72,7 @@ test('Dashboard overview preserves actual target and learning destinations witho
  const n=dashboard({context:{refresh(){}},dict:h.ctx.dict,locale:'en',user:fixtureSession().session.user,...data});h.ctx.root.append(n);
  assert(n.textContent.includes('8.5'));assert.equal(n.querySelectorAll('a button,button a').length,0);
  const content=n.querySelector('[data-dashboard-content]');assert(content.querySelector('[data-dashboard-stats]'));assert.equal(content.children[1].hasAttribute('data-dashboard-skills'),true);assert(content.querySelector('[data-retention-drill] a[href="/app/reading/retention"]'));
- assert.equal(content.querySelectorAll('[data-ui-skill]').length,4);assert.equal(n.lastElementChild.hasAttribute('data-dashboard-mock-overview'),true);assert.equal(data.dashboard.skillCounts.reading,input.dashboard.skillCounts.reading);
+ assert.deepEqual([...content.querySelectorAll('[data-ui-skill]')].map(n=>n.dataset.uiSkill),['listening','reading','writing','speaking','grammar','vocabulary']);for(const skill of ['grammar','vocabulary']){const card=content.querySelector('[data-ui-skill='+skill+']');assert.equal(card.getAttribute('href'),'/app/'+skill);assert.equal(card.querySelector('[data-skill-count]'),null,'No invented statistics for a new shortcut');}assert.equal(n.lastElementChild.hasAttribute('data-dashboard-mock-overview'),true);assert.equal(data.dashboard.skillCounts.reading,input.dashboard.skillCounts.reading);
  }finally{h.dispose();}
 });
 test('unknown target is omitted; no band is estimated from missing learner data',()=>{

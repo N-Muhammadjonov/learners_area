@@ -142,7 +142,7 @@ html[data-theme=night] .riwi-intro{background:radial-gradient(ellipse at 50% 55%
 .riwi-intro .riwi-throw.is-playing{opacity:1}
 .riwi-intro[data-burst]{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .riwi-intro[data-burst] :is(.riwi-character,.riwi-throw){opacity:0;transition:opacity .23s ease-out}
-.riwi-welcome .riwi-character{width:clamp(88px,17vh,148px);margin:0 auto .65rem}
+.riwi-welcome .riwi-character{width:clamp(120px,20vh,184px);margin:0 auto .65rem}
 .riwi-composer__toolbar{flex-wrap:wrap}
 .riwi-limit{font-size:.75rem;color:var(--riwi-muted);white-space:nowrap}
 .riwi-scene{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147482000;contain:strict}
@@ -156,13 +156,11 @@ html[data-theme=night] .riwi-intro{background:radial-gradient(ellipse at 50% 55%
 body:has([data-riwi-scene="complete"]) .la-dashboard-companion{opacity:0}
 .riwi-popper i{position:absolute;top:-12%;left:-13%;width:126%;height:31%;background:linear-gradient(90deg,#df8d0b,#ffeabc,#ffb813);border-radius:20%;border:1px solid #bc6714}
 @media(prefers-reduced-motion:no-preference){
- .riwi-character:not(.riwi-scene *) img{animation:riwi-float 4.2s ease-in-out infinite}
  .riwi-character.riwi-running{filter:drop-shadow(-10px 0 3px #44cbee99) drop-shadow(-24px 0 7px #7596ff70)}
  .riwi-running img{animation:riwi-stride .11s ease-in-out infinite alternate}
  .riwi-intro{animation:riwi-arrive .18s ease-out}
 }
 @keyframes riwi-arrive{from{opacity:0}}
-@keyframes riwi-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5%) rotate(-1.5deg)}}
 @keyframes riwi-stride{from{transform:translateY(4%) rotate(-4deg)}to{transform:translateY(-4%) rotate(5deg)}}
 
 [data-campus-shell] dialog.riwi-drawer{

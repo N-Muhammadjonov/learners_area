@@ -7,13 +7,6 @@ export function dockIcon(key,{reference=true}={}){
  // transparent, high-density WebP assets. The same artwork is used in both rails.
  const prismKeys=['dashboard','live-classes','assignments','mocks','video-lessons',
   'listening','reading','writing','speaking','grammar','vocabulary','progress','leaderboard'];
- if(key==='management'){
-  // Management exists only in staff/owner navigation, not in the student
-  // Tutor atlas, so retain its original reviewed artwork.
-  return svg('svg',{viewBox:'0 0 192 192',class:'dock-artwork dock-artwork--reference',
-   'data-dock-artwork':key,'data-dock-reference':'','aria-hidden':'true',focusable:'false'},
-   svg('image',{href:'/images/dock/neon/management.webp',x:0,y:0,width:192,height:192,preserveAspectRatio:'xMidYMid meet'}));
- }
  if(prismKeys.includes(key)){
   return svg('svg',{viewBox:'0 0 192 192',class:'dock-artwork dock-artwork--reference dock-artwork--prism',
    'data-dock-artwork':key,'data-dock-reference':'','aria-hidden':'true',focusable:'false'},
@@ -74,9 +67,18 @@ export function dockIcon(key,{reference=true}={}){
  case 'support':
   art=[path('M15 15h23v20h-7l-6 6v-6H15Z',metal),path('M7 9h29v23H19l-7 6v-6H7Z',paper),path('M18 17a4 4 0 0 1 8 0c0 4-4 3-4 7','none',{stroke:'#45678e','stroke-width':2.6,'stroke-linecap':'round'}),circle(22,28,1.5,'#45678e')];break;
  case 'management':{
-  const points=Array.from({length:64},(_,i)=>{const a=i*Math.PI/32-Math.PI/2,r=[18,18,14,14,14,14,18,18][i%8];return [24+Math.cos(a)*r,24+Math.sin(a)*r].join(',');}).join(' ');
-  art=[svg('polygon',{points,fill:metal,'stroke-linejoin':'round'}),circle(24,24,10,'#9db3cd'),circle(24,24,7,paper),circle(24,24,3,'#657c99')];break;}
+  // The reference atlas contains no staff gear. Draw a transparent beveled
+  // gear in the same enamel style, rather than a photograph or tile artwork.
+  const points=Array.from({length:64},(_,i)=>{const a=i*Math.PI/32-Math.PI/2,r=[20,20,15,15,15,15,20,20][i%8];return [24+Math.cos(a)*r,23+Math.sin(a)*r].join(',');}).join(' ');
+  defs.append(gradient('gear','#b7faff','#2983c3'),gradient('gear-depth','#3487b6','#163966'),gradient('gear-hub','#0e6c9a','#103758'));
+  art=[
+   svg('polygon',{points,fill:'url(#'+prefix+'-gear-depth)',stroke:'#133e69','stroke-width':1.6,'stroke-linejoin':'round',transform:'translate(0 3.2)'}),
+   svg('polygon',{points,fill:'url(#'+prefix+'-gear)',stroke:'#a3e6fb','stroke-width':.9,'stroke-linejoin':'round'}),
+   circle(24,23,11.1,'#e3fcff',{stroke:'#166498','stroke-width':1.5}),
+   circle(24,23,8.2,'url(#'+prefix+'-gear-hub)',{stroke:'#62d9f7','stroke-width':1.4}),
+   path('M6.5 20.5 10 13 15 12.7 18 6.3 24 5.4','none',{stroke:'#fff','stroke-opacity':.72,'stroke-width':1.4,'stroke-linecap':'round','stroke-linejoin':'round'})
+  ];break;}
  default:throw new TypeError('Unknown Dock icon: '+key);
  }
- return svg('svg',{viewBox:'0 0 48 48',class:'dock-artwork','data-dock-artwork':key,'aria-hidden':'true',focusable:'false'},defs,svg('g',{filter:'url(#'+prefix+'-shadow)'},art));
+ return svg('svg',{viewBox:'0 0 48 48',class:'dock-artwork'+(key==='management'?' dock-artwork--reference dock-artwork--management':''),...(key==='management'?{'data-dock-reference':''}:{}),'data-dock-artwork':key,'aria-hidden':'true',focusable:'false'},defs,svg('g',{filter:'url(#'+prefix+'-shadow)'},art));
 }

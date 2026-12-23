@@ -151,12 +151,18 @@ test('gallery, login and Campus respect their motion settings',()=>{
   if(name==='modules/riwi/companion.js'){
    assert.match(source,/motion\.media='\(prefers-reduced-motion: no-preference\)'/);
    assert.match(source,/motion\.srcset='\/images\/riwi\/idle-motion\.webp'/);
+   assert.match(source,/host\.dataset\.riwiMotion='articulated'/);
    assert.match(source,/image\.src=entry\?'\/images\/riwi\/companion\.webp':'\/images\/riwi\/idle\.webp'/);
    continue;
   }
   if(name==='css/riwi.css'||name==='modules/shared/design-system.css'){
    assert.match(source,/@media\(prefers-reduced-motion:no-preference\)/);
-   assert.match(source,name==='css/riwi.css'?/animation:riwi-float/:/animation:practice-fill/);
+   if(name==='css/riwi.css'){
+    // Articulated video frames now drive normal mascot movement; only the short
+    // celebration movement is permitted to use a CSS stride.
+    assert.doesNotMatch(source,/animation:riwi-float/);
+    assert.match(source,/\.riwi-running img\{animation:riwi-stride/);
+   }else assert.match(source,/animation:practice-fill/);
    continue;
   }
   if(['js/components/auth-shell.js','modules/riwi/motion.js','campus/v2/src/campus-scene.js'].includes(name)){

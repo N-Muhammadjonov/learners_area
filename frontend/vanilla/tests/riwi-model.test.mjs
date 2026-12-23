@@ -64,11 +64,11 @@ test('snow-free, real quantized model stays under 1 MB and retains the approved 
  assert.equal(doc.images[0].mimeType,'image/jpeg');
 });
 
-test('idle animation is a transparent multi-frame asset within its web budget',async()=>{
+test('articulated animation is transparent, high-density and multi-frame within its web budget',async()=>{
  const url=new URL('../images/riwi/idle-motion.webp',import.meta.url),raw=await readFile(url);
  assert.equal(raw.toString('ascii',0,4),'RIFF');assert.equal(raw.toString('ascii',8,12),'WEBP');
  assert(raw.length>10000&&raw.length<=1000000);
- let count=0,offset=12;
- while(offset+8<=raw.length){const name=raw.toString('ascii',offset,offset+4),size=raw.readUInt32LE(offset+4);if(name==='ANMF')count++;offset+=8+size+(size%2);}
- assert.equal(count,32);
+ let count=0,offset=12,width=0,height=0;
+ while(offset+8<=raw.length){const name=raw.toString('ascii',offset,offset+4),size=raw.readUInt32LE(offset+4);if(name==='ANMF')count++;if(name==='VP8X'){width=raw.readUIntLE(offset+12,3)+1;height=raw.readUIntLE(offset+15,3)+1;}offset+=8+size+(size%2);}
+ assert.equal(count,32);assert(width>=600&&height>=600,'At least four times 300×300 render area');
 });

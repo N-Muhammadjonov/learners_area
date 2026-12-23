@@ -146,7 +146,7 @@ async def general_reading_summary(con, uid):
 
 
 async def weekly_practice(con, uid, today: date) -> dict:
-    """Graded practice only. Credit the submission week, not the review date."""
+    """Actual graded tasks: each score counts once in its Tashkent submission week. No mocks."""
     start = datetime.combine(monday(today), time.min, TASHKENT)
     rows = await con.fetch("""
         WITH reviews AS (
@@ -167,25 +167,37 @@ async def weekly_practice(con, uid, today: date) -> dict:
             SELECT DISTINCT ON (skill,id) skill, id, band FROM reviews
             WHERE band BETWEEN 0 AND 9 ORDER BY skill, id, priority DESC, created_at DESC
         )
-        SELECT skill, NULL::int AS raw, band::float8 AS band FROM graded
+        SELECT skill, NULL::int AS raw, NULL::int AS total, band::float8 AS band FROM graded
         UNION ALL
-        SELECT 'reading', score, NULL FROM reading_attempts
+        SELECT 'reading', score, total_questions, NULL FROM reading_attempts
         WHERE user_id=$1 AND submitted_at >= $2 AND submitted_at < $3 AND status='completed'
-          AND total_questions=40 AND score BETWEEN 0 AND 40
+          AND total_questions>0 AND score BETWEEN 0 AND total_questions
         UNION ALL
-        SELECT 'listening', score, NULL FROM listening_attempts
+        SELECT 'reading', score, total, NULL FROM general_reading_progress
+        WHERE user_id=$1 AND checked_at >= $2 AND checked_at < $3
+          AND total>0 AND score BETWEEN 0 AND total
+        UNION ALL
+        SELECT 'listening', score, total_questions, NULL FROM listening_attempts
         WHERE user_id=$1 AND submitted_at >= $2 AND submitted_at < $3 AND status='completed'
-          AND total_questions=40 AND score BETWEEN 0 AND 40
+          AND total_questions>0 AND score BETWEEN 0 AND total_questions
+        UNION ALL
+        SELECT 'listening', score, total, NULL FROM listening_activity_runs
+        WHERE user_id=$1 AND created_at >= $2 AND created_at < $3 AND completed=true
+          AND total>0 AND score BETWEEN 0 AND total
+          AND (activity<>2 OR speed_rate IS NOT NULL)
     """, uid, start, start + timedelta(days=7))
     scores = {key: [] for key in ('reading', 'listening', 'writing', 'speaking')}
     for row in rows:
         skill, raw = row['skill'], row['raw']
-        band = convert_raw_to_band(skill, raw)['band'] if raw is not None else row['band']
-        if band is not None:
-            scores[skill].append(float(band))
+        # Objective practice uses the actual per-task accuracy from its score
+        # and denominator, including short exercises. It is not an IELTS band.
+        result = 100.0 * raw / row['total'] if raw is not None else row['band']
+        if result is not None:
+            scores[skill].append(float(result))
     return {
         'weekStart': start.date().isoformat(),
-        **{key: {'count': len(values), 'value': rounded(sum(values)/len(values), 1) if values else None}
+        **{key: {'count': len(values), 'value': rounded(sum(values)/len(values), 1) if values else None,
+                 'unit': 'percent' if key in ('reading', 'listening') else 'band'}
            for key, values in scores.items()},
     }
 
