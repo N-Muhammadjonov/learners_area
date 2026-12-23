@@ -104,6 +104,8 @@ async function compareState(theme,width,preference){
   const frames=await page.evaluate(()=>window.entryFrames);
   const introFrames=frames.filter(f=>f.intro);
   assert(introFrames.length>0,'Real entry animation was sampled');
+  const first=frames.findIndex(f=>f.intro);
+  assert(frames.slice(0,first).every(f=>!f.shell||f.hidden),'No loading shell may be painted before entrance');
   assert(introFrames.every(f=>f.hidden&&f.inert),'No private shell frame may flash through the entrance');
   assert(introFrames.some(f=>f.video&&f.videoWidth>=Math.min(width*.8,600)),'Entry is proportionate to viewport');
   assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
