@@ -48,7 +48,8 @@ async function compareState(theme,width,preference,guest=false){
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
   await page.addInitScript(()=>{
-   window.entryFrames=[];
+   window.entryFrames=[];window.riwiVideoEnds=[];
+   document.addEventListener('ended',event=>{const el=event.target;if(el?.matches?.('[data-riwi-scene=welcome] video'))window.riwiVideoEnds.push({duration:el.duration,time:el.currentTime,width:el.videoWidth});},true);
    function observe(){
     const root=document.querySelector('#root'),intro=document.querySelector('[data-riwi-scene=welcome]');
     const shell=root?.querySelector('[data-dock-shell],[data-section-entry-frame]');
@@ -56,7 +57,8 @@ async function compareState(theme,width,preference,guest=false){
      window.entryFrames.push({intro:!!intro,shell:!!shell,video:intro?.dataset.video==='playing',
       hidden:getComputedStyle(root).opacity==='0',inert:root.hasAttribute('inert'),
       videoWidth:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().width??0,
-      nativeWidth:intro?.querySelector('video')?.videoWidth??0,nativeHeight:intro?.querySelector('video')?.videoHeight??0});
+      nativeWidth:intro?.querySelector('video')?.videoWidth??0,nativeHeight:intro?.querySelector('video')?.videoHeight??0,
+      readyState:intro?.querySelector('video')?.readyState??0,state:intro?.dataset.video??''});
     }
     requestAnimationFrame(observe);
    }
@@ -113,9 +115,15 @@ async function compareState(theme,width,preference,guest=false){
   }
   await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForURL(origin+'/app');
-  await page.locator('[data-riwi-scene=welcome][data-video=playing] .riwi-throw.is-playing').waitFor({state:'attached'});
-  await page.waitForTimeout(550);
-  if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/welcome'+width+'.png'});
+  // The observer remembers a real decoded frame even if a slow test runner
+  // resumes polling after the short video has finished. Never accept poster
+  // fallback as proof of successful playback in supported Chromium.
+  await page.waitForFunction(()=>window.entryFrames.some(f=>f.video&&f.readyState>=2&&f.nativeWidth>=1100&&f.nativeHeight>=1100),undefined,{timeout:20000}).catch(async e=>{
+   console.log('Entry frame evidence:',await page.evaluate(()=>window.entryFrames.filter(f=>f.intro).slice(-10)));throw e;
+  });
+  if(process.env.RIWI_SHOTS&&await page.locator('[data-riwi-scene=welcome][data-video=playing]').count()){
+   await page.screenshot({path:process.env.RIWI_SHOTS+'/welcome'+width+'.png'});
+  }
   await page.locator('[data-riwi-scene]').waitFor({state:'detached'});
   await page.locator('[data-daily-evidence]').waitFor();
   const frames=await page.evaluate(()=>window.entryFrames);
@@ -126,17 +134,21 @@ async function compareState(theme,width,preference,guest=false){
   assert(introFrames.every(f=>f.hidden&&f.inert),'No private shell frame may flash through the entrance');
   assert(introFrames.some(f=>f.video&&f.videoWidth>=Math.min(width*.8,600)),'Entry is proportionate to viewport');
   assert(introFrames.some(f=>f.video&&f.nativeWidth>=1100&&f.nativeHeight>=1100),'Entry uses native high resolution, not stretched low-resolution canvas');
+  const ends=await page.evaluate(()=>window.riwiVideoEnds);
+  assert(ends.some(f=>f.width>=1100&&f.duration>=2&&f.time>=f.duration-.08),'Full real video naturally reaches its final frame before reveal');
   assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
   assert.equal(await page.locator('.la-dashboard-companion img').getAttribute('src'),'/images/riwi/idle.webp');
   assert.equal(await page.locator('[data-shell-main]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   assert.equal(await page.locator('[data-module-sidebar-link="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
   assert.equal(await page.locator('[data-dock-module="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
   assert.equal(await page.locator('[data-theme-switch]').evaluate(el=>getComputedStyle(el).borderRadius),'999px');
+  console.log(width,'RIWI full entrance ended and workspace revealed',ends.at(-1));
+  if(process.env.RIWI_ENTRY_ONLY==='1')return;
   if(process.env.RIWI_SHOTS)await page.screenshot({path:process.env.RIWI_SHOTS+'/home'+width+'.png'});
   await page.locator('[data-utilities-launcher]').first().click();
   await page.locator('[data-coach-fab]').first().click();
   const drawer=page.locator('dialog.riwi-drawer[open]');
-  await drawer.waitFor({timeout:4000}).catch(async err=>{console.log(page.url(),errors,await page.locator('body').innerText().then(s=>s.slice(-200)));throw err;});
+  await drawer.waitFor({timeout:20000}).catch(async err=>{console.log(page.url(),errors,await page.locator('body').innerText().then(s=>s.slice(-200)));throw err;});
   await drawer.locator('.riwi-welcome .riwi-character').waitFor();
   await drawer.locator('.riwi-limit').waitFor();
   await verifyMascot(drawer);
@@ -163,6 +175,6 @@ try{
  for(const [theme,width] of [['night',1440],['day',390]]){
   if(process.env.RIWI_VIEWPORT&&Number(process.env.RIWI_VIEWPORT)!==width)continue;
   if(process.env.RIWI_GUEST_ONLY!=='1')await compareState(theme,width,'no-preference');
-  if(process.env.RIWI_MODEL_ONLY!=='1')await compareState(theme,width,'no-preference',true);
+  if(process.env.RIWI_MODEL_ONLY!=='1'&&process.env.RIWI_ENTRY_ONLY!=='1')await compareState(theme,width,'no-preference',true);
  }
 }finally{await browser.close();}

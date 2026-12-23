@@ -45,7 +45,7 @@ export function snowWelcome(signal,burst,onEnd){
  const still=companion({entry:true});
  const video=document.createElement('video');
  video.className='riwi-throw';
- video.muted=true;video.playsInline=true;video.disablePictureInPicture=true;
+ video.muted=true;video.playsInline=true;video.preload='auto';video.disablePictureInPicture=true;
  layer.append(still,video);
  document.body.append(layer);
  let deadline,fallbackTimer,started=false,finished=false,usingFallback=false,surface;
@@ -77,7 +77,7 @@ export function snowWelcome(signal,burst,onEnd){
   if(surface&&surface!==video)surface.remove();
   video.classList.remove('is-playing');still.hidden=false;
   video.pause();video.removeAttribute('src');video.load();
-  delete layer.dataset.video;
+  layer.dataset.video='fallback';
   // The fallback snowball is a separate prop: use the clean posed poster so
   // two snowballs can never overlap if decoding is unsupported.
   still.querySelector('img').src='/images/riwi/idle.webp';
@@ -89,7 +89,7 @@ export function snowWelcome(signal,burst,onEnd){
  }
  video.addEventListener('error',fallback,{once:true});
  video.addEventListener('waiting',()=>{
-  if(started&&!usingFallback&&!finished){clearTimeout(fallbackTimer);fallbackTimer=setTimeout(fallback,850);}
+  if(started&&!usingFallback&&!finished){clearTimeout(fallbackTimer);fallbackTimer=setTimeout(fallback,1600);}
  });
  video.addEventListener('playing',()=>{
   if(finished||usingFallback){video.pause();return;}
@@ -97,6 +97,9 @@ export function snowWelcome(signal,burst,onEnd){
   try{surface=renderWelcomeSurface(video,layer);}catch{}
   if(!surface){fallback();return;}
   started=true;clearTimeout(fallbackTimer);
+  // Startup and playback have separate bounded deadlines: a slow first
+  // decode must not consume time reserved for the full animation.
+  clearTimeout(deadline);deadline=setTimeout(dispose,Math.max(4300,(Number.isFinite(video.duration)?video.duration*1000:2300)+1200));
   still.hidden=true;
   surface.classList.add('is-playing');
   layer.dataset.video='playing';
@@ -107,7 +110,7 @@ export function snowWelcome(signal,burst,onEnd){
  video.addEventListener('ended',finish,{once:true});
  // Playback never blocks navigation, even on a slow network.
  deadline=setTimeout(dispose,4300);
- fallbackTimer=setTimeout(fallback,1750);
+ fallbackTimer=setTimeout(fallback,2600);
  video.src='/images/riwi/welcome.webm';
  video.play().catch(fallback);
 }
