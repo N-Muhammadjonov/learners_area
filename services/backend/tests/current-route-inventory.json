@@ -2703,5 +2703,20 @@
     "method": "POST",
     "path": "/api/staff/finance/service-policies/{policy_id}/days",
     "name": "consume_day"
+  },
+  {
+    "method": "GET",
+    "path": "/api/workspace/season",
+    "name": "season"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/workspace/season",
+    "name": "change_season"
+  },
+  {
+    "method": "GET",
+    "path": "/api/learning/history/{skill}",
+    "name": "learning_history"
   }
 ]
