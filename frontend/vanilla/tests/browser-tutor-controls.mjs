@@ -50,7 +50,8 @@ try{
    await page.locator('[data-listening-test-count]').waitFor();
    const sections=page.locator('[data-module-sections] [data-module-section]');
    const withinHeader=await sections.evaluateAll(items=>items.every(item=>{const r=item.getBoundingClientRect(),nav=item.parentElement.getBoundingClientRect();return r.left>=nav.left-1&&r.right<=nav.right+1&&r.top>=nav.top-1&&r.bottom<=nav.bottom+1}));
-   assert.equal(await sections.count(),3);
+   assert.equal(await sections.count(),4);
+   assert.equal(await sections.last().getAttribute('href'),'/app/listening/history');
    const inactive=await style(sections.first()),active=await style(sections.nth(1));
    const primary=await style(page.locator('[data-listening-academic-open]').first());
    const management=page.locator('[data-dock-module="management"] svg');
