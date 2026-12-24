@@ -1,3 +1,4 @@
+import {practiceHistory,historyLabel} from '../shared/learning-history.js';
 import {h,TABS,GAMES,chip,notice} from './shared.js';
 import {mountWords} from './words.js';
 import {mountPublicPack} from './public-pack.js';
@@ -19,10 +20,13 @@ export function mount(ctx){const {root,url,dict,navigate,signal}=ctx;const path=
  const publisher=h('div',{'data-owner-public-pack':''});workspace.append(top,publisher,main);root.append(workspace);mountPublicPack(ctx,publisher);let child;
  function select(next){
   child?.abort('vocabulary-tab-left');child=new window.AbortController();const own={...ctx,url:next,signal:child.signal};
-  tab=['use','board','revision','dictionary'].includes(next.searchParams.get('tab'))?next.searchParams.get('tab'):'words';ctx.url=next;
+  tab=['use','board','revision','dictionary','history'].includes(next.searchParams.get('tab'))?next.searchParams.get('tab'):'words';ctx.url=next;
   // Keep the owner's unsent draft mounted, but expose the publisher only in My words.
   publisher.hidden=tab!=='words';
-  main.dataset.vocabularyPanel=tab;main.setAttribute('aria-label',t.tab[tab]);main.replaceChildren();
+  main.dataset.vocabularyPanel=tab;main.setAttribute('aria-label',tab==='history'?historyLabel(ctx):t.tab[tab]);main.replaceChildren();
+  const badge=workspace.closest('[data-module-layout]')?.querySelector('[data-coin-reward-for=vocabulary]');
+  if(badge)badge.hidden=tab==='history';
+  if(tab==='history'){top.replaceChildren();main.append(practiceHistory(own,'vocabulary'));return;}
   top.replaceChildren(h('div',{class:'flex flex-col gap-2'},h('h1',{class:'font-display text-2xl text-ink-900','data-vocabulary-title':''},t.title),tab==='dictionary'?null:h('p',{class:'mt-1 text-sm text-ink-500'},tab==='board'?t.board.hint:t.search.hint)));
   if(tab!=='dictionary'&&tab!=='board')top.append(searchBox(own,hit=>{if(tab==='words'){const node=[...workspace.querySelectorAll('[data-vocab-entry]')].find(n=>n.dataset.vocabEntry===hit.id),button=node?.querySelector('button');if(button?.getAttribute('aria-expanded')!=='true')button?.click();node?.scrollIntoView?.({behavior:'smooth',block:'nearest'});}else void navigate('/app/vocabulary');}));
   if(tab==='dictionary')mountDictionary(own,main);

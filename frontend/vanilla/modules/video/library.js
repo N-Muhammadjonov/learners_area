@@ -78,7 +78,7 @@ export function mount(context){
  function page(data){
   const standalone=data.standalone;
   const openable=data.course.filter(row=>isOpen(row.state));
-  const labels=dict.readingHub;
+  const labels={...dict.readingHub,...t};
   const statusLabels=[labels.filterAll,labels.filterNotStarted,labels.filterInProgress,labels.filterCompleted];
   const panel=el('div',{class:'panel flex flex-col gap-4','data-video-filters':''});
   const input=el('input',{type:'search',name:'q',class:'input h-[var(--control-h)]',placeholder:labels.searchPlaceholder,'aria-label':dict.shell.search,'data-video-search':''});

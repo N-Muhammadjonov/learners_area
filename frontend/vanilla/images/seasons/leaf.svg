@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 54">
+ <defs><linearGradient id="maple" x2=".85" y2=".65"><stop stop-color="#ffe581"/><stop offset=".55" stop-color="#ef8528"/><stop offset="1" stop-color="#c74211"/></linearGradient></defs>
+ <path fill="url(#maple)" d="M24 43L12 44L15 39L0 27L6 26L4 17L12 21L14 16L20 25L16 6L21 10L26 0L30 11L36 7L31 25L38 17L39 22L48 18L45 27L50 28L35 39L38 44Z"/>
+ <path stroke="#893518" fill="none" d="M27 54Q22 39 26 9M25 38L10 26M25 36L41 26"/>
+</svg>

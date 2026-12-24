@@ -9,13 +9,13 @@
  linear-gradient(130deg,#030b14,#0a1936 53%,#0a0b24 89%);
 }
 .la-tutor-sky::before,.la-tutor-sky::after{
- content:"";position:absolute;inset:-17% -25%;pointer-events:none;
- transform-origin:50% 50%;will-change:transform,opacity;
+ content:"";position:absolute;inset:-5% -7%;pointer-events:none;
+ transform-origin:50% 50%;
 }
 :root{--sky-art:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAwIiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxNTAwIDEwMjQiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiPgo8ZGVmcz4KIDxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjAiIHgyPSIxIiB5MT0iMCIgeTI9IjAiPgogIDxzdG9wIHN0b3AtY29sb3I9IiM1N2JjZjkiIHN0b3Atb3BhY2l0eT0iLjEiLz48c3RvcCBvZmZzZXQ9Ii4yOSIgc3RvcC1jb2xvcj0iIzZkZTFmZiIvPgogIDxzdG9wIG9mZnNldD0iLjU2IiBzdG9wLWNvbG9yPSIjMzg4OWZhIi8+PHN0b3Agb2Zmc2V0PSIuNzQiIHN0b3AtY29sb3I9IiNiY2FiZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YzkyZmYiIHN0b3Atb3BhY2l0eT0iLjI4Ii8+CiA8L2xpbmVhckdyYWRpZW50PgogPGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMCIgeDI9IjEiIHkxPSIwIiB5Mj0iMCI+CiAgPHN0b3Agc3RvcC1jb2xvcj0iIzc0N2ZmZiIgc3RvcC1vcGFjaXR5PSIuMiIvPjxzdG9wIG9mZnNldD0iLjQiIHN0b3AtY29sb3I9IiNjMjlhZmYiLz4KICA8c3RvcCBvZmZzZXQ9Ii42IiBzdG9wLWNvbG9yPSIjOGQ3MGZmIi8+PHN0b3Agb2Zmc2V0PSIuOTMiIHN0b3AtY29sb3I9IiM2ODQ3ZmEiIHN0b3Atb3BhY2l0eT0iLjUiLz4KIDwvbGluZWFyR3JhZGllbnQ+CiA8ZmlsdGVyIGlkPSJmb2ciIHg9Ii0zMCUiIHk9Ii0xMDAlIiB3aWR0aD0iMTYwJSIgaGVpZ2h0PSIzMDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIzMSIvPjwvZmlsdGVyPgogPGZpbHRlciBpZD0iZ2xvdyIgeD0iLTMwJSIgeT0iLTEwMCUiIHdpZHRoPSIxNjAlIiBoZWlnaHQ9IjMwMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjgiLz48L2ZpbHRlcj4KIDxmaWx0ZXIgaWQ9ImxpbmUiIHg9Ii0zMCUiIHk9Ii0xMDAlIiB3aWR0aD0iMTYwJSIgaGVpZ2h0PSIzMDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIyLjYiLz48L2ZpbHRlcj4KIDxwYXRoIGlkPSJyMSIgZD0iTS01MCAxMDAgQzQ1NSAzMzEgODQxIDEyNSAxNTUwIDM3OSIvPgogPHBhdGggaWQ9InIyIiBkPSJNLTUwIDU4MiBDNDM1IDQyNCA4ODAgMTc2IDE1NTAgMjk1Ii8+CiA8cGF0aCBpZD0icjMiIGQ9Ik0tNzAgNzMxIEM2MTkgNjgzIDczMCAxMDQxIDE1NzAgODk5Ii8+CiA8cGF0aCBpZD0icjQiIGQ9Ik0tOTAgODg5IEM1MjQgOTkwIDExNzIgNjY1IDE1NjAgNTQ1Ii8+CjwvZGVmcz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2EpIiBvcGFjaXR5PSIuNzgiPgogPGcgZmlsdGVyPSJ1cmwoI2ZvZykiIHN0cm9rZS13aWR0aD0iNDQiPjx1c2UgaHJlZj0iI3IxIiBvcGFjaXR5PSIuNCIvPjx1c2UgaHJlZj0iI3IyIiBvcGFjaXR5PSIuMjkiLz48L2c+CiA8ZyBmaWx0ZXI9InVybCgjZ2xvdykiIHN0cm9rZS13aWR0aD0iMTIiPjx1c2UgaHJlZj0iI3IxIiBvcGFjaXR5PSIuNTgiLz48dXNlIGhyZWY9IiNyMiIgb3BhY2l0eT0iLjQiLz48L2c+CiA8ZyBmaWx0ZXI9InVybCgjbGluZSkiIHN0cm9rZS13aWR0aD0iMyI+PHVzZSBocmVmPSIjcjEiIG9wYWNpdHk9Ii42MyIvPjx1c2UgaHJlZj0iI3IyIiBvcGFjaXR5PSIuNDIiLz48L2c+CjwvZz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2IpIj4KIDxnIGZpbHRlcj0idXJsKCNmb2cpIiBzdHJva2Utd2lkdGg9IjU3Ij48dXNlIGhyZWY9IiNyMyIgb3BhY2l0eT0iLjM2Ii8+PHVzZSBocmVmPSIjcjQiIG9wYWNpdHk9Ii4xOSIvPjwvZz4KIDxnIGZpbHRlcj0idXJsKCNnbG93KSIgc3Ryb2tlLXdpZHRoPSIxMCI+PHVzZSBocmVmPSIjcjMiIG9wYWNpdHk9Ii41NCIvPjx1c2UgaHJlZj0iI3I0IiBvcGFjaXR5PSIuMzIiLz48L2c+CiA8ZyBmaWx0ZXI9InVybCgjbGluZSkiIHN0cm9rZS13aWR0aD0iMy40Ij48dXNlIGhyZWY9IiNyMyIgb3BhY2l0eT0iLjY0Ii8+PHVzZSBocmVmPSIjcjQiIG9wYWNpdHk9Ii4yNiIvPjwvZz4KPC9nPgo8L3N2Zz4K")}
 .la-tutor-sky::before{
  background:var(--sky-art) center / 100% 100% no-repeat;
- animation:sky-current 10s ease-in-out -2s infinite;
+ opacity:.92;transform:rotate(-2deg);
 }
 .la-tutor-sky::after{
  background:
@@ -23,17 +23,7 @@
  radial-gradient(ellipse 33% 15% at 28% 67%,#8151ff88,transparent 96%),
  radial-gradient(ellipse 19% 9% at 81% 79%,#9b84ff6a,transparent 96%),
  radial-gradient(ellipse 36% 8% at 21% 22%,#69e8ff4d,transparent);
- animation:glow-current 7.8s ease-in-out -1.6s infinite alternate;
-}
-@keyframes sky-current{
- 0%,100%{transform:translate3d(-9%,-4%,0) rotate(-4deg) scale(1.04);opacity:.8}
- 32%{transform:translate3d(7%,5%,0) rotate(5deg) scale(1.1);opacity:1}
- 68%{transform:translate3d(6%,-6%,0) rotate(-2deg) scale(1.02);opacity:.87}
-}
-@keyframes glow-current{
- 0%{transform:translate3d(8%,8%,0) rotate(6deg);opacity:.74}
- 50%{transform:translate3d(-8%,-5%,0) rotate(-12deg);opacity:1}
- 100%{transform:translate3d(-6%,3%,0) rotate(4deg);opacity:.85}
+ opacity:.83;
 }
 /* Preserve all functional route structures. Only workspace shells, card surfaces
    and named chrome controls get the reference material. Shared topbar controls
@@ -124,8 +114,7 @@ html[data-theme] #root [data-dock-shell] .la-skill-shortcut .la-skill-icon{
  background:none;box-shadow:none;width:clamp(58px,6.3vw,90px);height:auto;aspect-ratio:1;
 }
 .la-tutor-gem{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 5px 4px #14225236)}
-/* Pause the decorative backdrop while a modal is the foreground interaction. */
-body:has(dialog[open]) .la-tutor-sky::before,body:has(dialog[open]) .la-tutor-sky::after{animation-play-state:paused}
+/* Keep the wallpaper static during work. Only the optional seasonal layer moves. */
 @media(prefers-reduced-motion:reduce){.la-tutor-sky::before,.la-tutor-sky::after{animation:none}}
 @media(max-width:767px){html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork--prism{width:34px;height:34px}}
 
@@ -320,4 +309,67 @@ html[data-theme=day] #root [data-ui-system][data-dock-shell] [data-typing-traine
 }
 html[data-theme=day] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-caret{
  background:#154da3;
+}
+
+/* Tutor panel, rim and active lens. Scope these to the surrounding workspace,
+   leaving the six study interiors and native media controls alone. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(.la-season-panel,.la-history-panel,[data-video-filters],[data-video-tabpanel],[data-video-transcript-region],
+ a[data-video-lesson-open],[data-management-area],
+ [data-workspace-skill]:not(:is([data-workspace-skill=grammar],[data-workspace-skill=writing],[data-workspace-skill=reading],[data-workspace-skill=listening],[data-workspace-skill=speaking],[data-workspace-skill=vocabulary],[data-workspace-skill=riwi],[data-workspace-skill=leaderboard])) .panel,:is([data-management-hub],[data-staff-view]) :is(.panel,.card),
+ [data-workspace-skill=management] .panel,[data-workspace-skill=owner] .panel,[data-workspace-skill=admin] .panel):not(:where([data-region-failure],dialog *,[data-ui-state=error],[data-ui-card=destructive])){
+ background:var(--tutor-fill),var(--tutor-surface);
+ border:1px solid var(--tutor-edge);border-radius:22px;box-shadow:var(--tutor-depth);
+ color:var(--tutor-ink);min-width:0;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is([data-video-status],[data-video-tablist] button,[data-video-filters] button,[data-season-choice],[data-period],
+ [data-staff-view] :is(.chip,[role=tab],button:not([class])),[data-management-hub] .chip):not(:where(:disabled,[aria-disabled=true],.btn-danger,[data-destructive],[data-confirm-action],dialog *)){
+ border-radius:999px;border:1px solid var(--tutor-edge);background:var(--tutor-frost);
+ box-shadow:var(--tutor-depth);padding:.56rem 1rem;min-height:40px;color:var(--tutor-ink);
+ font-weight:550;line-height:1.35;cursor:pointer;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is([data-video-status],[data-video-tablist] button,[data-season-choice],[data-period],
+ [data-staff-view] :is(.chip,[role=tab]),[data-management-hub] .chip):is([aria-pressed=true],[aria-selected=true],[aria-current=page]){
+ background:linear-gradient(179deg,#b4f7ff40,transparent 47%,#110c5124),linear-gradient(118deg,#205b9c,#2947a6 50%,#513db4);
+ box-shadow:inset 0 1px 2px #eeffffb3,inset 1px 0 5px #5accff70,inset -1px -2px 4px #9996ff54,0 7px 26px -7px #198dfa63;
+ color:#fff;border-color:#c0eaff99;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-direct-player] :is(button.btn-ghost,select){
+ color:#fff;background:#233450;border:1px solid #c1e1ff73;border-radius:999px;box-shadow:none;min-height:34px;
+}
+[data-direct-player] input[type=range]{min-width:60px;accent-color:#5de0fa}
+[data-direct-player] [class*=flex]:has(>input[type=range]){flex-wrap:wrap;gap:.42rem}
+[data-video-tablist],.la-season-options,.la-history-filters,.la-history-pages{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.la-season-panel,.la-history-panel{padding:clamp(16px,2vw,24px)}
+.la-season-panel,.la-history{display:grid;gap:16px;min-width:0}
+.la-season-panel p:empty,.la-history-pages:empty{display:none}
+.la-season-options button>span{font-size:1.15em}
+.la-history-panel>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.la-history-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,1fr) minmax(86px,.9fr) minmax(112px,1fr);align-items:center;gap:14px;padding:14px 10px;overflow-wrap:anywhere}
+.la-history-list .la-history-line{border-top:1px solid var(--tutor-line);font-size:.9rem;color:var(--tutor-ink);text-decoration:none}
+.la-history-list :is(a,summary).la-history-line{cursor:pointer;border-radius:12px}
+.la-history-list :is(a,summary).la-history-line:is(:hover,:focus-visible){background:var(--tutor-frost);color:var(--tutor-selected-ink)}
+.la-history-list summary strong::before{content:'▸';margin-inline-end:7px}
+.la-history-list details[open] summary strong::before{content:'▾'}
+.la-history-labels,.la-history-line time{font-size:.83rem;color:var(--tutor-muted)}
+.la-history-status{justify-self:start;padding:.3rem .6rem;border-radius:12px;background:var(--tutor-selected);color:var(--tutor-selected-ink);font-weight:550;font-size:.8rem}
+.la-history-pages{margin-top:16px}
+@media(max-width:720px){
+ .la-history-line{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px;padding:14px 0}
+ .la-history-labels{display:none}
+ .la-history-status{max-width:135px;justify-self:end}
+ .la-history-line time{text-align:end}
+ .la-history-filters,.la-season-options{gap:7px}
+}
+[data-module-layout=vocabulary]:has([data-vocabulary-panel=history]) [data-coin-reward-for=vocabulary]{display:none}
+
+[data-reading-results] [hidden],[data-reading-filters] [hidden]{display:none!important}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-video-filters] input[type=search]{
+ background:var(--tutor-frost);border-color:var(--tutor-edge);color:var(--tutor-ink);border-radius:16px
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-management-hub] [data-management-area]>span:first-child{
+ background:var(--tutor-selected);border:1px solid var(--tutor-edge);color:var(--tutor-selected-ink);
+ box-shadow:var(--tutor-depth);border-radius:16px
 }

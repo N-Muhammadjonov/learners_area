@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 96">
+ <defs>
+  <linearGradient id="wing" x2=".7" y2="1"><stop stop-color="#101720"/><stop offset=".56" stop-color="#263f57"/><stop offset="1" stop-color="#0c1426"/></linearGradient>
+  <linearGradient id="back" x2="0" y2="1"><stop stop-color="#6e97aa"/><stop offset=".15" stop-color="#163057"/><stop offset=".55" stop-color="#12202c"/><stop offset=".6" stop-color="#ecd9bd"/><stop offset="1" stop-color="#967e68"/></linearGradient>
+ </defs>
+ <g fill="url(#wing)">
+  <path d="M67 50Q49 20 14 11Q50 13 68 27L84 50Z">
+   <animate attributeName="d" dur="1.43s" repeatCount="indefinite" keyTimes="0;.08;.16;.24;.32;.4;.48;.61;.9;1"
+   values="M67 50Q49 20 14 11Q50 13 68 27L84 50Z;M67 50Q50 53 25 75Q53 71 74 62L84 50Z;M67 50Q49 20 14 11Q50 13 68 27L84 50Z;M67 50Q50 53 25 75Q53 71 74 62L84 50Z;M67 50Q49 20 14 11Q50 13 68 27L84 50Z;M67 50Q50 53 25 75Q53 71 74 62L84 50Z;M67 50Q49 20 14 11Q50 13 68 27L84 50Z;M67 50Q41 39 12 32Q49 28 70 37L84 50Z;M67 50Q41 39 12 32Q49 28 70 37L84 50Z;M67 50Q49 20 14 11Q50 13 68 27L84 50Z"/>
+  </path>
+  <path d="M56 47Q34 46 2 32Q20 46 36 51L3 70Q36 61 56 53Z"/>
+ </g>
+ <path fill="url(#back)" d="M33 51Q58 40 82 42Q100 28 113 42L127 45L113 47Q99 59 80 59Q62 58 33 51Z"/>
+ <path fill="#b75530" d="M94 47Q106 48 115 44L101 55Z"/>
+ <path fill="#0b1118" d="M110 43L128 45L110 47Z"/>
+ <circle cx="105" cy="41" r="2.8" fill="#070a0f"/><circle cx="106" cy="40" r=".85" fill="#fff"/>
+ <path fill="url(#wing)" stroke="#26384a" stroke-width=".65" d="M88 48Q72 12 19 0Q49 17 58 42L56 51Q70 57 88 48Z">
+  <animate attributeName="d" dur="1.43s" repeatCount="indefinite" keyTimes="0;.08;.16;.24;.32;.4;.48;.61;.9;1"
+  values="M88 48Q72 12 19 0Q49 17 58 42L56 51Q70 57 88 48Z;M88 48Q78 81 27 94Q54 78 58 59L56 51Q70 46 88 48Z;M88 48Q72 12 19 0Q49 17 58 42L56 51Q70 57 88 48Z;M88 48Q78 81 27 94Q54 78 58 59L56 51Q70 46 88 48Z;M88 48Q72 12 19 0Q49 17 58 42L56 51Q70 57 88 48Z;M88 48Q78 81 27 94Q54 78 58 59L56 51Q70 46 88 48Z;M88 48Q72 12 19 0Q49 17 58 42L56 51Q70 57 88 48Z;M88 48Q62 27 8 24Q42 34 55 46L56 51Q70 57 88 48Z;M88 48Q62 27 8 24Q42 34 55 46L56 51Q70 57 88 48Z;M88 48Q72 12 19 0Q49 17 58 42L56 51Q70 57 88 48Z"/>
+ </path>
+</svg>

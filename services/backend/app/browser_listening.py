@@ -204,8 +204,11 @@ async def read(req, user, path, q):
     db = await core.pool()
     async with db.acquire() as con:
         if path == '/app/listening/history':
-            rows = await con.fetch('SELECT a.id,a.status,a.score,a.total_questions,t.title FROM listening_attempts a JOIN listening_tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.started_at DESC',user['id'])
-            return {'rows':[{'attempt':{'id':str(r['id']),'status':r['status'],'score':r['score'] if r['status']=='completed' else None,'totalQuestions':r['total_questions'] if r['status']=='completed' else None},'test':{'title':r['title']}} for r in rows]}
+            rows = await con.fetch('SELECT a.id,a.status,a.score,a.total_questions,a.started_at,a.submitted_at,t.title FROM listening_attempts a JOIN listening_tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.started_at DESC',user['id'])
+            return {'rows':[{'attempt':{'id':str(r['id']),'status':r['status'],
+                    'startedAt':r['started_at'].isoformat() if r['started_at'] else None,
+                    'submittedAt':r['submitted_at'].isoformat() if r['submitted_at'] else None,
+                    'score':r['score'] if r['status']=='completed' else None,'totalQuestions':r['total_questions'] if r['status']=='completed' else None},'test':{'title':r['title']}} for r in rows]}
         if path in ('/app/listening/academic','/app/listening/tests','/app/listening/general'):
             return await catalogue(con,user,'general_section' if path.endswith('/general') else 'academic_full_test',q)
         if path == '/app/listening/mcq': return await days(con,user,q)

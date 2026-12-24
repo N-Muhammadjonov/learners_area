@@ -1,3 +1,4 @@
+import {learningHistory} from '../shared/learning-history.js';
 import {el,listen} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
 import {api} from '../../js/api-client.js';
@@ -57,7 +58,7 @@ export function mount(context){
   try{const d=await viewData(url.pathname+url.search,signal,undefined,{fresh:true});if(signal.aborted)return;if(d.kind!=='speaking_history'||!Array.isArray(d.attempts))throw Error('invalid_history');
    const list=el('div',{class:'flex flex-col gap-3'});
    if(d.attempts.length===0)list.append(el('section',{class:'card flex flex-col gap-2 p-5'},el('p',{},'🎙'),el('p',{},t.historyEmpty),el('a',{href:'/app/speaking/practice',class:'btn-primary mt-2'},t.openStudio)));
-   const evaluations=d.evaluations??{};
+   const evaluations=d.evaluations??{},rows=[];
    for(const attempt of d.attempts){
     const evaluation=evaluations[attempt.id]??null,card=el('article',{class:'card flex flex-col gap-2'},el('div',{class:'flex flex-wrap items-center justify-between gap-2'},
      el('p',{class:'text-sm font-medium text-ink-900'},`${t.part[attempt.part]??attempt.part}${attempt.prompt?.promptText?' · '+attempt.prompt.promptText.slice(0,60)+'…':''}`),
@@ -72,8 +73,11 @@ export function mount(context){
     if(evaluation){card.append(evaluationView(dict,evaluation));}
     else if(attempt.status!=='recording'&&(attempt.transcript||attempt.recordingObjectKey))
      card.append(evaluationRecovery(context,attempt,load));
-    list.append(card);
+    rows.push({title:[t.part[attempt.part]??attempt.part,attempt.prompt?.topic].filter(Boolean).join(' · '),
+     date:attempt.submittedAt??attempt.startedAt??attempt.createdAt,result:attempt.recordingDurationMs?fmt(attempt.recordingDurationMs):'—',
+     status:t.attemptStatus[attempt.status]??attempt.status,detail:card});
    }
+   list.append(learningHistory(context,rows));
    host.lastElementChild.replaceWith(list);
   }catch{if(!signal.aborted)host.lastElementChild.replaceWith(RegionFailureNotice({region:'speaking-history',message:dict.errors.unknown,retryLabel:dict.errorPage.retry,refresh:load}));}
   finally{busy=false;}

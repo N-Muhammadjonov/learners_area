@@ -217,7 +217,7 @@ async def reading_submit(req:Request,id:str):
    snapshot=await pinned(con,attempt)
    slots=[] if snapshot else await con.fetch('SELECT passage_id FROM reading_assessment_passages WHERE attempt_id=$1 ORDER BY passage_no',attempt['id'])
    passage_ids=[r['passage_id'] for r in slots] if slots else [attempt['passage_id']]
-   metadata=None if snapshot and len(snapshot['sections'])==1 else await con.fetchrow('SELECT duration_minutes FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
+   metadata=None if snapshot and len(snapshot['sections'])==1 else await con.fetchrow('SELECT duration_minutes,set_id FROM reading_assessments WHERE attempt_id=$1',attempt['id'])
    duration=metadata['duration_minutes'] if metadata else attempt['suggested_minutes']
    if snapshot and not metadata:
     duration=snapshot['sections'][0]['passage']['suggested_minutes']
@@ -274,15 +274,21 @@ async def reading_submit(req:Request,id:str):
    await con.execute("UPDATE reading_attempts SET status='completed',score=$2,total_questions=$3,submitted_at=NOW() WHERE id=$1 AND status='in_progress'",attempt['id'],score,len(questions))
    await con.execute('''INSERT INTO activity_events(user_id,type,payload) VALUES($1,'READING_ATTEMPT_COMPLETED', $2::jsonb)''',
          u['id'],json.dumps({'attemptId':id,'score':score,'totalQuestions':len(questions)}))
-   from .coin_rewards import award_answers
-   grouped={}
-   for q in questions:
-    gid=str(q['group_id']) if q['group_id'] else f"passage:{q['passage_id']}"
-    grouped.setdefault(gid,[]).append(by_answer.get(str(q['id']),''))
-   for gid,given in grouped.items():
-    if len(given)!=required_counts[gid]:continue
-    await award_answers(con,u['id'],f"reading:{gid}",given,module='reading',activity_type='exercise',
-                        parent_content_id=str(attempt['passage_id']),exercise_id=gid,evidence_id=str(attempt['id']))
+   from .coin_rewards import award_answers, award_academic_test
+   # Academic sets select 40 questions across three passages. Pay once for
+   # the set, even when a published edition omits a question in a group.
+   if metadata and metadata.get('set_id'):
+    sections=snapshot['sections'] if snapshot else slots
+    await award_academic_test(con,u['id'],metadata['set_id'],attempt['id'],len(sections),submitted_answers)
+   else:
+    grouped={}
+    for q in questions:
+     gid=str(q['group_id']) if q['group_id'] else f"passage:{q['passage_id']}"
+     grouped.setdefault(gid,[]).append(by_answer.get(str(q['id']),''))
+    for gid,given in grouped.items():
+     if len(given)!=required_counts[gid]:continue
+     await award_answers(con,u['id'],f"reading:{gid}",given,module='reading',activity_type='exercise',
+                         parent_content_id=str(attempt['passage_id']),exercise_id=gid,evidence_id=str(attempt['id']))
  return core.j({'ok':True,'score':score,'totalQuestions':len(questions)})
 
 def install(app):app.include_router(router)

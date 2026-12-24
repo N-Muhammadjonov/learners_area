@@ -1,0 +1,100 @@
+/* Loaded only on eligible pages after a site owner enables decoration. */
+.la-weather,.la-ice,.la-weather *,.la-ice *{pointer-events:none;user-select:none}
+.la-weather{position:absolute;inset:0;overflow:hidden;contain:strict;z-index:1;display:var(--la-season-display,none)}
+.la-ice{position:absolute;bottom:calc(var(--dock-size) + 16px);left:2%;width:96%;height:57px;overflow:hidden;display:var(--la-season-display,none)}
+.la-ice::after,html[data-theme] #root [data-ui-system][data-season=winter] :is([data-module-section],[data-writing-tab],.la-skill-shortcut,
+ [data-management-area],[data-season-choice],[data-video-status],.shell-icon-button,
+ [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary):not(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],dialog *)::after{
+ content:"";position:absolute;pointer-events:none;inset:-8px 7% auto;height:10px;width:86%;z-index:1;
+ background:url("/images/seasons/frost.svg") center/100% 100% no-repeat;filter:drop-shadow(0 1px 1px #24508b45);
+}
+html[data-theme] #root [data-ui-system][data-season=winter] :is([data-module-section],[data-writing-tab],.la-skill-shortcut,[data-management-area],
+ [data-season-choice],[data-video-status],.shell-icon-button,[data-shell-main] .btn-primary,[data-shell-main] .btn-secondary):not(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],dialog *){
+ position:relative;overflow:visible;
+}
+html[data-theme] #root [data-ui-system][data-season=winter] :is([data-management-area],.la-skill-shortcut):not([hidden])::after{height:15px;top:-11px;opacity:1;clip-path:none;transform:none}
+[data-season=winter] [data-module-sections],[data-season=winter] [data-writing-tablist]{padding-top:10px}
+.la-ice::after{inset:auto 0 -2px;width:100%;height:15px}
+.la-penguin{
+ position:absolute;bottom:6px;left:76%;width:40px;height:44px;transform-origin:center 92%;
+ background:url("/images/seasons/penguin.svg") center/contain no-repeat;
+ animation:la-slide 18s ease-in-out infinite;
+}
+@keyframes la-slide{
+ 0%,38%,100%{transform:translateY(115%) rotate(-7deg);left:76%}
+ 41%{transform:translateY(65%);left:76%}
+ 46%{transform:translateY(0) rotate(-4deg);left:76%}
+ 50%{transform:rotate(10deg);left:76%}
+ 55%{transform:rotate(-11deg);left:75%}
+ 68%{transform:rotate(-16deg);left:9%}
+ 71%{transform:rotate(6deg);left:8%}
+ 75%{transform:rotate(15deg);left:10%}
+ 89%{transform:rotate(17deg);left:77%}
+ 92%{transform:rotate(-6deg);left:76%}
+ 95%{transform:translateY(0);left:76%}
+}
+[data-season=winter] .la-weather::before,[data-season=winter] .la-weather::after{
+ content:"";position:absolute;inset:-480px -55px 0;pointer-events:none;
+ background:url("/images/seasons/crystals.svg") 0 0/480px 480px repeat;
+ animation:snow-breeze 15s linear -7s infinite;opacity:.87;
+}
+[data-season=winter] .la-weather::after{
+ background-size:360px 360px;animation:snow-gust 8.6s linear -3s infinite;opacity:.57;
+}
+[data-theme=day] [data-season=winter] .la-weather::before,
+[data-theme=day] [data-season=winter] .la-weather::after{background-image:url("/images/seasons/crystals-day.svg")}
+/* Adapted from the two drifting snow layers in website-demo. Each cycle
+   moves one exact repeat distance to avoid a visible reset. */
+@keyframes snow-breeze{
+ 0%{transform:translate3d(0,0,0)}30%{transform:translate3d(30px,144px,0)}
+ 70%{transform:translate3d(-11px,336px,0)}100%{transform:translate3d(0,480px,0)}
+}
+@keyframes snow-gust{
+ 0%{transform:translate3d(0,0,0)}26%{transform:translate3d(-28px,94px,0)}
+ 74%{transform:translate3d(28px,266px,0)}100%{transform:translate3d(0,360px,0)}
+}
+.la-falling,.la-swallow{position:absolute;display:block;opacity:0;animation:la-gust 14s linear infinite;animation-delay:calc(var(--order)*.11s)}
+.la-falling{left:var(--lane);top:-36px}
+.la-season-art{display:block;width:23px;height:25px;background:url("/images/seasons/leaf.svg") center/contain no-repeat}
+.la-falling .la-season-art{animation:la-tumble 14s linear infinite;animation-delay:inherit}
+.la-falling:nth-child(3n){margin-top:-8vh}
+.la-falling:nth-child(2n){margin-top:-14vh}
+.la-falling:nth-child(2n) .la-season-art{scale:-1 1}
+[data-season=autumn] .la-falling:nth-child(3n) .la-season-art{filter:hue-rotate(-25deg)}
+[data-season=spring] .la-season-art{
+ width:15px;height:20px;border-radius:70% 32% 74% 28%;
+ background:radial-gradient(ellipse at 85% 8%,#fff9fb,#ffd4e7 42%,#fa83a5 86%);
+ box-shadow:inset 2px 1px 3px #fff8,inset -2px -2px 3px #dd598844;
+}
+@keyframes la-gust{
+ 0%{opacity:0;transform:translate3d(-12vw,0,0) scale(var(--size))}
+ 5%{opacity:.9}16%{transform:translate3d(2vw,34vh,0) scale(var(--size))}
+ 26%{transform:translate3d(-3vw,58vh,0) scale(var(--size))}
+ 40%{opacity:.84;transform:translate3d(8vw,94vh,0) scale(var(--size))}
+ 49%,100%{opacity:0;transform:translate3d(11vw,124vh,0) scale(var(--size))}
+}
+@keyframes la-tumble{
+ 0%{transform:rotate(30deg) rotateY(0)}
+ 15%{transform:rotate(165deg) rotateY(195deg)}
+ 29%{transform:rotate(267deg) rotateY(370deg)}
+ 50%,100%{transform:rotate(490deg) rotateY(580deg)}
+}
+.la-swallow{left:-100px;top:20%;animation:la-swoop 16s linear infinite;animation-delay:calc(var(--order)*.61s)}
+.la-swallow:nth-child(2){top:30%;scale:.72}
+.la-swallow:nth-child(3){top:16%;scale:.55}
+.la-swallow .la-season-art{width:clamp(54px,6vw,87px);height:auto;aspect-ratio:130/96;background-image:url("/images/seasons/swallow.svg")}
+@keyframes la-swoop{
+ 0%{opacity:0;transform:translate3d(0,9vh,0) rotate(-11deg)}
+ 4%{opacity:1}12%{transform:translate3d(27vw,0,0) rotate(-6deg)}
+ 20%{transform:translate3d(44vw,3vh,0) rotate(15deg)}
+ 32%{transform:translate3d(70vw,16vh,0) rotate(4deg)}
+ 43%{opacity:1;transform:translate3d(94vw,5vh,0) rotate(-18deg)}
+ 52%,100%{opacity:0;transform:translate3d(calc(100vw + 200px),-8vh,0) rotate(-9deg)}
+}
+:is([data-season-paused],body:has(dialog[open])) :is(.la-weather *,.la-penguin),
+:is([data-season-paused],body:has(dialog[open])) .la-weather::before,
+:is([data-season-paused],body:has(dialog[open])) .la-weather::after{animation-play-state:paused}
+@media(max-width:640px){
+ .la-falling:nth-child(even){display:none}
+ .la-penguin{width:32px;height:36px}
+}
