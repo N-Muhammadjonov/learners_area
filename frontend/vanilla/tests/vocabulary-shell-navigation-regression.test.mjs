@@ -33,7 +33,8 @@ test('all Vocabulary tabs use one existing shell navigation, without an extra in
    assert.equal(h.qa('[data-module-sections="vocabulary"]').length,1,tab);
    assert.equal(h.qa('[data-vocabulary-hub-tabs]').length,0,tab);
    assert.equal(h.qa('[data-vocabulary-hub-tab]').length,0,tab);
-   assert.equal(h.qa('[data-module-section]').length,6,tab);
+   assert.equal(h.qa('[data-module-section]').length,7,tab);
+   assert.equal(h.q('[data-module-section=history]').getAttribute('href'),'/app/vocabulary?tab=history',tab);
   }finally{h.dispose();}
  }
 });

@@ -18,7 +18,7 @@ export function sectionIdentity(url,dict){
   const title=dict.common.history;
   return {module,key:'history',title,index:true};
  }
- if(module==='video-lessons'){const index=path==='/app/video-lessons';return {module,key:index?'library':'detail',title:index?dict.videoLessons.standaloneHeading:'',index};}
+ if(module==='video-lessons'){const index=path==='/app/video-lessons';return {module,key:index?'library':'detail',title:index?dict.videoLessons.title:'',index};}
  if(module==='vocabulary'){
   const key=path.startsWith('/app/vocabulary/games')?'games':path==='/app/vocabulary'?(['revision','use','board','dictionary'].includes(tab)?tab:'words'):null;
   return key?{module,key,title:dict.vocabulary.tab[key],index:path==='/app/vocabulary'||path==='/app/vocabulary/games'}:null;
