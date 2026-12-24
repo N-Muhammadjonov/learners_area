@@ -151,7 +151,8 @@
  align-items:center;justify-content:space-between;padding:20px clamp(15px,1.7vw,25px);gap:12px;
 }
 .sequence-open,.sequence-week i{display:grid;place-items:center;border-radius:50%;background:rgb(var(--workspace-ink)/.09)}
-.sequence-open{flex:none;width:34px;height:34px;text-decoration:none;color:inherit}
+html[data-theme] #root [data-ui-system] .sequence-dashboard-heading .sequence-open{flex:none;width:44px;height:44px;padding:0}
+#root .sequence-dashboard-heading .sequence-open>.sr-only{min-width:0}
 .sequence-meter{position:relative;display:grid;place-items:center;width:124px;height:124px}
 .sequence-meter svg{width:100%;height:100%}
 .sequence-meter div{position:absolute;text-align:center}

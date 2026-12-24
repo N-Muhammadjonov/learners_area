@@ -146,8 +146,10 @@ test('the plan meter and weekday links follow projected dates, including skipped
   h.stub({[SEQUENCE_API]:plan});
   mountSequenceDashboard(h.ctx,h.ctx.root);await tick();
   const meter=h.q('.sequence-meter');
-  assert.equal(meter.getAttribute('aria-valuenow'),'3');
-  assert.equal(meter.getAttribute('aria-valuemax'),'7');
+  assert.equal(meter.querySelector('strong').textContent,'3');
+  assert.equal(meter.querySelector('progress').value,2);
+  assert.equal(meter.querySelector('progress').max,7);
+  assert.equal(meter.querySelector('circle[fill=white]').getAttribute('transform'),'rotate('+360*(2/7)+' 62 62)');
   assert.equal(h.qa('.sequence-week>*').length,7);
   assert.equal(h.qa('.sequence-week a').length,3);
   assert.equal(h.qa('.sequence-week [data-plan-state=completed]').length,2);

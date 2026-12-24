@@ -630,17 +630,16 @@ export function mountSequenceAssignments(ctx, root) {
   return {refresh:()=>void load()};
 }
 
-// Tutor's dashboard meter uses the current plan day. Only the server's
-// completed days earn checks, even when a task has been moved to a new date.
+// The dial shows the current day in its center. The arc and native progress
+// both count only days completed on the server, including rescheduled days.
 function dashboardMeter(ctx,data) {
   const current=data.state==='completed'?data.totalDays:data.currentDay;
-  const fraction=current/data.totalDays;
+  const fraction=data.completedDays/data.totalDays;
   const arc=104*Math.PI;
   const circle={cx:62,cy:62,r:52,fill:'none','stroke-width':10};
-  return h('div',{class:'sequence-meter',role:'progressbar',
-    'aria-label':text(ctx,'Reja kuni','Plan day'),'aria-valuemin':0,
-    'aria-valuenow':current,'aria-valuemax':data.totalDays,
-    'aria-valuetext':text(ctx,'Kun ','Day ')+current+' / '+data.totalDays},
+  const label=text(ctx,'Yakunlangan kunlar','Completed days');
+  return h('div',{class:'sequence-meter',title:label+' · '+data.completedDays+' / '+data.totalDays},
+    h('progress',{class:'sr-only',max:data.totalDays,value:data.completedDays,'aria-label':label}),
     h('svg',{viewBox:'0 0 124 124','aria-hidden':'true'},
       h('defs',{},h('linearGradient',{id:'sequence-tint',x1:0,y1:0,x2:1,y2:.8},
         h('stop',{'stop-color':'#38c5fc'}),h('stop',{offset:.65,'stop-color':'#445cfb'}),
@@ -651,7 +650,8 @@ function dashboardMeter(ctx,data) {
       h('g',{stroke:'currentColor','stroke-width':.9,opacity:.29},
         Array.from({length:60},(_,i)=>h('path',{transform:'rotate('+i*6+' 62 62)',d:i%5?'M62 19v2':'M62 19v4'}))),
       h('circle',{cx:62,cy:10,r:3,transform:'rotate('+360*fraction+' 62 62)',fill:'white'})),
-    h('div',{},h('strong',{},current),h('small',{},'/ '+data.totalDays+' '+text(ctx,'kun','days'))));
+    h('div',{},h('span',{class:'sr-only'},text(ctx,'Kun ','Day ')),h('strong',{},current),
+      h('small',{},' / '+data.totalDays,h('span',{'aria-hidden':'true'},text(ctx,' kun',' days')))));
 }
 
 function dashboardWeek(ctx,data) {
@@ -725,13 +725,14 @@ export function mountSequenceDashboard(ctx, root, dailyHost=null) {
     }
     const tasks=dailyTasks(data);
     if(dailyHost&&tasks){dailyHost.replaceChildren(tasks);dailyHost.hidden=false;}
-    const open=text(ctx,'Rejani ochish','Open plan');
+    const open=text(ctx,'Bugungi rejani ochish','Open today’s plan');
     panel.replaceChildren(
       h('div',{class:'sequence-dashboard-heading'},
         h('h2',{},text(ctx,data.totalDays+' kunlik reja',data.totalDays+'-day plan'),
           data.state==='completed'?h('span',{'aria-label':text(ctx,'Yakunlangan','Completed')},' ✓'):null),
-        h('a',{href:ASSIGNMENTS_PATH,class:'sequence-open','data-dashboard-plan-open':'',
-          title:open,'aria-label':open},h('svg',{width:18,height:18,viewBox:'0 0 24 24','aria-hidden':'true'},
+        h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-open','data-dashboard-plan-open':'',
+          title:open,'aria-label':open},h('span',{class:'sr-only'},open+' →'),
+          h('svg',{width:18,height:18,viewBox:'0 0 24 24','aria-hidden':'true'},
           h('path',{d:'M5 12h14m-6-6 6 6-6 6',stroke:'currentColor',fill:'none',
             'stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'})))),
       dashboardMeter(ctx,data));
