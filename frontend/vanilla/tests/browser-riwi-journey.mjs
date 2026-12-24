@@ -18,8 +18,8 @@ const sequence={state:'active',totalDays:30,currentDay:1,completedDays:0,today:'
  }))};
 
 const browser=process.env.WEBKIT==='1'?await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE||undefined}):await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-async function compareState(theme,width,preference,guest=false){
- const context=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,reducedMotion:preference,
+async function compareState(theme,width,preference,guest=false,height=900){
+ const context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390,reducedMotion:preference,
   serviceWorkers:'block'});
  try{
   sequence.days[0].tasks[2].status='ready';
@@ -57,6 +57,10 @@ async function compareState(theme,width,preference,guest=false){
      window.entryFrames.push({intro:!!intro,shell:!!shell,video:intro?.dataset.video==='playing',
       hidden:getComputedStyle(root).opacity==='0',inert:root.hasAttribute('inert'),
       videoWidth:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().width??0,
+      videoHeight:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().height??0,
+      viewportWidth:innerWidth,viewportHeight:innerHeight,
+      fit:intro?.querySelector('.riwi-throw.is-playing')?getComputedStyle(intro.querySelector('.riwi-throw.is-playing')).objectFit:'',
+      overlayBg:intro?getComputedStyle(intro).backgroundColor:'',
       nativeWidth:intro?.querySelector('video')?.videoWidth??0,nativeHeight:intro?.querySelector('video')?.videoHeight??0,
       readyState:intro?.querySelector('video')?.readyState??0,state:intro?.dataset.video??''});
     }
@@ -118,7 +122,7 @@ async function compareState(theme,width,preference,guest=false){
   // The observer remembers a real decoded frame even if a slow test runner
   // resumes polling after the short video has finished. Never accept poster
   // fallback as proof of successful playback in supported Chromium.
-  await page.waitForFunction(()=>window.entryFrames.some(f=>f.video&&f.readyState>=2&&f.nativeWidth>=1100&&f.nativeHeight>=1100),undefined,{timeout:20000}).catch(async e=>{
+  await page.waitForFunction(()=>window.entryFrames.some(f=>f.video&&f.readyState>=2&&f.nativeWidth===880&&f.nativeHeight===1360),undefined,{timeout:20000}).catch(async e=>{
    console.log('Entry frame evidence:',await page.evaluate(()=>window.entryFrames.filter(f=>f.intro).slice(-10)));throw e;
   });
   if(process.env.RIWI_SHOTS&&await page.locator('[data-riwi-scene=welcome][data-video=playing]').count()){
@@ -132,10 +136,13 @@ async function compareState(theme,width,preference,guest=false){
   const first=frames.findIndex(f=>f.intro);
   assert(frames.slice(0,first).every(f=>!f.shell||f.hidden),'No loading shell may be painted before entrance');
   assert(introFrames.every(f=>f.hidden&&f.inert),'No private shell frame may flash through the entrance');
-  assert(introFrames.some(f=>f.video&&f.videoWidth>=Math.min(width*.8,600)),'Entry is proportionate to viewport');
-  assert(introFrames.some(f=>f.video&&f.nativeWidth>=1100&&f.nativeHeight>=1100),'Entry uses native high resolution, not stretched low-resolution canvas');
+  const playing= introFrames.filter(f=>f.video&&f.readyState>=2);
+  assert(playing.length>0,'Decoded video frames are required');
+  assert(playing.every(f=>Math.abs(f.videoWidth-f.viewportWidth)<=1&&Math.abs(f.videoHeight-f.viewportHeight)<=1&&f.fit==='contain'),'Media must fill the entire viewport without stretching/cropping the original frame');
+  assert(playing.every(f=>f.overlayBg==='rgb(240, 241, 246)'),'Matte matches all edges of the approved video in day and night');
+  assert(introFrames.some(f=>f.video&&f.nativeWidth===880&&f.nativeHeight===1360),'The original 880×1360 source is preserved without scaling its encoding');
   const ends=await page.evaluate(()=>window.riwiVideoEnds);
-  assert(ends.some(f=>f.width>=1100&&f.duration>=2&&f.time>=f.duration-.08),'Full real video naturally reaches its final frame before reveal');
+  assert(ends.some(f=>f.width===880&&f.duration>=1.45&&f.duration<=1.55&&f.time>=f.duration-.08),'Full real video naturally reaches its final frame before reveal');
   assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
   assert.equal(await page.locator('.la-dashboard-companion img').getAttribute('src'),'/images/riwi/idle.webp');
   assert.equal(await page.locator('[data-shell-main]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
@@ -172,9 +179,11 @@ async function compareState(theme,width,preference,guest=false){
  }finally{await context.close();}
 }
 try{
- for(const [theme,width] of [['night',1440],['day',390]]){
+ const viewports=[['night',1440,900],['day',390,844]];
+ if(process.env.RIWI_ENTRY_ONLY==='1'&&!process.env.RIWI_VIEWPORT)viewports.push(['day',1280,720],['night',680,440]);
+ for(const [theme,width,height] of viewports){
   if(process.env.RIWI_VIEWPORT&&Number(process.env.RIWI_VIEWPORT)!==width)continue;
-  if(process.env.RIWI_GUEST_ONLY!=='1')await compareState(theme,width,'no-preference');
-  if(process.env.RIWI_MODEL_ONLY!=='1'&&process.env.RIWI_ENTRY_ONLY!=='1')await compareState(theme,width,'no-preference',true);
+  if(process.env.RIWI_GUEST_ONLY!=='1')await compareState(theme,width,'no-preference',false,height);
+  if(process.env.RIWI_MODEL_ONLY!=='1'&&process.env.RIWI_ENTRY_ONLY!=='1')await compareState(theme,width,'no-preference',true,height);
  }
 }finally{await browser.close();}
