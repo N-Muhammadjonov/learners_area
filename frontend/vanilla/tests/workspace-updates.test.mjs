@@ -14,7 +14,7 @@ test('only browsing surfaces opt in, including each skills catalogue',()=>{
    'speaking','writing?tab=lessons','grammar/lessons','vocabulary/games','video-lessons']){
   assert.equal(seasonSurface(url(page)),true,page);
  }
- for(const page of ['reading/attempts/x','reading/general/x','reading/academic/x','reading/articles/x',
+ for(const page of ['?practice=1','reading/attempts/x','reading/general/x','reading/academic/x','reading/articles/x',
   'reading/retention/session','listening/tests/x','listening/mcq/day/3','listening/attempts/x',
   'speaking/practice','writing/exam/x','writing?tab=typing','vocabulary?tab=revision','vocabulary/games/x',
   'grammar/practice','mocks?attempt=x','video-lessons/abc']){
@@ -43,6 +43,36 @@ test('season selection is owner-only, clears on practice and follows saved setti
    assert.equal(h.q('.la-weather'),null);editor.remove();await tick();
    assert.equal(h.qa('.la-weather').length,season==='off'?0:1);
   }
+ }finally{h.dispose();}
+});
+
+test('a learner receives owner changes on the next poll without interrupting practice',async()=>{
+ const h=setup({role:'student',path:'/app/reading/general'});
+ try{
+  let season='off',poll;
+  h.ctx.root.innerHTML='<div class="la-tutor-sky"></div><main data-shell-main></main><div data-module-dock></div>';
+  const original=window.setInterval;
+  window.setInterval=(fn,delay)=>{assert.equal(delay,60000);poll=fn;return 1;};
+  h.stub({'/api/workspace/season':()=>({season})});
+  const update=bindSeasons(h.ctx,h.ctx.root);
+  window.setInterval=original;
+  update(h.ctx.url);await tick();
+  assert.equal(seasonPanel(h.ctx),null);
+  assert.equal(h.q('.la-weather'),null);
+  season='winter';poll();await tick();
+  assert(h.q('.la-tutor-sky .la-weather'));
+  assert(h.q('.la-penguin'));
+  update(url('reading/attempts/x'));
+  const count=h.calls.length;
+  season='summer';poll();await tick();
+  assert.equal(h.calls.length,count);
+  assert.equal(h.q('.la-weather'),null);
+  assert.equal(h.q('.la-penguin'),null);
+  update(h.ctx.url);poll();await tick();
+  assert.equal(h.qa('.la-swallow').length,3);
+  season='off';poll();await tick();
+  assert.equal(h.q('.la-weather'),null);
+  assert(h.calls.every(c=>c.method==='GET'));
  }finally{h.dispose();}
 });
 

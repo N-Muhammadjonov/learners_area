@@ -1,6 +1,9 @@
 /* Loaded only on eligible pages after a site owner enables decoration. */
 .la-weather,.la-ice,.la-weather *,.la-ice *{pointer-events:none;user-select:none}
 .la-weather{position:absolute;inset:0;overflow:hidden;contain:strict;z-index:1;display:var(--la-season-display,none)}
+[data-dock-shell]>.la-weather{position:fixed;z-index:3;opacity:.85}
+[data-season=summer]>.la-weather{opacity:.96}
+[data-theme=night] .la-swallow .la-season-art{filter:drop-shadow(0 1px 1px #b5e7ff85)}
 .la-ice{position:absolute;bottom:calc(var(--dock-size) + 16px);left:2%;width:96%;height:57px;overflow:hidden;display:var(--la-season-display,none)}
 .la-ice::after,html[data-theme] #root [data-ui-system][data-season=winter] :is([data-module-section],[data-writing-tab],.la-skill-shortcut,
  [data-management-area],[data-season-choice],[data-video-status],.shell-icon-button,
@@ -35,11 +38,11 @@ html[data-theme] #root [data-ui-system][data-season=winter] :is([data-management
 }
 [data-season=winter] .la-weather::before,[data-season=winter] .la-weather::after{
  content:"";position:absolute;inset:-480px -55px 0;pointer-events:none;
- background:url("/images/seasons/crystals.svg") 0 0/480px 480px repeat;
+ background:url("/images/seasons/crystals.svg") 0 0/1440px 480px repeat;
  animation:snow-breeze 15s linear -7s infinite;opacity:.87;
 }
 [data-season=winter] .la-weather::after{
- background-size:360px 360px;animation:snow-gust 8.6s linear -3s infinite;opacity:.57;
+ background-size:1080px 360px;background-position:-460px -70px;animation:snow-gust 8.6s linear -3s infinite;opacity:.57;
 }
 [data-theme=day] [data-season=winter] .la-weather::before,
 [data-theme=day] [data-season=winter] .la-weather::after{background-image:url("/images/seasons/crystals-day.svg")}
@@ -80,9 +83,9 @@ html[data-theme] #root [data-ui-system][data-season=winter] :is([data-management
  50%,100%{transform:rotate(490deg) rotateY(580deg)}
 }
 .la-swallow{left:-100px;top:20%;animation:la-swoop 16s linear infinite;animation-delay:calc(var(--order)*.61s)}
-.la-swallow:nth-child(2){top:30%;scale:.72}
-.la-swallow:nth-child(3){top:16%;scale:.55}
-.la-swallow .la-season-art{width:clamp(54px,6vw,87px);height:auto;aspect-ratio:130/96;background-image:url("/images/seasons/swallow.svg")}
+.la-swallow:nth-child(2){top:31%;scale:.76;animation-timing-function:ease-in-out}
+.la-swallow:nth-child(3){top:14%;scale:.6}
+.la-swallow .la-season-art{width:clamp(54px,6.4vw,96px);height:auto;aspect-ratio:130/96;background-image:url("/images/seasons/swallow.svg")}
 @keyframes la-swoop{
  0%{opacity:0;transform:translate3d(0,9vh,0) rotate(-11deg)}
  4%{opacity:1}12%{transform:translate3d(27vw,0,0) rotate(-6deg)}

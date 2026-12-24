@@ -13,6 +13,7 @@ let version=0;
 // individual articles, recording sessions and unrecognised routes stay clean.
 const catalogues=new Set([
  'dashboard','branch','payments','progress','profile','notifications','settings','assignments','mocks','live-classes',
+ 'reports','support','coach','reading/question-types',
  'study-plan','study-plan/leaderboard','study-plan/rewards','leaderboard','management','owner',
  'admin','teacher','guardian','courses/ielts','video-lessons','speaking','speaking/lessons',
  'speaking/history','writing/history','listening','listening/lessons','listening/tests',
@@ -21,11 +22,11 @@ const catalogues=new Set([
  'reading/retention','grammar/lessons','vocabulary/games'
 ]);
 export function seasonSurface(url){
- if(url.pathname==='/app'||url.pathname==='/app/')return true;
- if(!url.pathname.startsWith('/app/'))return false;
+ if(url.pathname!=='/app'&&!url.pathname.startsWith('/app/'))return false;
  const key=url.pathname.replace(/^\/app\/?/,'').replace(/\/$/,'');
  const p=url.searchParams,tab=p.get('tab');
  if(['attempt','session','task','practice','exercise','question','game','start','lesson','test','activity','run','exam'].some(k=>p.has(k)))return false;
+ if(!key)return true;
  if(key==='vocabulary')return !tab||['words','board','dictionary','history'].includes(tab);
  if(key==='grammar')return !tab||['history','writing','speaking'].includes(tab);
  if(key==='writing')return !tab||['exam','lessons','grade'].includes(tab);
@@ -61,7 +62,10 @@ function decorate(host,season){
    piece.append(art);layer.append(piece);
   }
  }
- host.querySelector('.la-tutor-sky')?.append(layer);
+ // The intermittent, pointer-transparent artwork stays visible over opaque cards.
+ // Continuous snow sits behind them so reading is comfortable.
+ const sky=host.querySelector('.la-tutor-sky');
+ (season==='winter'&&sky?sky:host).append(layer);
 }
 
 export function bindSeasons(ctx,host){
@@ -84,8 +88,8 @@ export function bindSeasons(ctx,host){
  if(main)watcher.observe(main,{childList:true,subtree:true});
  signal.addEventListener('abort',()=>watcher.disconnect(),{once:true});
  function receive(next){if(valid(next)){value=next;checked=Date.now();paint();}}
- async function refresh(){
-  if(busy||signal.aborted||!enabled||document.hidden||Date.now()-checked<60000)return;
+ async function refresh(scheduled=false){
+  if(busy||signal.aborted||!enabled||document.hidden||(!scheduled&&Date.now()-checked<60000))return;
   const ticket=version;busy=true;checked=Date.now();
   try{
    const data=await api.request(endpoint,{signal,timeoutMs:4000});
@@ -95,7 +99,7 @@ export function bindSeasons(ctx,host){
  }
  window.addEventListener('la:season',e=>receive(e.detail),{signal});
  document.addEventListener('visibilitychange',()=>{host.toggleAttribute('data-season-paused',document.hidden);void refresh();},{signal});
- const timer=window.setInterval(refresh,60000);
+ const timer=window.setInterval(()=>void refresh(true),60000);
  signal.addEventListener('abort',()=>window.clearInterval(timer),{once:true});
  return url=>{enabled=seasonSurface(url);paint();void refresh();};
 }
