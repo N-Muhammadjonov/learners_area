@@ -373,6 +373,7 @@ export default {
         "attemptsTruncated": "Eng so‘nggi 5 000 ta mock urinishi ko‘rsatilmoqda."
     },
     "common": {
+        "history": "Tarix",
         "edit": "Tahrirlash",
         "error": "Xatolik yuz berdi.",
         "save": "Saqlash",
@@ -573,6 +574,10 @@ export default {
         "errorServer": "Xizmat vaqtincha ishlamayapti. Birozdan so'ng qayta urinib ko'ring."
     },
     "videoLessons": {
+        "searchPlaceholder": "Video yoki podkast nomini qidiring",
+        "resultsCount": "{n} ta material topildi",
+        "noResults": "Mos video yoki podkast topilmadi",
+        "noResultsHint": "Qidiruv so‘zini yoki filtrlarni o‘zgartiring.",
         "standaloneHeading": "Nutqlar va podkastlar",
         "courseHeading": "Yo'l xaritangizdan",
         "title": "TED / PODCAST",

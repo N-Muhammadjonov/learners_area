@@ -373,6 +373,7 @@ export default {
         "attemptsTruncated": "Showing the 5,000 most recent mock attempts."
     },
     "common": {
+        "history": "History",
         "edit": "Edit",
         "error": "Something went wrong.",
         "save": "Save",
@@ -573,6 +574,10 @@ export default {
         "errorServer": "The service is temporarily unavailable. Please try again in a moment."
     },
     "videoLessons": {
+        "searchPlaceholder": "Search videos and podcasts",
+        "resultsCount": "Results · {n}",
+        "noResults": "No matching videos or podcasts",
+        "noResultsHint": "Try changing the search or filters.",
         "standaloneHeading": "Talks and podcasts",
         "courseHeading": "From your roadmap",
         "title": "TED / PODCAST",

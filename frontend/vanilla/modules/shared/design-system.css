@@ -582,3 +582,32 @@ html[data-theme] #root :is([data-back-link],[data-general-back],.reading-back,.b
  .practice-row i{transform-origin:left;animation:practice-fill .5s cubic-bezier(.24,.75,.25,1)}
  @keyframes practice-fill{from{transform:scaleX(0)}}
 }
+
+@media(prefers-reduced-motion:no-preference){
+ [data-season]{--la-season-display:block}
+}
+
+/* A small forward lift on actionable controls, including the Tutor tabs.
+   Use the independent scale/translate properties to retain existing transforms. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html[data-theme] #root [data-dock-shell] :is(
+  .btn-primary,.btn-secondary,.btn-ghost,.btn-gold-solid,.shell-icon-button,.module-nav-switch,
+  .module-nav-hamburger,[data-module-section],[data-writing-tab],[data-video-header-section],
+  [data-video-status],[data-video-tablist] button,[data-utilities-launcher],[data-profile-menu-trigger],
+  [data-staff-view] :is(button,[role=tab]),[data-management-area],[data-reading-status],
+  [data-management-hub] button,[data-history-link],[data-video-lesson-open]
+ ):not(:where(:disabled,[hidden],[aria-disabled=true],[aria-busy=true],.btn-danger,[data-destructive],
+ [data-confirm-action],dialog *,[data-question] *,[data-direct-player] *,[data-reading-full-focus] *,[data-cd-exam] *)){
+  transition:translate .22s cubic-bezier(.2,.7,.27,1.21),scale .22s cubic-bezier(.2,.7,.27,1.21),transform .19s ease,box-shadow .2s ease,border-color .2s ease;
+ }
+ html[data-theme] #root [data-dock-shell] :is(
+  .btn-primary,.btn-secondary,.btn-ghost,.btn-gold-solid,.shell-icon-button,.module-nav-switch,
+  .module-nav-hamburger,[data-module-section],[data-writing-tab],[data-video-header-section],
+  [data-video-status],[data-video-tablist] button,[data-utilities-launcher],[data-profile-menu-trigger],
+  [data-staff-view] :is(button,[role=tab]),[data-management-area],[data-reading-status],
+  [data-management-hub] button,[data-history-link],[data-video-lesson-open]
+ ):not(:where(:disabled,[hidden],[aria-disabled=true],[aria-busy=true],.btn-danger,[data-destructive],
+ [data-confirm-action],dialog *,[data-question] *,[data-direct-player] *,[data-reading-full-focus] *,[data-cd-exam] *)):is(:hover,:focus-visible):not(:active){
+  translate:0 -2px;scale:1.015;
+ }
+}

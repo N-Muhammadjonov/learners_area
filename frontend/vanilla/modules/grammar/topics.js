@@ -1,3 +1,4 @@
+import {practiceHistory} from '../shared/learning-history.js';
 import {h} from '../../js/native.js';
 import {viewData} from '../../js/adapters/frontend.js';
 import {grammarArea, grammarDTO} from '../../js/adapters/entry-routes-v35.js';
@@ -14,6 +15,9 @@ import {grammarPracticeHref} from './practice-route.js';
  */
 export function mount(context) {
   const {root, url, signal, dict, navigate} = context;
+  if(url.searchParams.get('tab')==='history'){
+    root.append(practiceHistory(context,'grammar'));return;
+  }
   const area = grammarArea(url);
   if (!area) {
     void navigate('/app/grammar/lessons', {replace: true});

@@ -2,6 +2,8 @@ import {h} from '../../js/native.js';
 
 /** Only show rewards that the server-side coin policy can verify. */
 const RULES = Object.freeze({
+  listeningTest: {coins: 5, uz: 'har bir yangi to‘liq bajarilgan Listening testi uchun', en: 'per newly completed Listening test'},
+  academicReading: {coins: 3, uz: '3 ta matnli Academic Reading testini to‘liq bajarganda', en: 'per completed three-passage Academic Reading test'},
   listening: {coins: 1, uz: 'har bir yangi tugallangan mashq', en: 'per newly completed exercise'},
   reading: {coins: 1, uz: 'har bir yangi tugallangan mashq', en: 'per newly completed exercise'},
   grammar: {coins: 1, uz: 'har bir tasdiqlangan mashq bloki', en: 'per verified exercise block'},

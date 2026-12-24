@@ -1,0 +1,183 @@
+/* Loaded only on eligible pages after a site owner enables decoration. */
+.la-weather,.la-ice,.la-weather *,.la-ice *{pointer-events:none;user-select:none}
+[data-dock-shell]>.la-weather{
+ position:fixed;inset:0;overflow:hidden;contain:strict;z-index:51;
+ display:var(--la-season-display,none);
+}
+[data-theme=night] .la-swallow .la-season-art{filter:drop-shadow(0 1px 1px #b5e7ff85)}
+/* A full-size layer inherits the individual surface's curvature. The tapered
+   ends overlap the outline, including on narrow circular controls. */
+[data-season=winter]{
+ --season-emblem:url("/images/seasons/frost.svg");
+ --emblem-width:100%;--emblem-height:17px;
+ --rim-corners:radial-gradient(ellipse 14px 17px at left top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) left 4px/14px 17px no-repeat,
+  radial-gradient(ellipse 14px 17px at right top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) right 4px/14px 17px no-repeat;
+}
+[data-season=spring]{--season-emblem:url("/images/seasons/blossom.svg")}
+[data-season=summer]{--season-emblem:url("/images/seasons/sprig.svg")}
+[data-season=autumn]{--season-emblem:url("/images/seasons/leaf.svg")}
+[data-season=summer]{--emblem-width:38px;--emblem-height:17px}
+[data-season=autumn]{--emblem-width:22px;--emblem-height:23px}
+[data-season] :is(.la-tutor-stat,.la-skill-shortcut,.sequence-dashboard-card,[data-management-area]):nth-child(even){--rim-side:16%}
+
+/* Preserve the hover arrow on the cards' ::after, and button shine on ::before. */
+html[data-theme] #root [data-ui-system][data-season] :is(
+ .la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-daily-card],[data-dashboard-stats]>*,
+ .la-skill-shortcut,[data-dashboard-content]>.card,[data-management-area],[data-season-owner],
+ [data-video-filters],[data-passage].card,[data-ui-card=module],[data-listening-academic-card],[data-academic-set],
+ [data-global-search-field],[data-global-search-trigger],[data-theme-switch],[data-profile-menu-trigger],
+ [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-switcher]>[role=group],
+ [data-module-section],[data-writing-tab],[data-history-link],[data-season-choice],[data-video-status],
+ [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary
+):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *)){
+ position:relative;overflow:visible;
+}
+html[data-theme] #root [data-ui-system][data-season] :is(
+ .la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-daily-card],[data-dashboard-stats]>*,
+ .la-skill-shortcut,[data-dashboard-content]>.card,[data-management-area],[data-season-owner],
+ [data-video-filters],[data-passage].card,[data-ui-card=module],[data-listening-academic-card],[data-academic-set]
+):not(:where([hidden],[aria-busy=true],.absolute,.fixed,dialog *,[role=dialog] *))::before,
+html[data-theme] #root [data-ui-system][data-season] :is(
+ [data-global-search-field],[data-global-search-trigger],[data-theme-switch],[data-profile-menu-trigger],
+ [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-switcher]>[role=group],
+ [data-module-section],[data-writing-tab],[data-history-link],[data-season-choice],[data-video-status],
+ [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary
+):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *))::after{
+ content:"";position:absolute;pointer-events:none;inset:var(--rim-top,-7px) -1px -1px;
+ border-radius:inherit;z-index:1;
+ background:var(--cluster,var(--season-emblem) var(--rim-side,85%) 0 /
+  var(--emblem-width,21px) var(--emblem-height,21px) no-repeat),var(--rim-corners,none);
+}
+[data-season=winter] :is(.btn-primary,.btn-secondary,[data-history-link],[data-module-section],[data-writing-tab],[data-video-status],
+ [data-theme-switch],[data-global-search-trigger],[data-profile-menu-trigger],[data-global-search-field],
+ [data-campus-header-profile]>a,[data-locale-switcher]>[role=group]){
+ --emblem-height:13px;--rim-top:-5px;
+ --rim-corners:radial-gradient(ellipse 11px 14px at left top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) left 4px/11px 14px no-repeat,
+  radial-gradient(ellipse 11px 14px at right top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) right 4px/11px 14px no-repeat;
+}
+[data-season]:not([data-season=winter]) :is(.btn-primary,.btn-secondary,[data-module-section],[data-writing-tab],
+ [data-video-status],[data-history-link],[data-shell-topbar]){
+ --cluster:initial;--emblem-height:14px;--emblem-width:24px;--rim-top:-8px;--rim-side:72%;
+}
+[data-season]:not([data-season=winter]) :is(.la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-daily-card],[data-season-owner]){
+ --cluster:var(--season-emblem) 11% 0 / 42px 24px no-repeat,
+ var(--season-emblem) calc(11% + 24px) 5px / 28px 16px no-repeat,
+ var(--season-emblem) 92% 2px / 34px 19px no-repeat;
+ --rim-top:-12px;
+}
+/* The header is flush with the viewport. Give it an inward-facing cornice. */
+[data-season=winter] [data-workspace-header]::before{
+ content:"";position:absolute;inset:0 0 auto;height:10px;pointer-events:none;z-index:51;
+
+ background:url("/images/seasons/frost.svg") center -5px / 320px 13px repeat-x;
+}
+[data-season] .module-dock::after{
+ content:"";position:absolute;pointer-events:none;inset:auto 0 0;height:calc(var(--dock-size) + 24px);
+ border-radius:28px;background:var(--season-emblem) 91% top/38px 18px no-repeat;
+}
+[data-season=winter] .module-dock::after{
+ background:var(--season-emblem) center top/100% 17px no-repeat,var(--rim-corners);
+}
+[data-season=winter] :is(.la-skill-shortcut,.la-tutor-stat,[data-management-area]):nth-child(even)::before{
+ scale:-1 1;--emblem-height:15px;
+}
+[data-season=winter] [data-locale-switcher]>[role=group]{
+ --emblem-height:9px;--rim-top:-3px;
+ --rim-corners:radial-gradient(ellipse 7px 8px at left top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) left 4px/7px 8px no-repeat,
+  radial-gradient(ellipse 7px 8px at right top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) right 4px/7px 8px no-repeat;
+}
+[data-season=winter] [data-dashboard-skills] .section-title{margin-bottom:18px}
+@media(max-width:640px){
+ [data-season=winter] [data-workspace-header]::before{background-position:center -7px}
+}
+.la-ice{position:absolute;bottom:calc(var(--dock-size) + 16px);left:2%;width:96%;height:57px;overflow:hidden;display:var(--la-season-display,none)}
+.la-penguin{
+ position:absolute;bottom:3px;left:76%;width:40px;height:44px;transform-origin:center 92%;
+ background:url("/images/seasons/penguin.svg") center/contain no-repeat;
+ animation:la-slide 18s ease-in-out infinite;
+}
+@keyframes la-slide{
+ 0%,38%,100%{transform:translateY(115%) rotate(-7deg);left:76%}
+ 41%{transform:translateY(65%);left:76%}
+ 46%{transform:translateY(0) rotate(-4deg);left:76%}
+ 50%{transform:rotate(10deg);left:76%}
+ 55%{transform:rotate(-11deg);left:75%}
+ 68%{transform:rotate(-16deg);left:9%}
+ 71%{transform:rotate(6deg);left:8%}
+ 75%{transform:rotate(15deg);left:10%}
+ 89%{transform:rotate(17deg);left:77%}
+ 92%{transform:rotate(-6deg);left:76%}
+ 95%{transform:translateY(0);left:76%}
+}
+[data-season=winter] .la-weather::before,[data-season=winter] .la-weather::after{
+ content:"";position:absolute;inset:-480px -55px 0;pointer-events:none;
+ background:url("/images/seasons/crystals.svg") 0 0/1440px 480px repeat;
+ animation:snow-breeze 15s linear -7s infinite;opacity:.64;
+}
+[data-season=winter] .la-weather::after{
+ background-size:1080px 360px;background-position:-460px -70px;animation:snow-gust 8.6s linear -3s infinite;opacity:.38;
+}
+[data-theme=day] [data-season=winter] .la-weather::before,
+[data-theme=day] [data-season=winter] .la-weather::after{background-image:url("/images/seasons/crystals-day.svg")}
+/* Adapted from the two drifting snow layers in website-demo. Each cycle
+   moves one exact repeat distance to avoid a visible reset. */
+@keyframes snow-breeze{
+ 0%{transform:translate3d(0,0,0)}30%{transform:translate3d(30px,144px,0)}
+ 70%{transform:translate3d(-11px,336px,0)}100%{transform:translate3d(0,480px,0)}
+}
+@keyframes snow-gust{
+ 0%{transform:translate3d(0,0,0)}26%{transform:translate3d(-28px,94px,0)}
+ 74%{transform:translate3d(28px,266px,0)}100%{transform:translate3d(0,360px,0)}
+}
+.la-falling,.la-swallow{position:absolute;display:block;opacity:0;animation:la-gust 14s linear infinite;animation-delay:calc(var(--order)*.11s)}
+.la-falling{left:var(--lane);top:-36px}
+.la-season-art{display:block;width:23px;height:25px;background:url("/images/seasons/leaf.svg") center/contain no-repeat}
+.la-falling .la-season-art{animation:la-tumble 14s linear infinite;animation-delay:inherit}
+.la-falling:nth-child(3n){margin-top:-8vh}
+.la-falling:nth-child(2n){margin-top:-14vh}
+.la-falling:nth-child(2n) .la-season-art{scale:-1 1}
+[data-season=autumn] .la-falling:nth-child(3n) .la-season-art{filter:hue-rotate(-25deg)}
+[data-season=spring] .la-season-art{
+ width:clamp(28px,2.65vw,42px);height:auto;aspect-ratio:1;
+ background-image:var(--season-emblem);filter:drop-shadow(0 1px 1px #59492b4d);
+ animation-name:la-blossom;
+}
+@keyframes la-blossom{
+ 0%{transform:rotate(0) rotateY(22deg)}
+ 15%{transform:rotate(76deg) rotateY(-39deg)}
+ 28%{transform:rotate(184deg) rotateY(25deg)}
+ 42%{transform:rotate(265deg) rotateY(-50deg)}
+ 50%,100%{transform:rotate(313deg) rotateY(15deg)}
+}
+@keyframes la-gust{
+ 0%{opacity:0;transform:translate3d(-12vw,0,0) scale(var(--size))}
+ 5%{opacity:.9}16%{transform:translate3d(2vw,34vh,0) scale(var(--size))}
+ 26%{transform:translate3d(-3vw,58vh,0) scale(var(--size))}
+ 40%{opacity:.84;transform:translate3d(8vw,94vh,0) scale(var(--size))}
+ 49%,100%{opacity:0;transform:translate3d(11vw,124vh,0) scale(var(--size))}
+}
+@keyframes la-tumble{
+ 0%{transform:rotate(30deg) rotateY(0)}
+ 15%{transform:rotate(165deg) rotateY(195deg)}
+ 29%{transform:rotate(267deg) rotateY(370deg)}
+ 50%,100%{transform:rotate(490deg) rotateY(580deg)}
+}
+.la-swallow{left:-100px;top:20%;animation:la-swoop 16s linear infinite;animation-delay:calc(var(--order)*.61s)}
+.la-swallow:nth-child(2){top:31%;scale:.76;animation-timing-function:ease-in-out}
+.la-swallow:nth-child(3){top:14%;scale:.6}
+.la-swallow .la-season-art{width:clamp(54px,6.4vw,96px);height:auto;aspect-ratio:130/96;background-image:url("/images/seasons/swallow.svg")}
+@keyframes la-swoop{
+ 0%{opacity:0;transform:translate3d(0,9vh,0) rotate(-11deg)}
+ 4%{opacity:1}12%{transform:translate3d(27vw,0,0) rotate(-6deg)}
+ 20%{transform:translate3d(44vw,3vh,0) rotate(15deg)}
+ 32%{transform:translate3d(70vw,16vh,0) rotate(4deg)}
+ 43%{opacity:1;transform:translate3d(94vw,5vh,0) rotate(-18deg)}
+ 52%,100%{opacity:0;transform:translate3d(calc(100vw + 200px),-8vh,0) rotate(-9deg)}
+}
+:is([data-season-paused],body:has(dialog[open])) :is(.la-weather *,.la-penguin),
+:is([data-season-paused],body:has(dialog[open])) .la-weather::before,
+:is([data-season-paused],body:has(dialog[open])) .la-weather::after{animation-play-state:paused}
+@media(max-width:640px){
+ .la-falling:nth-child(even){display:none}
+ .la-penguin{width:32px;height:36px}
+}

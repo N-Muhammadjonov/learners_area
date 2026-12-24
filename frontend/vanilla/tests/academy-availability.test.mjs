@@ -13,7 +13,7 @@ test('baseline session hides Academy deep links and panels while preserving Mana
  const h=setup({path:'/app/management/finance',role:'owner'});
  const owner={...h.ctx.session.user,role:'owner'};
  const session={user:owner,academyEnabled:false,expiresAt:Math.floor(Date.now()/1000)+90,accessEventsEnabled:false};
- h.stub({'/api/frontend/session':{version:1,session}});
+ h.stub({'/api/frontend/session':{version:1,session},'/api/workspace/season':{season:'off'}});
  const workspace=createWorkspace(h.ctx.root);
  try{
   const academyRoutes=routes.filter(route=>route.requiresAcademy);
@@ -35,6 +35,7 @@ test('baseline session hides Academy deep links and panels while preserving Mana
   assert.equal(learnerJourney(disabled,'/unused'),null);
   assert.equal(studentGroupHistory(disabled,ID(1)),null);
   assert.equal(financeInProfile(disabled,ID(1)),null);
-  assert.deepEqual(h.calls.map(call=>call.path),['/api/frontend/session']);
+  assert(h.q('[data-season-owner]'));
+ assert.deepEqual(h.calls.map(call=>call.path),['/api/frontend/session','/api/workspace/season']);
  }finally{workspace.destroy();h.dispose();}
 });

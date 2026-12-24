@@ -71,6 +71,8 @@ async def lifespan(_app):
 app = FastAPI(title='Learners Area FastAPI', docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.add_middleware(core.SecureTransport)
 app.include_router(core.router)
+from .workspace_preferences import router as workspace_router
+app.include_router(workspace_router)
 
 
 from .migration_phase2 import install as _install_phase2

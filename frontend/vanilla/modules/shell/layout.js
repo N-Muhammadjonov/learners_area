@@ -1,3 +1,4 @@
+import {bindSeasons} from './seasons.js';
 import {navigationIntent} from '../../js/navigation-intent.js';
 import {campusHeader} from '../campus/chrome.js';
 import {workspaceAccent} from '../campus/workspace-palette.js';
@@ -76,7 +77,8 @@ export function createShell(context){
  const ring=branchAdmin?null:shellPartnerRinging(context);
  host.prepend(el('div',{class:'la-tutor-sky','aria-hidden':'true'}),navigation.panel);host.append(navigation.dock,navigation.backdrop);
  if(utilities&&ring)host.append(utilities.node,ring.node);
- function skill(url){host.dataset.workspaceSkill=url.pathname.split('/')[2]||'general';}
+ const season=bindSeasons(context,host);
+ function skill(url){season(url);host.dataset.workspaceSkill=url.pathname.split('/')[2]||'general';}
  function update(url,user,state){skill(url);host.style.setProperty('--workspace-accent',workspaceAccent(url));chrome.update(url);sections.update(url);if(state)pref.updateState?.(state);if(user)profile.update(user);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);}
  let stopPending=()=>{};
  function end(committed=false){stopPending(committed===true);transition.end();}

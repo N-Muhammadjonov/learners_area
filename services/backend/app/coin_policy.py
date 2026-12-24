@@ -241,10 +241,10 @@ def grammar_submission_ok(exercise: dict, answers) -> bool:
 
 def public_policy() -> dict:
     rules = [
-        {"id": "listening", "coins": "1", "uz": "Har bir to‘liq tugallangan mashq — 1 tanga.",
-         "en": "Each fully completed exercise — 1 coin."},
-        {"id": "reading", "coins": "1", "uz": "Har bir to‘liq tugallangan mashq — 1 tanga.",
-         "en": "Each fully completed exercise — 1 coin."},
+        {"id": "listening", "coins": "5 / 1", "uz": "To‘liq bajarilgan Listening testi — 5 tanga. Alohida mashq — 1 tanga.",
+         "en": "A completed Listening test earns 5 coins. A separate exercise earns 1 coin."},
+        {"id": "reading", "coins": "3 / 1", "uz": "To‘liq bajarilgan 3 matnli Academic Reading testi — 3 tanga. Alohida mashq — 1 tanga.",
+         "en": "A completed three-passage Academic Reading test earns 3 coins. A separate exercise earns 1 coin."},
         {"id": "grammar", "coins": "1", "uz": "Har bir yakunlangan mashq bloki — 1 tanga.",
          "en": "Each completed exercise block — 1 coin."},
         {"id": "writing", "coins": "1", "uz": "Har bir qabul qilingan yakuniy topshiriq — 1 tanga.",

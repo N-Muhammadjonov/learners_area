@@ -184,6 +184,17 @@ async def completed_before_policy(con, user_id, module: str, content_id: str | N
             """SELECT EXISTS(SELECT 1 FROM activity_events WHERE user_id=$1
                AND type='READING_ARTICLE_COMPLETIONS' AND created_at<$3
                AND payload->>$2::text='true')""", user_id, content_id, start))
+    if module == "reading" and exercise_id == "academic":
+        # Legacy Academic submissions used one ledger entry per question group.
+        # A repeat must not collect a second reward after switching to set keys.
+        return bool(await con.fetchval(
+            """SELECT EXISTS(SELECT 1 FROM reading_assessments s
+               JOIN reading_attempts a ON a.id=s.attempt_id
+               WHERE a.user_id=$1 AND s.set_id=$2 AND a.status='completed'
+                 AND (coalesce(a.submitted_at,a.started_at)<$3 OR EXISTS(
+                      SELECT 1 FROM coin_ledger l WHERE l.user_id=$1 AND l.module='reading'
+                      AND l.activity_type='exercise' AND l.evidence_id=a.id::text)))""",
+            user_id, UUID(content_id), start))
     if module == "reading":
         return bool(await con.fetchval(
             """SELECT EXISTS(SELECT 1 FROM reading_attempts a
@@ -217,7 +228,11 @@ async def award_coin(con, user_id, event_key: str, *, module: str, activity_type
                      coins: int = 1, parent_content_id: str | None = None,
                      exercise_id: str | None = None, content_revision: str | None = None,
                      evidence_id: str | None = None, session_id=None, strict=False) -> bool:
-    """Insert one coin. A repeated event key pays nothing."""
+    """Insert a verified reward. A repeated event key pays nothing."""
+    # Listening submission already validates every assigned answer and
+    # identifies the final exam independently of course checkpoints.
+    if module == "listening" and activity_type == "exam" and exercise_id == "exam":
+        coins = 5
     if not event_key or coins < 1 or coins > 10:
         return False
     start = await policy_effective(con, strict=True) if strict else await policy_effective(con)
@@ -253,6 +268,16 @@ async def award_answers(con, user_id, event_key: str, answers, **meta) -> bool:
     if not answers_complete(answers):
         return False
     return await award_coin(con, user_id, event_key, **meta)
+
+
+async def award_academic_test(con, user_id, set_id, attempt_id, section_count, answers):
+    """The selected question set can omit an editorial item from a source group."""
+    if not set_id or section_count != 3 or len(answers) != 40:
+        return False
+    return await award_answers(
+        con, user_id, f"reading:academic:{set_id}", answers, module="reading",
+        activity_type="exam", coins=3, parent_content_id=str(set_id),
+        exercise_id="academic", evidence_id=str(attempt_id))
 
 
 async def award_vocab_milestones(con, user_id) -> int:
@@ -345,7 +370,8 @@ async def sync_listening_activities(con, user_id, source_id: str, test_id: str, 
         return
     for name, item in (status.get("activities") or {}).items():
         prior = ((previous or {}).get("activities") or {}).get(name) or {}
-        if item.get("complete") and not prior.get("complete"):
+        # The submit endpoint verifies every exam answer before paying.
+        if name != "exam" and item.get("complete") and not prior.get("complete"):
             await award_coin(con, user_id, f"listening:{source_id}:{name}", module="listening",
                              activity_type="exercise", parent_content_id=str(test_id),
                              exercise_id=name, content_revision=revision or None,

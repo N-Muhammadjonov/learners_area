@@ -1,3 +1,4 @@
+import {learningHistory} from '../shared/learning-history.js';
 import {writeDraft} from '../../js/draft-writes.js';
 import {el,button,card,navBack,link,viewRegion,post,state,safeArray,txt,label,words,uuid,missing,errMessage} from './shared.js';
 import {resourceBlocks} from '../live-classes/resources.js';
@@ -13,15 +14,14 @@ function renderHistory(ctx,host,data){
  const t=ctx.dict.writing,rows=safeArray(data.rows??data.submissions);
  const head=[navBack(ctx),el('h1',{class:'font-display text-2xl'},t.historyTitle)];
  if(!rows.length)head.push(card(el('p',{},ctx.dict.dashboard.noAttemptsYet),link('/app/writing',ctx.dict.dashboard.startWriting,'btn-primary')));
- const links=rows.map(x=>{
+ const attempts=rows.map(x=>{
   const sub=x.submission??x,p=x.prompt??{},ev=x.evaluation;
-  const description=`${p.taskType==='task1'?t.task1:t.task2} · ${t.status?.[sub.status]??sub.status} · ${sub.wordCount??0} ${ctx.dict.common.words}`;
-  const details=el('div',{class:'card p-4 flex flex-wrap items-center justify-between gap-3'},
-   el('div',{},el('p',{class:'text-sm font-medium'},p.category??''),el('p',{class:'text-xs text-ink-500'},description)),
-   ev?el('span',{class:'badge'},ctx.dict.coach.checkedBy+' RIWI'):null);
-  return link(`/app/writing/submissions/${sub.id}`,details,'block');
+  return {title:[p.taskType==='task1'?t.task1:t.task2,p.category].filter(Boolean).join(' · '),
+   date:sub.submittedAt??sub.updatedAt,result:(sub.wordCount??0)+' '+ctx.dict.common.words,
+   status:(t.status?.[sub.status]??sub.status)+(ev?' · '+ctx.dict.coach.checkedBy+' RIWI':''),
+   href:'/app/writing/submissions/'+encodeURIComponent(sub.id)};
  });
- host.replaceChildren(...head,...links);
+ host.replaceChildren(...head,learningHistory(ctx,attempts));
 }
 const fromPlan=ctx=>ctx.url.searchParams.get('fromPlan')==='1';
 const writingPracticeCopy=ctx=>ctx.locale==='uz'?{

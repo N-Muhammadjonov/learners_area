@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 28">
+ <defs>
+  <linearGradient id="summer" x1="0" y1="0" x2=".55" y2="1">
+   <stop stop-color="#e4ff8a"/><stop offset=".5" stop-color="#77c94f"/><stop offset="1" stop-color="#208160"/>
+  </linearGradient>
+  <g id="bud">
+   <path d="M0 0Q-23 1-30-17C-21-13-5-19 0 0Z" fill="url(#summer)"/>
+   <path d="M0 0Q-15-8-23-12" fill="none" stroke="#ebffb1" stroke-width=".8"/>
+  </g>
+ </defs>
+ <use href="#bud" transform="translate(38 24) rotate(18) scale(.95)"/>
+ <use href="#bud" transform="translate(37 24) scale(-1 1) rotate(6) scale(.93)"/>
+ <use href="#bud" transform="translate(31 24) rotate(-19) scale(.94)"/>
+ <use href="#bud" transform="translate(35 24) scale(-1 1) rotate(-16) scale(.68)"/>
+</svg>

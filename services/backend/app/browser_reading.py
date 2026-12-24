@@ -295,7 +295,8 @@ async def read(req, user, path, q):
         await activate_reading_schedules(con)
         if path == '/app/reading/history':
             rows = await con.fetch("""SELECT a.id,a.status,a.score,a.total_questions,a.started_at,a.submitted_at,
-                coalesce(v.title,p.title) title FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id
+                coalesce(s.title,v.title,p.title) title FROM reading_attempts a JOIN reading_passages p ON p.id=a.passage_id
+                LEFT JOIN reading_assessments s ON s.attempt_id=a.id
                 LEFT JOIN content_versions v ON v.id=a.content_version_id AND v.content_type='attempt_snapshot'
                 WHERE a.user_id=$1 ORDER BY a.started_at DESC""",uid)
             return {'rows':[{'attempt':camel({k:r[k] for k in ('id','status','score','total_questions','started_at','submitted_at')}),'passage':{'title':r['title']}} for r in rows]}
