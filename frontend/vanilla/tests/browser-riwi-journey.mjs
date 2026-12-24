@@ -60,7 +60,9 @@ async function compareState(theme,width,preference,guest=false,height=900){
       videoHeight:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().height??0,
       viewportWidth:innerWidth,viewportHeight:innerHeight,
       fit:intro?.querySelector('.riwi-throw.is-playing')?getComputedStyle(intro.querySelector('.riwi-throw.is-playing')).objectFit:'',
-      overlayBg:intro?getComputedStyle(intro).backgroundColor:'',
+      overlayBg:intro?getComputedStyle(intro).backgroundImage:'',
+      backdropSize:intro?getComputedStyle(intro).backgroundSize:'',
+      mediaBg:intro?.querySelector('video')?getComputedStyle(intro.querySelector('video')).backgroundColor:'',
       nativeWidth:intro?.querySelector('video')?.videoWidth??0,nativeHeight:intro?.querySelector('video')?.videoHeight??0,
       readyState:intro?.querySelector('video')?.readyState??0,state:intro?.dataset.video??''});
     }
@@ -139,12 +141,18 @@ async function compareState(theme,width,preference,guest=false,height=900){
   const playing= introFrames.filter(f=>f.video&&f.readyState>=2);
   assert(playing.length>0,'Decoded video frames are required');
   assert(playing.every(f=>Math.abs(f.videoWidth-f.viewportWidth)<=1&&Math.abs(f.videoHeight-f.viewportHeight)<=1&&f.fit==='contain'),'Media must fill the entire viewport without stretching/cropping the original frame');
-  assert(playing.every(f=>f.overlayBg==='rgb(240, 241, 246)'),'Matte matches all edges of the approved video in day and night');
+  assert(playing.every(f=>f.overlayBg.includes('/images/riwi/winter.webp')&&f.backdropSize==='cover'&&f.mediaBg==='rgba(0, 0, 0, 0)'),
+    'The full-viewport winter scene stays visible through the transparent player');
+  assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/images/riwi/winter.webp')&&r.decodedBodySize>0)),
+    'The winter landscape loaded successfully');
   assert(introFrames.some(f=>f.video&&f.nativeWidth===880&&f.nativeHeight===1360),'The original 880×1360 source is preserved without scaling its encoding');
   const ends=await page.evaluate(()=>window.riwiVideoEnds);
   assert(ends.some(f=>f.width===880&&f.duration>=1.45&&f.duration<=1.55&&f.time>=f.duration-.08),'Full real video naturally reaches its final frame before reveal');
   assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
-  assert.equal(await page.locator('.la-dashboard-companion img').getAttribute('src'),'/images/riwi/idle.webp');
+  const dashboardMascot=page.locator('.la-dashboard-companion img');
+  assert.equal(await dashboardMascot.getAttribute('src'),'/images/riwi/idle.webp');
+  const source=await dashboardMascot.evaluate(async img=>{await img.decode();return img.currentSrc;});
+  assert(source.endsWith('/images/riwi/idle-motion.webp'),'Dashboard loads the snowball loop');
   assert.equal(await page.locator('[data-shell-main]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   assert.equal(await page.locator('[data-module-sidebar-link="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
   assert.equal(await page.locator('[data-dock-module="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');

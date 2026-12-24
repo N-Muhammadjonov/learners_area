@@ -36,6 +36,10 @@ test('approved video is the original exact asset; fallback preserves its size an
  const mp4=await readFile(new URL('welcome.mp4',base));assert.equal(mp4.toString('ascii',4,8),'ftyp');
  const poster=await readFile(new URL('welcome-poster.webp',base));assert.equal(poster.toString('ascii',8,12),'WEBP');
  assert(poster.length<100000);
+ assert(poster[20]&0x10,'The poster must preserve alpha over the landscape');
+ const background=await readFile(new URL('winter.webp',base));
+ assert.equal(background.toString('ascii',8,12),'WEBP');
+ assert(background.length<200000);
 });
 test('original plays natively; a resize and pointerdown cannot dismiss it early',()=>{
  const f=fixture();try{
@@ -55,6 +59,15 @@ test('unsupported VP9 or decoder failure uses the same frames in H264 instead of
   emit(f.video,'error');assert.equal(f.layer.dataset.video,'fallback');assert.equal(f.layer.children[0].src,'/images/riwi/welcome-poster.webp');
  }finally{f.cleanup();}
 });
+test('VP9 decoders which drop alpha use the precomposited winter clip',()=>{
+ const f=fixture();try{
+  f.doc.createElement=()=>({getContext:()=>({drawImage(){},getImageData(){return {data:[240,241,246,255]};}})});
+  f.video.videoWidth=880;emit(f.video,'playing');
+  assert.equal(f.video.src,'/images/riwi/welcome.mp4');
+  emit(f.video,'playing');assert.equal(f.layer.dataset.video,'playing');
+  emit(f.video,'ended');assert.equal(f.bursts(),1);
+ }finally{f.cleanup();}
+});
 test('visibility pauses/resumes at the same point and never discards the entrance',()=>{
  const f=fixture(false);try{
   assert.equal(f.video.src,'/images/riwi/welcome.mp4');emit(f.video,'playing');f.video.currentTime=.5;
@@ -64,7 +77,8 @@ test('visibility pauses/resumes at the same point and never discards the entranc
 });
 test('full viewport geometry has no mobile-sized cap and uses contain instead of cover/fill',async()=>{
  const css=await readFile(new URL('../css/riwi.css',import.meta.url),'utf8');
- const rule=css.match(/\.riwi-intro \.riwi-throw\{([^}]+)\}/)?.[1];
- assert(rule);for(const property of ['inset:0','width:100%','height:100%','object-fit:contain','transform:none','background:#f0f1f6'])assert(rule.includes(property),property);
+ const rule=css.match(/\.riwi-intro \.riwi-throw,\.riwi-intro \.riwi-entry-poster\{([^}]+)\}/)?.[1];
+ assert.match(css,/\.riwi-scene\.riwi-intro\{[^}]+winter\.webp[^}]+cover/);
+ assert(rule);for(const property of ['inset:0','width:100%','height:100%','object-fit:contain','transform:none','background:transparent'])assert(rule.includes(property),property);
  assert(!/\.riwi-intro \.riwi-throw\{[^}]*width:min/.test(css));
 });

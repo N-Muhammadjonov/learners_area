@@ -202,15 +202,21 @@ body:has([data-riwi-scene="complete"]) .la-dashboard-companion{opacity:0}
 /* Keep the private document concealed until its full-screen entry has resolved.
    No alpha bleed from the underlying workspace during video or burst. */
 #root[data-riwi-entry-pending]{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-/* The approved original clip has an opaque #f0f1f6 matte. Use the same
-   matte across the entire viewport in both themes. The media element spans
-   every edge; contain preserves the full source picture and its proportions
-   even when an ultrawide desktop or portrait phone resizes during playback. */
-.riwi-scene.riwi-intro{position:fixed;inset:0;width:auto;height:auto;background:#f0f1f6;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none}
-.riwi-intro .riwi-throw{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;transform:none;object-fit:contain;object-position:center;background:#f0f1f6;opacity:1}
-.riwi-intro[data-burst] .riwi-throw{opacity:0;transition:opacity .23s ease-out}
-.riwi-intro .riwi-entry-poster{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:#f0f1f6}
+/* Match the snow line in the portrait fallback on short and wide screens.
+   The original VP9 and its poster carry their own alpha channel. */
+.riwi-scene.riwi-intro{
+ position:fixed;inset:0;width:auto;height:auto;animation:none;
+ background:#d5eaff url('/images/riwi/winter.webp') center 58% / cover no-repeat;
+}
+.riwi-intro .riwi-throw,.riwi-intro .riwi-entry-poster{
+ position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;transform:none;object-fit:contain;object-position:center;background:transparent;
+}
+.riwi-intro .riwi-throw{
+ /* Feather the outer edge of the contained 11:17 frame as the snowball fills it. */
+ mask-image:radial-gradient(ellipse min(50vw,32.35dvh) min(77.27vw,50dvh),#000 81%,transparent);
+}
+.riwi-intro[data-burst] :is(.riwi-throw,.riwi-entry-poster){opacity:0;transition:opacity .23s ease-out}
 
-/* Rendered animation is from the actual snow-free 3D mesh; the browser
-   falls back to the independently rendered poster when motion is reduced. */
+/* Both motion preferences use the same Three.js character and camera. */
 .riwi-character picture{display:block;width:100%;height:100%}

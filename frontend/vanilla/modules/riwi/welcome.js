@@ -1,10 +1,23 @@
-// The entrance uses the supplied approved video, not a recreated mascot.
-// Both encodings contain the same complete 880 × 1360 source frames.
+// The approved VP9 uses alpha. The H.264 fallback composites the same
+// 89 frames over the centre of the landscape for opaque decoders.
 const WEBM='/images/riwi/welcome.webm';
 const MP4='/images/riwi/welcome.mp4';
 const POSTER='/images/riwi/welcome-poster.webp';
 export function welcomeSources(video){
  return video.canPlayType?.('video/webm; codecs="vp9"')?[WEBM,MP4]:[MP4,WEBM];
+}
+
+// Some browsers report VP9 support but discard transparency. During the
+// opening second the top left pixel of the original is always transparent.
+function missingAlpha(video){
+ if(video.currentTime>=1||!video.videoWidth)return false;
+ try{
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=1;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(video,0,0,1,1,0,0,1,1);
+  return ctx.getImageData(0,0,1,1).data[3]===255;
+ }catch{return false;}
 }
 
 export function snowWelcome(signal,burst,onEnd){
@@ -87,6 +100,7 @@ export function snowWelcome(signal,burst,onEnd){
  });
  video.addEventListener('playing',()=>{
   if(finished||posterOnly||document.hidden){video.pause();return;}
+  if(!started&&sources[index]===WEBM&&missingAlpha(video)){startNext();return;}
   started=true;clearTimers();layer.dataset.video='playing';
   video.classList.add('is-playing');
   // Preserve natural playback (even when the viewport changes). Only a
