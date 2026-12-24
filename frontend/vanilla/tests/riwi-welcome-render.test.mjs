@@ -11,7 +11,7 @@ class Element extends EventTarget{
  setAttribute(k,v){this.attrs.set(k,v);}
  removeAttribute(k){this.attrs.delete(k);if(k==='src')this.src='';}
  hasAttribute(k){return this.attrs.has(k);}
- canPlayType(){return this.vp9===false?'':'probably';}
+ canPlayType(type){return type.includes('vp9')===this.vp9?'probably':'';}
  play(){this.playCount++;return Promise.resolve();}
  pause(){this.pauseCount++;}
  load(){}
@@ -40,6 +40,15 @@ test('approved video is the original exact asset; fallback preserves its size an
  const background=await readFile(new URL('winter.webp',base));
  assert.equal(background.toString('ascii',8,12),'WEBP');
  assert(background.length<200000);
+});
+test('Full HD takes priority when both codecs are available on desktop',async()=>{
+ const src=welcomeSources({canPlayType:()=>'probably'});
+ assert.deepEqual(src,['/images/riwi/welcome.mp4','/images/riwi/welcome.webm']);
+ const clip=await readFile(new URL('../images/riwi/welcome.mp4',import.meta.url));
+ const avc=clip.indexOf('avc1',clip.indexOf('stsd'));
+ assert(avc>0);
+ assert.equal(clip.readUInt16BE(avc+28),1920);
+ assert.equal(clip.readUInt16BE(avc+30),1080);
 });
 test('original plays natively; a resize and pointerdown cannot dismiss it early',()=>{
  const f=fixture();try{
@@ -75,7 +84,7 @@ test('visibility pauses/resumes at the same point and never discards the entranc
   f.doc.hidden=false;emit(f.doc,'visibilitychange');assert(f.video.playCount>=2);assert.equal(f.video.currentTime,.5);
  }finally{f.cleanup();}
 });
-test('full viewport geometry has no mobile-sized cap and uses contain instead of cover/fill',async()=>{
+test('portrait video and poster keep the complete frame and the HD edit preserves its action area',async()=>{
  const css=await readFile(new URL('../css/riwi.css',import.meta.url),'utf8');
  const rule=css.match(/\.riwi-intro \.riwi-throw,\.riwi-intro \.riwi-entry-poster\{([^}]+)\}/)?.[1];
  assert.match(css,/\.riwi-scene\.riwi-intro\{[^}]+winter\.webp[^}]+cover/);

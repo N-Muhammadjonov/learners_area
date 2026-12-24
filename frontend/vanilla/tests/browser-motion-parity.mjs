@@ -57,7 +57,8 @@ async function compareState(theme,width,preference){
   const companion=await css('.la-dashboard-companion',['display','visibility']);
   assert.equal(await page.locator(selector).getAttribute('src'),'/images/riwi/idle.webp');
   const current=await page.locator(selector).evaluate(img=>img.currentSrc);
-  assert(current.endsWith(preference==='reduce'?'/idle.webp':'/idle-motion.webp'));
+  if(preference==='reduce')assert(current.endsWith('/idle.webp'));
+  else assert.match(current,/\/idle-motion\.(avif|webp)$/);
   const dock=page.locator('[data-module-dock]');
   const dockListening=dock.locator('[data-dock-module="listening"]');
   await dockListening.scrollIntoViewIfNeeded();

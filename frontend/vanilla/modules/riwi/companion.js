@@ -14,9 +14,17 @@ export function companion({entry=false,live=false}={}){
   motion.media='(prefers-reduced-motion: no-preference)';
   motion.type='image/webp';
   motion.srcset='/images/riwi/idle-motion.webp';
-  picture.append(motion,image);
+  // Put both candidates in the picture before the browser picks a resource.
+  const hd=document.createElement('source');
+  hd.media=motion.media;
+  hd.type='image/avif';
+  hd.srcset='/images/riwi/idle-motion.avif';
+  picture.append(hd,motion,image);
   // A decoder/network failure must never result in a broken mascot.
-  image.addEventListener('error',()=>motion.remove(),{once:true});
+  image.addEventListener('error',()=>{
+   if(image.currentSrc.endsWith('/idle-motion.avif'))hd.remove();
+   else{hd.remove();motion.remove();}
+  });
   host.append(picture);
  }else host.append(image);
  return host;

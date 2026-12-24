@@ -1,13 +1,15 @@
 /**
  * Offline export only. Use Node 22+, esbuild 0.25.11, sharp 0.34.5,
- * playwright-core 1.51.1, Chromium and three 0.188.0 in a scratch directory.
+ * playwright-core 1.51.1, Chromium, FFmpeg 7 with libaom and three 0.188.0.
  * Run node render-snowball.mjs <unpacked interactive-threejs-character-animation-2> <output>
  * The original geometry and baked occlusion stay outside the browser bundle.
  */
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const [source, output] = process.argv.slice(2);
@@ -53,13 +55,17 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_EXECUTABLE || '/usr/bin/chromium',
   args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
 });
-let poster;
+const temp = await mkdtemp(path.join(tmpdir(),'riwi-hd-'));
+let poster, hd;
 try {
   const page = await browser.newPage();
   await page.addScriptTag({content:result.outputFiles[0].text});
-  for (const frame of ids) {
+  for (let frame=0; frame<length; frame+=2) {
     const png = Buffer.from(await page.evaluate(n => window.draw(n),frame),'base64');
     poster ??= png;
+    const name = String(frame/2).padStart(3,'0')+'.png';
+    await sharp(png).resize(1080).png({compressionLevel:1}).toFile(path.join(temp,name));
+    if (!ids.includes(frame)) continue;
     const pixels = await sharp(png).resize(640).ensureAlpha().raw().toBuffer();
     // Quantize just the edge coverage. Invisible RGB otherwise wastes delta frames.
     for (let i=3; i<pixels.length; i+=4) {
@@ -68,18 +74,28 @@ try {
     }
     frames.push(pixels);
   }
+  // AVIF keeps 12 fps for the whole loop and encodes a separate alpha plane.
+  execFileSync('ffmpeg', [
+    '-v','error','-framerate','12','-i','%03d.png',
+    '-filter_complex','[0:v]split=2[main][matte];[main]format=yuv420p[color];[matte]alphaextract,format=gray[alpha]',
+    '-map','[color]','-map','[alpha]','-c:v','libaom-av1','-cpu-used','5',
+    '-row-mt','1','-threads','3','-crf:v:0','33','-crf:v:1','36',
+    '-b:v','0','-g','90','-loop','0','idle-motion.avif',
+  ], {cwd:temp});
+  hd = await readFile(path.join(temp,'idle-motion.avif'));
 } finally {
   await browser.close();
+  await rm(temp,{recursive:true,force:true});
 }
 
 const raw = {width:640, height:640*frames.length, channels:4, pageHeight:640};
 const loop = await sharp(Buffer.concat(frames),{raw}).webp({quality:46,effort:5,delay,loop:0}).toBuffer();
 const idle = await sharp(poster).resize(640).webp({quality:94,effort:6}).toBuffer();
 const companion = await sharp(poster).resize(1000).webp({quality:91,effort:6}).toBuffer();
-if (loop.length>1_000_000 || Math.max(idle.length,companion.length)>100_000) {
+if (hd.length>=loop.length || loop.length>1_000_000 || Math.max(idle.length,companion.length)>100_000) {
   throw Error('Recheck encoder settings against the RIWI asset budgets');
 }
 await mkdir(output,{recursive:true});
-for (const [name,data] of Object.entries({'idle-motion.webp':loop,'idle.webp':idle,'companion.webp':companion})) {
+for (const [name,data] of Object.entries({'idle-motion.avif':hd,'idle-motion.webp':loop,'idle.webp':idle,'companion.webp':companion})) {
   await writeFile(path.join(output,name),data);
 }

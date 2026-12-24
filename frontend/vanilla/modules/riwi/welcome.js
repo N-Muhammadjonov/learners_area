@@ -1,10 +1,13 @@
-// The approved VP9 uses alpha. The H.264 fallback composites the same
-// 89 frames over the centre of the landscape for opaque decoders.
+// Both sources contain the same 89 frames. Portrait screens can retain
+// the original 1360px-high transparent clip. The landscape edit is 1080p.
 const WEBM='/images/riwi/welcome.webm';
 const MP4='/images/riwi/welcome.mp4';
 const POSTER='/images/riwi/welcome-poster.webp';
 export function welcomeSources(video){
- return video.canPlayType?.('video/webm; codecs="vp9"')?[WEBM,MP4]:[MP4,WEBM];
+ const vp9=video.canPlayType?.('video/webm; codecs="vp9"');
+ const hd=video.canPlayType?.('video/mp4; codecs="avc1.640032"');
+ const portrait=globalThis.matchMedia?.('(max-aspect-ratio: 11/17)').matches;
+ return vp9&&(portrait||!hd)?[WEBM,MP4]:[MP4,WEBM];
 }
 
 // Some browsers report VP9 support but discard transparency. During the
@@ -71,6 +74,7 @@ export function snowWelcome(signal,burst,onEnd){
   resumeAt=Math.max(resumeAt,Number.isFinite(video.currentTime)?video.currentTime:0);
   if(++index>=sources.length){showPoster();return;}
   const token=++attempt;started=false;clearTimers();
+  layer.dataset.format=sources[index]===MP4?'fullhd':'portrait';
   video.pause();video.src=sources[index];layer.dataset.video='loading';
   if(!document.hidden)play(token);
  }

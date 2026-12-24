@@ -80,3 +80,15 @@ test('articulated animation is transparent, high-density and multi-frame within 
  assert(count>=70,'Keep the hand wave and both tosses');
  assert(duration>=7300&&duration<=7400,'One complete wave and two catches');
 });
+
+test('the 1080px companion is an alpha AVIF sequence smaller than the WebP fallback',async()=>{
+ const base=new URL('../images/riwi/',import.meta.url);
+ const hd=await readFile(new URL('idle-motion.avif',base));
+ assert.equal(hd.toString('ascii',4,12),'ftypavis');
+ assert(hd.includes('urn:mpeg:mpegB:cicp:systems:auxiliary:alpha'));
+ const ispe=hd.indexOf('ispe');
+ assert(ispe>0);
+ assert.equal(hd.readUInt32BE(ispe+8),1080);
+ assert.equal(hd.readUInt32BE(ispe+12),1080);
+ assert(hd.length<(await stat(new URL('idle-motion.webp',base))).size);
+});
