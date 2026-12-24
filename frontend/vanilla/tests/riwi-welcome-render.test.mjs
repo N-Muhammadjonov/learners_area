@@ -47,7 +47,7 @@ test('original plays natively; a resize and pointerdown cannot dismiss it early'
   assert.equal(f.video.playsInline,true);emit(f.video,'playing');
   globalThis.innerWidth=680;globalThis.innerHeight=440;emit(f.doc,'pointerdown');emit(f.doc,'resize');
   assert.equal(f.ended(),0);assert.equal(f.layer.dataset.video,'playing');
-  emit(f.video,'ended');assert(f.layer.hasAttribute('data-burst'));assert.equal(f.bursts(),1);
+  emit(f.video,'ended');assert.equal(f.layer.dataset.video,'ended');assert(f.layer.hasAttribute('data-burst'));assert.equal(f.bursts(),1);
   f.scope.abort();assert.equal(f.ended(),1);
  }finally{f.cleanup();}
 });

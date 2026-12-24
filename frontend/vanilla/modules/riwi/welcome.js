@@ -51,6 +51,7 @@ export function snowWelcome(signal,burst,onEnd){
  function finish(){
   if(finished||layer.hasAttribute('data-burst'))return;
   clearTimers();
+  if(!posterOnly)layer.dataset.video='ended';
   layer.setAttribute('data-burst','');
   burst(layer,innerWidth*.5,innerHeight*.48,true);
   deadline=setTimeout(dispose,660);
