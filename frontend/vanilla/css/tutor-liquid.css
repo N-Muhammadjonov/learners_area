@@ -57,8 +57,7 @@ html[data-theme=day] .la-tutor-sky{
 }
 html[data-theme=day] .la-tutor-sky::before{mix-blend-mode:overlay;filter:saturate(1.24)}
 html[data-theme=day] .la-tutor-sky::after{background:radial-gradient(ellipse 47% 14% at 46% 22%,#ffffffdc,transparent 96%),radial-gradient(ellipse 31% 16% at 67% 58%,#fff4fdcb,transparent 87%),radial-gradient(ellipse 29% 18% at 27% 52%,#8fdfff9e,transparent),radial-gradient(ellipse 48% 13% at 31% 75%,#b7a4ff9e,transparent)}
-#root [data-dock-shell][data-workspace-skill=leaderboard]>.la-tutor-sky{display:none}
-html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill=leaderboard]) [data-shell-main]{background:transparent}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]{background:transparent}
 html[data-theme] #root :is([data-ui-system][data-dock-shell],[data-focus-workspace][data-ui-system]) :is([data-workspace-header],.module-sidebar){
  background:var(--tutor-pool);border-color:var(--tutor-edge)!important;
  box-shadow:var(--tutor-depth);
@@ -70,11 +69,26 @@ html[data-theme] #root :is([data-ui-system][data-dock-shell],[data-focus-workspa
 html[data-theme] #root [data-dock-shell] .module-sidebar__links a{
  border-radius:19px;color:var(--tutor-ink);border:1px solid transparent;min-height:46px;
 }
-html[data-theme] #root [data-dock-shell] .module-sidebar__links a:is(:hover,[aria-current=page]){
+html[data-theme] #root [data-dock-shell] .module-sidebar__links a:is(:hover,:focus-visible,[aria-current=page]){
  background:var(--tutor-selected);color:var(--tutor-selected-ink);box-shadow:var(--tutor-depth);border-color:var(--tutor-edge);
 }
 html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork--prism{
  width:38px;height:38px;padding:0;background:none;border:0;box-shadow:none;filter:drop-shadow(0 3px 3px #23364e45);
+}
+@media(hover:hover){
+ html[data-theme] #root [data-dock-shell] .module-sidebar__links a{
+  transition:transform .24s ease,box-shadow .24s ease;
+ }
+ html[data-theme] #root [data-dock-shell] .module-sidebar__links a>.dock-artwork{
+  transition:transform .4s cubic-bezier(.19,.9,.24,1.6);
+ }
+ html[data-theme] #root [data-dock-shell] .module-sidebar__links a:is(:hover,:focus-visible){
+  position:relative;z-index:1;transform:translateY(-2px) scale(1.015);
+  box-shadow:var(--tutor-depth),0 6px 12px -5px #09235675;
+ }
+ html[data-theme] #root [data-dock-shell] .module-sidebar__links a:is(:hover,:focus-visible)>.dock-artwork{
+  transform:translateY(-1px) scale(1.12) rotate(-5deg);
+ }
 }
 html[data-theme] #root [data-dock-shell] .module-dock__icon--reference .dock-artwork--prism{
  filter:drop-shadow(0 4px 4px #0a214a45);
@@ -83,6 +97,7 @@ html[data-theme] #root [data-dock-shell] .module-dock::before{
  background:var(--tutor-pool);border-color:var(--tutor-edge)!important;
  box-shadow:var(--tutor-depth),0 15px 26px -10px #184a8d5c;border-radius:28px;
 }
+html[data-theme] #root [data-ui-system][data-dock-shell] .coin-ranking-board,
 html[data-theme] #root [data-ui-system][data-dock-shell]:not([data-workspace-skill=leaderboard])
  :is(.la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-stats]>*,[data-dashboard-content]>.card,[data-ui-card=module],.card,[data-ui-card=statistics]):not(:where(
  [data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *,[data-cd-exam] *,[data-retention-workspace] *,
@@ -136,7 +151,7 @@ html[data-theme] #root [data-dock-shell] [data-dashboard-skills] .la-skill-short
    Override those only at the Tutor chrome boundary. Detached reading/listening
    frames share the topbar; exam content is not restyled. */
 html[data-theme]:not([data-study-focus=on]):not([data-retention-focus=on]) #root
- [data-dock-shell]:not([data-workspace-skill=leaderboard]) :is([data-dock-workspace],[data-shell-main]){
+ [data-dock-shell] :is([data-dock-workspace],[data-shell-main]){
  background:transparent!important;background-image:none!important;
 }
 html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]) [data-shell-topbar] :is(

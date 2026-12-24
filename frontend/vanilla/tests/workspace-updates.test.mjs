@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup,tick,ID} from './staff-final30/harness.mjs';
+import {mountSequenceDashboard,mountSequenceAssignments,SEQUENCE_API,ASSIGNMENTS_PATH} from '../modules/study-plan/sequence-view.js';
 import {moduleLayout} from '../modules/shell/module-layout.js';
 import {mountGeneral} from '../modules/reading/general.js';
 import {learningHistory,periodStart} from '../modules/shared/learning-history.js';
@@ -92,6 +93,8 @@ test('reward badges distinguish tests from drills and stay off history pages',()
    const badges=h.qa('[data-coin-reward-for]');
    assert.equal(badges.length,Number(!!amount),route);
    if(amount)assert.ok(badges[0].textContent.includes('+'+amount));
+   if(route==='reading/academic')assert.equal(badges[0].lastChild.textContent,
+    '+3 har bir to‘liq bajarilgan Academic Reading testi uchun');
    assert.equal(h.q('[data-module-section=history]').textContent,'Tarix');
   }finally{h.dispose();}
  }
@@ -127,4 +130,37 @@ test('General Reading filters the complete library without replacing the form or
   h.click(h.q('[data-reading-search-clear]'));
   assert.equal(h.qa('[data-passage]:not([hidden])').length,2);assert.equal(h.calls.length,1);
  }finally{h.dispose();}
+});
+
+test('the plan meter and weekday links follow projected dates, including skipped days and locked tasks',async()=>{
+ const plan={state:'active',currentDay:3,completedDays:2,totalDays:7,today:'2026-12-24',
+  days:[21,22,24,25,26,28,29].map((date,i)=>({
+   day:i+1,date:'2026-12-'+date,minutes:120,status:i<2?'completed':i===2?'active':'locked',
+   tasks:['grammar','reading','listening','writing','speaking','vocabulary'].map((kind,slot)=>({
+    title:kind,kind,slot,minutes:20,status:i<2?'completed':i===2?'ready':'locked',
+    href:i===2?'/app/'+kind:null,
+   })),
+  }))};
+ const h=setup({role:'student',path:'/app'});
+ try{
+  h.stub({[SEQUENCE_API]:plan});
+  mountSequenceDashboard(h.ctx,h.ctx.root);await tick();
+  const meter=h.q('.sequence-meter');
+  assert.equal(meter.getAttribute('aria-valuenow'),'3');
+  assert.equal(meter.getAttribute('aria-valuemax'),'7');
+  assert.equal(h.qa('.sequence-week>*').length,7);
+  assert.equal(h.qa('.sequence-week a').length,3);
+  assert.equal(h.qa('.sequence-week [data-plan-state=completed]').length,2);
+  assert.equal(h.q('.sequence-week [aria-current=date]').textContent,'Thu');
+  assert.equal(h.q('.sequence-week a').getAttribute('href'),ASSIGNMENTS_PATH+'-day-1');
+  assert.equal(h.q('[data-dashboard-plan-open]').getAttribute('href'),ASSIGNMENTS_PATH);
+ }finally{h.dispose();}
+ for(const [day,expected] of [[1,1],[6,3],[99,3]]){
+  const a=setup({role:'student',path:ASSIGNMENTS_PATH+'-day-'+day});
+  try{
+   a.stub({[SEQUENCE_API]:plan});
+   mountSequenceAssignments(a.ctx,a.ctx.root);await tick();
+   assert.equal(a.q('[data-sequence-day][aria-pressed=true]').dataset.sequenceDay,String(expected));
+  }finally{a.dispose();}
+ }
 });
