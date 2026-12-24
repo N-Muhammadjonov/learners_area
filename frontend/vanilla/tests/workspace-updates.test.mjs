@@ -35,6 +35,13 @@ test('season selection is owner-only, clears on practice and follows saved setti
    h.click(h.q('[data-season-choice='+season+']'));await tick();
    assert.equal(h.qa('.la-weather').length,season==='off'?0:1);
    assert.equal(h.qa('.la-penguin').length,season==='winter'?1:0);
+   if(season!=='off'){
+    const layer=h.q('.la-weather');
+    assert.equal(layer.parentElement,root);
+    assert.equal(layer.getAttribute('aria-hidden'),'true');
+    assert.equal(layer.querySelectorAll('.la-season-art').length,
+     season==='winter'?0:season==='summer'?3:13);
+   }
    assert.equal(h.q('[aria-pressed=true]').dataset.seasonChoice,season);
    update(url('speaking/practice'));assert.equal(h.q('.la-weather'),null);
    update(url('writing'));
@@ -60,7 +67,7 @@ test('a learner receives owner changes on the next poll without interrupting pra
   assert.equal(seasonPanel(h.ctx),null);
   assert.equal(h.q('.la-weather'),null);
   season='winter';poll();await tick();
-  assert(h.q('.la-tutor-sky .la-weather'));
+  assert.equal(h.q('.la-weather').parentElement,h.ctx.root);
   assert(h.q('.la-penguin'));
   update(url('reading/attempts/x'));
   const count=h.calls.length;

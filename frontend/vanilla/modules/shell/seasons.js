@@ -62,10 +62,8 @@ function decorate(host,season){
    piece.append(art);layer.append(piece);
   }
  }
- // The intermittent, pointer-transparent artwork stays visible over opaque cards.
- // Continuous snow sits behind them so reading is comfortable.
- const sky=host.querySelector('.la-tutor-sky');
- (season==='winter'&&sky?sky:host).append(layer);
+ // Keep every season above the opaque panels, outside scrolling content.
+ host.append(layer);
 }
 
 export function bindSeasons(ctx,host){
