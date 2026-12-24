@@ -340,13 +340,17 @@ function taskList(ctx, day, saveWritingAnswer, drafts) {
         statusLabel(ctx,task.status)))));
 }
 
+function weekdays(ctx) {
+  return text(ctx,
+    ['Du','Se','Ch','Pa','Ju','Sh','Ya'],
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+}
+
 function calendar(ctx, data, state, saveWritingAnswer) {
   const selected = state.selectedDay ?? data.currentDay;
   const host = h('div', {class:'sequence-detail'});
   const buttons = [];
-  const labels = text(ctx,
-    ['Du','Se','Ch','Pa','Ju','Sh','Ya'],
-    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  const labels = weekdays(ctx);
   const headers = labels.map(name=>h('span',{class:'sequence-weekday'},name));
   const startDay = new Date(data.days[0].date+'T00:00:00Z').getUTCDay();
   const offset = (startDay + 6)%7;
@@ -425,6 +429,7 @@ export function mountSequenceAssignments(ctx, root) {
   if (!['student','owner'].includes(ctx.session?.user?.role)) return;
   stylesheet();
   const state = {data:null,selectedDay:null,selectedDuration:TOTAL_DAYS,pending:false,confirming:false,error:null,writingDrafts:new Map()};
+  const requestedDay=Number(ctx.url?.hash?.match(/^#study-plan-30-day-([1-9]\d?)$/)?.[1]);
   const panel = h('section',{class:'sequence-section','data-study-plan-30':'',
     id:'study-plan-30','aria-label':text(ctx,'O‘quv rejasi','Learning plan')});
   root.append(panel);
@@ -568,7 +573,10 @@ export function mountSequenceAssignments(ctx, root) {
     try {
       const next=validateSequence(await loadSequence(ctx.signal));
       if (ctx.signal.aborted) return;
-      state.data=next;state.selectedDay=state.writingDrafts.size&&state.selectedDay?state.selectedDay:next.currentDay??null;
+      const requested=!state.data && next.days?.find(day=>day.day===requestedDay&&day.status!=='locked');
+      state.data=next;
+      state.selectedDay=state.writingDrafts.size&&state.selectedDay?state.selectedDay:
+        requested?.day??next.currentDay??null;
       if (next.state==='active' || next.state==='completed') state.selectedDuration=next.totalDays;
       state.confirming=false;
     } catch (error) {
@@ -606,7 +614,7 @@ export function mountSequenceAssignments(ctx, root) {
 
   paint();
   void load();
-  if (ctx.url?.hash === '#study-plan-30') {
+  if (ctx.url?.hash === '#study-plan-30' || requestedDay) {
     const reveal = () => {
       if (!ctx.signal.aborted && panel.isConnected) panel.scrollIntoView?.({block:'start'});
     };
@@ -620,6 +628,53 @@ export function mountSequenceAssignments(ctx, root) {
     document.removeEventListener('visibilitychange', onVisibility), {once:true});
   ctx.onResume?.(refreshQuietly);
   return {refresh:()=>void load()};
+}
+
+// The dial shows the current day in its center. The arc and native progress
+// both count only days completed on the server, including rescheduled days.
+function dashboardMeter(ctx,data) {
+  const current=data.state==='completed'?data.totalDays:data.currentDay;
+  const fraction=data.completedDays/data.totalDays;
+  const arc=104*Math.PI;
+  const circle={cx:62,cy:62,r:52,fill:'none','stroke-width':10};
+  const label=text(ctx,'Yakunlangan kunlar','Completed days');
+  return h('div',{class:'sequence-meter',title:label+' · '+data.completedDays+' / '+data.totalDays},
+    h('progress',{class:'sr-only',max:data.totalDays,value:data.completedDays,'aria-label':label}),
+    h('svg',{viewBox:'0 0 124 124','aria-hidden':'true'},
+      h('defs',{},h('linearGradient',{id:'sequence-tint',x1:0,y1:0,x2:1,y2:.8},
+        h('stop',{'stop-color':'#38c5fc'}),h('stop',{offset:.65,'stop-color':'#445cfb'}),
+        h('stop',{offset:1,'stop-color':'#8466ff'}))),
+      h('circle',{...circle,stroke:'currentColor',opacity:.12}),
+      h('circle',{...circle,transform:'rotate(-90 62 62)',stroke:'url(#sequence-tint)',
+        'stroke-linecap':'round','stroke-dasharray':arc,'stroke-dashoffset':arc*(1-fraction)}),
+      h('g',{stroke:'currentColor','stroke-width':.9,opacity:.29},
+        Array.from({length:60},(_,i)=>h('path',{transform:'rotate('+i*6+' 62 62)',d:i%5?'M62 19v2':'M62 19v4'}))),
+      h('circle',{cx:62,cy:10,r:3,transform:'rotate('+360*fraction+' 62 62)',fill:'white'})),
+    h('div',{},h('span',{class:'sr-only'},text(ctx,'Kun ','Day ')),h('strong',{},current),
+      h('small',{},' / '+data.totalDays,h('span',{'aria-hidden':'true'},text(ctx,' kun',' days')))));
+}
+
+function dashboardWeek(ctx,data) {
+  const active=data.days[data.currentDay-1];
+  const monday=new Date(active.date+'T00:00:00Z');
+  if(!Number.isFinite(monday.getTime()))return null;
+  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+  return h('div',{class:'sequence-week'},weekdays(ctx).map((label,i)=>{
+    const date=new Date(monday);
+    date.setUTCDate(date.getUTCDate()+i);
+    const key=date.toISOString().slice(0,10);
+    const day=data.days.find(row=>row.date===key);
+    const completed=day?.status==='completed';
+    const open=completed||day?.status==='active';
+    const status=day?' · '+statusLabel(ctx,open&&!completed?'ready':day.status):'';
+    const description=dateLabel(ctx,key)+status;
+    return h(open?'a':'span',{href:open?ASSIGNMENTS_PATH+'-day-'+day.day:null,
+      'aria-label':description,title:description,'data-plan-state':day?.status,
+      'aria-current':key===data.today?'date':null},
+      label,h('i',{'aria-hidden':'true'},completed?h('svg',{viewBox:'0 0 16 16',width:14,height:14},
+        h('path',{d:'m3 8 3 3 7-7',fill:'none',stroke:'currentColor','stroke-width':2.4,
+          'stroke-linejoin':'round','stroke-linecap':'round'})):null));
+  }));
 }
 
 export function mountSequenceDashboard(ctx, root, dailyHost=null) {
@@ -658,33 +713,32 @@ export function mountSequenceDashboard(ctx, root, dailyHost=null) {
         h('p',{role:'status',class:'sequence-subtitle'},ctx.dict.common.loading));
       return;
     }
-    const title=['active','completed'].includes(data.state)
-      ? text(ctx,data.totalDays+' kunlik reja',data.totalDays+'-day plan')
-      : text(ctx,'7 yoki 30 kunlik reja','7- or 30-day plan');
-    const description=data.state==='level_required'?
-      text(ctx,'Avval darajani belgilang','Set your level first'):
-      data.state==='available'?
-        text(ctx,'Reja yaratishga tayyor','Ready to create your plan'):
-        data.state==='completed'?
-          text(ctx,'Barcha '+data.totalDays+' kun bajarildi','All '+data.totalDays+' days complete'):
-          text(ctx,'Kun ','Day ')+data.currentDay+' / '+data.totalDays;
-    const progress=Number.isInteger(data.completedDays)?
-      h('progress',{max:data.totalDays,value:data.completedDays,
-        'aria-label':text(ctx,'Yakunlangan kunlar','Completed days')}):null;
+    if (data.state==='available'||data.state==='level_required') {
+      panel.replaceChildren(
+        h('h2',{},text(ctx,'7 yoki 30 kunlik reja','7- or 30-day plan')),
+        h('p',{class:'sequence-subtitle'},data.state==='level_required'
+          ? text(ctx,'Avval darajani belgilang','Set your level first')
+          : text(ctx,'Reja yaratishga tayyor','Ready to create your plan')),
+        h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-dashboard-link',
+          'data-dashboard-plan-open':''},text(ctx,'Reja tuzish','Create plan')));
+      return;
+    }
     const tasks=dailyTasks(data);
     if(dailyHost&&tasks){dailyHost.replaceChildren(tasks);dailyHost.hidden=false;}
-    panel.replaceChildren(...[
+    const open=text(ctx,'Bugungi rejani ochish','Open today’s plan');
+    panel.replaceChildren(
       h('div',{class:'sequence-dashboard-heading'},
-        h('div',{},h('h2',{},title),h('p',{class:'sequence-subtitle'},description)),
-        h('span',{class:'sequence-dashboard-number','aria-hidden':'true'},
-          data.state==='active'?String(data.currentDay):data.state==='completed'?String(data.totalDays):'—')),
-      progress, dailyHost?null:tasks,
-      h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-dashboard-link',
-        'data-dashboard-plan-open':''},
-        ['available','level_required'].includes(data.state)
-          ? text(ctx,'Reja tuzish','Create plan')
-          : text(ctx,'Bugungi rejani ochish →','Open today’s plan →')),
-    ].filter(Boolean));
+        h('h2',{},text(ctx,data.totalDays+' kunlik reja',data.totalDays+'-day plan'),
+          data.state==='completed'?h('span',{'aria-label':text(ctx,'Yakunlangan','Completed')},' ✓'):null),
+        h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-open','data-dashboard-plan-open':'',
+          title:open,'aria-label':open},h('span',{class:'sr-only'},open+' →'),
+          h('svg',{width:18,height:18,viewBox:'0 0 24 24','aria-hidden':'true'},
+          h('path',{d:'M5 12h14m-6-6 6 6-6 6',stroke:'currentColor',fill:'none',
+            'stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'})))),
+      dashboardMeter(ctx,data));
+    const week=dashboardWeek(ctx,data);
+    if(week)panel.append(week);
+    if(!dailyHost&&tasks)panel.append(tasks);
   }
   async function load() {
     const ticket=++generation;

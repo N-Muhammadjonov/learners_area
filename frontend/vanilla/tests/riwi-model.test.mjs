@@ -70,16 +70,34 @@ test('articulated animation is transparent, high-density and multi-frame within 
  assert(raw.length>10000&&raw.length<=1000000);
  assert.equal(raw[20]&0x12,0x12,'Alpha and animation flags are required');
  assert.equal(raw.readUIntLE(24,3)+1,640);assert.equal(raw.readUIntLE(27,3)+1,640);
- let count=0,duration=0,offset=12;
+ const delays=[];let offset=12;
  while(offset+8<=raw.length){
   const name=raw.toString('ascii',offset,offset+4),size=raw.readUInt32LE(offset+4);
   if(name==='ANIM')assert.equal(raw.readUInt16LE(offset+12),0,'The loop repeats indefinitely');
-  if(name==='ANMF'){count++;duration+=raw.readUIntLE(offset+20,3);}
+  if(name==='ANMF')delays.push(raw.readUIntLE(offset+20,3));
   offset+=8+size+(size%2);
  }
- assert(count>=70,'Keep the hand wave and both tosses');
- assert(duration>=7300&&duration<=7400,'One complete wave and two catches');
+ assert(delays.length>=70,'Keep the hand wave and both tosses');
+ checkTiming(delays);
 });
+
+function checkTiming(delays){
+ const duration=delays.reduce((sum,ms)=>sum+ms,0);
+ assert(duration>=5350&&duration<=5500,'Preserve the full wave and two quick catches');
+ assert(delays.slice(0,16).every(ms=>ms>=82&&ms<=84),'The greeting stays at 12 fps');
+ // Two unbroken flights, separated by a relaxed hold. WebP coalesces still frames.
+ const flights=[];
+ let airborne=false;
+ for(const ms of delays){
+  if(ms<36){
+   if(!airborne)flights.push(0);
+   flights[flights.length-1]+=ms;
+  }
+  airborne=ms<36;
+ }
+ assert.equal(flights.length,2);
+ assert(flights.every(ms=>ms>=400&&ms<=430));
+}
 
 test('the 1080px companion is an alpha AVIF sequence smaller than the WebP fallback',async()=>{
  const base=new URL('../images/riwi/',import.meta.url);
@@ -91,4 +109,20 @@ test('the 1080px companion is an alpha AVIF sequence smaller than the WebP fallb
  assert.equal(hd.readUInt32BE(ispe+8),1080);
  assert.equal(hd.readUInt32BE(ispe+12),1080);
  assert(hd.length<(await stat(new URL('idle-motion.webp',base))).size);
+ // AVIF color and alpha must change in sync through each release and catch.
+ const tracks=[];
+ for(let pos=hd.indexOf('stts');pos!==-1;pos=hd.indexOf('stts',pos+4)){
+  const scale=hd.readUInt32BE(hd.lastIndexOf('mdhd',pos)+16);
+  const samples=[];
+  for(let i=0;i<hd.readUInt32BE(pos+8);i++){
+   const count=hd.readUInt32BE(pos+12+i*8);
+   const ticks=hd.readUInt32BE(pos+16+i*8);
+   samples.push(...Array(count).fill(ticks*1000/scale));
+  }
+  assert.equal(samples.length,88);
+  checkTiming(samples);
+  tracks.push(samples);
+ }
+ assert.equal(tracks.length,2);
+ assert.deepEqual(tracks[0],tracks[1]);
 });

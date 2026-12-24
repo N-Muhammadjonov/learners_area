@@ -71,8 +71,12 @@ html[data-theme] #root [data-ui-system][data-season] :is(
 
  background:url("/images/seasons/frost.svg") center -5px / 320px 13px repeat-x;
 }
+/* Put the rim between the glass and the moving icons. Raise the dock above
+   falling flakes only while a shortcut is being pointed at or focused. */
+[data-season] .module-dock__glass,[data-season] .module-dock>.module-nav-switch{position:relative;z-index:1}
+[data-season] .module-dock:has(:is(.module-dock__item,.module-nav-switch):is(:hover,:focus-visible)){z-index:52}
 [data-season] .module-dock::after{
- content:"";position:absolute;pointer-events:none;inset:auto 0 0;height:calc(var(--dock-size) + 24px);
+ content:"";position:absolute;z-index:0;pointer-events:none;inset:auto 0 0;height:calc(var(--dock-size) + 24px);
  border-radius:28px;background:var(--season-emblem) 91% top/38px 18px no-repeat;
 }
 [data-season=winter] .module-dock::after{
