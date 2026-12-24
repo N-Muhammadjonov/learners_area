@@ -69,7 +69,7 @@ export const RIWI_I18N = {
     "riwi.chat.conversation": "RIWI bilan suhbat",
     "riwi.chat.message": "Xabaringiz",
     "riwi.chat.placeholder": "RIWI’ga yozing…",
-    "riwi.chat.welcome": "Salom! Men RIWI 🙂",
+    "riwi.chat.welcome": "Salom! Men RIWIman 🙂",
     "riwi.chat.welcomeBody": "O‘quv mavzulari va Learners Area bo‘yicha savolingizni o‘zbekcha yoki inglizcha yozing.",
     "riwi.chat.deleteError": "Suhbat o‘chirilmadi. Qayta urinib ko‘ring.",
     "riwi.chat.sendError": "Xabar yuborilmadi. Yozganingiz saqlandi — qayta urinib ko‘ring.",

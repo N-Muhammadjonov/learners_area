@@ -135,13 +135,6 @@
 .riwi-character{display:block;position:relative;aspect-ratio:1;flex:none;isolation:isolate}
 .riwi-character img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
 .riwi-character[hidden]{display:none}
-.riwi-intro{background:radial-gradient(ellipse at center,#d5f6ffeb,#eaf2ffdf 55%,#e9e8fbbd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-html[data-theme=night] .riwi-intro{background:radial-gradient(ellipse at 50% 55%,#114364eb,#0a1e3aee 56%,#10132fdd)}
-.riwi-intro .riwi-character{position:absolute;left:50%;top:48%;width:min(70vw,52dvh,356px);transform:translate(-50%,-50%)}
-.riwi-intro .riwi-throw{position:absolute;left:50%;top:50%;width:min(92vw,68dvh,466px);height:auto;max-width:none;max-height:none;transform:translate(-50%,-50%);opacity:0}
-.riwi-intro .riwi-throw.is-playing{opacity:1}
-.riwi-intro[data-burst]{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-.riwi-intro[data-burst] :is(.riwi-character,.riwi-throw){opacity:0;transition:opacity .23s ease-out}
 .riwi-welcome .riwi-character{width:clamp(120px,20vh,184px);margin:0 auto .65rem}
 .riwi-composer__toolbar{flex-wrap:wrap}
 .riwi-limit{font-size:.75rem;color:var(--riwi-muted);white-space:nowrap}
@@ -209,12 +202,32 @@ body:has([data-riwi-scene="complete"]) .la-dashboard-companion{opacity:0}
 /* Keep the private document concealed until its full-screen entry has resolved.
    No alpha bleed from the underlying workspace during video or burst. */
 #root[data-riwi-entry-pending]{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-.riwi-intro,.riwi-intro[data-burst]{background:radial-gradient(ellipse at 50% 48%,#d5f6ff,#eaf2ff 55%,#e9e8fb);backdrop-filter:none;-webkit-backdrop-filter:none}
-html[data-theme=night] .riwi-intro,html[data-theme=night] .riwi-intro[data-burst]{background:radial-gradient(ellipse at 50% 55%,#114364,#0a1e3a 56%,#10132f)}
-.riwi-intro .riwi-character{width:min(84vw,68dvh,540px)}
-.riwi-intro .riwi-throw{width:min(95vw,76dvh,640px)}
-@media(min-width:921px){.riwi-intro .riwi-character{width:min(74vw,77dvh,700px)}.riwi-intro .riwi-throw{width:min(86vw,90dvh,900px)}}
+/* Match the snow line in the portrait fallback on short and wide screens.
+   The original VP9 and its poster carry their own alpha channel. */
+.riwi-scene.riwi-intro{
+ position:fixed;inset:0;width:auto;height:auto;animation:none;
+ background:#d5eaff url('/images/riwi/winter.webp') center 58% / cover no-repeat;
+}
+.riwi-intro .riwi-throw,.riwi-intro .riwi-entry-poster{
+ position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;transform:none;object-fit:contain;object-position:center;background:transparent;
+}
+.riwi-intro .riwi-throw{
+ /* The largest circle within the 11:17 clip hides its corners at impact. */
+ mask-image:radial-gradient(circle min(50vw,32.35dvh),#000 90%,transparent);
+}
+/* Only the landscape margins may be cropped. On narrow phones the full
+   11:17 action area still fits, including after a mid-playback rotation. */
+@media(max-aspect-ratio:16/9){
+ .riwi-intro[data-format=fullhd] .riwi-throw.is-playing{
+  object-fit:cover;height:min(100%,154.54545vw);margin:auto;
+ }
+}
+.riwi-intro[data-burst] .riwi-entry-poster{opacity:0;transition:opacity .23s ease-out}
+/* Carry the last snowball frame forward into the existing particle burst. */
+.riwi-intro[data-burst] .riwi-throw{
+ opacity:0;transform:scale(3.6);transition:transform .23s ease-out,opacity .23s ease-in;
+}
 
-/* Rendered animation is from the actual snow-free 3D mesh; the browser
-   falls back to the independently rendered poster when motion is reduced. */
+/* Both motion preferences use the same Three.js character and camera. */
 .riwi-character picture{display:block;width:100%;height:100%}

@@ -68,7 +68,27 @@ test('articulated animation is transparent, high-density and multi-frame within 
  const url=new URL('../images/riwi/idle-motion.webp',import.meta.url),raw=await readFile(url);
  assert.equal(raw.toString('ascii',0,4),'RIFF');assert.equal(raw.toString('ascii',8,12),'WEBP');
  assert(raw.length>10000&&raw.length<=1000000);
- let count=0,offset=12,width=0,height=0;
- while(offset+8<=raw.length){const name=raw.toString('ascii',offset,offset+4),size=raw.readUInt32LE(offset+4);if(name==='ANMF')count++;if(name==='VP8X'){width=raw.readUIntLE(offset+12,3)+1;height=raw.readUIntLE(offset+15,3)+1;}offset+=8+size+(size%2);}
- assert.equal(count,32);assert(width>=600&&height>=600,'At least four times 300×300 render area');
+ assert.equal(raw[20]&0x12,0x12,'Alpha and animation flags are required');
+ assert.equal(raw.readUIntLE(24,3)+1,640);assert.equal(raw.readUIntLE(27,3)+1,640);
+ let count=0,duration=0,offset=12;
+ while(offset+8<=raw.length){
+  const name=raw.toString('ascii',offset,offset+4),size=raw.readUInt32LE(offset+4);
+  if(name==='ANIM')assert.equal(raw.readUInt16LE(offset+12),0,'The loop repeats indefinitely');
+  if(name==='ANMF'){count++;duration+=raw.readUIntLE(offset+20,3);}
+  offset+=8+size+(size%2);
+ }
+ assert(count>=70,'Keep the hand wave and both tosses');
+ assert(duration>=7300&&duration<=7400,'One complete wave and two catches');
+});
+
+test('the 1080px companion is an alpha AVIF sequence smaller than the WebP fallback',async()=>{
+ const base=new URL('../images/riwi/',import.meta.url);
+ const hd=await readFile(new URL('idle-motion.avif',base));
+ assert.equal(hd.toString('ascii',4,12),'ftypavis');
+ assert(hd.includes('urn:mpeg:mpegB:cicp:systems:auxiliary:alpha'));
+ const ispe=hd.indexOf('ispe');
+ assert(ispe>0);
+ assert.equal(hd.readUInt32BE(ispe+8),1080);
+ assert.equal(hd.readUInt32BE(ispe+12),1080);
+ assert(hd.length<(await stat(new URL('idle-motion.webp',base))).size);
 });

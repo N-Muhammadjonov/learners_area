@@ -18,8 +18,8 @@ const sequence={state:'active',totalDays:30,currentDay:1,completedDays:0,today:'
  }))};
 
 const browser=process.env.WEBKIT==='1'?await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE||undefined}):await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-async function compareState(theme,width,preference,guest=false){
- const context=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,reducedMotion:preference,
+async function compareState(theme,width,preference,guest=false,height=900){
+ const context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390,reducedMotion:preference,
   serviceWorkers:'block'});
  try{
   sequence.days[0].tasks[2].status='ready';
@@ -57,12 +57,23 @@ async function compareState(theme,width,preference,guest=false){
      window.entryFrames.push({intro:!!intro,shell:!!shell,video:intro?.dataset.video==='playing',
       hidden:getComputedStyle(root).opacity==='0',inert:root.hasAttribute('inert'),
       videoWidth:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().width??0,
+      videoHeight:intro?.querySelector('.riwi-throw.is-playing')?.getBoundingClientRect().height??0,
+      viewportWidth:innerWidth,viewportHeight:innerHeight,
+      fit:intro?.querySelector('.riwi-throw.is-playing')?getComputedStyle(intro.querySelector('.riwi-throw.is-playing')).objectFit:'',
+      overlayBg:intro?getComputedStyle(intro).backgroundImage:'',
+      backdropSize:intro?getComputedStyle(intro).backgroundSize:'',
+      mediaBg:intro?.querySelector('video')?getComputedStyle(intro.querySelector('video')).backgroundColor:'',
       nativeWidth:intro?.querySelector('video')?.videoWidth??0,nativeHeight:intro?.querySelector('video')?.videoHeight??0,
       readyState:intro?.querySelector('video')?.readyState??0,state:intro?.dataset.video??''});
     }
     requestAnimationFrame(observe);
    }
    requestAnimationFrame(observe);
+  });
+  const motionFiles=new Set();
+  page.on('request',req=>{
+   const path=new URL(req.url()).pathname;
+   if(path.includes('/images/riwi/idle-motion.'))motionFiles.add(path);
   });
   const errors=[];let modelRequests=0;
   page.on('request',request=>{if(new URL(request.url()).pathname==='/images/riwi/mascot-idle.glb')modelRequests++;});
@@ -74,7 +85,10 @@ async function compareState(theme,width,preference,guest=false){
    assert.equal(await surface.locator('[data-riwi-model-panel],[data-riwi-model-open]').count(),0,'Chat has no unnecessary model/turntable UI');
    assert.equal(modelRequests,0,'No interactive model or GPU payload is needed');
    const image=await mascot.evaluate(img=>({src:img.currentSrc,width:img.naturalWidth,height:img.naturalHeight}));
-   assert(image.src.endsWith('/images/riwi/idle-motion.webp'),'Chat uses the articulated animation');
+   assert.equal(await surface.locator('.riwi-welcome h2').textContent(),'Salom! Men RIWIman 🙂');
+   assert.match(image.src,/\/images\/riwi\/idle-motion\.(avif|webp)$/);
+   assert.equal(motionFiles.size,1,'Only one motion format should be requested');
+   if(image.src.endsWith('.avif'))assert.deepEqual([image.width,image.height],[1080,1080]);
    assert(image.width>=600&&image.height>=600,'High-density render must have at least 4× the old 300² pixel count');
    const frames=[];
    for(let i=0;i<5;i++){
@@ -118,7 +132,7 @@ async function compareState(theme,width,preference,guest=false){
   // The observer remembers a real decoded frame even if a slow test runner
   // resumes polling after the short video has finished. Never accept poster
   // fallback as proof of successful playback in supported Chromium.
-  await page.waitForFunction(()=>window.entryFrames.some(f=>f.video&&f.readyState>=2&&f.nativeWidth>=1100&&f.nativeHeight>=1100),undefined,{timeout:20000}).catch(async e=>{
+  await page.waitForFunction(()=>window.entryFrames.some(f=>f.video&&f.readyState>=2&&f.nativeHeight>=1080),undefined,{timeout:20000}).catch(async e=>{
    console.log('Entry frame evidence:',await page.evaluate(()=>window.entryFrames.filter(f=>f.intro).slice(-10)));throw e;
   });
   if(process.env.RIWI_SHOTS&&await page.locator('[data-riwi-scene=welcome][data-video=playing]').count()){
@@ -132,12 +146,29 @@ async function compareState(theme,width,preference,guest=false){
   const first=frames.findIndex(f=>f.intro);
   assert(frames.slice(0,first).every(f=>!f.shell||f.hidden),'No loading shell may be painted before entrance');
   assert(introFrames.every(f=>f.hidden&&f.inert),'No private shell frame may flash through the entrance');
-  assert(introFrames.some(f=>f.video&&f.videoWidth>=Math.min(width*.8,600)),'Entry is proportionate to viewport');
-  assert(introFrames.some(f=>f.video&&f.nativeWidth>=1100&&f.nativeHeight>=1100),'Entry uses native high resolution, not stretched low-resolution canvas');
+  const playing= introFrames.filter(f=>f.video&&f.readyState>=2);
+  assert(playing.length>0,'Decoded video frames are required');
+  assert(playing.every(f=>{
+   const landscape=f.nativeWidth===1920&&f.nativeHeight===1080;
+   const portrait=f.nativeWidth===880&&f.nativeHeight===1360;
+   const fittedHeight=landscape?Math.min(f.viewportHeight,f.viewportWidth*17/11):f.viewportHeight;
+   const fit=landscape&&f.viewportWidth*9<=f.viewportHeight*16?'cover':'contain';
+   return (landscape||portrait)&&Math.abs(f.videoWidth-f.viewportWidth)<=1&&Math.abs(f.videoHeight-fittedHeight)<=1&&f.fit===fit;
+  }),'Keep the entire 11:17 character area in the viewport');
+  assert(playing.every(f=>f.overlayBg.includes('/images/riwi/winter.webp')&&f.backdropSize==='cover'&&f.mediaBg==='rgba(0, 0, 0, 0)'),
+    'The full-viewport winter scene stays visible through the transparent player');
+  assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/images/riwi/winter.webp')&&r.decodedBodySize>0)),
+    'The winter landscape loaded successfully');
+  const h264=await page.evaluate(()=>!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640032"'));
+  if(h264&&width*17>height*11)assert(playing.some(f=>f.nativeWidth===1920&&f.nativeHeight===1080),'Use Full HD when supported');
   const ends=await page.evaluate(()=>window.riwiVideoEnds);
-  assert(ends.some(f=>f.width>=1100&&f.duration>=2&&f.time>=f.duration-.08),'Full real video naturally reaches its final frame before reveal');
+  assert(ends.some(f=>[880,1920].includes(f.width)&&f.duration>=1.45&&f.duration<=1.55&&f.time>=f.duration-.08),'Full real video naturally reaches its final frame before reveal');
   assert.equal(await page.locator('#root').evaluate(el=>getComputedStyle(el).visibility),'visible');
-  assert.equal(await page.locator('.la-dashboard-companion img').getAttribute('src'),'/images/riwi/idle.webp');
+  const dashboardMascot=page.locator('.la-dashboard-companion img');
+  assert.equal(await dashboardMascot.getAttribute('src'),'/images/riwi/idle.webp');
+  const source=await dashboardMascot.evaluate(async img=>{await img.decode();return img.currentSrc;});
+  assert.match(source,/\/images\/riwi\/idle-motion\.(avif|webp)$/);
+  assert.equal(motionFiles.size,1);
   assert.equal(await page.locator('[data-shell-main]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   assert.equal(await page.locator('[data-module-sidebar-link="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
   assert.equal(await page.locator('[data-dock-module="reading"] image').getAttribute('href'),'/images/dock/prism/reading.webp');
@@ -172,9 +203,11 @@ async function compareState(theme,width,preference,guest=false){
  }finally{await context.close();}
 }
 try{
- for(const [theme,width] of [['night',1440],['day',390]]){
+ const viewports=[['night',1440,900],['day',390,844]];
+ if(process.env.RIWI_ENTRY_ONLY==='1'&&!process.env.RIWI_VIEWPORT)viewports.push(['day',1920,1080],['day',1280,720],['night',680,440]);
+ for(const [theme,width,height] of viewports){
   if(process.env.RIWI_VIEWPORT&&Number(process.env.RIWI_VIEWPORT)!==width)continue;
-  if(process.env.RIWI_GUEST_ONLY!=='1')await compareState(theme,width,'no-preference');
-  if(process.env.RIWI_MODEL_ONLY!=='1'&&process.env.RIWI_ENTRY_ONLY!=='1')await compareState(theme,width,'no-preference',true);
+  if(process.env.RIWI_GUEST_ONLY!=='1')await compareState(theme,width,'no-preference',false,height);
+  if(process.env.RIWI_MODEL_ONLY!=='1'&&process.env.RIWI_ENTRY_ONLY!=='1')await compareState(theme,width,'no-preference',true,height);
  }
 }finally{await browser.close();}

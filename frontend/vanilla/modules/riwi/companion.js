@@ -1,6 +1,5 @@
-/** Snow stays in the entrance only. A high-resolution articulated 3D render
- * independently moves head, shoulders, elbows and knees with a fixed camera.
- * No live WebGL turntable or model transfer is needed in chat or dashboard. */
+/** Rendered from the supplied Three.js scene. One loop waves and passes
+ * the snowball between both hands without a WebGL context per mascot. */
 export function companion({entry=false,live=false}={}){
  const host=document.createElement('span');
  host.className='riwi-character';
@@ -15,9 +14,17 @@ export function companion({entry=false,live=false}={}){
   motion.media='(prefers-reduced-motion: no-preference)';
   motion.type='image/webp';
   motion.srcset='/images/riwi/idle-motion.webp';
-  picture.append(motion,image);
+  // Put both candidates in the picture before the browser picks a resource.
+  const hd=document.createElement('source');
+  hd.media=motion.media;
+  hd.type='image/avif';
+  hd.srcset='/images/riwi/idle-motion.avif';
+  picture.append(hd,motion,image);
   // A decoder/network failure must never result in a broken mascot.
-  image.addEventListener('error',()=>motion.remove(),{once:true});
+  image.addEventListener('error',()=>{
+   if(image.currentSrc.endsWith('/idle-motion.avif'))hd.remove();
+   else{hd.remove();motion.remove();}
+  });
   host.append(picture);
  }else host.append(image);
  return host;
