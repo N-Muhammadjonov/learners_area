@@ -1,7 +1,7 @@
 import {createApi} from './api-client.js';
-export const PUBLIC_LEVEL_KEY='la:level-check:v1';
 import {TTL_MS,markLandingPlanIntent,clearLandingPlanIntent} from './plan-entry-intent.js';
 
+export const PUBLIC_LEVEL_KEY='la:level-check:v1';
 const hintApi=createApi();
 const imports=new Map();
 
@@ -64,7 +64,11 @@ export function publicStudyDefaults(user){
 // Only the successful onboarding form submission calls this in the app.
 export async function consumePublicLevelHint(client=hintApi,storage,confirmedId){
  try{
-  if(!storage&&!confirmedId)return;
+  // Profile reads can wait for a confirmed import but must never initiate one.
+  if(!storage&&!confirmedId){
+   await Promise.allSettled(imports.values());
+   return;
+  }
   const hint=readHint(storage??sessionStorage);
   if(!hint)return;
   const {data,raw,remove}=hint;
