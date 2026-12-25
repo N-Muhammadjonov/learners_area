@@ -67,6 +67,8 @@ def overlay_feature_bundles(temporary, files, base):
     sources = document.get('sourceFiles')
     if not isinstance(sources, dict) or not sources:
         raise ValueError('Missing bundle source provenance')
+    if 'modules/reading/articles-data.js' in sources:
+        raise ValueError('Restricted article data in feature bundle')
     for name, expected in sources.items():
         candidate = Path(name)
         target = base / candidate

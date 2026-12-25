@@ -1,3 +1,4 @@
+import {stagePublicLevelHint,clearPublicLevelHint} from '../js/public-level-hint.js';
 import {sessionDraft} from '../js/session-draft.js';
 import {speakAmerican} from './shared/pronunciation.js';
 /** Landing interactions preserved from the approved visual preview. */
@@ -22,7 +23,7 @@ export function initializeLanding(root,{signal,navigate}){
   delete window.__laCinematicState;
   const video=root.querySelector('#cinematicDesertVideo');
   if(video){video.pause();video.removeAttribute('src');video.load();}
-  if(window.laPublicAudio){try{window.laPublicAudio.pause()}catch{}window.laPublicAudio=null}
+  stop();
  },{once:true});
 
 document.documentElement.classList.add('js');
@@ -51,7 +52,7 @@ function shownQuestion(id,q,order){
 function savePublicDraft(){
  if(![1,2].includes(S.m))return;
  publicDraft.write({bankVersion,expiry:draftExpiry,mode:S.m,index:S.i,
-  order:S.qs.map(q=>[q.id,q.o.map(o=>o.k)]),answers:S.a,plays:S.pc});
+  order:S.qs.map(q=>[q.id,q.o.map(o=>o.k)]),answers:S.a,plays:S.pc,target:S.t,date:S.d,minutes:S.mn});
 }
 function restorePublicDraft(){
  const row=publicDraft.read();
@@ -71,6 +72,9 @@ function restorePublicDraft(){
      (row.mode===2&&answer===null)){publicDraft.clear();return;}
   unique.add(id);questions.push(shownQuestion(id,q,order));
  }
+ if(['5.5','6.0','6.5','7.0','7.5','8.0','8.5','9.0'].includes(row.target))S.t=row.target;
+ if(['30','45','60','90','120'].includes(row.minutes))S.mn=row.minutes;
+ if(typeof row.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date))S.d=row.date;
  draftExpiry=row.expiry;S.m=row.mode;S.i=row.index;S.qs=questions;S.a=row.answers;
  S.pc=Object.fromEntries(Object.entries(row.plays??{}).filter(([i,v])=>/^([0-9]|1[0-6])$/.test(i)&&Number.isInteger(v)&&v>=0&&v<=3));
 }
@@ -85,7 +89,46 @@ function payload(){
 }
 function setAudioNote(note,message){note.textContent=message;localizeTree(note,{refresh:true});}
 const canTTS=()=>'speechSynthesis' in window&&typeof window.SpeechSynthesisUtterance==='function';
-const stop=()=>{if(canTTS())speechSynthesis.cancel();if(window.laPublicAudio){window.laPublicAudio.pause();window.laPublicAudio.currentTime=0}};
+let playback=null,saving=false;
+function stop(){
+ const current=playback;
+ playback=null;
+ if(!current)return;
+ if(current.audio){
+  current.audio.pause();current.audio.removeAttribute('src');
+  if(window.laPublicAudio===current.audio)window.laPublicAudio=null;
+ }else if(canTTS())window.speechSynthesis.cancel();
+}
+function play(){
+ const i=S.i,attempt=S.pc,q=S.qs[i],note=$('#an');
+ if(S.m!==1||q?.s!=='l'||playback?.pending)return;
+ if((attempt[i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return;}
+ stop();
+ const current=playback={pending:true};
+ const live=()=>!signal.aborted&&playback===current&&attempt===S.pc&&S.i===i&&S.m===1;
+ function started(){
+  if(!live()||!current.pending)return;
+  current.pending=false;
+  attempt[i]=(attempt[i]||0)+1;savePublicDraft();
+  setAudioNote(note,'Tinglash: '+attempt[i]+' / 3');
+ }
+ function failed(){
+  if(!live())return;
+  stop();setAudioNote(note,'Audio yuklanmadi. Qayta urinib ko‘ring.');
+ }
+ try{
+  if(q.x.startsWith('/api/')){
+   const audio=current.audio=new Audio(q.x);
+   window.laPublicAudio=audio;
+   audio.addEventListener('playing',started,{once:true});
+   audio.addEventListener('error',failed,{once:true});
+   audio.play()?.then(started,failed);
+  }else if(!canTTS()||!speakAmerican(q.x,{onstart:started,onerror:failed})){
+   playback=null;
+   setAudioNote(note,canTTS()?'Bu qurilmada AQSH inglizcha ovozi mavjud emas.':'Brauzeringiz ovozni qo‘llamaydi.');
+  }
+ }catch{failed();}
+}
 
 
 /* Uzbek/English UI translation. Translating text nodes (not replacing cards or sections)
@@ -192,7 +235,14 @@ function draw(){
  }
  localizeTree(app,{refresh:true});
 }
-const go=n=>{S.i=n;if(n>16){S.m=2}savePublicDraft();draw()};
+function focusQuestion(){
+ const heading=app.querySelector('h2'),position=app.querySelector('.hd span:last-child');
+ if(!heading)return;
+ heading.tabIndex=-1;
+ if(position){position.id='public-check-position';heading.setAttribute('aria-describedby',position.id);}
+ heading.focus({preventScroll:true});
+}
+const go=n=>{S.i=n;if(n>16){S.m=2}savePublicDraft();draw();focusQuestion()};
 const act={
 start(){
  const counts=[2,3,3,3,3,3];let selected=[];
@@ -202,33 +252,35 @@ start(){
  }
  S.qs=sh(selected).map(q=>shownQuestion(publicQuestionId(q),q,sh(q.opts.map((_,k)=>k))));
  draftExpiry=Date.now()+30*60*1000;
- S.a=Array(17).fill(null);S.pc={};S.i=0;S.m=1;savePublicDraft();draw();app.scrollIntoView({block:'start'})},
-pick(b){S.a[S.i]=+b.dataset.k;savePublicDraft();draw()},
+ S.a=Array(17).fill(null);S.pc={};S.i=0;S.m=1;savePublicDraft();draw();focusQuestion();app.scrollIntoView({block:'start'})},
+pick(b){
+ const k=Number(b.dataset.k),buttons=app.querySelectorAll('[data-a="pick"]');
+ if(!buttons[k]||S.m!==1)return;
+ S.a[S.i]=k;savePublicDraft();
+ buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===k)));
+ app.querySelector('[data-a="next"]').disabled=false;
+ buttons[k].focus({preventScroll:true});
+},
 skip(){S.a[S.i]=-1;go(S.i+1)},
 next(){go(S.i+1)},
 prev(){if(S.i)go(S.i-1)},
-again(){publicDraft.clear();S.m=0;draw()},
-play(){const q=S.qs[S.i],note=$('#an');
-if(q.x.startsWith('/api/')){
- const src='https://learnersarea.uz'+q.x;stop();
- let audio=window.laPublicAudio;
- if(audio){audio.pause();audio.removeAttribute('src');}
- if((S.pc[S.i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return}
- S.pc[S.i]=(S.pc[S.i]||0)+1;savePublicDraft();
- audio=new Audio(src);window.laPublicAudio=audio;
- audio.play().then(()=>{setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)}).catch(()=>{S.pc[S.i]--;savePublicDraft();setAudioNote(note,'Audio yuklanmadi. Qayta urinib ko‘ring.')});return;
+again(){clearPublicLevelHint();publicDraft.clear();S.m=0;draw()},
+play,
+save(button){
+ if(saving||S.m!==2)return;
+ button.setCustomValidity('');
+ if(!stagePublicLevelHint(payload())){
+  button.setCustomValidity(uiLocale==='en'?'Your answers may be lost if you leave this page.':'Bu sahifa yopilsa javoblar tiklanmasligi mumkin.');
+  button.reportValidity();
+  return;
  }
- if(!canTTS()){setAudioNote(note,'Brauzeringiz ovozni qo‘llamaydi.');return}
-if((S.pc[S.i]||0)>=3){setAudioNote(note,'3 marta tinglab bo‘ldingiz.');return}
-stop();
-if(!speakAmerican(q.x)){setAudioNote(note,'Bu qurilmada AQSH inglizcha ovozi mavjud emas.');return}
-S.pc[S.i]=(S.pc[S.i]||0)+1;savePublicDraft();setAudioNote(note,`Tinglash: ${S.pc[S.i]} / 3`)},
-save(){try{localStorage.setItem('la:level-check:v1',JSON.stringify(payload()));publicDraft.clear();sessionStorage.setItem('la:public-plan-intent:v1',String(Date.now()))}catch(e){}void navigate(REGISTER)}
+ saving=true;publicDraft.clear();void navigate(REGISTER);
+}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b)});
-app.addEventListener('input',e=>{const id=e.target.id;if(id==='tb')S.t=e.target.value;else if(id==='dt')S.d=e.target.value;else if(id==='mn')S.mn=e.target.value;else return});
-onDocument('keydown',e=>{if(S.m!==1||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
-const k='1234'.indexOf(e.key);if(k>-1){act.pick({dataset:{k}})}else if(e.key==='Enter'&&S.a[S.i]!==null)act.next()});
+app.addEventListener('input',e=>{const id=e.target.id;if(id==='tb')S.t=e.target.value;else if(id==='dt')S.d=e.target.value;else if(id==='mn')S.mn=e.target.value;else return;savePublicDraft()});
+onDocument('keydown',e=>{if(S.m!==1||e.repeat||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+const k='1234'.indexOf(e.key);if(k>-1){act.pick({dataset:{k}})}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&S.a[S.i]!==null)act.next()});
 restorePublicDraft();draw();
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll('.rv').forEach(n=>io.observe(n))}else document.querySelectorAll('.rv').forEach(n=>n.classList.add('in'));
 

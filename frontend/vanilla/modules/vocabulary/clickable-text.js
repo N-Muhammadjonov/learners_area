@@ -47,6 +47,8 @@ export function clickableText(context,{text,sourceType='listening',sourceId,inli
  const abort=()=>own.abort();context.signal.addEventListener('abort',abort,{once:true});signal.addEventListener('abort',()=>context.signal.removeEventListener('abort',abort),{once:true});if(context.signal.aborted)own.abort();
  const host=el(tag,{class:className});if(!lexicalAssistance&&!onHighlightRange&&!highlights.length){host.className=`whitespace-pre-line ${className}`;host.setAttribute('data-plain-text','');host.textContent=text;return {node:host,stop:()=>own.abort()};}
  const tokens=sourceType==='reading'&&verifiedOnly?readingTokens(text):tokenise(text);
+ // Tokens and the occurrence map are immutable for this passage mount.
+ const targets=[];
  const words=tokens.flatMap((t,i)=>canLookUp(t,i)?[i]:[]),hintId='lookup-'+crypto.randomUUID(),cursorId='cursor-'+crypto.randomUUID();
  let active=null,cursor=null,popup,gesture=null,pending=null,hold=null,selection,control;
  // Word spans by token index: a lookup or cursor move touches two nodes, never the whole passage.
@@ -80,7 +82,8 @@ export function clickableText(context,{text,sourceType='listening',sourceId,inli
  function paint(){const next=new Set([active,cursor].filter(v=>v!=null));for(const i of lit)if(!next.has(i))for(const n of nodesFor(i))n.classList.remove('rounded-sm','bg-signal-50','text-ink-900');for(const i of next)for(const n of nodesFor(i))n.classList.add('rounded-sm','bg-signal-50','text-ink-900');lit=next;status.textContent=cursor==null?'':tokens[cursor].value;}
  function close(focus=false){popup?.stop();popup=null;active=null;paint();if(focus&&!signal.aborted)region.focus({preventScroll:true});}
  /** The lookup target of one word token: the phrase (when phrase-aware) or the single contextual hit. */
- function target(i){
+ function target(i){return targets[i]??=resolveTarget(i);}
+ function resolveTarget(i){
   const selected=tokens[i];
   if(typeof sourceText==='string'&&Array.isArray(sourceMap)){
    const start=sourceMap[selected.start],last=sourceMap[selected.end-1];

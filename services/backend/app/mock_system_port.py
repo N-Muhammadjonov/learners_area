@@ -2467,6 +2467,30 @@ async def get_staff_mock_queue(req: Request):
     return core.j({'ok': True, **data}, headers=PRIVATE_HEADERS)
 
 
+def _speaking_source(snapshot):
+    """Use the attempt's frozen material, or its exact version, never the live bank."""
+    snap = json.loads(snapshot) if isinstance(snapshot, str) else (snapshot or {})
+    material = snap.get('speakingMaterial')
+    if material:
+        return material, None
+    section = next((row for row in snap.get('sections', []) if row.get('skill') == 'speaking'), {})
+    ref = section.get('contentVersionId')
+    return None, uuid.UUID(str(ref)) if ref else None
+
+
+async def _export_speaking_materials(con, rows):
+    sources = {row['attempt_id']: _speaking_source(row['mock_snapshot']) for row in rows}
+    refs = sorted({ref for _, ref in sources.values() if ref})
+    versions = {}
+    if refs:
+        for record in await con.fetch(
+                'SELECT id,content_snapshot FROM content_versions WHERE id=ANY($1::uuid[])', refs):
+            data = record['content_snapshot']
+            versions[record['id']] = json.loads(data) if isinstance(data, str) else data
+    return {aid: material if ref is None else versions.get(ref)
+            for aid, (material, ref) in sources.items()}
+
+
 @router.post('/api/staff/mocks/exports')
 async def create_staff_mock_export_batch(req: Request):
     user = await _auth_user(req)
@@ -2647,23 +2671,11 @@ async def create_staff_mock_export_batch(req: Request):
                     for aid in question_attempts:s_by_attempt[aid]=[]
                     for recording in q_rows:s_by_attempt[recording['attempt_id']].append(dict(recording))
 
+                materials = await _export_speaking_materials(con, rows)
                 for r in rows:
                     aid = r['attempt_id']
                     p_list = s_by_attempt.get(aid, [])
-                    snap = r['mock_snapshot']
-                    snap = json.loads(snap) if isinstance(snap, str) else (snap or {})
-                    speaking_material = snap.get('speakingMaterial')
-                    if not speaking_material:
-                        # Fixed mode: read the frozen shared version, not today's bank.
-                        speak_section = next((section for section in snap.get('sections', [])
-                                              if section.get('skill') == 'speaking'), None)
-                        if speak_section and speak_section.get('contentVersionId'):
-                            version = await con.fetchrow('SELECT content_snapshot FROM content_versions WHERE id=$1',
-                                                         uuid.UUID(speak_section['contentVersionId']))
-                            if version:
-                                speaking_material = version['content_snapshot']
-                                if isinstance(speaking_material, str):
-                                    speaking_material = json.loads(speaking_material)
+                    speaking_material = materials[aid]
                     source_parts = speaking_material.get('parts', []) if isinstance(speaking_material, dict) else []
                     question_order={(q.get('part'),str(q.get('questionId'))):n for n,q in enumerate(source_parts)}
                     p_list.sort(key=lambda p:(p['part'],question_order.get((p['part'],str(p.get('question_id'))),0)))

@@ -87,6 +87,24 @@ def listening_plan_materials(cards: list[dict]) -> list[dict]:
     return result
 
 
+def owner_listening_sequence(tests: list[dict]) -> list[dict]:
+    """Bind explicit paper numbers to days, leaving unnamed papers in catalogue order.
+
+    Full tests can be re-uploaded with a different source ordinal. A renamed or
+    duplicate paper must not displace the published Test 2 with Test 12.
+    """
+    slots = [None] * len(tests)
+    extras = []
+    for test in tests:
+        number = _test_order(test)[0]
+        if 1 <= number <= len(slots) and slots[number - 1] is None:
+            slots[number - 1] = test
+        else:
+            extras.append(test)
+    remaining = iter(extras)
+    return [paper if paper is not None else next(remaining) for paper in slots]
+
+
 def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                      *, revision: int = 1,
                      intensive: bool = False,
@@ -99,6 +117,9 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
     A new numbered test is not offered on an unlocked day until prior-day work
     has been verified; the 30-day engine enforces that prerequisite.
     """
+    tests = pools.get("listening", [])
+    if daily_full_tests and intensive:
+        tests = owner_listening_sequence(tests)
     cursors: dict[str, int] = {}
     owner_writing = owner_writing_assignments([
         item for item in pools.get("writing_exam", []) if _usable(item)
@@ -167,7 +188,6 @@ def assign_materials(schedule: list[dict], pools: dict[str, list[dict]],
                 tasks[slot] = writing_course_plan_task(number, task.slot, task.minutes)
                 continue
             if daily_full_tests and task.kind == "listening":
-                tests = pools["listening"]
                 material = tests[(number - 1) % len(tests)]
                 tasks[slot] = replace(task, title=material["title"], href=material["href"],
                                       source_key=material["source_key"])
