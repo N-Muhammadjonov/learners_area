@@ -95,6 +95,12 @@ await check('Phrase lookup: a double-click on a word of an authored phrase looks
   assert.ok(look,'a lookup was requested');
   assert.ok(look.query.includes(`occurrenceId=${OCC1}`),'the lookup carries the authored occurrence id');
   assert.ok(look.query.includes('sourceType=reading'),'the lookup is scoped to the reading source');
+  await page.keyboard.press('Escape');
+  const region=page.locator('[data-passage-body] [data-clickable-text]').filter({hasText:'look up'}).first();
+  await region.press('Home');
+  await region.press('Enter');
+  await page.locator('[data-word-popover]').waitFor();
+  assert.equal(await page.locator('[data-word-popover]').getAttribute('aria-label'),'look up');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
@@ -105,10 +111,11 @@ await check('Phrase lookup: ambiguous authored phrases stay unresolved, with no 
  const {context,page,errors,state}=await fixture({view,api:async(p,{u})=>{if(p==='/api/vocabulary/meaning')return {status:'unresolved',contextual:null,known:null};if(p==='/api/vocabulary/folders')return {folders:[]};return undefined;}});
  try{
   await page.goto(base+`/app/reading/general/${GSET}?passage=1`);
-  await page.locator('[data-passage-body] [data-word="up"]').first().waitFor();
-  await page.locator('[data-passage-body] [data-word="up"]').first().dblclick();
-  await page.locator('[data-word-unresolved]').waitFor();
-  assert.ok((await page.locator('[data-word-unresolved]').innerText()).length>0,'an unresolved note is shown');
+  const passage=page.locator('[data-passage-body] [data-clickable-text]').filter({hasText:'look up'}).first();
+  await passage.waitFor({state:'visible'});
+  assert.equal(await passage.locator('[data-word="look"],[data-word="up"]').count(),0,'ambiguous tokens stay plain text');
+  await passage.dblclick();
+  assert.equal(await page.locator('[data-word-popover]').count(),0);
   assert.equal(await page.locator('[data-word-save]').count(),0,'nothing can be saved for an unresolved place');
   assert.equal(state.requests.filter(r=>r.method==='POST'&&r.path==='/api/vocabulary').length,0,'no vocabulary write');
   assert.ok(!state.requests.some(r=>r.path==='/api/vocabulary/lookup'),'no occurrence lookup is made when the phrase is ambiguous');

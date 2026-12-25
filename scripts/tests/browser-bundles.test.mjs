@@ -47,3 +47,39 @@ test('unbounded local dynamic import fails the build instead of silently escapin
   await assert.rejects(buildBrowser(f),/Unbounded dynamic import/);
  }finally{rmSync(f.root,{recursive:true,force:true});}
 });
+
+test('article content stays on the authenticated source route and out of public chunks',async()=>{
+ const f=fixture();
+ try{
+  const article=readFileSync(new URL('../../frontend/vanilla/modules/reading/articles.js',import.meta.url),'utf8');
+  const loader=article.split('\n').find(line=>line.includes('articles-data.js'));
+  assert.match(loader,/import\(new URL/);
+  const write=(file,code)=>writeFileSync(resolve(f.project,'modules/reading',file),code);
+  write('entry.js',"export const open=()=>import('./articles.js');");
+  write('articles.js',loader+'\nexport const first=articles[0];');
+  write('articles-data.js',"export const articles=['PRIVATE_ARTICLE_CANARY_01'];");
+  const report=await buildBrowser(f);
+  assert(!('modules/reading/articles-data.js' in report.sourceFiles));
+  assert(report.resourceAnchors.includes('/modules/reading/articles.js'));
+  for(const chunk of report.chunks)assert(!readFileSync(resolve(f.outDir,chunk.path),'utf8').includes('PRIVATE_ARTICLE_CANARY_01'));
+  write('articles.js',"export {articles} from './articles-data.js';");
+  await assert.rejects(buildBrowser(f),/Restricted article data/);
+ }finally{rmSync(f.root,{recursive:true,force:true});}
+});
+
+test('grammar books stay lazy and do not pull in other levels',async()=>{
+ const f=fixture();
+ try{
+  const dir=resolve(f.project,'modules/grammar');
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(resolve(f.project,'modules/reading/entry.js'),"export const load=()=>import('../grammar/book.js');");
+  writeFileSync(resolve(dir,'book.js'),"export const books=[()=>import('./book-content-b1.js'),()=>import('./book-content-c2.js')];");
+  for(const level of ['b1','c2'])writeFileSync(resolve(dir,'book-content-'+level+'.js'),"export const level='"+level+"';");
+  const report=await buildBrowser(f);
+  for(const level of ['b1','c2']){
+   const chunk=report.chunks.find(c=>c.modules.includes('modules/grammar/book-content-'+level+'.js'));
+   assert.equal(chunk.modules.length,1);
+   assert(!report.startup.includes(chunk.path));
+  }
+ }finally{rmSync(f.root,{recursive:true,force:true});}
+});

@@ -23,7 +23,7 @@ from .study_plan_thirty import (PlanTask, DAYS, SUPPORTED_DURATIONS, TARGET_MINU
     make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
 from .study_plan_personalization import adapt_owner_workload, adapt_workload, load_personalization
 from .study_plan_materials import (assign_materials, load_material_pools,
-    assign_intro_vocabulary, assign_owner_vocabulary, listening_plan_materials, load_owner_pack_pool)
+    assign_intro_vocabulary, assign_owner_vocabulary, listening_plan_materials, owner_listening_sequence, load_owner_pack_pool)
 from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
     enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
@@ -39,7 +39,7 @@ CYCLE = CYCLE_READ + " FOR UPDATE"
 
 
 def _repair_revision(owner: bool) -> str:
-    return "sequence-20261212-owner" if owner else "sequence-20261213-student"
+    return "sequence-20261224-owner" if owner else "sequence-20261213-student"
 
 
 class _SyncNeeded(Exception):
@@ -896,7 +896,7 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
         WHERE cycle_id=$1 AND day_number >= $2 AND completed_at IS NULL
           AND ((kind='writing' AND (NOT $3::boolean OR source_key LIKE 'skill-grammar:writing:%'))
             OR (kind='listening'
-            AND href NOT LIKE '/app/listening/tests/%/1'))
+            AND ($3::boolean OR href NOT LIKE '/app/listening/tests/%/1') AND proof IS NULL))
         ORDER BY day_number,slot""", cid, day, owner)
     owner_writing = {}
     if owner and any(row["kind"] == "writing" for row in pending):
@@ -921,16 +921,25 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
         listing = await catalogue(con, {"id": cycle["user_id"], "role": "owner" if owner else "student"},
                                   "academic_full_test", {})
         tests = listening_plan_materials(listing.get("cards", []))
-        used = await con.fetch("""SELECT source_key FROM study_plan_30_tasks
-            WHERE cycle_id=$1 AND kind='listening' AND href LIKE '/app/listening/tests/%/1'""", cid)
-        reserved = {row["source_key"] for row in used}
-        ordered = [item for item in tests if item["source_key"] not in reserved]
+        if owner:
+            # A valid-looking full-test URL may still point to the wrong day.
+            # Use absolute plan days, even when some earlier papers are complete.
+            ordered = owner_listening_sequence(tests)
+        else:
+            used = await con.fetch("""SELECT source_key FROM study_plan_30_tasks
+                WHERE cycle_id=$1 AND kind='listening' AND href LIKE '/app/listening/tests/%/1'""", cid)
+            reserved = {row["source_key"] for row in used}
+            ordered = [item for item in tests if item["source_key"] not in reserved]
         for index, row in enumerate(missing):
             if not tests:
                 break
-            item = ordered[index] if index < len(ordered) else tests[(index - len(ordered)) % len(tests)]
-            replacements.append((cid, row["day_number"], row["slot"],
-                                 item["title"], item["href"], item["source_key"]))
+            if owner:
+                item = ordered[(row["day_number"] - 1) % len(ordered)]
+            else:
+                item = ordered[index] if index < len(ordered) else tests[(index - len(ordered)) % len(tests)]
+            if any(item[k] != row[k] for k in ("title", "href", "source_key")):
+                replacements.append((cid, row["day_number"], row["slot"],
+                                     item["title"], item["href"], item["source_key"]))
     if replacements:
         # A pending typing proof belongs exclusively to the former writing task.
         # Archive it in the same statement before rebinding the slot. The plan
@@ -939,7 +948,8 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
             SELECT t.cycle_id,t.day_number,t.slot,t.source_key,t.proof,c.user_id
             FROM study_plan_30_tasks t JOIN study_plan_30_cycles c ON c.id=t.cycle_id
             WHERE t.cycle_id=$1 AND t.day_number=$2 AND t.slot=$3
-              AND t.completed_at IS NULL FOR UPDATE OF t
+              AND t.completed_at IS NULL AND (t.kind <> 'listening' OR t.proof IS NULL)
+            FOR UPDATE OF t
         ), archived AS (
             INSERT INTO activity_events(user_id,type,payload)
             SELECT user_id,'PLAN_WRITING_DRAFT_ARCHIVED',jsonb_build_object(

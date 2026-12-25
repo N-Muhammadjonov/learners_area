@@ -25,6 +25,8 @@ export function americanUtterance(text, {rate = 0.92} = {}) {
 export function speakAmerican(text, options) {
   const utterance = americanUtterance(text, options);
   if (!utterance) return false;
+  if (options?.onstart) utterance.onstart = options.onstart;
+  if (options?.onerror) utterance.onerror = options.onerror;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
   return true;

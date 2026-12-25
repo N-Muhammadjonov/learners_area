@@ -879,7 +879,10 @@ def test_daily_full_tests_and_role_specific_writing_follow_exact_plan_days(owner
     prompts = [{"source_key": f"writing:fixture-{kind}", "task_type": kind,
                 "href": f"/app/writing/prompts/fixture-{kind}", "title": "Writing — Fixture"}
                for kind in ("task1", "task2")]
-    plan = assign_materials(days, {"listening": tests, "writing_exam": prompts},
+    catalogue = list(tests)
+    if owner:
+        catalogue[1], catalogue[11] = catalogue[11], catalogue[1]
+    plan = assign_materials(days, {"listening": catalogue, "writing_exam": prompts},
                             intensive=owner, daily_full_tests=True)
     writing_keys = set()
     for number, day in enumerate(plan, 1):
@@ -903,3 +906,43 @@ def test_daily_full_tests_and_role_specific_writing_follow_exact_plan_days(owner
         lesson = topic_for(writing.source_key.split(":")[3])
         assert lesson["group"] == ("academic" if number < 20 else "task2")
         assert _score_skill_stage(writing.source_key, lesson["answers"], writing_course=True)["passed"]
+
+
+def test_owner_saved_plan_repairs_only_wrong_papers_by_absolute_day(monkeypatch):
+    from app import browser_listening
+    from app.study_plan_materials import listening_plan_materials, owner_listening_sequence
+    from app.study_plan_thirty_port import _repair_saved_plan_practice
+
+    cards = [{"testId": str(i), "title": f"Listening Test {i}"} for i in range(1, 33)]
+    cards[1], cards[11] = cards[11], cards[1]
+    originals = listening_plan_materials(cards)
+    ordered = owner_listening_sequence(originals)
+    assert [r["source_key"] for r in ordered] == [f"listening:{n}" for n in range(1, 33)]
+    assert originals[1]["source_key"] == "listening:12"
+    extras = listening_plan_materials([{"title": "Intro", "testId": "a"}, cards[0],
+                                        {"title": "Test 1", "testId": "b"}])
+    assert owner_listening_sequence(extras) == [extras[1], extras[0], extras[2]]
+
+    async def catalogue(con, user, kind, params):
+        assert user["role"] == "owner" and kind == "academic_full_test"
+        return {"cards": cards}
+
+    monkeypatch.setattr(browser_listening, "catalogue", catalogue)
+
+    class Connection:
+        def __init__(self):
+            self.changes = []
+
+        async def fetch(self, sql, cid, start_day, owner):
+            assert owner and start_day == 2 and "completed_at IS NULL" in sql and "proof IS NULL" in sql
+            return [dict(originals[n - 1], day_number=n, slot=3, kind="listening")
+                    for n in range(start_day, 31)]
+
+        async def executemany(self, sql, rows):
+            self.changes.extend(rows)
+
+    con = Connection()
+    asyncio.run(_repair_saved_plan_practice(con, {"id": 1, "current_day": 2, "user_id": 8}, owner=True))
+    assert con.changes == [
+        (1, n, 3, f"Listening — Listening Test {n}", f"/app/listening/tests/{n}/1", f"listening:{n}")
+        for n in (2, 12)]

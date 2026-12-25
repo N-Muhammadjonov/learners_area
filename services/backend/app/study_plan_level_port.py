@@ -48,8 +48,10 @@ async def import_public_level(req: Request) -> JSONResponse:
         return error
     allowed = {'version', 'source', 'level', 'estimated_ielts', 'goal_band', 'exam_date',
                'daily_minutes', 'correct_answers', 'total_questions', 'skill_results',
-               'created_at', 'raw_answers'}
+               'created_at', 'raw_answers', 'account_id'}
     data = await body_object(req, allowed)
+    if isinstance(data, dict) and 'account_id' in data and data.pop('account_id') != str(user['id']):
+        return failure('invalid_public_assessment', 409)
     grade = score_public_hint(data)
     if grade is None:
         return failure('invalid_public_assessment', 400)

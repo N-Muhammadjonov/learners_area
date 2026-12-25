@@ -1,3 +1,4 @@
+import {clearPublicLevelHint} from './public-level-hint.js';
 import {accountResult} from './adapters/account.js';
 import {SESSION_CHANNEL,SESSION_STORAGE,localSessionEvent,publishSessionEvent} from './session-events.js';
 import {api} from './api-client.js';
@@ -8,7 +9,7 @@ import {ACCOUNT_ROLES} from './roles.js';
 export function watchAuthority(session,{navigate,refresh,signal,window:win=window,document:doc=document,scope=privateScope,request=api.request,EventSource:Events=globalThis.EventSource,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout}={}){
  let status=session.user.accountStatus,role=session.user.role,closed=false,stream=null,connected=false,opened=false,eventsUnavailable=false,needsReconcile=false,checkedDisconnect=false,pending=false,queued=false,requestController,timer;
  const identity=scope.scope,live=()=>!closed&&scope.scope===identity;
- const logout=()=>{if(!live())return;scope.setScope(null);stop();void navigate('/login',{replace:true});};
+ const logout=()=>{if(!live())return;clearPublicLevelHint();scope.setScope(null);stop();void navigate('/login',{replace:true});};
  const invalidateViews=()=>{if(!live())return;scope.invalidate('view:');scope.invalidate('catalogue:');win.dispatchEvent(new win.Event('learners-area:authority-hint'));};
  function schedule(seconds){clearTimer(timer);if(!Number.isSafeInteger(seconds))return;const remaining=seconds*1000-now();if(remaining<=0){logout();return;}timer=setTimer(()=>schedule(seconds),Math.min(remaining,2147000000));}
  async function update(force=false){if(!live())return;if(pending){if(force)queued=true;return;}pending=true;requestController=new AbortController();const deadline=setTimer(()=>requestController?.abort(),8000);

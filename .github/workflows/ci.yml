@@ -37,6 +37,10 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify protected Reading material and lazy Grammar chunks
+        run: |
+          npm run test:bundles
+          npm run build:browser -- --out "$RUNNER_TEMP/la-browser"
       - run: python -m pip install -r services/backend/requirements-dev.txt pytest-timeout
       - name: Native recovery rehearsal tools
         run: |
@@ -146,5 +150,4 @@ jobs:
         run: |
           export CHROMIUM_EXECUTABLE="$(command -v google-chrome || command -v chromium)"
           test -n "$CHROMIUM_EXECUTABLE"
-          READING_LOCAL_FIXTURE=1 TEST_FILTER="Completion refresh" node tests/browser-reading-v45.mjs
-          READING_LOCAL_FIXTURE=1 TEST_FILTER="Academic CD review" node tests/browser-reading-v45.mjs
+          READING_LOCAL_FIXTURE=1 node tests/browser-reading-v45.mjs

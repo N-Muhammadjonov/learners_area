@@ -71,6 +71,9 @@ function group(id, project) {
 
 function dynamicGroup(source,target,project) {
   const path=relative(project,target).split(sep).join('/');
+  const grammarBook=/^modules\/grammar\/book-content-([bc][12])\.js$/.exec(path);
+  if(grammarBook) return 'grammar-book-'+grammarBook[1];
+  if(path==='modules/reading/articles.js') return 'reading-articles';
   if(path.startsWith('js/generated/')) {
     if(/diagnostics/.test(path)) return 'diagnostics';
     if(source.startsWith(resolve(project,'modules')+sep)) {
@@ -155,6 +158,8 @@ export async function buildBrowser({project=resolve('frontend/vanilla'), outDir=
     // Static reachability is monotone along every import edge. Shared dependencies
     // cannot point back into a single feature, so merging them cannot create the
     // artificial chunk cycle that previously evaluated return-policy before routes.
+    if(info.has(resolve(project,'modules/reading/articles-data.js')))
+      throw new Error('Restricted article data must never enter a public chunk');
     const reach=new Map();
     function visit(id,label) {
       if(!info.has(id)) return;
