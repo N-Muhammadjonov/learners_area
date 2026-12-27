@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 /** UI projections for the server-owned 7- or 30-day sequential plan.
  * The calendar never unlocks activities or invents completion in the browser.
  */
@@ -335,7 +336,7 @@ function taskList(ctx, day, saveWritingAnswer, drafts) {
       h('a', {href:task.href.startsWith('/app/grammar')?
           grammarPracticeHref(task.href,{fromPlan:true,taskKind:task.kind}):task.href,
         class:'btn-primary sequence-task-action',
-        'data-sequence-task-open':task.kind}, statusLabel(ctx,task.status)) :
+        'data-sequence-task-open':task.kind}, actionLabel(statusLabel(ctx,task.status))) :
       h('span', {class:'sequence-task-status','data-sequence-task-label':task.status},
         statusLabel(ctx,task.status)))));
 }
@@ -473,7 +474,7 @@ export function mountSequenceAssignments(ctx, root) {
           h('div',{class:'sequence-controls'},
             h('a',{href:'/app/plan/level-check',class:'btn-primary',
               'data-plan-level-test':''},
-              text(ctx,'Darajani aniqlash','Take level check')),
+              actionLabel(text(ctx,'Darajani aniqlash','Take level check'),'forward')),
             h('a',{href:'/app/profile?edit=level',class:'btn-secondary',
               'data-plan-level-profile':''},
               text(ctx,'Yo‘q, profilda belgilayman','No, set it in profile')))));
@@ -482,7 +483,7 @@ export function mountSequenceAssignments(ctx, root) {
     if (data.state==='available') {
       const launch=h('button',{type:'button',class:'btn-primary',
         disabled:state.pending,onClick:()=>void change('start')},
-        state.pending?ctx.dict.common.loading:text(ctx,'Rejani yaratish','Create plan'));
+        state.pending?ctx.dict.common.loading:actionLabel(text(ctx,'Rejani yaratish','Create plan'),'forward'));
       panel.replaceChildren(toolbar,h('div',{class:'sequence-empty'},
         durationPicker(ctx,state.selectedDuration,days=>{state.selectedDuration=days;paint();},1,state.pending),
         metric(text(ctx,'Kun','Days'),state.selectedDuration),metric(text(ctx,'Kunlik minimum ajratishingiz kerak bo‘lgan vaqt',
@@ -720,7 +721,7 @@ export function mountSequenceDashboard(ctx, root, dailyHost=null) {
           ? text(ctx,'Avval darajani belgilang','Set your level first')
           : text(ctx,'Reja yaratishga tayyor','Ready to create your plan')),
         h('a',{href:ASSIGNMENTS_PATH,class:'btn-primary sequence-dashboard-link',
-          'data-dashboard-plan-open':''},text(ctx,'Reja tuzish','Create plan')));
+          'data-dashboard-plan-open':''},actionLabel(text(ctx,'Reja tuzish','Create plan'),'forward')));
       return;
     }
     const tasks=dailyTasks(data);

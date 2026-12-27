@@ -395,19 +395,22 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
  :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary,[data-level-begin],
   [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
-  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain){
+  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain),
+#root [data-auth-shell] .auth-telegram-pill,.daily-reward-dialog .daily-reward-claim{
  position:relative;isolation:isolate
 }
 @supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
  html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
  :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary,[data-level-begin],
   [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
-  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain):not(:disabled,[aria-busy=true],[aria-disabled=true])::before{
+  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain):not(:disabled,[aria-busy=true],[aria-disabled=true])::before,
+ #root [data-auth-shell] .auth-telegram-pill:not(:disabled,[aria-busy=true],[aria-disabled=true])::before,
+ .daily-reward-dialog .daily-reward-claim:not(:disabled,[aria-busy=true],[aria-disabled=true])::before{
   pointer-events:none;content:"";position:absolute;inset:0;padding:2px;border-radius:inherit;z-index:1;
-  background:conic-gradient(from var(--la-action-turn),#fff,#fff4ca 14deg,#f59b4f 24deg,#54332f 32deg,#101424 47deg,
+  background:conic-gradient(from var(--la-action-turn),var(--la-spectrum,#fff,#fff4ca 14deg,#f59b4f 24deg,#54332f 32deg,#101424 47deg,
    #241382 64deg,#4440fc 78deg,#2f7cff 87deg,#5afce9 100deg,#f7e49f 107deg,#fb7e63 115deg,#b79afe 132deg,
    #e9f7ff 155deg,#fff 182deg,#fbfaf1 196deg,#ffa654 210deg,#313141 225deg,#101527 244deg,#3127a7 256deg,
-   #5568ff 267deg,#6edaff 276deg,#ecffdd 283deg,#d6833d 293deg,#5e525c 313deg,#fff4e1 345deg,#fff);
+   #5568ff 267deg,#6edaff 276deg,#ecffdd 283deg,#d6833d 293deg,#5e525c 313deg,#fff4e1 345deg,#fff));
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
@@ -441,6 +444,59 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:active:not(:disabled){scale:.97}
 
+/* The label owns the clipping window. Button overflow stays visible for seasonal trim. */
+@keyframes la-arrow-pass {
+  40%{transform:translateX(72%);opacity:0}
+  41%{transform:translateX(-65%);opacity:0}
+  100%{transform:none;opacity:1}
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .la-dashboard-hero-actions>a{
+ padding:12px 21px;min-height:48px;font-weight:650;letter-spacing:-.012em;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .la-dashboard-hero-actions>.btn-secondary{
+ background:var(--la-button-paper);border-color:var(--la-button-line);box-shadow:inset 0 1px 1px #ffffff26;
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .sequence-open[data-dashboard-plan-open]{
+ min-height:44px;min-width:44px;display:grid;place-items:center;
+}
+html[data-theme] #root [data-dock-shell] .la-dashboard-hero-actions .la-action-icon{width:1.21em;height:1.21em}
+html[data-theme=night] #root [data-dock-shell] .la-dashboard-hero-actions .btn-secondary .la-action-icon{color:#8df5ff}
+html[data-theme=day] #root [data-dock-shell] .la-dashboard-hero-actions .btn-secondary .la-action-icon{color:#145cc1}
+
+.la-action-label{
+ display:inline-flex;align-items:center;justify-content:center;gap:.65em;
+ max-width:100%;min-width:0;vertical-align:middle;text-align:center;pointer-events:none;
+}
+.la-action-icon{flex:none;width:1.22em;height:1.22em;transition:transform .46s cubic-bezier(.22,.83,.27,1)}
+.la-action-window{display:block;position:relative;min-width:0;overflow:hidden;perspective:16em}
+.la-action-track,.la-action-track>span{
+ display:block;line-height:1.36;transition:transform .47s cubic-bezier(.22,.81,.26,1)
+}
+.la-action-track{position:relative;transform-style:preserve-3d}
+.la-action-track>span:first-child{transform-origin:center top}
+.la-action-track>[data-face]{position:absolute;inset:100% 0 auto;transform:rotateX(-73deg);transform-origin:center bottom}
+.la-action-track>[data-face]::after{content:attr(data-face)}
+:is(#root,.daily-reward-dialog) :is(button,a):has(>.la-action-label){transition:scale .18s,translate .24s,box-shadow .25s,filter .24s,background-position .5s}
+@media(hover:hover) and (pointer:fine){
+ :is(button,a):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true])>.la-action-label{
+  --la-roll:-100%;--la-front:73deg;--la-back:0deg;--la-travel:translate(3px,-2px);--la-twinkle:rotate(24deg) scale(1.15)
+ }
+ .la-action-track{transform:translateY(var(--la-roll,0%))}
+ .la-action-track>span:first-child{transform:rotateX(var(--la-front,0deg))}
+ .la-action-track>[data-face]{transform:rotateX(var(--la-back,-73deg))}
+ [data-symbol]>.la-action-icon{transform:var(--la-travel,none)}
+ [data-symbol=spark]>.la-action-icon,[data-symbol=gift]>.la-action-icon{transform:var(--la-twinkle,none)}
+ :is(#root,.daily-reward-dialog) :is(button,a):has(>.la-action-label):hover:not(:disabled,[aria-disabled=true],[aria-busy=true]){
+  translate:0 -2px;filter:brightness(1.055)
+ }
+ :is(#root [data-dashboard-plan-open].sequence-open:hover>svg,#root .la-dashboard-hero-actions a:hover [data-symbol=forward]>svg){
+  animation:la-arrow-pass .48s ease both
+ }
+}
+:is(#root,.daily-reward-dialog) :is(button,a):active:not(:disabled,[aria-disabled=true],[aria-busy=true]):has(>.la-action-label){
+ scale:.965;translate:0 0
+}
+
 /* The sweep represents pending work. Only the request owner changes the result. */
 @keyframes la-task-fill{from{transform:scaleX(.035)}to{transform:scaleX(.9)}}
 @keyframes la-task-level{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
@@ -468,9 +524,12 @@ html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state
  #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary,[data-level-begin],
   [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
   [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain)::before,
+ #root [data-auth-shell] .auth-telegram-pill::before,.daily-reward-dialog .daily-reward-claim::before,
  #root [data-task-state]::before,#root .la-task-mark,#root .la-task-mark i{animation:none!important}
+ html[data-theme] :is(#root,.daily-reward-dialog) :is(a,button):has(>.la-action-label),
+ #root [data-dashboard-plan-open] svg,:is(#root,.daily-reward-dialog) .la-action-label *,
  #root .module-sidebar,#root .mw-space,
- #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary,[data-prism],[data-riwi-draft]){transition:none!important;translate:none!important;scale:none!important}
+ #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary,[data-prism],[data-riwi-draft]){animation:none!important;transition:none!important;translate:none!important;scale:none!important;transform:none!important}
 }
 
 /* Give inbox and admissions content a solid reading surface over seasonal artwork. */

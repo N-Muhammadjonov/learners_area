@@ -1,3 +1,4 @@
+import {actionLabel} from '../js/components/action-label.js';
 import {el} from '../js/dom.js';
 import {anySignal} from '../js/signals.js';
 import {viewData,viewSnapshot,requireFields} from '../js/adapters/frontend.js';
@@ -47,8 +48,8 @@ export async function mount(context){
    heading.after(mascot);
    const uz=context.locale==='uz';
    mascot.after(el('div',{class:'la-dashboard-hero-actions'},
-     el('a',{class:'btn-primary',href:'/app/assignments#study-plan-30'},uz?'Rejani ochish →':'Open plan →'),
-     el('a',{class:'btn-secondary',href:'/app/riwi'},uz?'RIWI bilan mashq':'Practise with RIWI')));
+     el('a',{class:'btn-primary',href:'/app/assignments#study-plan-30'},actionLabel(uz?'Rejani ochish':'Open plan','forward')),
+     el('a',{class:'btn-secondary',href:'/app/riwi'},actionLabel(uz?'RIWI bilan mashq':'Practise with RIWI','spark'))));
   }
   // Keep the compact goal summary adjacent to the greeting; the full daily
   // schedule belongs in a readable full-width card after learning shortcuts.

@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {learningHistory} from '../shared/learning-history.js';
 import {el,listen} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
@@ -57,7 +58,7 @@ export function mount(context){
   host.replaceChildren(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('h1',{class:'font-display text-2xl text-ink-900'},t.historyTitle),el('p',{role:'status'},dict.common.loading));
   try{const d=await viewData(url.pathname+url.search,signal,undefined,{fresh:true});if(signal.aborted)return;if(d.kind!=='speaking_history'||!Array.isArray(d.attempts))throw Error('invalid_history');
    const list=el('div',{class:'flex flex-col gap-3'});
-   if(d.attempts.length===0)list.append(el('section',{class:'card flex flex-col gap-2 p-5'},el('p',{},'🎙'),el('p',{},t.historyEmpty),el('a',{href:'/app/speaking/practice',class:'btn-primary mt-2'},t.openStudio)));
+   if(d.attempts.length===0)list.append(el('section',{class:'card flex flex-col gap-2 p-5'},el('p',{},'🎙'),el('p',{},t.historyEmpty),el('a',{href:'/app/speaking/practice',class:'btn-primary mt-2'},actionLabel(t.openStudio,'forward'))));
    const evaluations=d.evaluations??{},rows=[];
    for(const attempt of d.attempts){
     const evaluation=evaluations[attempt.id]??null,card=el('article',{class:'card flex flex-col gap-2'},el('div',{class:'flex flex-wrap items-center justify-between gap-2'},

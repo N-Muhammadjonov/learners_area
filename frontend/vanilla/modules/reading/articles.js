@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {el} from '../../js/dom.js';
 import {rewardBadge} from '../shared/coin-reward.js';
 import {api} from '../../js/api-client.js';
@@ -25,7 +26,7 @@ function card(article,t,context){
   el('div',{class:'reading-article-card-body'},tags,el('h2',{class:'reading-article-title'},article.title),
    el('p',{class:'reading-article-count'},`${article.questionCount??(article.questions??[]).length} ${t.questions}`),
    rewardBadge(context,'articles'),
-   el('a',{class:'btn-primary reading-article-action',href:`/app/reading/articles/${encodeURIComponent(article.id)}`},`${t.start} →`)));
+   el('a',{class:'btn-primary reading-article-action',href:`/app/reading/articles/${encodeURIComponent(article.id)}`},actionLabel(t.start,'forward'))));
 }
 export function mountArticles(context){
  ensureStyles();const t=texts(context),signal=context.signal;

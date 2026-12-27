@@ -328,30 +328,59 @@ html[data-theme] #root [data-ui-system] [data-management-hub] [data-management-a
  color:rgb(var(--workspace-muted));
 }
 
-/* A seven-day login receipt, independent of the page being mounted. */
+/* The daily receipt is a top-layer dialog attached directly to body. */
 html[data-theme] .daily-reward-dialog{
- box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
- padding:32px 24px 24px;border:1px solid #67738b;border-radius:20px;
- background:#f7f9ff!important;color:#182741!important;box-shadow:0 24px 80px #0006;text-align:center;
+ --reward-rule:#324f7d2c;--reward-sub:#435773;--reward-chip:#f1f6ff;
+ --reward-today:linear-gradient(165deg,#fff8e7,#ffedc7);--reward-highlight:#94520b;
+ box-sizing:border-box;width:min(682px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+ padding:28px clamp(14px,3vw,32px) 24px;border:1px solid var(--reward-rule);border-radius:26px;
+ background:radial-gradient(ellipse 78% 46% at 50% 0%,#ffefcb94,transparent),#fbfcff!important;
+ color:#10213d!important;box-shadow:0 24px 80px #0006,inset 0 1px 0 #ffffff25;text-align:center;
 }
-html[data-theme="night"] .daily-reward-dialog{background:#151e31!important;color:#eff4ff!important}
-.daily-reward-dialog::backdrop{background:#050a16b8;backdrop-filter:blur(5px)}
-.daily-reward-dialog>h2{margin:14px 0 8px;font:700 1.4rem/1.3 system-ui,sans-serif;color:inherit}
-.daily-reward-dialog>p{margin:10px 0;color:inherit;line-height:1.5}
-.daily-reward-dialog>.la-gold-coin{width:40px;height:40px;font-size:23px}
-.daily-reward-close{position:absolute;right:12px;top:8px;min-width:44px;min-height:44px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:24px;cursor:pointer}
-.daily-reward-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;list-style:none;margin:24px 0 16px;padding:0}
-.daily-reward-day{display:flex;min-width:0;flex-direction:column;align-items:center;gap:10px;padding:14px 2px;border:1px solid #67738b;border-radius:12px;font:600 .73rem/1.3 system-ui,sans-serif}
+html[data-theme=night] .daily-reward-dialog{
+ --reward-rule:#b9d8ff2e;--reward-sub:#bccde6;--reward-chip:#89baff0e;
+ --reward-today:linear-gradient(165deg,#60452b,#241e26);--reward-highlight:#ffd693;
+ background:radial-gradient(ellipse 66% 48% at 50% 0%,#ffa6341b,transparent),linear-gradient(145deg,#132542,#0b152d 68%)!important;color:#f3f8ff!important
+}
+.daily-reward-dialog::backdrop{background:#03091bb0;backdrop-filter:blur(6px)}
+.daily-reward-dialog>h2{margin:10px 0 6px;font:720 1.65rem/1.2 var(--font-heading,system-ui),sans-serif;color:inherit;letter-spacing:-.03em}
+.daily-reward-dialog>p{margin:8px 0;color:inherit;line-height:1.5}
+.daily-reward-dialog>#daily-reward-description{color:var(--reward-sub);font-size:.94rem;text-wrap:balance}
+.daily-reward-dialog>.la-gold-coin{width:50px;height:50px;font-size:28px;filter:drop-shadow(0 4px 13px #eb990b4a)}
+.daily-reward-close{position:absolute;right:14px;top:14px;min-width:42px;min-height:42px;border:1px solid var(--reward-rule);border-radius:50%;background:var(--reward-chip);color:inherit;font-size:23px;line-height:1;cursor:pointer}
+.daily-reward-close:hover{border-color:currentColor}
+.daily-reward-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;list-style:none;margin:24px 0 18px;padding:0}
+.daily-reward-day{display:flex;min-width:0;flex-direction:column;align-items:center;gap:8px;padding:13px 2px;border:1px solid var(--reward-rule);background:var(--reward-chip);border-radius:15px;font:600 .72rem/1.27 system-ui,sans-serif}
 .daily-reward-day strong{font-size:1rem}
-.daily-reward-day--claimed{background:#13844818;border-color:#24814d}
-.daily-reward-day[aria-current="step"]{outline:2px solid #c09325;outline-offset:1px}
-.daily-reward-day-state{font-size:.65rem;overflow-wrap:anywhere}
-.daily-reward-earned{font-weight:700}
-.daily-reward-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px}
-.daily-reward-dialog :is(a,button):focus-visible{outline:3px solid #628df2;outline-offset:3px}
-.daily-reward-dialog .btn-secondary{background:#e5ebfa!important;border:1px solid #67738b;color:#182741!important}
-html[data-theme="night"] .daily-reward-dialog .btn-secondary{background:#23314b!important;color:#eff4ff!important}
-@media(max-width:420px){.daily-reward-dialog{padding:28px 12px 18px!important}.daily-reward-days{gap:3px}.daily-reward-day{font-size:.62rem;gap:8px}.daily-reward-day-state{font-size:.55rem}.daily-reward-actions>a{flex:1 1 9rem}}
+.daily-reward-day--claimed{background:#1cc38d18;border-color:#27b69882}
+.daily-reward-day[aria-current=step]{background:var(--reward-today);color:var(--reward-highlight);border-color:#e7ac4d;box-shadow:0 4px 20px #da89261c}
+.daily-reward-day-state{font-size:.65rem;overflow-wrap:anywhere;color:var(--reward-sub)}
+.daily-reward-day[aria-current] .daily-reward-day-state{color:inherit}
+.daily-reward-dialog>.daily-reward-earned{font-weight:650;margin-bottom:13px}
+html[data-theme] body .daily-reward-dialog button.daily-reward-claim{
+ --la-spectrum:#fff8d6,#ffb543 18%,#c17720 25%,#fff8cb 36%,#ffcf68 45%,#fff 53%,#ffcf5f 61%,#ba6a16 75%,#ffedb3 85%,#fff8d6;
+ background:linear-gradient(110deg,#ffe7ab,#ffcc64 52%,#ffb44b)!important;color:#321b07!important;
+ min-width:min(214px,100%);min-height:50px;border:1px solid #fff5c573;padding:12px 28px;
+ box-shadow:0 6px 23px #f49b1630,inset 0 2px 3px #fff8;border-radius:99px;font-size:1rem
+}
+.daily-reward-claim:disabled{opacity:.67;cursor:wait}
+.daily-reward-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--reward-rule)}
+.daily-reward-dialog :is(a,button):focus-visible{outline:3px solid #628df2;outline-offset:4px}
+html[data-theme] .daily-reward-dialog .daily-reward-actions .btn-secondary{
+ background:var(--reward-chip)!important;color:inherit!important;border:1px solid var(--reward-rule);border-radius:99px;
+ padding:9px 17px;font-size:.88rem;min-height:44px;min-width:0
+}
+.daily-reward-dialog>.daily-reward-balance{font-size:.85rem;color:var(--reward-sub);margin:14px 0 0;font-variant-numeric:tabular-nums}
+@media(max-width:590px){
+ .daily-reward-days{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:16px 0}
+ .daily-reward-day{grid-column:span 2;gap:4px;padding:9px 2px}
+ .daily-reward-day:nth-child(5){grid-column:2/span 2}
+ .daily-reward-dialog .daily-reward-actions{gap:6px;margin-top:17px;padding-top:14px}
+ html[data-theme] .daily-reward-dialog .daily-reward-actions .btn-secondary{padding:8px 11px;font-size:.8rem}
+ .daily-reward-dialog>h2{font-size:1.38rem}
+ .daily-reward-day-state{font-size:.6rem}
+ .daily-reward-dialog>#daily-reward-description{font-size:.84rem}
+}
 
 /* Mobile topbar: readable titles, icon-first search and reduced scroll repaint cost. */
 @media(max-width:767px){

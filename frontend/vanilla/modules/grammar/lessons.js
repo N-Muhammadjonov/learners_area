@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {h} from '../../js/native.js';
 import {rewardBadge} from '../shared/coin-reward.js';
 import {viewData} from '../../js/adapters/frontend.js';
@@ -48,7 +49,7 @@ export function mount(context) {
       h('h2', {class: 'card-title'}, lesson.title),
       rewardBadge(context,'grammar'),
       lesson.summary ? h('p', {class: 'body-text'}, lesson.summary) : null,
-      h('a', {class: 'btn-primary', href: `/app/grammar/lessons/${lesson.id}`}, dict.listening.hub.open)));
+      h('a', {class: 'btn-primary', href: `/app/grammar/lessons/${lesson.id}`}, actionLabel(dict.listening.hub.open,'forward'))));
     return h('div', {class: 'mx-auto flex max-w-5xl flex-col gap-5', 'data-route-usable': 'grammar-lessons'},
       h('div', {class: 'grid gap-4 sm:grid-cols-2'}, cards),
       page > 1 || p.library.hasMore ? h('nav', {class: 'flex flex-wrap gap-3', 'aria-label': context.locale === 'en' ? 'Grammar lesson pages' : 'Grammar darslari sahifalari'},
