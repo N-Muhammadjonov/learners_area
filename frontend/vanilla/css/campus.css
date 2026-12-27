@@ -1,3 +1,16 @@
+/* Action colors also serve public auth and standalone dialogs before the workspace styles load. */
+:root {
+ --la-graphite:linear-gradient(174deg,var(--la-primary-start,#393835),var(--la-primary-end,#191918));
+ --la-commit:linear-gradient(174deg,#ce461c,#b33510);
+ --la-button-shadow:inset 0 1px 0 #ffffff24,0 1px 2px #1e1c1921,0 4px 10px #1e1c1910;
+ --la-button-paper:linear-gradient(#fff,#fbfaf8);--la-button-ink:#252421;--la-button-line:#dedbd6;
+ --la-button-accent:#ac3d15;
+}
+html[data-theme="night"] {
+ --la-button-paper:linear-gradient(#323232,#262625);--la-button-ink:#faf9f6;--la-button-line:#50504e;
+ --la-button-accent:#ffad88;
+}
+
 /* A single row of native controls on every private workspace. */
 [data-campus-shell] [data-shell-topbar]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;min-height:68px;padding:6px 14px;position:relative;isolation:isolate;z-index:50;overflow:visible}
 :root:not(:has([data-ui-system])) [data-campus-shell] [data-shell-topbar][data-campus-home=true]{background:#09172d!important;background-image:none!important}
@@ -198,9 +211,9 @@
  font-weight:600;
 }
 :root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button){
- border-radius:9999px!important;background:var(--la-graphite)!important;color:#fff!important;border-width:1px;box-shadow:0 5px 14px rgb(61 80 250 / .2);
+ border-radius:9999px!important;background:var(--la-graphite)!important;color:#fff!important;border-width:1px;box-shadow:var(--la-button-shadow);
 }
-:root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button):hover:not(:disabled){background:#3042dc!important}
+:root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button):hover:not(:disabled){background:var(--la-primary-end,#191918)!important}
 :root:not(:has([data-ui-system])) [data-campus-shell] :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button) :is(span,small,strong){color:inherit!important}
 [data-campus-shell] .typing-presets button{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:rgb(var(--ink-500))}
 [data-campus-shell] .typing-presets button[aria-checked="true"]{color:rgb(var(--ink-900));text-decoration:underline;text-decoration-color:rgb(var(--accent));text-underline-offset:8px;text-decoration-thickness:2px}
@@ -364,7 +377,10 @@ html[data-theme]:has([data-campus-shell]) .dictionary-context-panel{background:r
 html[data-theme]:has([data-campus-shell]) .dictionary-context-panel :is(input,select,option){background:rgb(var(--workspace-raised))!important;color:rgb(var(--workspace-ink))!important}
 html[data-theme]:has([data-campus-shell]) :is([data-global-dictionary],.dictionary-folder-dialog,.dictionary-context-panel) [class*="bg-sky-50"]{background:rgb(var(--workspace-sunken))!important;color:rgb(var(--workspace-ink))!important}
 html[data-theme]:has([data-campus-shell]) .retention-level-option{background:rgb(var(--workspace-sunken))!important;color:rgb(var(--workspace-ink))!important}
-html[data-theme]:has([data-campus-shell]) .retention-level-option[aria-pressed="true"]{background:var(--la-graphite)!important;color:#fff!important;box-shadow:inset 0 0 0 2px var(--la-primary-start)}
+html[data-theme]:has([data-campus-shell]) .retention-level-option[aria-pressed="true"]{background:#3d50fa!important;color:#fff!important;box-shadow:inset 0 0 0 2px #3d50fa}
+html[data-theme] #root [data-retention-page] .retention-level-option[aria-pressed="true"]{
+ background:var(--la-graphite)!important;color:#fff!important;box-shadow:var(--la-button-shadow)!important;
+}
 html[data-theme]:has([data-campus-shell]) .retention-level-option[aria-pressed="true"] :is(strong,span){color:#fff!important}
 html[data-theme]:has([data-campus-shell]) [data-retention-page]{max-width:90rem;width:100%}
 html[data-theme]:has([data-campus-shell]) :is([data-retention-source],[data-retention-answer]){font-size:clamp(1.125rem,1rem + .5vw,1.5rem)!important;line-height:1.85!important;padding:clamp(1rem,2.5vw,2.5rem);border-radius:1rem}
