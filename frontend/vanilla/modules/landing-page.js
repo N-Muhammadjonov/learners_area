@@ -1,3 +1,4 @@
+const LANDING_MARKUP='<div id="page"></div><dialog id="modal" aria-labelledby="dialogTitle"></dialog>';
 /** Mount only when the router commits this view, never on authenticated redirects. */
 export async function mountLanding({root,signal}){
  const style=document.createElement('link');
@@ -10,7 +11,7 @@ export async function mountLanding({root,signal}){
  document.head.append(style);
  const container=document.createElement('div');
  container.dataset.nativeLanding='ascent';
- container.innerHTML='<div id="page"></div><dialog id="modal" aria-labelledby="dialogTitle"></dialog>';
+ container.innerHTML=LANDING_MARKUP;
  const hidden=new Map(),doc=document.documentElement;
  let prior,started=false;
  const observer=new MutationObserver(start);
@@ -22,10 +23,10 @@ export async function mountLanding({root,signal}){
     for(const [name,on] of prior.classes)doc.classList.toggle(name,on);
    }
  },{once:true});
- let run;
+ let initializeLanding;
  try{
    const [runtime]=await Promise.all([import('./ascent/runtime.js'),ready]);
-   run=runtime.startLanding;
+   initializeLanding=runtime.initializeLanding;
  }catch(error){style.remove();throw error}
  if(signal.aborted)return;
  root.replaceChildren(container);
@@ -36,7 +37,7 @@ export async function mountLanding({root,signal}){
    for(const link of document.querySelectorAll('head link[rel=stylesheet]:not([data-landing-styles])')){
      hidden.set(link,link.media);link.media='not all';
    }
-   style.media='all';run(container,signal);
+   style.media='all';initializeLanding(container,signal);
  }
  observer.observe(document.documentElement,{subtree:true,childList:true});start();
 }

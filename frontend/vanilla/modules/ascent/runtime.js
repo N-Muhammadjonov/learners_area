@@ -1,7 +1,7 @@
 import {RIWI3D} from './rig.js';
 import {stagePublicLevelHint,clearPublicLevelHint} from '../../js/public-level-hint.js';
 
-export function startLanding(host,signal){
+export function initializeLanding(host,signal){
  // Tie every global handler, clock and pending frame to this router visit.
  function onPage(target,type,handler,options){
   target.addEventListener(type,handler,{...(typeof options==='boolean'?{capture:options}:options),signal})
@@ -73,9 +73,10 @@ let systemStill=motion.matches;const prefersStill=()=>systemStill;
 function nav(){
  return `<header id="bar"><div class="wrap nav">${brand()}<nav aria-label="${t('Asosiy menyu','Main menu')}">${sections()}</nav>
  <div class="tools">${skyToggle()}<div class="locales"><button class="lang" data-cmd="language" aria-expanded="false" aria-controls="loc">${i('globe')} ${locale.toUpperCase()} ${i('down')}</button><div id="loc" hidden>${['uz','en'].map((lang,k)=>button('set:'+lang,(k?'English':'O‘zbekcha')+(lang===locale?i('tick'):''))).join('')}</div></div>
- <a href="${site}/login" class="login">${t('Kirish','Sign in')}${i('external')}</a>
+ <a href="${site}/login" class="login">${t('Kirish','Sign in')}</a>
+ <a href="${site}/register" class="prism signup"><span>${t('Hisob yaratish','Create account')}${i('external')}</span></a>
  <button data-cmd="menu" class="mobileNav" aria-label="${t('Menyu','Menu')}" aria-expanded="false" aria-controls="drawer">${i('menu')}</button></div></div>
- <div id="drawer" hidden>${sections()}${shortcuts("menuLesson")}<a href="${site}/register">${t('Hisob yaratish','Create account')}${i('external')}</a></div><div class="scrollLine"></div></header>`
+ <div id="drawer" hidden>${sections()}${shortcuts("menuLesson")}</div><div class="scrollLine"></div></header>`
 }
 function steps(){return [
  [t('Darajangizni aniqlang','Find your level'),t('17 ta savolga javob bering. Natijangizdan qaysi ko‘nikmalarni rivojlantirish kerakligini bilib olasiz.','Answer questions in five areas, from Listening to Use of English. See which skills need more attention.')],
@@ -1925,7 +1926,7 @@ function atmosphere(c,t,desk,peak){
 // nested CTA labels and late-rendered test controls. The visual clone is CSS
 // generated to keep accessible names and copied text single-valued.
 function roll(button){
- if(!button||!button.matches(edgeSelector)||button.dataset.phase||button.querySelector('.la-roll-clip')||!button.isConnected)return;
+ if(!button||button.classList.contains('login')||!button.matches(edgeSelector)||button.dataset.phase||button.querySelector('.la-roll-clip')||!button.isConnected)return;
  const walk=document.createTreeWalker(button,NodeFilter.SHOW_TEXT),nodes=[];
  while(walk.nextNode()){
    const n=walk.currentNode;
@@ -2618,7 +2619,7 @@ function outcome(){
  <label>${t('Imtihon sanasi','Exam date')}<input type="date" id="examDate" value="${S.d}" min="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}"></label></div>
  <div class="planLaunch">${!hasEstimate()?button('unanswered',t('Savollarga qaytish','Answer skipped questions')+i('arrow'),'simple-btn'):prism('toPlan',t('Rejamni ochish','Open my plan'),'arrow','mini')}</div>
  </section></div>
- <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake'))}${button('download',i('download')+t('Yuklab olish','Download score'),'textual')}<a class="simple-btn" href="${site}/register">${t('Hisob yaratish','Register')}${i('external')}</a></div>`
+ <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake'))}${button('download',i('download')+t('Yuklab olish','Download score'),'textual')}<a class="textual" href="${site}/login">${t('Kirish','Sign in')}</a><a class="simple-btn" href="${site}/register">${t('Hisob yaratish','Create account')}${i('external')}</a></div>`
 }
 function testAction(action,v){
  if(action==='why'&&reviewIndex>=0)return showReason();
