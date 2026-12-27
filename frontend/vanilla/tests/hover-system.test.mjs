@@ -145,6 +145,28 @@ test('gallery, login and Campus respect their motion settings',()=>{
    assert.match(source,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.rw>div[\s\S]*?animation:none/);
    continue;
   }
+  if(name==='modules/shared/actions.css'){
+   // Both hosts load this sheet. Require every action animation and lift to
+   // opt in to motion, and keep hover rules off touch-only screens.
+   const parsed=postcss.parse(source);
+   const media=parsed.nodes.filter(n=>n.type==='atrule'&&n.name==='media');
+   assert.deepEqual(media.map(n=>n.params),[
+    '(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine)',
+    '(prefers-reduced-motion:no-preference)'
+   ]);
+   const animations=new Set();
+   parsed.walkRules(rule=>{
+    if(rule.parent.name==='keyframes')return;
+    if(rule.selector.includes(':hover')&&rule.nodes.some(n=>['translate','scale','transform'].includes(n.prop)))
+     assert.equal(rule.parent,media[0],rule.selector);
+    rule.walkDecls(/^(animation|transition|translate|scale|transform)/,decl=>{
+     assert(media.includes(rule.parent),rule.selector+' must respect reduced motion');
+     if(decl.prop==='animation')animations.add(decl.value.split(' ')[0]);
+    });
+   });
+   assert.deepEqual(animations,new Set(['action-orbit','invite-dots','invite-show']));
+   continue;
+  }
   if(name==='css/tutor-liquid.css'){
    // The shared interaction rules remain independent of OS settings.
    // The ambient wallpaper and action accents respect reduced motion.

@@ -13,7 +13,7 @@
  --action-glass-ink:#14294a;
  --action-glass-edge:#87a9d34d;
 }
-html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.la-auth-redesign,.la-pricing{
+html[data-theme=night] [data-ui-system],[data-native-landing],.la-auth-redesign,.la-pricing{
  --action-glass:linear-gradient(107deg,#29487a42,#20376a3b 58%,#4168aa21);
  --action-glass-ink:#edf6ff;
  --action-glass-edge:#a2ceff26;
@@ -21,6 +21,10 @@ html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.l
 @property --action-angle{syntax:"<angle>";inherits:false;initial-value:116deg}
 @keyframes action-orbit{to{--action-angle:476deg}}
 
+.dawn [data-native-landing] .hero{
+ --action-glass:linear-gradient(107deg,#eff8ffbd,#dfe9ffaa);--action-glass-ink:#14294a;
+ --action-glass-edge:#87a9d34d;
+}
 /* Several older page-specific themes have !important fills. Keep the override
    in one layer, scoped to surfaces and text, leaving the control geometry alone. */
 @layer action-surfaces{
@@ -73,7 +77,7 @@ html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.l
   border:2px solid transparent!important;
  }
  /* Glass rows keep their native icon layout, active arrow and feedback. */
- :where([data-native-landing] :is(.step button,.folds summary,.task:not(.done),.toDays,.out a),
+ :where([data-native-landing] :is(.step button,.folds summary,.task:not(.done),.toDays,.out a,[data-cmd=skip]),
    [data-ui-system] :is(.btn-ghost,.module-nav-switch,.module-nav-hamburger,.shell-icon-button,
      [data-profile-menu-trigger],[data-module-section],[data-writing-tab],[data-video-header-section],
      [data-video-tablist] button,[data-reading-status],[data-video-status],[data-season-choice],[data-period],
@@ -99,6 +103,8 @@ html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.l
   color:#f5fbff!important;box-shadow:inset 3px 0 #7df9ee,inset 0 0 0 1px #9be9ff4a!important
  }
  [data-native-landing] .step.active button>span:first-child{color:#8bfaf4!important}
+ [data-native-landing] .step:not(.active) button>span:first-child{color:#a5bcdf!important}
+ [data-ui-system] [data-profile-menu-trigger] [data-profile-name]{color:inherit!important}
  :is([data-profile-menu] [role=menuitem],.riwi-slash-suggestions button):is(:hover,:focus-visible):not(:where([data-confirm-action],[data-destructive],.btn-danger,[data-action-tone])){
   background:var(--action-glass)!important
  }
@@ -112,8 +118,8 @@ html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.l
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
  html:not(.still) :where(button,a[class*="btn-"],[role=button],[role=menuitem],[role=tab],
     [data-navigation-list-item],[data-module-section],[data-writing-tab],.la-plan-button,
-    [data-native-landing] :is(summary,.login,.prism,.textual,.out a,.toDays))
-{transition-property:translate,scale,transform,box-shadow,filter,border-color,background-color,color,opacity;
+    [data-native-landing] :is(summary,.login,.prism,.textual,.out a,.toDays)){
+  transition-property:translate,scale,transform,box-shadow,filter,border-color,background-color,color,opacity;
   transition-duration:.21s;transition-timing-function:cubic-bezier(.22,.8,.32,1)
  }
  html:not(.still) :is(button,a[class*="btn-"],[role=button],[role=menuitem],[role=tab],
@@ -140,6 +146,8 @@ html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.l
    [data-action-tone=premium],.la-featured):not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state]){
   animation:action-orbit 5s linear infinite
  }
+ .invite-loaded::before{content:"";position:absolute;inset:12%;background:radial-gradient(circle,#08172e 32%,transparent 36%) center/9px 9px;border-radius:50%;animation:invite-dots .48s ease-in both;pointer-events:none}
+ .invite-loaded img{animation:invite-show .38s .24s ease-out both}
  html:not(.still) :is(.btn-primary,.btn-secondary,[data-action-tone],.la-plan-button,.auth-telegram-pill,.step button,
     [data-module-section],.riwi-send,.audioBtn):active:not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state]){
   translate:0 0;scale:.972;transition-duration:85ms
@@ -148,6 +156,9 @@ html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.l
 :is([data-action-tone],.la-pricing button,.la-plan-button,.la-plans-close,.invite-buttons>*,.invite-bot,.invite-code a):focus-visible{
  outline:3px solid #4c9fff;outline-offset:4px
 }
+
+@keyframes invite-dots{from{opacity:0;scale:.48}48%{opacity:.85}to{opacity:0;scale:1}}
+@keyframes invite-show{from{opacity:0;scale:.85}to{opacity:1;scale:1}}
 
 /* Only rendered when an offer is configured. No checkout URLs or amounts in CSS. */
 .la-pricing,.la-plans-dialog{
