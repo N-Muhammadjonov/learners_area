@@ -1,3 +1,4 @@
+import {paidPlans,pricingSection} from '../shared/pricing.js';
 import {bank as publicQuestions,createPlacementDraw,shuffle,requestForm} from './placement.js';
 import {mountListening} from './placement-audio.js';
 import {RIWI3D} from './rig.js';
@@ -280,6 +281,10 @@ function assemble(){
  document.documentElement.classList.toggle('dawn',dawn);
  document.documentElement.lang=locale;document.title=t('Learners Area — IELTS uchun kunlik reja','Learners Area — Your daily IELTS plan');
  page.innerHTML=nav()+`<main>${hero()}${studyPath()}${overview()}${lab()}${tutor()}${closing()}<div class="shard" aria-hidden="true"></div></main>`;
+ if(paidPlans){
+  const pricing=pricingSection(locale);
+  if(pricing) $('#faq').before(pricing);
+ }
  page.style.setProperty('--mountains','url('+art.glacier+')');placeSlides();setupMotion();syncDemo();watchSummit();
 }
 

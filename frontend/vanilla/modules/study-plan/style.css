@@ -162,3 +162,28 @@
 .coin-purchase-dialog .coin-order-actions{justify-content:flex-end;margin-top:1.3rem}
 .coin-purchase-section{display:grid;gap:.65rem}
 .coin-gold{color:#e0a900;text-shadow:0 1px 0 #8b5a00,0 -1px 0 #ffef92}
+
+/* Leave the four-module quiet zone in the PNG intact at every breakpoint. */
+.coin-market-invite{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));
+ background:radial-gradient(ellipse at 0 0,#42ddf71a,transparent 80%),rgb(var(--workspace-raised));
+ border-color:rgb(var(--workspace-line));gap:1.25rem
+}
+.coin-market-invite>div:first-child{display:grid;gap:.65rem;align-content:center}
+.coin-market-invite-actions{display:grid;grid-template-columns:minmax(0,1fr);max-width:100%;min-width:0;gap:.72rem}
+.coin-market-invite-actions input{width:100%;min-width:0;padding:.72rem 1rem;border:1px solid rgb(var(--workspace-line));border-radius:14px;font:500 .88rem/1.4 monospace;background:rgb(var(--workspace-line)/.2);color:inherit}
+.coin-market-invite-actions .coin-market-notice:empty{display:none}
+.invite-buttons{display:flex;gap:.5rem;flex-wrap:wrap}
+.invite-buttons>*{flex:1 1 max-content;min-height:44px;justify-content:center;text-align:center}
+.invite-code:not([hidden]){display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:0;padding:1.1rem;border-radius:21px;background:radial-gradient(ellipse at 10% 10%,#16446a,transparent 72%),#091731;color:#edf9ff}
+.invite-scan{position:relative;width:min(100%,192px);aspect-ratio:1;background:white;border-radius:14px}
+.invite-scan img{display:block;width:100%;height:auto;border-radius:inherit}
+.invite-code figcaption{display:grid;flex:1 1 8rem;max-width:14rem;gap:.5rem;text-align:center;font-size:.94rem;font-weight:550}
+.invite-code figcaption a{color:#83f9ff;text-underline-offset:4px;display:inline-block;padding:.6rem 0}
+.invite-bot{justify-self:center;font-size:.91rem;text-underline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ .invite-loaded::before{content:"";position:absolute;inset:12%;background:radial-gradient(circle,#08172e 32%,transparent 36%) center/9px 9px;border-radius:50%;animation:invite-dots .48s ease-in both;pointer-events:none}
+ .invite-loaded img{animation:invite-show .38s .24s ease-out both}
+}
+@keyframes invite-dots{from{opacity:0;scale:.48}48%{opacity:.85}to{opacity:0;scale:1}}
+@keyframes invite-show{from{opacity:0;scale:.85}to{opacity:1;scale:1}}

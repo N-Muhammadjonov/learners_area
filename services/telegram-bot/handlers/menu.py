@@ -140,12 +140,13 @@ async def cb_coin_invite(callback: CallbackQuery, db_user: dict | None = None,
         return
     message = (
         "👥 Do‘stingizga quyidagi havolani yuboring. U yangi Learners Area hisobini yaratib, "
-        "tasdiqlangach sizga +10 tanga qo‘shiladi.\\n\\n"
+        "tasdiqlangach sizga +10 tanga qo‘shiladi.\n\n"
         if lang == "uz" else
         "👥 Send this link to a new friend. You get +10 coins after their new "
-        "Learners Area student account becomes active.\\n\\n"
+        "Learners Area student account becomes active.\n\n"
     )
-    await callback.message.answer(message + result["url"])
+    share = result.get("shareUrl") or result["url"]
+    await callback.message.answer(message + esc(share))
     await callback.answer()
 
 

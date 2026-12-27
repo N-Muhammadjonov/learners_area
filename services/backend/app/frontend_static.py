@@ -74,6 +74,9 @@ class StaticFrontend:
                                     headers={'Cache-Control': 'public, max-age=300'})
             except ValueError:
                 response = core.j({'error': 'configuration_unavailable'}, 503, core.PRIVATE)
+        elif path.startswith('/invite/'):
+            from .referral_preview import preview_response
+            response = await preview_response(path)
         elif path == '/ielts' or path.startswith('/ielts/'):
             if not is_public_catalog_path(path):
                 response = core.j({'error': 'not_found'}, 404, core.PRIVATE)

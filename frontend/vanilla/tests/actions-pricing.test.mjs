@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {JSDOM} from 'jsdom';
+import {pricingSection,upgradeItem} from '../modules/shared/pricing.js';
+import {inviteActions} from '../modules/study-plan/coin-market.js';
+
+const paid = {
+ name:'Premium',features:[{uz:'Shaxsiy tahlil',en:'Personal review'}],
+ monthly:{uzs:10000,href:'/fixture/month'},yearly:{uzs:90000,href:'/fixture/year'}
+};
+
+test('free release has no entry points. Configured offers switch both price and destination',t=>{
+ const dom = new JSDOM('<!doctype html><body></body>');
+ globalThis.document = dom.window.document;
+ globalThis.Node = dom.window.Node;
+ t.after(()=>{dom.window.close();delete globalThis.document;delete globalThis.Node});
+ assert.equal(pricingSection('uz'),null);
+ assert.equal(upgradeItem({locale:'uz'}),null);
+ assert.equal(pricingSection('uz',{plans:[{...paid,monthly:{uzs:10,href:'//example.org'}}]}),null);
+ const view = pricingSection('uz',{plans:[paid,{...paid,name:'Pro'}]});
+ assert.equal(view.querySelectorAll('article').length,3);
+ const action = () => view.querySelector('[data-action-tone=premium]');
+ assert.equal(action().getAttribute('href'),'/fixture/month');
+ view.querySelector('[data-period=yearly]').click();
+ assert.equal(action().getAttribute('href'),'/fixture/year');
+ assert.match(view.textContent,/−25%/);
+ assert.equal(view.querySelector('[aria-pressed=true]').dataset.period,'yearly');
+ view.querySelector('[data-period=monthly]').click();
+ assert.doesNotMatch(view.textContent,/−25%/);
+});
+
+test('referral copy, Telegram sharing and QR use one token, direct link remains available',t=>{
+ const dom = new JSDOM('<!doctype html><body></body>');
+ globalThis.document = dom.window.document;
+ globalThis.Node = dom.window.Node;
+ t.after(()=>{dom.window.close();delete globalThis.document;delete globalThis.Node});
+ const code = 'B4_K-9'.repeat(4);
+ const url = 'https://t.me/demo_bot?start=r_'+code;
+ const shareUrl = 'https://learnersarea.uz/invite/'+code;
+ const ctx = {locale:'uz',signal:new dom.window.AbortController().signal};
+ const root = inviteActions(ctx,{url,shareUrl});
+ assert.equal(root.querySelector('input').value,shareUrl);
+ assert.equal(new URL(root.querySelector('a').href).searchParams.get('url'),shareUrl);
+ assert.equal(root.querySelector('img').getAttribute('src'),'/invite/'+code+'/qr.png');
+ assert.equal(root.querySelector('.invite-bot').href,url);
+ root.querySelector('img').dispatchEvent(new dom.window.Event('error'));
+ assert.equal(root.querySelector('figure').hidden,true);
+ for(const missing of [undefined,shareUrl.replace(code,'A'.repeat(24))]){
+   const old = inviteActions(ctx,{url,shareUrl:missing});
+   assert.equal(old.querySelector('input').value,url);
+   assert.equal(old.querySelector('img'),null);
+ }
+});
+
+const executablePath = [process.env.CHROMIUM_EXECUTABLE,'/usr/bin/google-chrome','/usr/bin/chromium']
+ .find(bin=>bin&&existsSync(bin)&&(!bin.endsWith('/chromium')||existsSync('/usr/lib/chromium/chromium')));
+test('shared action colors, hover, compact screens and reduced motion in Chromium',
+ {skip:!executablePath,timeout:45000},async t=>{
+ const {chromium} = await import('playwright-core');
+ const browser = await chromium.launch({executablePath,headless:true});
+ t.after(()=>browser.close());
+ const page = await browser.newPage({viewport:{width:390,height:844}});
+ await page.setContent(`<html data-theme="night"><body><div id="root">
+ <div data-ui-system data-dock-shell><main data-shell-main>
+ <button class="btn-primary">Next</button>
+ <button class="btn-secondary">Back</button>
+ <button data-level-play class="btn-secondary">Listen</button>
+ <button class="riwi-send">AI</button>
+ <button disabled class="btn-primary">Busy</button>
+ <div class="choices"><button>Option</button></div>
+ </main></div></div></body></html>`);
+ for (const path of ['css/global.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
+   await page.addStyleTag({content:readFileSync(new URL('../'+path,import.meta.url),'utf8')});
+ const fill = selector => page.locator(selector).first().evaluate(n=>getComputedStyle(n).backgroundImage);
+ assert.match(await fill('.btn-primary'),/125, 249, 238/);
+ assert.match(await fill('.btn-secondary'),/213, 223, 239/);
+ assert.match(await fill('[data-level-play]'),/232, 204, 255/);
+ assert.match(await fill('.riwi-send'),/conic-gradient/);
+ assert.doesNotMatch(await fill(':disabled'),/125, 249, 238/);
+ const next = page.locator('button').first();
+ await next.hover();
+ await page.waitForTimeout(380);
+ assert.ok(Number(await next.evaluate(n=>getComputedStyle(n).scale))>1);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.waitForTimeout(350);
+ assert.ok(['1','none'].includes(await next.evaluate(n=>getComputedStyle(n).scale)));
+});

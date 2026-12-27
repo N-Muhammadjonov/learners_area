@@ -9,7 +9,6 @@ import base64
 import binascii
 import json
 import logging
-import os
 import re
 import secrets
 from datetime import date, timedelta
@@ -20,12 +19,11 @@ from fastapi import APIRouter, Request
 from . import main as core
 from .coin_rewards import award_coin, wallet
 from .internal_bot_ready_port import verify_bot
+from .referral_preview import BOT_NAME, REFERRAL_CODE, bot_link, referral_bot, share_link
 
 router = APIRouter()
 PRIVATE = {"Cache-Control": "private, no-store"}
 log = logging.getLogger(__name__)
-BOT_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
-REFERRAL_CODE = re.compile(r"^[A-Za-z0-9_-]{24}$")
 TG_ID = re.compile(r"^[0-9]{4,20}$")
 GIFT_KEY = re.compile(r"^[a-z0-9][a-z0-9-]{2,63}$")
 CATEGORIES = {"badge", "frame", "theme", "study_tool"}
@@ -193,9 +191,7 @@ async def daily_claim(req: Request):
 
 
 async def referral_data(user_id) -> dict:
-    bot = os.getenv("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
-    if not BOT_NAME.fullmatch(bot):
-        raise ValueError("referral_bot_not_configured")
+    bot = referral_bot()
     db = await core.pool()
     async with db.acquire() as con:
         async with con.transaction():
@@ -212,7 +208,8 @@ async def referral_data(user_id) -> dict:
                 "SELECT count(*)::int FROM coin_referrals WHERE inviter_id=$1 "
                 "AND awarded_at IS NOT NULL", user_id)
     return {
-        "url": f"https://t.me/{bot}?start=r_{code}",
+        "url": bot_link(bot, code),
+        "shareUrl": share_link(code),
         "count": count,
         "coinsPerFriend": 10,
     }

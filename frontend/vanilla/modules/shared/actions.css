@@ -1,0 +1,185 @@
+/* Shared by the landing, account, workspace and overlay roots. The roles use
+   existing hooks so buttons created later receive the same treatment. */
+:root{
+ --action-ink:#081a35;
+ --action-ice:linear-gradient(108deg,#7df9ee 0%,#70daff 44%,#81a2ff 100%);
+ --action-pearl:linear-gradient(155deg,#fff 5%,#edf4ff 43%,#d5dfef 100%);
+ --action-orbit:linear-gradient(115deg,#10324c,#101932 54%,#282149);
+ --action-audio:linear-gradient(120deg,#e8ccff,#c7b5ff 46%,#a692ff);
+ --action-gold:linear-gradient(111deg,#ffe8b0,#fff1cd 22%,#edc67b 62%,#dda64e);
+ --action-rim:#69e9ff,#bcfcff 10%,#70baff 24%,#7668dd 42%,#d29aff 55%,#fff 63%,#98adff 78%,#69e9ff;
+ --action-depth:inset 0 1px 1px #ffffff9c,inset 0 -1px 2px #081a3524,0 3px 8px -3px #020c273d;
+ --action-glass:linear-gradient(107deg,#eff8ffbd,#dfe9ffaa);
+ --action-glass-ink:#14294a;
+ --action-glass-edge:#87a9d34d;
+}
+html[data-theme=night] [data-ui-system],html:not(.dawn) [data-native-landing],.la-auth-redesign,.la-pricing{
+ --action-glass:linear-gradient(107deg,#29487a42,#20376a3b 58%,#4168aa21);
+ --action-glass-ink:#edf6ff;
+ --action-glass-edge:#a2ceff26;
+}
+@property --action-angle{syntax:"<angle>";inherits:false;initial-value:116deg}
+@keyframes action-orbit{to{--action-angle:476deg}}
+
+/* Several older page-specific themes have !important fills. Keep the override
+   in one layer, scoped to surfaces and text, leaving the control geometry alone. */
+@layer action-surfaces{
+ :where(.btn,.btn-secondary,.btn-gold,.auth-switch-pill,.la-plan-button,
+   [data-native-landing] :is(.login,.plain,.testFoot [data-cmd=backQ],.testFoot [data-cmd=revBack])){
+  --action-surface:var(--action-pearl);--action-text:var(--action-ink);--action-edge:#ffffff9c;
+ }
+ :where(.btn-primary,.btn-gold-solid,.auth-telegram-pill,.la-auth-card button[type=submit],
+   [data-native-landing] :is(.prism,.simple-btn,.textual[href$="/register"]),[data-action-tone=primary],
+   .sequence-task-action,[data-dashboard-plan-open],[data-plan-level-test],[data-level-begin],
+   [data-translation-start],[data-activation-start],[data-fluency-start],[data-video-save-response],
+   [data-report-toggle],.daily-reward-claim){
+  --action-surface:var(--action-ice);--action-text:var(--action-ink);--action-edge:#b4feff99;
+  --la-spectrum:var(--action-rim);
+ }
+ :where(.riwi-send,.riwi-btn--explain,[data-riwi-draft],[data-prism],[data-action-tone=ai],
+   [data-native-landing] [data-cmd=rewrite]){
+  --action-surface:var(--action-orbit) padding-box,conic-gradient(from var(--action-angle),var(--action-rim)) border-box;
+  --action-text:#f4faff;--action-edge:transparent;--la-spectrum:var(--action-rim);
+ }
+ :where(.audioBtn,.riwi-microphone,[data-level-play],[data-action-tone=audio]){
+  --action-surface:var(--action-audio);--action-text:#201340;--action-edge:#f5dfff9c;
+ }
+ [data-action-tone=premium]{
+  --action-surface:var(--action-gold);--action-text:#331c04;--action-edge:#fff2c7;
+  --action-rim:#ffe8b0,#fff,#c28633,#ffc86d,#fff4dc,#dda64e,#ffe8b0;
+ }
+ [data-action-tone=stop]{
+  --action-surface:linear-gradient(125deg,#ffd4dc,#ff99a4);--action-text:#4d1120;--action-edge:#ffd1d5;
+ }
+ :is(button,a,[role=button],input[type=submit]):where(
+   .btn,.btn-primary,.btn-secondary,.btn-gold,.btn-gold-solid,.auth-telegram-pill,.auth-switch-pill,
+   .la-auth-card button[type=submit],.la-plan-button,[data-action-tone],.sequence-task-action,
+   [data-native-landing] :is(.login,.plain,.prism,.simple-btn,.audioBtn,.textual[href$="/register"],
+     .testFoot [data-cmd=backQ],.testFoot [data-cmd=revBack]),
+   [data-dashboard-plan-open],[data-plan-level-test],[data-level-begin],[data-translation-start],
+   [data-activation-start],[data-fluency-start],[data-video-save-response],[data-report-toggle],
+   [data-level-play],.daily-reward-claim,.riwi-send,.riwi-btn--explain,.riwi-microphone,[data-riwi-draft],[data-prism]
+ ):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],[data-phase],
+   .btn-danger,[data-destructive],[data-delete-recording],[data-confirm-action],[data-interaction-type=destructive],
+   [role=tab],[role=option],[role=radio],[aria-current],[aria-selected],[aria-pressed=true]:not(.audioBtn),
+   [data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *,[data-cd-exam] *,
+   [data-question] *,[data-ui-state=error],.choices *,.answers *,.options *)){
+  background:var(--action-surface)!important;color:var(--action-text)!important;
+  border-color:var(--action-edge)!important;text-shadow:none!important;box-shadow:var(--action-depth)!important;
+ }
+ :is(.la-action-label,.la-action-label *,.la-auth-card :is(.auth-telegram-pill,.btn-primary,.btn-secondary) span,
+     .la-auth-footer .auth-switch-pill span,.la-auth-footer .auth-switch-pill svg){color:inherit!important}
+ :is(.riwi-send,.riwi-btn--explain,[data-riwi-draft],[data-prism],[data-action-tone=ai],[data-native-landing] [data-cmd=rewrite]):not(:disabled,[aria-disabled=true],[data-task-state]){
+  border:2px solid transparent!important;
+ }
+ /* Glass rows keep their native icon layout, active arrow and feedback. */
+ :where([data-native-landing] :is(.step button,.folds summary,.task:not(.done),.toDays,.out a),
+   [data-ui-system] :is(.btn-ghost,.module-nav-switch,.module-nav-hamburger,.shell-icon-button,
+     [data-profile-menu-trigger],[data-module-section],[data-writing-tab],[data-video-header-section],
+     [data-video-tablist] button,[data-reading-status],[data-video-status],[data-season-choice],[data-period],
+     [data-history-link],[data-utilities-launcher],[data-management-area],[data-staff-view] .chip,
+     [data-management-hub] .chip,.la-history-panel button,.la-season-panel button,
+     [data-navigation-list-item],.panel button:not([class]),.card button:not([class])),
+   .riwi-command-actions button,.riwi-command-menu button,.riwi-language-menu button):not(:where(
+   :disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],[aria-pressed=true],[aria-selected=true],
+   [aria-current],[aria-expanded=true],.btn-primary,.btn-secondary,.btn-danger,[data-action-tone],
+   [data-destructive],[data-confirm-action],[data-interaction-type=destructive],[data-question] *,
+   [data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *,[data-cd-exam] *)){
+  background:var(--action-glass)!important;color:var(--action-glass-ink)!important;
+  box-shadow:inset 0 0 0 1px var(--action-glass-edge),inset 0 1px #e7fbff0f!important
+ }
+ :where([data-ui-system] :is([data-module-section],[data-writing-tab],[data-video-header-section],
+   [data-video-tablist] button,[data-reading-status],[data-video-status],[data-season-choice],[data-period],
+   [data-navigation-list-item],[data-locale-switcher] button,[data-management-area],[data-utilities-launcher]),
+   .riwi-language-menu button,.la-period button):is([aria-pressed=true],[aria-selected=true],[aria-current=page],[aria-expanded=true]):not(:disabled,[aria-disabled=true],[aria-busy=true]){
+  background:var(--action-ice)!important;color:var(--action-ink)!important;box-shadow:var(--action-depth)!important
+ }
+ [data-native-landing] :is(.step.active button,.folds details[open] summary){
+  background:linear-gradient(108deg,#1c456d,#1b3054de 78%,#394581c9)!important;
+  color:#f5fbff!important;box-shadow:inset 3px 0 #7df9ee,inset 0 0 0 1px #9be9ff4a!important
+ }
+ [data-native-landing] .step.active button>span:first-child{color:#8bfaf4!important}
+ :is([data-profile-menu] [role=menuitem],.riwi-slash-suggestions button):is(:hover,:focus-visible):not(:where([data-confirm-action],[data-destructive],.btn-danger,[data-action-tone])){
+  background:var(--action-glass)!important
+ }
+ :is(button,a):where([data-delete-recording],.btn-danger,[data-destructive=true],[data-interaction-type=destructive]):not(:disabled,[aria-disabled=true],[data-task-state]){
+  background:rgb(var(--workspace-bad,176 35 57)/.12)!important;color:rgb(var(--workspace-bad,176 35 57))!important
+ }
+}
+
+/* Keep existing transforms (including the animated dock and rolling labels).
+   On compact rows movement stays small so adjacent hit targets do not overlap. */
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+ html:not(.still) :where(button,a[class*="btn-"],[role=button],[role=menuitem],[role=tab],
+    [data-navigation-list-item],[data-module-section],[data-writing-tab],.la-plan-button,
+    [data-native-landing] :is(summary,.login,.prism,.textual,.out a,.toDays))
+{transition-property:translate,scale,transform,box-shadow,filter,border-color,background-color,color,opacity;
+  transition-duration:.21s;transition-timing-function:cubic-bezier(.22,.8,.32,1)
+ }
+ html:not(.still) :is(button,a[class*="btn-"],[role=button],[role=menuitem],[role=tab],
+    [data-navigation-list-item],[data-module-section],[data-writing-tab],.la-plan-button,
+    [data-native-landing] :is(summary,.login,.prism,.textual,.out a,.toDays)):is(:hover,:focus-visible):not(:where(
+    :disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],[data-phase],:active,
+    .btn-danger,[data-destructive],[data-confirm-action],[data-interaction-type=destructive],
+    [role=radio],[role=option],[role=gridcell],[role=switch],[data-dock-module],.touchRiwi,.frame,
+    .choices *,.answers *,.options *,.lessonPick,.dates *,[data-question] *,[data-cd-exam] *,
+    [data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
+  translate:0 -2px;scale:1.014;filter:brightness(1.05)
+ }
+ html:not(.still) :is(.btn-primary,.btn-secondary,.audioBtn,.prism,.la-plan-button,.la-period button,.riwi-send,
+    [data-action-tone],.step button,.folds summary,.auth-telegram-pill):is(:hover,:focus-visible):not(:where(
+    :disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],[data-phase],:active,.btn-danger,
+    [data-destructive],[data-confirm-action],[data-question] *,[data-cd-exam] *,[data-reading-full-focus] *,
+    [data-listening-full-focus] *,[data-listening-cd-exam] *)){
+  scale:1.026;filter:brightness(1.04) drop-shadow(0 6px 8px #4687de40)
+ }
+ html:not(.still) [data-native-landing] .step:not(.active) button:hover>svg{transform:translateX(5px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) :is(.riwi-btn--explain,[data-riwi-draft],[data-action-tone=ai],[data-cmd=rewrite],
+   [data-action-tone=premium],.la-featured):not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state]){
+  animation:action-orbit 5s linear infinite
+ }
+ html:not(.still) :is(.btn-primary,.btn-secondary,[data-action-tone],.la-plan-button,.auth-telegram-pill,.step button,
+    [data-module-section],.riwi-send,.audioBtn):active:not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state]){
+  translate:0 0;scale:.972;transition-duration:85ms
+ }
+}
+:is([data-action-tone],.la-pricing button,.la-plan-button,.la-plans-close,.invite-buttons>*,.invite-bot,.invite-code a):focus-visible{
+ outline:3px solid #4c9fff;outline-offset:4px
+}
+
+/* Only rendered when an offer is configured. No checkout URLs or amounts in CSS. */
+.la-pricing,.la-plans-dialog{
+ color-scheme:dark;box-sizing:border-box;color:#f3f8ff;
+ background:radial-gradient(ellipse at 50% 110%,#2765bea8,transparent 63%),
+ radial-gradient(ellipse at 8% 0,#24497485,transparent 58%),#050e20;
+ border:1px solid #b3dfff30;border-radius:clamp(22px,3vw,38px);width:min(92%,1160px);
+ padding:clamp(18px,4vw,52px);margin:48px auto;font-family:Geist,system-ui,sans-serif
+}
+.la-pricing *{box-sizing:border-box}
+.la-pricing header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:30px}
+.la-pricing header h2{font-size:clamp(36px,6vw,70px);line-height:1.05;letter-spacing:-.058em;color:#f1f8ff;margin:0}
+.la-period{display:inline-flex;border-radius:30px;padding:4px;border:1px solid #bed9ff42;background:#030b1a7d}
+.la-period button,.la-plans-close{font:600 .96rem/1.2 system-ui;border-radius:30px;cursor:pointer;min-height:44px;background:transparent;color:#dbeaff;border:0;padding:0 19px}
+.la-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.la-tiers article{display:flex;flex-direction:column;gap:20px;padding:clamp(18px,2.1vw,30px);border:1px solid #cfe4ff36;border-radius:24px;background:linear-gradient(144deg,#a9ccff17,#0c233344);overflow-wrap:anywhere}
+.la-tiers .la-featured{
+ border:1px solid transparent;
+ background:linear-gradient(132deg,#18355a,#142d55 52%,#293761) padding-box,
+ conic-gradient(from var(--action-angle),var(--action-rim)) border-box;
+ box-shadow:0 20px 50px -15px #2273f676,inset 0 1px 16px #94eaff20
+}
+.la-tiers h3,.la-tiers p{color:#f6fbff!important;margin:0;letter-spacing:-.035em}
+.la-tiers h3{display:flex;justify-content:space-between;align-items:center;font-size:1.3rem}
+.la-tiers h3 small{color:#a2fff6;background:#85faff1c;border-radius:20px;padding:6px 11px;font-size:.88rem}
+.la-tiers p{font-size:clamp(1.55rem,2.5vw,2.2rem);line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums}
+.la-tiers p small{white-space:nowrap;font-size:.94rem;color:#c0d5ef;letter-spacing:0;font-weight:450}
+.la-tiers ul{list-style:none;display:grid;gap:13px;padding:20px 0;margin:0 0 auto;border-top:1px solid #b4d8ff29;color:#dfebff;font-size:.96rem}
+.la-tiers li{display:flex;gap:10px;line-height:1.45}
+.la-tiers li::before{content:"✓";font-weight:700;color:#7df9ee}
+.la-plan-button{display:flex;width:100%;min-height:48px;padding:12px 14px;align-items:center;justify-content:center;gap:8px;border:1px solid;border-radius:30px;cursor:pointer;font:650 1rem/1.3 system-ui;text-decoration:none}
+.la-plans-dialog{margin:auto;padding:0;max-height:90dvh;overscroll-behavior:contain}
+.la-plans-dialog::backdrop{background:#02091ebe;backdrop-filter:blur(9px)}
+.la-plans-dialog .la-pricing{width:100%;border:0;margin:0;background:transparent;padding-top:50px}
+.la-plans-close{position:absolute;right:8px;top:4px;width:44px;padding:0;font-size:26px}

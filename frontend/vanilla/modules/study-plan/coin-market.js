@@ -1,4 +1,5 @@
 import {h} from '../../js/native.js';
+import {beginTask} from '../shared/task-button.js';
 import {goldCoin} from '../shared/coin-reward.js';
 import {api} from '../../js/api-client.js';
 import {button, card, detail, heading, text} from './view.js';
@@ -9,6 +10,57 @@ const loading = ctx => h('p', {role: 'status'}, ctx.dict.common.loading);
 const errorNotice = (ctx, message) => h('p', {role: 'alert', class: 'coin-market-error'}, message || ctx.dict.errors.unknown);
 const titleFor = (ctx, item) => ctx.locale === 'uz' ? item.titleUz : item.titleEn;
 const descriptionFor = (ctx, item) => ctx.locale === 'uz' ? item.descriptionUz : item.descriptionEn;
+
+// The Telegram start token is the attribution source. Only share the public
+// preview if it carries that same token (including during rolling deploys).
+export function inviteActions(ctx, {url, shareUrl}) {
+  const code = /^https:\/\/t\.me\/[a-zA-Z][a-zA-Z0-9_]{4,31}\?start=r_([a-zA-Z0-9_-]{24})$/.exec(url)?.[1];
+  const preview = code && typeof shareUrl === 'string' &&
+    /^https?:\/\/[^/]+\/invite\/[a-zA-Z0-9_-]{24}$/.test(shareUrl) && shareUrl.endsWith('/' + code);
+  const link = preview ? shareUrl : url;
+  const t = (uz, en) => localized(ctx, uz, en);
+  const status = h('p', {role: 'status', class: 'coin-market-notice'});
+  const field = h('input', {type: 'text', readOnly: true, value: link, dir: 'ltr',
+    'aria-label': t('Taklif havolasi', 'Invitation link'), onClick: event => event.currentTarget.select()});
+  const copy = button(t('Nusxalash', 'Copy link'), async event => {
+    const control = event.currentTarget;
+    if (control.getAttribute('aria-busy') === 'true') return;
+    const task = beginTask(control, ctx, 'copy');
+    try {
+      await navigator.clipboard.writeText(link);
+      task.done();
+      status.textContent = t('Havola nusxalandi.', 'Invite link copied.');
+    } catch {
+      task.reset();
+      field.focus();
+      field.select();
+      status.textContent = t('Belgilangan havolani nusxalang.', 'Copy the selected link.');
+    }
+  }, {class: 'btn-secondary', 'data-coin-invite-copy': ''});
+  const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' +
+    encodeURIComponent(t('Learners Area’da birga IELTSga tayyorlanamiz!', 'Let’s practise IELTS together on Learners Area!'));
+  const qr = preview ? '/invite/' + code + '/qr.png' : null;
+  return h('div', {class: 'coin-market-invite-actions'},
+    field,
+    h('div', {class: 'invite-buttons'},
+      h('a', {class: 'btn-primary', href: share, target: '_blank', rel: 'noopener noreferrer'},
+        t('Telegramda ulashish', 'Share on Telegram'), ' ↗'),
+      copy),
+    status,
+    qr && h('figure', {class: 'invite-code'},
+      h('div', {class: 'invite-scan'},
+        h('img', {src: qr, width: 192, height: 192, alt: t('Taklif QR-kodi', 'Invite QR code'),
+          onLoad: event => event.currentTarget.parentElement?.classList.add('invite-loaded'),
+          onError: event => {
+            event.currentTarget.closest('figure').hidden = true;
+            status.textContent = t('QR-kod yuklanmadi. Havoladan foydalaning.', 'QR code unavailable. Use the link instead.');
+          }})),
+      h('figcaption', {}, t('Telefon kamerasi bilan skanerlang', 'Scan with your phone camera'),
+        h('a', {href: qr, download: 'Learners-Area-QR.png', 'data-native': ''},
+          t('QR-kodni yuklash', 'Download QR code'), ' ↓'))),
+    h('a', {class: 'invite-bot', href: url, target: '_blank', rel: 'noopener noreferrer'},
+      t('Telegram orqali ochish', 'Open in Telegram'), ' ↗'));
+}
 
 function balanceCards(ctx, wallet, stars = 0) {
   return h('div', {class: 'coin-market-balances', 'data-coin-balances': ''},
@@ -120,7 +172,7 @@ async function earnPanel(ctx, host, options) {
   }
   let wallet = dailyResult.value.wallet || walletResult.value;
   let daily = dailyResult.value;
-  const link = referralResult.status === 'fulfilled' ? referralResult.value?.url : null;
+  const referral = referralResult.status === 'fulfilled' ? referralResult.value : null;
   const referrals = referralResult.status === 'fulfilled' ? referralResult.value?.count ?? 0 : 0;
   const stars = pointsResult.status === 'fulfilled' ? pointsResult.value?.totalEarned ?? 0 : options.stars;
   const status = h('p', {role: 'status', class: 'coin-market-notice'});
@@ -154,25 +206,13 @@ async function earnPanel(ctx, host, options) {
     }
   }
   function render() {
-    const inviteFeedback = h('p', {role: 'status', class: 'coin-market-notice'});
     const invite = h('section', {class: 'coin-market-invite'},
       h('div', {},
         heading(localized(ctx, 'Do‘st taklif qiling — +10 tanga', 'Invite friends — get +10 coins')),
         detail(localized(ctx, 'Faqat bot orqali taklif qilingan va yangi faol hisob yaratgan do‘stlar uchun.',
           'Rewards are paid only for new, activated student accounts invited through the bot.')),
         detail(localized(ctx, 'Tasdiqlangan do‘stlar: ', 'Verified friends: ') + formatNumber(referrals))),
-      link ? h('div', {class: 'coin-market-invite-actions'},
-        h('a', {class: 'btn-primary', href: link, target: '_blank', rel: 'noopener noreferrer'},
-          localized(ctx, 'Telegram orqali ochish', 'Open in Telegram')),
-        button(localized(ctx, 'Havolani nusxalash', 'Copy invite link'), async () => {
-          try {
-            await navigator.clipboard.writeText(link);
-            inviteFeedback.textContent = localized(ctx, 'Havola nusxalandi.', 'Invite link copied.');
-          } catch {
-            inviteFeedback.textContent = link;
-          }
-        }, {class: 'btn-secondary', 'data-coin-invite-copy': ''}),
-        inviteFeedback) :
+      referral?.url ? inviteActions(ctx, referral) :
         detail(localized(ctx, 'Telegram taklif havolasi hozircha ishlamayapti.',
           'Telegram invite link is currently unavailable.')));
     host.replaceChildren(
