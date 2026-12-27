@@ -1,3 +1,4 @@
+import {beginTask} from './task-button.js';
 import {api} from '../../js/api-client.js';
 import {el,listen} from '../../js/dom.js';
 import {paymentMoney,paymentDate} from '../payments/format.js';
@@ -16,7 +17,7 @@ export function academyAiPanel(ctx,{endpoint,action='daily_brief',studentId,onDr
  const question=el('input',{class:'input',type:'text',maxlength:1000,'data-workflow-question':'',placeholder:t('Masalan: davomat jarayonini tushuntir','For example: explain the attendance workflow')});
  const workflow=el('select',{class:'input','data-workflow-selector':''},el('option',{value:''},t('Mos jarayonni tanlash','Choose a relevant workflow')));
  const workflowField=el('label',{class:'grid gap-1',hidden:true},t('Jarayon','Workflow'),workflow);
- const run=el('button',{type:'button',class:'btn-secondary'},t('Dalillarni ko‘rish','Review evidence'));
+ const run=el('button',{type:'button',class:'btn-secondary','data-prism':''},t('Dalillarni ko‘rish','Review evidence'));
  const node=el('details',{class:'card space-y-3 p-4','data-academy-ai':''},
   el('summary',{class:'cursor-pointer font-semibold'},action==='parent_message_draft'?t('RIWI — xabar qoralamasi','RIWI — message draft'):t('RIWI — hisobdagi dalillar','RIWI — evidence from your records')),
   el('p',{},t('Bu yordamchi ma’lumotni o‘qiydi va qoralama beradi. Pul yozmaydi va xabar yubormaydi.',
@@ -25,6 +26,7 @@ export function academyAiPanel(ctx,{endpoint,action='daily_brief',studentId,onDr
   workflowField,run,status,body);
  listen(run,'click',async()=>{
   if(run.disabled)return;run.disabled=true;question.disabled=true;workflow.disabled=true;status.textContent=ctx.dict.common.loading;
+  const task=beginTask(run,ctx,'review');
   try{
    const result=await api.request(endpoint,{method:'POST',signal:ctx.signal,body:{action,locale:ctx.locale,
     ...question.value.trim()?{question:question.value.trim()}:{},...workflow.value?{workflowId:workflow.value}:{},...studentId?{studentId}:{}}});
@@ -60,7 +62,8 @@ export function academyAiPanel(ctx,{endpoint,action='daily_brief',studentId,onDr
    }
    status.textContent=(question.value.trim()&&result.questionMatched===false?t('Umumiy jarayon ko‘rsatildi. Kerakli jarayonni ro‘yxatdan tanlang. ','A general workflow is shown. Choose the relevant process from the list. '):'')+
     t('Dalil vaqti: ','Evidence time: ')+paymentDate(result.observedAt,ctx.locale,'—');
-  }catch{if(!ctx.signal.aborted){body.replaceChildren();status.textContent=t('Yordamchi hozir javob bermadi. Asosiy to‘lov va dars amallari ishlashda davom etadi.','The assistant is unavailable. Payments and lessons continue to work.');}}
+   task.done();
+  }catch{task.fail();if(!ctx.signal.aborted){body.replaceChildren();status.textContent=t('Yordamchi hozir javob bermadi. Asosiy to‘lov va dars amallari ishlashda davom etadi.','The assistant is unavailable. Payments and lessons continue to work.');}}
   finally{run.disabled=false;question.disabled=false;workflow.disabled=false;}
  },ctx.signal);return node;
 }

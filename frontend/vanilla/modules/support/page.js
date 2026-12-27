@@ -13,7 +13,7 @@ export async function mount(ctx){
  const info=el('section',{class:'card flex flex-col gap-2 p-4'},
   el('h2',{class:'card-title'},t.otherWaysTitle),el('p',{class:'body-text'},t.otherWaysBody));
  host.append(info);
- const inbox=staff?el('section',{'data-unified-support-inbox':'',class:'min-w-0'}):null;
+ const inbox=staff?el('section',{id:'support-inbox','data-unified-support-inbox':'',class:'min-w-0'}):null;
  if(inbox)host.append(inbox);
  root.append(host);
  const dispose=()=>{form.dispose?.();host.remove();};

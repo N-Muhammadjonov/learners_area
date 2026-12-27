@@ -100,7 +100,7 @@ async def read(req, user, kind, q):
             pending = await con.fetch("""SELECT COALESCE(r.id,u.id) id,u.name applicant_name,u.email applicant_email,r.message,COALESCE(r.created_at,u.created_at) created_at
               FROM users u LEFT JOIN access_requests r ON r.user_id=u.id AND r.status='pending'
               WHERE u.account_status='pending' AND r.decided_at IS NULL ORDER BY u.created_at LIMIT 1000""")
-            recent = await con.fetch("SELECT r.id,u.name applicant_name,r.decided_at FROM access_requests r JOIN users u ON u.id=r.user_id WHERE r.decided_at IS NOT NULL ORDER BY r.decided_at DESC LIMIT 10")
+            recent = await con.fetch("SELECT r.id,u.name applicant_name,r.decided_at FROM access_requests r JOIN users u ON u.id=r.user_id WHERE r.status='approved' AND r.decided_at IS NOT NULL ORDER BY r.decided_at DESC LIMIT 10")
             return {'pending':[camel(r) for r in pending],'recent':[camel(r) for r in recent]}
         if kind == 'owner-presence':
             if user['role'] != 'owner':
@@ -190,9 +190,12 @@ async def read(req, user, kind, q):
             id=identifier(q.get('id'))
             return await teacher_student_detail(con,req,user,id,q)
         if kind == 'support-inbox':
+            # An older notification may refer to a report outside the first 50.
+            target = identifier(q['report']) if q.get('report') else None
             rows = await con.fetch(f'''SELECT r.id,r.route,r.module,r.status,r.message,u.name reporter_name,
                 r.created_at,r.viewport,r.last_error_code FROM problem_reports r JOIN users u ON u.id=r.user_id
-                WHERE {REPORT_SCOPE} ORDER BY r.created_at DESC LIMIT 50''',user['id'],user['role'])
+                WHERE {REPORT_SCOPE}
+                ORDER BY (r.id=$3::uuid) DESC,r.created_at DESC LIMIT 50''',user['id'],user['role'],target)
             return {'reports':[camel(r) for r in rows]}
         if kind == 'teacher-live-classes':
             from .live_classes_port import can_user_manage_class, compute_lifecycle_status, extract_youtube_video_id, has_extended_live_schema

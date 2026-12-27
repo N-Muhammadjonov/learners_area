@@ -1,3 +1,4 @@
+import {beginTask} from '../shared/task-button.js';
 import {api} from '../../js/api-client.js';
 import {el, listen} from '../../js/dom.js';
 
@@ -101,14 +102,16 @@ function command(ctx, t, action, path, fields, constants, onSaved, {retryKey=fal
    data.idempotencyKey=key;
   }
   save.disabled=true;
+  const task=beginTask(save,ctx);
   feedback.hidden=true;
   try{
    await api.request(API+path,{method:'POST',body:data,signal:ctx.signal});
    if(ctx.signal.aborted)return;
-   previous='';
+   task.done();previous='';
    form.reset();
    await onSaved(t.saved);
   }catch(error){
+   task.fail();
    if(!ctx.signal.aborted){
     feedback.hidden=false;
     feedback.textContent=Object.hasOwn(t,error.code)?t[error.code]:ctx.dict.common.error;

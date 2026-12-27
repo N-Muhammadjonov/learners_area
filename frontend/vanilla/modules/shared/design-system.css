@@ -1,7 +1,7 @@
 /* Phase 1: one presentation system for ordinary workspaces. Focus frames keep
    their own exam CSS. Existing component classes and backend states are reused. */
 :root {
- --la-primary-start:#315bd4;--la-primary-end:#2949bb;--la-primary-ink:#fff;
+ --la-primary-start:#393835;--la-primary-end:#191918;--la-primary-ink:#fff;
  --la-listening:#087c83;--la-reading:#315fd6;--la-writing:#167544;--la-speaking:#7551ca;
  --la-radius-control:12px;--la-radius-card:20px;--la-space-1:4px;--la-space-2:8px;
  --la-space-3:12px;--la-space-4:16px;--la-space-6:24px;--la-space-8:32px;
@@ -95,16 +95,16 @@ html[data-theme] #root [data-ui-system] :is(.btn,.btn-primary,.btn-secondary,.bt
  transition-duration:var(--la-transition-duration)!important;
 }
 html[data-theme] #root [data-ui-system] :is(.btn-primary,.btn-gold-solid){
- border-color:#2c50cb;background:linear-gradient(165deg,var(--la-primary-start),var(--la-primary-end));
- color:var(--la-primary-ink);box-shadow:inset 0 1px #ffffff35,0 4px 10px #3154d526;
+ border-color:#ffffff26;background:var(--la-graphite);
+ color:var(--la-primary-ink);box-shadow:var(--la-button-shadow);
 }
 html[data-theme] #root [data-ui-system] [data-shell-main] :is(.btn-primary,.btn-gold-solid):not(:where(
  [role="tab"],[role="tablist"] *,[data-module-section],[data-writing-tab],.tab,.chip,
  .btn-danger,[data-destructive="true"],[data-interaction-type="destructive"],[data-confirm-action],
  [data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *
 )){
- background-image:linear-gradient(90deg,#3ee6d0,#3b6cff);
- color:#000;
+ background-image:var(--la-graphite);
+ color:var(--la-primary-ink);
 }
 html[data-theme] #root [data-ui-system] :is(.btn-ghost){background:transparent;border-color:transparent;color:rgb(var(--workspace-muted))}
 html[data-theme] #root [data-ui-system] :is(.btn-danger,[data-destructive="true"],button[data-interaction-type="destructive"],[data-confirm-action]){background:rgb(var(--workspace-bad)/.09);color:rgb(var(--workspace-bad));border-color:rgb(var(--workspace-bad)/.4)}
@@ -427,7 +427,7 @@ html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar {
  --la-topbar-bg:#112244;
  --la-topbar-control-bg:#191624;
  --la-topbar-control-border:#4b4564;
- --la-topbar-gradient:linear-gradient(90deg,#3ee6d0 0%,#3b6cff 100%);
+ --la-topbar-gradient:var(--la-graphite);
  --la-topbar-text:#f3f7ff;
  background:var(--la-topbar-bg)!important;
  color:var(--la-topbar-text)!important;
@@ -450,7 +450,7 @@ html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar :is
  [data-locale-switcher] button[aria-pressed="true"]
 ) {
  background:var(--la-topbar-gradient)!important;
- color:#000!important;
+ color:white!important;
  border-color:transparent!important;
 }
 html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar [data-campus-header-profile]>a[href="/app/notifications"] {
@@ -459,11 +459,11 @@ html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar [da
 }
 html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar [data-profile-menu-trigger] {
  background:var(--la-topbar-gradient)!important;
- color:#000!important;
+ color:white!important;
  border-color:transparent!important;
 }
 html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar [data-profile-name] {
- color:#000!important;
+ color:white!important;
 }
 html[data-theme] #root [data-campus-shell] [data-shell-topbar].native-topbar [data-locale-switcher] [role="group"] {
  border-color:var(--la-topbar-control-border);
@@ -545,8 +545,8 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.
  [role=tab],[role=tablist] *,[data-module-section],[data-writing-tab],.tab,.chip,:disabled,[aria-disabled=true],
  .btn-danger,[data-destructive=true],[data-interaction-type=destructive],[data-confirm-action],
  [data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
- background:linear-gradient(180deg,#ffffff3b,transparent 46%),linear-gradient(108deg,#50ead8,#74bbff);
- border-color:#a7eaff9c;color:#06192f;box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 3px #163c9b28,0 6px 16px #207abc24;
+ background:var(--la-graphite);
+ border-color:#ffffff26;color:var(--la-primary-ink);box-shadow:var(--la-button-shadow);
 }
 html[data-theme] #root :is([data-back-link],[data-general-back],[data-retention-session-back],[data-retention-levels-back],.reading-back,.btn-ghost):is(:hover,:focus-visible,:active,:any-link,button){
  border-radius:999px!important;background-clip:padding-box;

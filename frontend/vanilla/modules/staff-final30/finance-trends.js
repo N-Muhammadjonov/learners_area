@@ -7,8 +7,8 @@ function svgElement(tag,attrs){
  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
  return node;
 }
-export function trends(ctx){
- const t=copy(ctx),target=box('chart-body'),panel=el('details',{class:'fn-panel'},
+export function trends(ctx,overview=false){
+ const t=copy(ctx),target=box('chart-body'),panel=overview?el('section',{class:'mw-chart'},target):el('details',{class:'fn-panel'},
   el('summary',{},t('Oylik tushum dinamikasi','Monthly collections')),target);
  let ticket=0,range,line=false;
  const keys=['cash','bank','provider'],labels=[t('Naqd','Cash'),t('Karta / bank','Card / bank'),t('Provayder','Provider')];
@@ -30,12 +30,12 @@ export function trends(ctx){
   rows.forEach((r,n)=>{
    const desc=r.month+' · '+money(ctx,total(r))+' — '+keys.map((k,i)=>labels[i]+' '+money(ctx,r[k])).join(' · ');
    const mark=()=>{active.textContent=desc;};
-   const button=action(ctx,[box('columns',line?null:keys.map((k,i)=>el('i',{style:{height:(r[k]*100/max)+'%',background:colors[i]}}))),
+   const button=action(ctx,[box('columns',line?null:[el('i',{style:{height:(total(r)*100/max)+'%',background:'#08ba82'}}),keys.map((k,i)=>el('i',{style:{height:(r[k]*100/max)+'%',background:colors[i]}}))]),
     months[Number(r.month.slice(-2))-1]],mark,{class:'fn-month','aria-label':desc});
    for(const event of ['pointerenter','focus'])listen(button,event,mark,ctx.signal);
    graph.append(button);if(n===rows.length-1)mark();
   });
-  const ring=box('ring',el('strong',{},money(ctx,sum))),slices=[],legend=box('legend');
+  const ring=box('ring',el('strong',{},el('small',{},t('Jami','Total')),money(ctx,sum))),slices=[],legend=box('legend');
   let angle=0;
   keys.forEach((k,i)=>{
    const value=rows.reduce((v,r)=>v+r[k],0),share=sum?100*value/sum:0;
@@ -43,8 +43,11 @@ export function trends(ctx){
    legend.append(box('split',el('i',{style:{background:colors[i]}}),labels[i],el('b',{},money(ctx,value)+' · '+Math.round(share)+'%')));
   });
   if(sum)ring.style.background='conic-gradient('+slices.join(',')+')';
-  target.replaceChildren(box('trend',box('split',el('b',{},t('So‘nggi 6 oy','Last 6 months')),box('chips',
-   switcher(false,t('Ustun','Bars')),switcher(true,t('Grafik','Lines')))),graph,active),box('mix',ring,legend));
+  const heading=(title,detail)=>el('div',{},el('h3',{},title),el('p',{class:'fn-muted'},detail));
+  const tags=box('keys', [t('Jami','Total'),...labels].map((label,i)=>el('span',{},el('i',{style:{background:i?colors[i-1]:'#08ba82'}}),label)));
+  target.replaceChildren(box('trend',box('split',heading(t('Oylik tushum','Monthly collections'),t('So‘nggi 6 oy','Last 6 months')),box('chips',
+   switcher(false,t('Ustun','Bars')),switcher(true,t('Grafik','Lines'))),overview?el('a',{href:'/app/management/finance?view=payments'},t('Moliya →','Finance →')):null),tags,graph,active),
+    box('mix',heading(t('Tushum tarkibi','Payment breakdown'),t('So‘nggi 6 oy bo‘yicha','Across the last 6 months')),ring,legend));
  }
  async function load(){
   const seq=++ticket;
@@ -57,5 +60,5 @@ export function trends(ctx){
   }
  }
  listen(panel,'toggle',()=>{if(panel.open)void load();},ctx.signal);
- return {panel,refresh(dates){range=dates;if(panel.open)void load();}};
+ return {panel,refresh(dates){range=dates;if(overview||panel.open)void load();}};
 }

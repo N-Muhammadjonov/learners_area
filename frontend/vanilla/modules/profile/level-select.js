@@ -1,3 +1,4 @@
+import {beginTask} from '../shared/task-button.js';
 /** Learner profile CEFR selector, independent of existing study preferences. */
 import {h} from '../../js/native.js';
 import {api} from '../../js/api-client.js';
@@ -57,15 +58,18 @@ export function profileLevel(ctx) {
     if(ctx.signal.aborted||busy||!LEVELS.includes(select.value))return;
     const requestedLevel=select.value;
     busy=true;changed=true;status.textContent='';sync();
+    const task=beginTask(save,ctx);
     try{
       const data=await api.request(API+'/manual',{
         method:'POST',body:{level:requestedLevel},signal:ctx.signal});
       if(ctx.signal.aborted)return;
       if(data?.state!=='saved'||data.level!==requestedLevel)throw Error('invalid_level_save');
+      task.done();
       status.textContent=label(
         'Daraja saqlandi. Endi Assignments ichida 7 yoki 30 kunlik rejani tanlashingiz mumkin.',
         'Level saved. You can now choose a 7- or 30-day plan in Assignments.');
     }catch{
+      task.fail();
       if(!ctx.signal.aborted)status.textContent=label(
         'Saqlashda xatolik. Qayta urinib ko‘ring.','Could not save the level. Please retry.');
     }finally{busy=false;sync();}

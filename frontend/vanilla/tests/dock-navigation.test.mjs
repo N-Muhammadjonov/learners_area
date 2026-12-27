@@ -57,9 +57,11 @@ test('Back pages hide Dock on direct entry and on same-document updates; returni
  try{
   const shell=createShell(h.ctx);h.ctx.root.append(shell.host);const dock=h.q('[data-module-dock]'),back=h.q('[data-campus-back-link]');
   assert(dock.hidden);assert(!back.hidden);assert.equal(back.getAttribute('href'),'/app/speaking');
-  for(const path of ['/app','/app/speaking','/app/listening/lessons','/app/reading/lessons','/app/writing?tab=typing','/app/management']){
+  for(const path of ['/app','/app/speaking','/app/listening/lessons','/app/reading/lessons','/app/writing?tab=typing']){
    shell.update(url(path));assert(!dock.hidden,path);assert(back.hidden,path);assert.equal(h.q('[data-campus-main-link]'),null);
   }
+  shell.update(url('/app/management'));
+  assert(dock.hidden&&back.hidden);
   for(const path of ['/app/speaking/ai','/app/speaking/practice?part=part2','/app/speaking/practice?part=part2&topic=work','/app/live-classes/example','/app/video-lessons/example','/app/management?view=mocks','/app/management?view=mock-grading','/app/admin/people']){
    shell.updateLocation(url(path));assert(dock.hidden,path);assert(!back.hidden,path);
   }
@@ -181,6 +183,9 @@ test('desktop switches between the Dock and the same role-scoped module routes',
    h.qa('[data-dock-module]').map(link=>link.getAttribute('href')));
   assert.equal(sidebar.querySelector('[aria-current="page"]').dataset.moduleSidebarLink,'reading');
   assert(h.q('[data-module-nav-hamburger]').hidden);
+  shell.updateLocation(url('/app/management'));
+  assert(sidebar.hidden&&dock.hidden);
+  assert(h.q('[data-module-nav-hamburger]').hidden);
   for(const path of ['/app/video-lessons/example','/app/management?view=mock-grading','/app/management?view=mock-create']){
    shell.updateLocation(url(path));
    assert(sidebar.hidden&&dock.hidden,path);
@@ -218,5 +223,28 @@ test('mobile remembers sidebar mode, opens from the header and closes on Escape 
   h.click(h.q('[data-module-nav-switch="dock"]'));
   assert(sidebar.hidden&&toggle.hidden&&!dock.hidden);
   assert.equal(window.localStorage.getItem('la-module-navigation-mode'),'dock');
+ }finally{h.dispose();}
+});
+
+test('study sidebar keeps accessible icon links in focus and remembers manual collapse across routes',async()=>{
+ const h=fixture('/app/reading/lessons');
+ try{
+  const shell=createShell(h.ctx);
+  h.ctx.root.append(shell.host);
+  h.click(h.q('[data-module-nav-switch=sidebar]'));
+  const rail=h.q('[data-module-sidebar]'),toggle=h.q('[data-sidebar-toggle=study]');
+  const link=h.q('[data-module-sidebar-link=reading]');
+  press(h);await tick();
+  assert(!rail.hidden&&rail.hasAttribute('data-icons-only'));
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');
+  link.focus();
+  assert.equal(document.querySelector('.la-sidebar-tip').textContent,link.getAttribute('aria-label'));
+  press(h,'Escape');assert(!document.querySelector('.la-sidebar-tip'));
+  press(h);await tick();
+  assert.equal(rail.hasAttribute('data-icons-only'),false);
+  h.click(toggle);shell.updateLocation(url('/app/writing'));await tick();
+  assert(rail.hasAttribute('data-icons-only'));
+  h.click(toggle);
+  assert.equal(toggle.getAttribute('aria-expanded'),'true');
  }finally{h.dispose();}
 });

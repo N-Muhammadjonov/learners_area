@@ -30,19 +30,32 @@ export function localizedNotification(n,t,locale='uz'){
 export function mount(ctx){const {root,dict,signal,locale}=ctx,t=dict.notifications;
  const host=el('div',{class:'mx-auto flex max-w-2xl flex-col gap-4','data-route-usable':'notifications'},el('h1',{class:'font-display text-2xl text-ink-900'},t.title));
  const body=el('div',{'data-notifications-host':''});host.append(body);root.append(host);let generation=0;
+ const empty=()=>el('div',{'data-notifications-empty':'',role:'status',class:'card p-5'},t.empty);
  async function load(){const id=++generation;body.replaceChildren(el('div',{role:'status','aria-busy':'true',class:'h-28 animate-pulse rounded-xl bg-ink-50','data-async-loading':'notifications'},dict.common.loading));
-  try{const payload=await api.request('/api/notifications',{signal});const {rows}=parseNotifications(payload);
+  try{const payload=await api.request('/api/notifications?unread=1',{signal});
+   const rows=parseNotifications(payload).rows.filter(n=>!n.readAt);
    if(signal.aborted||id!==generation)return;
    const result=el('div',{class:'flex flex-col gap-3','data-notification-content':''});
-   if(rows.length){result.append(notificationRead({ids:rows.filter(n=>!n.readAt).map(n=>n.id),label:t.markRead,errorLabel:dict.common.error,signal}));
+   if(rows.length){
+    result.append(notificationRead({ids:rows.map(n=>n.id),label:t.markRead,errorLabel:dict.common.error,signal,
+     onReadAll(remaining){
+      if(signal.aborted||id!==generation)return;
+      // Another notification may have arrived while the acknowledgement was in flight.
+      if(remaining>0)void load();
+      else result.replaceChildren(empty());
+     }}));
     const list=el('div',{class:'flex flex-col gap-2'});
     for(const n of rows){const copy=localizedNotification(n,t,locale);const row=el('section',{class:'card flex flex-col gap-1 p-4','data-notification-id':n.id},
-      el('div',{class:'flex items-center justify-between gap-2'},el('span',{class:'text-sm font-medium text-ink-900'},copy.title),el('span',{class:'text-xs text-ink-300'},new Date(n.createdAt).toLocaleString(locale==='uz'?'uz-UZ':'en-GB',{timeZone:'Asia/Tashkent'}))));
+      el('div',{class:'flex flex-wrap items-center justify-between gap-2'},el('span',{class:'text-sm font-medium text-ink-900'},copy.title),el('span',{class:'text-xs text-ink-300'},new Date(n.createdAt).toLocaleString(locale==='uz'?'uz-UZ':'en-GB',{timeZone:'Asia/Tashkent'}))));
      if(copy.body)row.append(el('p',{class:'text-sm text-ink-500'},String(copy.body)));
-     const href=internalHref(n.href);if(href)row.append(el('a',{href,class:'text-xs text-signal-700 underline'},dict.common.continue));list.append(row);
+     const href=internalHref(n.href);
+     if(href&&href.split(/[?#]/)[0]!=='/app/notifications'){
+      row.append(el('a',{href,class:'btn-secondary self-start mt-2','data-notification-continue':''},dict.common.continue));
+     }
+     list.append(row);
     }
     result.append(list);
-   }else result.append(el('div',{'data-notifications-empty':'',class:'card p-5'},t.empty));
+   }else result.append(empty());
    body.replaceChildren(result);
   }catch(e){if(signal.aborted||id!==generation)return;
    if(e?.status===401){void ctx.navigate('/login',{replace:true});return;}

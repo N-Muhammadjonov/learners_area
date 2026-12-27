@@ -1,3 +1,4 @@
+import {beginTask} from './shared/task-button.js';
 import {anySignal} from '../js/signals.js';
 import {restoreWhenAttached,fieldSelection} from '../js/focus-restore.js';
 import {el,listen} from '../js/dom.js';
@@ -24,9 +25,10 @@ export async function mount(context){
    listen(form,'submit',async e=>{e.preventDefault();if(busy||signal.aborted)return;error.remove();status.remove();let params;
     try{params=reportParams(Object.fromEntries(new FormData(form)),{role,students:dto.students});}catch(err){error.textContent=Object.hasOwn(t.errors,err.code)?t.errors[err.code]:t.errors.invalid_input;form.append(error);form.querySelector(err.code==='not_found'?'[name=subject]':err.code.startsWith('range_')||err.code==='invalid_date'?'[name=from]':'[name=scope]')?.focus();return;}
     busy=true;button.disabled=true;form.setAttribute('aria-busy','true');status.textContent=dict.common.loading;form.append(status);download=new AbortController();const flight=anySignal([signal,download.signal]);
+    const task=beginTask(button,{signal:flight,locale},'report');
     const cancel=el('button',{type:'button',class:'btn-secondary','data-report-cancel':''},dict.common.cancel);form.append(cancel);listen(cancel,'click',()=>download?.abort(),signal);
-    try{const {blob,filename}=await fetchReport(params,{signal:flight,onUnauthorized:()=>window.dispatchEvent(new Event('learners-area:auth-failure'))});if(flight.aborted)return;revoke();objectUrl=URL.createObjectURL(blob);const link=el('a',{href:objectUrl,download:filename,hidden:true});document.body.append(link);try{link.click();}finally{link.remove();}revokeTimer=setTimeout(revoke,1000);
-    }catch(err){if(!flight.aborted){error.textContent=Object.hasOwn(t.errors,err.code)?t.errors[err.code]:t.errors.generation_failed;form.append(error);}}
+    try{const {blob,filename}=await fetchReport(params,{signal:flight,onUnauthorized:()=>window.dispatchEvent(new Event('learners-area:auth-failure'))});if(flight.aborted)return;revoke();objectUrl=URL.createObjectURL(blob);const link=el('a',{href:objectUrl,download:filename,hidden:true});document.body.append(link);try{link.click();}finally{link.remove();}revokeTimer=setTimeout(revoke,1000);task.done();
+    }catch(err){task.fail();if(!flight.aborted){error.textContent=Object.hasOwn(t.errors,err.code)?t.errors[err.code]:t.errors.generation_failed;form.append(error);}}
     finally{busy=false;download=null;cancel.remove();status.remove();if(!signal.aborted){button.disabled=false;form.removeAttribute('aria-busy');if(document.activeElement===document.body)button.focus({preventScroll:true});}}
    },signal);
   }catch{if(!signal.aborted)host.replaceChildren(RegionFailureNotice({region:'reports',message:dict.auth.errorServer,retryLabel:dict.common.retry,refresh:load}));}

@@ -124,3 +124,17 @@ def test_reports_do_not_allow_anonymous_submissions(monkeypatch):
             "route": "/app", "module": "dashboard", "message": "Test report"
         })
     assert result.status_code == 401
+
+
+def test_continue_opens_report_or_admission_even_for_old_inbox_links():
+    item = str(uuid4())
+    row = {"type": "SUPPORT_REPORT_RECEIVED", "href": "/app/notifications",
+           "payload": {"reportId": item, "route": "/app/reading"}}
+    assert core.notification_destination(row) == "/app/support#report-" + item
+    assert core.notification_destination({**row, "payload": None}) == "/app/support#support-inbox"
+    row.update(type="ACCESS_REQUESTED", payload={"requestId": item})
+    assert core.notification_destination(row) == "/app/admin/admissions#request-" + item
+    row.update(payload={"applicantId": item}, href="/app/admin/people")
+    assert core.notification_destination(row) == "/app/admin/people"
+    row.update(type="ASSIGNMENT_ASSIGNED", href="/app/assignments")
+    assert core.notification_destination(row) == "/app/assignments"

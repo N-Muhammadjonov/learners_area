@@ -35,9 +35,79 @@ try{
    }
   };
   try{
-   await page.goto(origin+'/app/management/finance');await dismissDailyReward(page);
+   await page.goto(origin+'/app/management');await dismissDailyReward(page);
+   const hub=page.locator('[data-management-hub]');
+   await hub.locator('.fn-bars').waitFor();
+   for(const selector of ['[data-module-dock]','[data-module-sidebar]','[data-module-nav-hamburger]']){
+    assert.equal(await page.locator(selector).isVisible(),false,selector+' should stay in learning');
+   }
+   await page.screenshot({path:resolve(dir,width+'-management.png')});
+   const rim=hub.locator('[data-prism]').first();
+   const animation=el=>el.evaluate(n=>getComputedStyle(n,'::before').animationName);
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   assert.equal(await animation(rim),'la-action-refraction');
+   await page.emulateMedia({reducedMotion:'reduce'});
+   assert.equal(await animation(rim),'none');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   if(width===1440){
+    const backToStudy=page.locator('.mw-menu .mw-return');
+    await backToStudy.click();
+    await page.locator('[data-module-dock]:visible').waitFor();
+    await page.locator('[data-dock-module=management]').click();
+    await hub.locator('.fn-bars').waitFor();
+    assert.equal(await page.locator('[data-module-dock]').isVisible(),false);
+    const compact=page.locator('[data-sidebar-toggle=management]');
+    await compact.click();
+    await page.waitForFunction(()=>document.querySelector('.mw-rail').offsetWidth<80);
+    const financeLink=page.locator('.mw-menu a[href="/app/management/finance"]');
+    await financeLink.hover();
+    await page.locator('.la-sidebar-tip').filter({hasText:'Moliya'}).waitFor();
+    await page.screenshot({path:resolve(dir,width+'-compact.png')});
+    await page.keyboard.press('f');
+    await page.waitForFunction(()=>document.querySelector('.mw-rail').offsetWidth>220);
+    assert.equal(await compact.getAttribute('aria-expanded'),'true');
+    assert.equal(await page.locator('.la-sidebar-tip').count(),0);
+    // Isolate one unavailable response, then retry against the actual staff API.
+    await page.route('**/api/staff/academy/today?*',r=>r.fulfill({status:503,json:{error:'temporarily_unavailable'}}),{times:1});
+    const refresh=hub.locator('.mw-refresh');
+    await refresh.click();
+    await hub.locator('.mw-refresh[data-task-state=error]').waitFor();
+    assert.equal(await refresh.isDisabled(),false);
+    await page.screenshot({path:resolve(dir,width+'-failure.png')});
+    await refresh.click();
+    await hub.locator('.mw-refresh[data-task-state=ready]').waitFor();
+    await hub.locator('.fn-bars').waitFor();
+    await page.screenshot({path:resolve(dir,width+'-updated.png')});
+   }
+   if(width===390)await page.locator('.mw-trigger').click();
+   const menu=page.locator('nav.mw-menu');
+   await menu.locator('input').fill('xara');await menu.locator('a[href*=expenses]').waitFor();
+   await menu.locator('input').fill('moliya');
+   await menu.locator('a[href="/app/management/finance"]').waitFor();
+   await menu.locator('input').fill('');
+   await menu.locator('summary').filter({hasText:'Odamlar'}).click();
+   await menu.locator('a[href="/app/admin/people"]').waitFor();
+   await page.screenshot({path:resolve(dir,width+'-menu.png')});
+   await menu.locator('a[href="/app/management/finance"]').click();
+   await dismissDailyReward(page);
    const debtor=fin.locator('.fn-debts article').filter({hasText:'Madina'});
    await debtor.waitFor();await snap('debtors');
+   assert.equal(await animation(fin.locator('.fn-heading [data-prism]')),'la-action-refraction');
+   assert.equal(await animation(tabs.first()),'none');
+   // Check the final paint after the shell and module styles have both loaded.
+   const stops=button=>button.evaluate(n=>[...getComputedStyle(n).backgroundImage.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)]
+    .map(([,r,g,b])=>[Number(r),Number(g),Number(b)]));
+   const graphite=async button=>{
+    const colors=await stops(button);
+    assert(colors.length>=2&&colors.every(([r,g,b])=>Math.max(r,g,b)<80&&Math.abs(r-b)<15),'Neutral graphite button');
+   };
+   const orange=async button=>{
+    const colors=await stops(button);
+    assert(colors.length>=2&&colors.every(([r,g,b])=>r>g*2&&g>b),'Orange action button');
+   };
+   await graphite(tabs.first());
+   await graphite(fin.locator('.fn-heading [data-prism]'));
+   await orange(debtor.locator('.fn-actions button').last());
    const period=fin.locator('.fn-period summary');
    await period.click();await snap('period');
    assert.ok(await fin.locator('.fn-period input[type=date]').evaluateAll(inputs=>
@@ -68,6 +138,7 @@ try{
    await debtor.locator('.fn-actions button').last().click();
    const payment=dialog.locator('[data-academy-payment-form]');
    assert.equal(await payment.locator('input[type=number]').inputValue(),'800000');
+   await orange(payment.locator('button[type=submit]'));
    await snap('pay');await page.keyboard.press('Escape');
    await tabs.nth(1).click();await fin.locator('.fn-payments article').first().waitFor();await snap('payments');
    await tabs.nth(2).click();await fin.locator('.fn-charges article').first().waitFor();await snap('charges');
@@ -93,8 +164,27 @@ try{
    await fin.locator('.fn-notice').filter({hasText:'Yaratildi 1'}).waitFor();
    await tabs.first().click();await debtor.locator('.fn-actions button').last().click();
    await payment.locator('[type=number]').fill('120000');await payment.locator('[type=checkbox]').check();
+   let release;
+   const gate=new Promise(resolve=>{release=resolve;});
+   await page.route('**/api/staff/finance/payments',async r=>{await gate;await r.continue();},{times:1});
    await payment.locator('[type=submit]').click();
+   try{
+    const busy=payment.locator('[type=submit][data-task-state=busy]');
+    await busy.waitFor();
+    assert(await busy.isDisabled());
+    assert.equal(await busy.getAttribute('aria-busy'),'true');
+    assert.equal(await animation(busy),'la-task-fill');
+    await page.waitForFunction(()=>document.querySelector('[data-task-state=busy]')?.getAnimations({subtree:true})
+     .some(a=>a.animationName==='la-task-fill'&&a.currentTime>520));
+    await snap('recording');
+   }finally{release();}
    await debtor.getByText('680 000 so‘m',{exact:true}).waitFor();
+   const receipt=fin.locator('.fn-confirmed');
+   assert.match(await fin.locator('.fn-notice').innerText(),/Madina Karimova.*120 000 so‘m/);
+   assert.equal(await receipt.evaluate(el=>el.open),false);
+   await snap('paid');
+   await receipt.locator(':scope > summary').click();
+   await receipt.locator('[data-prepaid-contracts]').waitFor();
    await fin.locator('.fn-account>.fn-button').click();
    await fin.locator('.fn-panel').first().locator('summary').click();
    await fin.locator('.fn-bars').scrollIntoViewIfNeeded();await snap('bars');

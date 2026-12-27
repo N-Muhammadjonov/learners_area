@@ -2,7 +2,7 @@
 @font-face{font-family:Geist;src:url("/modules/ascent/assets/fonts/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Mono;src:url("/modules/ascent/assets/fonts/roboto-mono-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-:root{color-scheme:dark;--night:#020817;--glass:#d8ecff13;--line:#cae6ff29;--text:#f6f9ff;--ash:#b2c1d8;--ice:#7de8fc;--aqua:linear-gradient(106deg,#9dfff9 1%,#4bdaff 38%,#669aff 92%);--max:min(86%,1390px);--nav:clamp(74px,6.2vw,96px);--trans:cubic-bezier(.21,.82,.25,1);scroll-padding-top:calc(var(--nav) + 8px);scroll-behavior:smooth;background:var(--night);-webkit-text-size-adjust:100%}
+:root{--launch:linear-gradient(165deg,#302f2e,#0e0e0e 92%);--commit:linear-gradient(174deg,#ce461c,#b33510);color-scheme:dark;--night:#020817;--glass:#d8ecff13;--line:#cae6ff29;--text:#f6f9ff;--ash:#b2c1d8;--ice:#7de8fc;--aqua:linear-gradient(106deg,#9dfff9 1%,#4bdaff 38%,#669aff 92%);--max:min(86%,1390px);--nav:clamp(74px,6.2vw,96px);--trans:cubic-bezier(.21,.82,.25,1);scroll-padding-top:calc(var(--nav) + 8px);scroll-behavior:smooth;background:var(--night);-webkit-text-size-adjust:100%}
 body{margin:0;font:17px/1.55 Bricolage Grotesque,Arial,sans-serif;letter-spacing:-.012em;color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a,button,summary{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 a{display:inline-flex;align-items:center;text-decoration:none}
@@ -71,11 +71,11 @@ em{font-style:normal;background:var(--aqua);background-clip:text;-webkit-backgro
 .copy p,.center p,.demoBody p,.folds p,.detail p,.why{font-size:clamp(17px,1.35vw,23px);color:#c3d2e6;line-height:1.6}
 .copy p{margin:clamp(18px,3svh,34px) 0 clamp(24px,4.25svh,48px);max-width:min(36.3vw,635px);text-wrap:pretty}
 .prism,.plain{font-size:clamp(15px,1.12vw,19px);font-weight:600;min-height:clamp(56px,4.2vw,70px);padding:0 clamp(19px,1.81vw,34px);letter-spacing:-.015em;white-space:nowrap;--edge:1.6px;--lustre:.86}
-.prism{background:linear-gradient(113deg,#a6fff7,#53e4ff 36%,#71baff);color:#021733;box-shadow:0 5px 36px #1acaff35,inset 0 2px 5px #fff7;--edge:2px;--lap:3.5s;--lustre:1;font-weight:680}
+.prism{background:var(--launch);color:white;box-shadow:0 4px 14px #190e0833,inset 0 1px 4px #fff3;--edge:2px;--lap:3.5s;--lustre:1;font-weight:680}
 .prism>span,.textual{display:inline-flex;align-items:center;gap:15px}
 .prism>span svg{width:1.27em;height:1.27em;transition:transform .25s}
 .prism:hover>span svg{transform:translateX(4px)}
-.plain,.login,.circle{background:linear-gradient(162deg,#adcaff1f,#476cbc0b),#03112a94}
+.plain,.login,.circle{background:linear-gradient(162deg,#ffffff16,#ffffff02),#1b1a19d9}
 .trust{margin-top:21px;font-size:clamp(13px,1.025vw,17px);color:#b6c8e4;gap:9px}
 .trust .icon{color:var(--ice)}
 .trust b{background:#95a7c6;width:3px;height:3px;border-radius:50%}
@@ -1089,7 +1089,7 @@ html:not(.still) .hero .intro h1 em svg{animation:sign 1.2s .47s ease-out both}
 .dawn .hero h1 em{color:#1154cb;-webkit-text-fill-color:currentColor;background:none}
 .dawn .hero h1 em svg{stroke:#1484fc}
 .dawn .hero .copy p{font-weight:460;color:#263c5a;text-shadow:none}
-.dawn .copy .actions .prism{color:white;background:linear-gradient(130deg,#237dff 0,#155ee0 56%,#1243bd);box-shadow:0 11px 29px #1357dc38,0 3px 7px #093db82e,inset 0 2px 4px #a9dfff88,inset 0 -2px 3px #02288344;--lustre:.7}
+.dawn .copy .actions .prism{color:white;background:var(--launch);box-shadow:0 8px 20px #23212026,inset 0 1px 5px #fff4;--lustre:1}
 .dawn .hero .plain,.dawn .controls .circle,.dawn .base .explore{background:linear-gradient(160deg,#ffffffbc,#edf7ff88);backdrop-filter:blur(16px);border:1px solid #ffffff99;color:var(--ink);box-shadow:0 4px 10px #0929680d,inset 0 1px #fff9,0 17px 38px #19315610;--lustre:.25}
 
 
@@ -1198,7 +1198,7 @@ html:not(.still) .hero .intro h1 em svg{animation:sign 1.2s .47s ease-out both}
 /* Group skills by their actual in-product illustrations. */
 #platform .modes{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));padding:10px;gap:3px;border-radius:27px;background:linear-gradient(136deg,#163050a6,#0a1837ba);box-shadow:inset 0 1px #c2e4ff47,inset 0 -1px #488bdd45,0 20px 85px #081e4938;max-width:1220px}
 #platform .modes button{display:flex;flex-direction:column;gap:8px;min-width:0;line-height:1;padding:12px 2px 11px;border-radius:19px;--lustre:.065;font-size:clamp(12px,1.05vw,16px);background:transparent}
-#platform .modes button[aria-pressed=true]{--lustre:.86;background:linear-gradient(140deg,#3178a075,#1a479399);box-shadow:inset 0 2px #fff2,0 10px 24px #133e845c}
+#platform .modes button[aria-pressed=true]{--lustre:.86;background:var(--launch);color:white;box-shadow:inset 0 2px #fff2,0 10px 24px #13121045}
 .toolArt{width:clamp(33px,3vw,49px);filter:drop-shadow(0 8px 9px #0004);transition:transform .44s cubic-bezier(.22,.86,.2,1.47);pointer-events:none}
 #platform .modes button:is(:hover,:focus-visible) .toolArt{transform:translateY(-6px) scale(1.2) rotate(-5deg)}
 #platform .viewer{margin-block:18px 34px}
@@ -1771,10 +1771,9 @@ html:not(.still) .arrival .tickBox path{animation:checkedNow .48s .12s both}
 /* Separate native routes even in the compact navigation. */
 #bar .nav .tools{flex-shrink:0}
 #bar .nav :is(.login,.signup){align-items:center;justify-content:center;border-radius:99px;font:620 15px/1.2 "Bricolage Grotesque",sans-serif;white-space:nowrap;min-height:44px;padding:10px 18px;gap:7px;margin:0}
-#bar .nav .login{background:#112343a8;border:1px solid #d5e5ff45;box-shadow:none}
-#bar.daybar .nav .login{background:#f3fbff63;color:#061e41;text-shadow:none;box-shadow:none;border-color:#1236752a}
-#bar .nav .signup{background:linear-gradient(112deg,#abfffb,#7ed4ff);color:#071c39;text-shadow:none;box-shadow:inset 0 1px 1px #fff9,0 4px 19px #1f87ee1c}
-#bar.daybar .nav .signup{background:#092346;color:white;box-shadow:inset 0 1px 1px #cce9ff66,0 5px 11px #0a326120}
+#bar .nav .login{background:#232322d9;border:1px solid #ffffff48;box-shadow:none}
+#bar.daybar .nav .login{background:#fffffff2;color:#252424;text-shadow:none;box-shadow:none;border-color:#1236752a}
+#bar .nav .signup,#bar.daybar .nav .signup{background:var(--commit);color:white;text-shadow:none;box-shadow:inset 0 1px 2px #fff4,0 4px 14px #411e1130}
 #bar .nav .signup>span{gap:7px;display:inline-flex;align-items:center}
 #bar .nav .signup svg{width:16px;height:16px}
 @media(max-width:1280px){
@@ -1812,7 +1811,7 @@ html:not(.still) .arrival .tickBox path{animation:checkedNow .48s .12s both}
 }
 
 #bar#bar .tools :is(.login,.signup,.signup span){text-shadow:none}
-#bar#bar .tools .login:is(:hover,:focus-visible){border-color:#739fda;background-color:#265895}
+#bar#bar .tools .login:is(:hover,:focus-visible){border-color:#e4d4c2;background-color:#383634}
 #bar#bar.daybar .tools .login:is(:hover,:focus-visible){background:#ffffffbf}
 .test .testFoot.outcome>a{justify-content:center;white-space:nowrap}
 @media(max-width:760px){
