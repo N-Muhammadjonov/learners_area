@@ -208,6 +208,11 @@ def test_local_process_guide_avoids_learning_collisions_and_context_updates_with
     result = workflows.reply(actor, 'Qarz undirish jarayonini tushuntir', 'uz')
     assert result and result['provider']['model'] == 'riwi-workflow-v1'
     assert result['navigationLinks'][0]['href'] == '/app/management/finance?view=debts'
+    expenses = workflows.reply(actor, 'Xarajat qo‘shish jarayonini tushuntir', 'uz')
+    assert expenses['navigationLinks'][0]['href'] == '/app/management/finance?view=expenses'
+    assert 'sof foyda' in expenses['answer']
+    assert workflows.reply(actor, 'Explain the bulk charge workflow', 'en')['navigationLinks'][0]['href'] == '/app/management/finance?view=charges'
+    assert not workflows.allowed('teacher', 'expense_register')
     # The declared process vocabulary may match an exact reviewed term; it never
     # fabricates an executor or infers a record ID from arbitrary text.
     assert workflows.reply(actor, 'Explain the grammar in this sentence about a process', 'en') is None

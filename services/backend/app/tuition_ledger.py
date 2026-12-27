@@ -54,6 +54,7 @@ ACCOUNT_CODES = (
     'scholarship_discounts',
     'refund_payable',
     'salary_expense',
+    'rent_expense', 'marketing_expense', 'utilities_expense', 'other_expense',
     'salary_payable',
     'payment_fees_expense',
     'provider_clearing',
@@ -476,7 +477,7 @@ def _validate_installment_dates(contract, period, due_date):
 
 @transactional
 async def create_charge(conn, *, actor_user_id, student_user_id, period, due_date,
-                        gross_amount_minor, contract_id=None, adjustment_reason=None):
+                        gross_amount_minor, contract_id=None, adjustment_reason=None, note=None):
     """Draft a receivable. An approved discount document reduces it exactly once.
 
     FIN-11: when the charge belongs to a contract, the contract's approved monthly price is
@@ -520,7 +521,7 @@ async def create_charge(conn, *, actor_user_id, student_user_id, period, due_dat
             due_date, actor_user_id)
         await _audit(conn, actor_user_id=actor_user_id, action='charge_created',
                      subject_type='tuition_charge', subject_id=row['id'], period=period,
-                     amount_minor=gross - discount,
+                     amount_minor=gross - discount, reason=note,
                      detail={'grossMinor': gross, 'discountMinor': discount,
                              'contractId': str(contract_id) if contract_id else None,
                              'dueDate': str(due_date)})
@@ -1621,7 +1622,7 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
     # pool lease across ten round trips and scans the centre-wide invoices twice.
     totals = await conn.fetchrow(
         f"""WITH collections AS (
-            SELECT sum(amount_minor) FILTER (WHERE method='cash') AS cash,
+            SELECT count(*) AS payment_count,sum(amount_minor) FILTER (WHERE method='cash') AS cash,
                    sum(amount_minor) FILTER (WHERE method='bank') AS bank,
                    sum(amount_minor) FILTER (WHERE method='provider') AS provider
               FROM tuition_payments
@@ -1655,7 +1656,7 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
              WHERE c.{POSTED_EVENT}
              GROUP BY c.student_user_id
         ), charge_totals AS (
-            SELECT sum(invoiced) AS invoiced,
+            SELECT sum(invoiced) AS invoiced, count(*) FILTER (WHERE balance>0) AS debtor_count,
                    sum(balance) FILTER (WHERE balance>0) AS outstanding,
                    sum(overdue) FILTER (WHERE overdue>0) AS overdue
               FROM charge_positions
@@ -1670,6 +1671,12 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
              GROUP BY p.student_user_id
         )
         SELECT collections.*,journal.*,charge_totals.*,
+               (SELECT count(*) FROM tuition_charges WHERE due_date BETWEEN $1 AND $2) AS charge_count,
+               (SELECT count(*) FROM tuition_charges WHERE due_date BETWEEN $1 AND $2
+                  AND posted_at IS NOT NULL AND NOT is_reversal AND status<>'reversed') AS posted_count,
+               (SELECT count(*) FROM tuition_payments
+                 WHERE (coalesce(CASE WHEN method='provider' THEN confirmed_at END,occurred_at)
+                        AT TIME ZONE 'Asia/Tashkent')::date BETWEEN $1 AND $2) AS payment_rows,
                (SELECT sum(balance) FROM advance_positions WHERE balance>0) AS advances,
                (SELECT sum(amount_minor) FROM tuition_refunds
                  WHERE status='settled' AND effective_on BETWEEN $1 AND $2) AS refunds,
@@ -1688,6 +1695,9 @@ async def finance_summary(conn, *, start: date, end: date) -> dict:
         'calendar': REPORT_TIMEZONE,
         'range': {'start': start.isoformat(), 'end': end.isoformat()},
         'semantics': SUMMARY_SEMANTICS,
+        'paymentCount': totals['payment_count'], 'paymentRows': totals['payment_rows'],
+        'chargeCount': totals['charge_count'], 'postedCount': totals['posted_count'],
+        'debtorCount': totals['debtor_count'],
         'collectedCashMinor': cash,
         'collectedBankMinor': bank,
         'collectedProviderMinor': provider,
@@ -1824,20 +1834,26 @@ async def close_day(conn, *, actor_user_id, business_date, counted_minor, reason
     adjustments = await conn.fetchval(
         'SELECT coalesce(sum(amount_minor),0) FROM cash_day_adjustments'
         ' WHERE business_date=$1 AND approved_by IS NOT NULL', business_date) or 0
-    expected = opening + receipts - refunds + adjustments
+    expenses = await conn.fetchval(
+        '''SELECT coalesce(sum(l.amount_minor),0) FROM finance_journal_entries e
+             JOIN finance_journal_lines l ON l.entry_id=e.id
+             JOIN finance_accounts a ON a.id=l.account_id
+            WHERE e.source_type='operating_expense' AND a.code='cash_on_hand' AND l.direction='credit'
+              AND (e.occurred_at AT TIME ZONE 'Asia/Tashkent')::date=$1''', business_date)
+    expected = opening + receipts - refunds + adjustments - expenses
     row = await conn.fetchrow(
         '''INSERT INTO cash_day_closes
              (business_date, expected_minor, counted_minor, variance_minor, reason, closed_by,
               opening_minor, receipts_minor, refunds_minor, adjustments_minor)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *''',
         business_date, expected, counted, counted - expected, reason, actor_user_id,
-        opening, receipts, refunds, adjustments)
+        opening, receipts, refunds, adjustments - expenses)
     await _audit(conn, actor_user_id=actor_user_id, action='day_closed',
                  subject_type='cash_day_close', subject_id=None,
                  period=period_key(business_date), amount_minor=expected, reason=reason,
                  detail={'countedMinor': counted, 'openingMinor': opening,
                          'receiptsMinor': receipts, 'refundsMinor': refunds,
-                         'adjustmentsMinor': adjustments,
+                         'adjustmentsMinor': adjustments, 'cashExpensesMinor': expenses,
                          'varianceMinor': counted - expected})
     return dict(row)
 

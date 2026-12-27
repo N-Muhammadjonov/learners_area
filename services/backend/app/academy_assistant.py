@@ -17,7 +17,7 @@ GATEWAY_TIMEOUT_SECONDS=3
 
 class AssistantRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
-    action: Literal['daily_brief','payment_help','parent_message_draft']
+    action: Literal['daily_brief','payment_help','parent_message_draft','payment_reminder']
     studentId: UUID | None=None
     locale: Literal['uz','en']='uz'
     question: Annotated[str,StringConstraints(max_length=1000)]=''
@@ -38,7 +38,7 @@ async def propose(actor_id: str,request: AssistantRequest,facts: dict, *, role: 
     context=workflows.provider_context(role)
     state='local';usage={'inputTokens':0,'outputTokens':0};model=None
     rollout=read_riwi_rollout();ready=gateway.readiness()
-    if rollout.external_ai and os.getenv('ACADEMY_AI_EXTERNAL_ENABLED')=='1' and os.getenv('ACADEMY_AI_PROVIDER_VERIFIED')=='1' and ready['credentialsConfigured'] and ready['modelConfigured']:
+    if request.action!='payment_reminder' and rollout.external_ai and os.getenv('ACADEMY_AI_EXTERNAL_ENABLED')=='1' and os.getenv('ACADEMY_AI_PROVIDER_VERIFIED')=='1' and ready['credentialsConfigured'] and ready['modelConfigured']:
         model=ready['model'];state='fallback';usage={'inputTokens':None,'outputTokens':None}
         try:
             value,usage=await asyncio.wait_for(gateway.completion(actor_id,model,
@@ -63,7 +63,7 @@ async def propose(actor_id: str,request: AssistantRequest,facts: dict, *, role: 
     ordered=sorted(items,key=lambda r:chosen.get(r['id'],len(chosen)))
     # Financial language and all amounts are supplied by deterministic facts, not model prose.
     result={'brand':'RIWI','action':request.action,'mode':state,'observedAt':facts['observedAt'],
-            'evidence':ordered,'approvalRequired':request.action=='parent_message_draft','canExecute':False,
+            'evidence':ordered,'approvalRequired':request.action in ('parent_message_draft','payment_reminder'),'canExecute':False,
             'draftText':facts.get('draftText'),'reviewHref':facts.get('reviewHref'),
             'contextVersion':context['version'],
             'workflows':[{**workflows.public(workflow,request.locale),

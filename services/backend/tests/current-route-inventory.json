@@ -1961,6 +1961,21 @@
   },
   {
     "method": "GET",
+    "path": "/api/staff/finance/register",
+    "name": "finance_register_page"
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff/finance/expenses",
+    "name": "create_expense"
+  },
+  {
+    "method": "POST",
+    "path": "/api/staff/finance/charges/bulk",
+    "name": "create_bulk_charges"
+  },
+  {
+    "method": "GET",
     "path": "/api/staff/finance/summary",
     "name": "finance_summary"
   },

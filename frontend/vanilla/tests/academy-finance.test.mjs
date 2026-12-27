@@ -209,3 +209,51 @@ test('owner can approve another author’s refund and sandbox intents never conf
   assert.equal(h.calls[0].body.method,'provider');
  }finally{h.dispose();}
 });
+
+test('finance register rejects stale tab responses and keeps debtor filters server-side',async()=>{
+ const h=setup({path,role:'owner'});
+ let settlePayments;
+ h.stub({
+  [api+'/summary']:{paymentRows:1,chargeCount:1,debtorCount:1},
+  [api+'/debtors']:{asOf:'2026-12-03',total:1,groups:[{id:ID(3),name:'Speaking',branch:'West'}],
+   items:[{studentId:id,name:'One',balanceDueMinor:500,chargedMinor:700,paidMinor:200,groups:['Speaking']}],pagination:{hasMore:false}},
+  [api+'/register']:url=>url.includes('view=payments')?new Promise(resolve=>{settlePayments=resolve;}):
+   {items:[{id:ID(5),studentId:id,name:'Two',period:'2026-12',amountMinor:600,status:'draft'}],total:1},
+ });
+ try{
+  await h.mount({mount});
+  h.change(h.q('.fn-filter select'),ID(3));await tick();
+  assert.equal(new URL(h.calls.at(-1).path,'https://fixture.invalid').searchParams.get('groupId'),ID(3));
+  const tabs=h.qa('.fn-tabs button');
+  h.click(tabs[1]);h.click(tabs[2]);await tick();
+  settlePayments({items:[],total:0});await tick();
+  assert.match(h.q('.fn-register').textContent,/Two/);
+  assert.equal(tabs[2].getAttribute('aria-pressed'),'true');
+  assert.equal(h.q('.fn-payments'),null);
+ }finally{h.dispose();}
+});
+
+test('an expense needs a category and explicit confirmation, blocks duplicate submissions and reuses the command on retry',async()=>{
+ const h=setup({path,role:'admin'});let posts=0;
+ h.stub({
+  [api+'/summary']:{},[api+'/debtors']:{items:[],total:0,pagination:{hasMore:false}},
+  [api+'/register']:{items:[],total:0,categories:{rent:0},revenueMinor:0,expenseMinor:0,profitMinor:0},
+  [api+'/expenses']:()=>++posts===1?new ApiError(503,'unavailable'):{ok:true},
+ });
+ try{
+  await h.mount({mount});h.click(h.qa('.fn-tabs button')[3]);await tick();
+  h.click(h.q('.fn-expense-tools>.fn-primary'));
+  const form=h.q('[data-finance-entry=expenses]');
+  const check=form.querySelector('[type=checkbox]');
+  h.input(form.querySelector('[type=number]'),'35000');h.input(form.querySelector('[type=text]'),'Room');
+  check.checked=true;h.submit(form);assert.equal(posts,0);
+  h.input(form.querySelector('select'),'rent');assert.equal(check.checked,false);
+  h.submit(form);assert.equal(posts,0);
+  check.checked=true;h.submit(form);h.submit(form);await tick();assert.equal(posts,1);
+  h.submit(form);await tick();
+  const writes=h.calls.filter(c=>c.method==='POST');
+  assert.equal(writes.length,2);assert.deepEqual(writes[0].body,writes[1].body);
+  assert.equal(writes[1].body.category,'rent');assert.equal(writes[1].body.amountMinor,35000);
+  assert.equal(h.q('[data-finance-entry]'),null);
+ }finally{h.dispose();}
+});
