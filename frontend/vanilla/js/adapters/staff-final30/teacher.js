@@ -108,7 +108,10 @@ export async function createAssignment({title,description,studentId,chosen,promp
  return r.data;
 }
 export function validateSupport(d){return {reports:arr(d.reports,2000).map(r=>{if(!isObj(r)||!UUID.test(r.id))throw bad();return {id:r.id,route:str(r.route,{max:500}),module:str(r.module??'',{max:100}),status:oneOf(r.status,['open','resolved']),message:str(r.message,{max:10000}),reporterName:str(r.reporterName,{max:300}),createdAt:date(r.createdAt),viewport:str(r.viewport??null,{nullable:true,max:50}),lastErrorCode:str(r.lastErrorCode??null,{nullable:true,max:100})};})};}
-export const support=signal=>staffData('support-inbox',{},signal).then(validateSupport);
+export const support=(signal,hash='')=>{
+ const report=hash.startsWith('#report-')?hash.slice(8):'';
+ return staffData('support-inbox',UUID.test(report)?{report}:{},signal).then(validateSupport);
+};
 /** Source PATCH /api/support/reports/:id (no body). 409 already_resolved is a state conflict, 404 gone. */
 export async function resolveReport(id,signal){if(!UUID.test(id))throw new TypeError('invalid');return ok(await call('PATCH',`/api/support/reports/${id}`,undefined,signal));}
 /** Live classes. Read DTOs + YouTube Live / recording / student-assignment management. */

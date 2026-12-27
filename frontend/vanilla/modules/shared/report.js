@@ -40,6 +40,7 @@ export function reportProblem({dict,signal,url,locale},{floating=false}={}){
  function draw(){
   if(flight.aborted)return;
   host.replaceChildren(render({dict,locale,floating,open,setOpen,kind,setKind,message,setMessage,state,viewport,lastError,error,pathname,moduleName,send}));
+  if(!floating)host.querySelector('[data-report-toggle]')?.classList.add('btn-primary');
   host.querySelector('[data-report-failed]')?.setAttribute('role','alert');
   host.querySelector('[data-report-sent]')?.setAttribute('role','status');
  }

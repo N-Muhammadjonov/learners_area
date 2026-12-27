@@ -5,7 +5,7 @@
   --riwi-text:rgb(var(--workspace-ink,var(--ink-900,16 39 64)));
   --riwi-muted:rgb(var(--workspace-muted,var(--ink-500,71 85 105)));
   --riwi-line:rgb(var(--workspace-line,var(--ink-100,203 213 225)));
-  --riwi-action:linear-gradient(90deg,#3ee6d0 0%,#3b6cff 100%);
+  --riwi-action:var(--la-graphite);
   color:var(--riwi-text);
 }
 .riwi-owner-room{display:flex;flex-direction:column;gap:1rem}
@@ -18,7 +18,7 @@
 .riwi-avatar{width:2.75rem;height:2.75rem;border-radius:50%;font-size:1.25rem}
 .riwi-chat-identity h1{font-size:1.3rem;line-height:1.25;font-weight:750}
 .riwi-chat-identity p{font-size:.8rem;color:var(--riwi-muted);margin-top:.2rem}
-.riwi-clear{font:inherit;font-size:.75rem;line-height:1.4;font-weight:650;color:#102740;padding:.55rem .9rem;min-height:2.3rem;border:0;border-radius:1.2rem;background:var(--riwi-action);flex-shrink:0;cursor:pointer}
+.riwi-clear{font:inherit;font-size:.75rem;line-height:1.4;font-weight:650;color:#fff;padding:.55rem .9rem;min-height:2.3rem;border:0;border-radius:1.2rem;background:var(--riwi-action);flex-shrink:0;cursor:pointer}
 .riwi-clear:hover{filter:brightness(1.05)}
 .riwi-transcript{display:flex;flex-direction:column;align-items:stretch;gap:1rem;min-height:22rem;height:min(62dvh,45rem);overflow-y:auto;overscroll-behavior:contain;padding:1.25rem 1.5rem;scrollbar-width:thin}
 .riwi-date{text-align:center;font-size:.75rem;font-weight:600;color:var(--riwi-muted);margin:.15rem 0 .4rem}
@@ -49,7 +49,7 @@
 .riwi-composer__field{display:flex;align-items:flex-end;gap:.6rem;background:var(--riwi-surface);border:0;border-radius:1.65rem;padding:.45rem}
 .riwi-chat-input{display:block;flex:1;min-width:0;min-height:2.5rem;max-height:9rem;resize:none;border:0!important;border-radius:1.2rem;padding:.6rem .7rem;background:transparent!important;color:var(--riwi-text)!important;font:inherit;font-size:1rem;line-height:1.5;box-shadow:none!important;outline-offset:2px}
 .riwi-chat-input::placeholder{color:var(--riwi-muted);opacity:.9}
-.riwi-send{display:grid;place-items:center;flex-shrink:0;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--riwi-action);color:#102740;border:0;margin-bottom:.05rem;cursor:pointer}
+.riwi-send{display:grid;place-items:center;flex-shrink:0;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--riwi-action);color:#fff;border:0;margin-bottom:.05rem;cursor:pointer}
 .riwi-send:hover{filter:brightness(1.05)}
 .riwi-send:disabled,.riwi-clear:disabled{opacity:.45;cursor:wait}
 .riwi-conversation{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}

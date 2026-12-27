@@ -52,15 +52,17 @@ test('Reading practice keeps the shared header and bounded flex body even after 
   }
  }finally{h.dispose();}
 });
-test('ordinary modules and Management use the Dock without a Main control, sidebar or hamburger',async()=>{
+test('Management hides learning navigation and restores the Dock on return',async()=>{
  const {h,shell}=shellFixture('/app/management');
  try{
   assert.equal(h.q('[data-shell-sidebar]'),null);assert.equal(h.q('[data-mobile-nav-toggle]'),null);
-  assert.equal(h.q('[data-campus-main-link]'),null);assert.equal(h.q('[data-module-dock]').hidden,false);
+  assert.equal(h.q('[data-campus-main-link]'),null);assert.equal(h.q('[data-module-dock]').hidden,true);
+  assert.equal(h.q('[data-module-sidebar]').hidden,true);
   const top=h.q('[data-shell-topbar]');
   for(const selector of ['[data-campus-header-search]','[data-campus-header-preferences]','[data-campus-header-profile]'])assert.equal(top.querySelector(selector).parentElement,top);
   assert(top.querySelector('[data-campus-header-identity] [data-campus-back-link]'));
   shell.update(new URL('/app','https://fixture.invalid'));assert.equal(h.q('[data-campus-back-link]').hidden,true);
+  assert.equal(h.q('[data-module-dock]').hidden,false);
   shell.update(new URL('/app/reading/lessons','https://fixture.invalid'));assert.equal(h.q('[data-campus-back-link]').hidden,true);
   assert.equal(h.q('[data-module-section-heading]').textContent,h.ctx.dict.readingV4.products.lessons.title);
   assert.equal(h.q('[data-campus-module-name]').nextElementSibling.firstElementChild,h.q('[data-module-section-heading]'));

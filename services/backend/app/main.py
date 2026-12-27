@@ -421,6 +421,20 @@ async def admission_request(req: Request):
     return j({'ok':True,'requestId':str(ident),**({'alreadyOpen':True} if already else {})})
 
 
+def notification_destination(row):
+    """Resolve historical events too. The inbox itself is never a Continue target."""
+    payload = row['payload'] if isinstance(row['payload'], dict) else {}
+    if row['type'] == 'SUPPORT_REPORT_RECEIVED':
+        report = uuid_value(payload.get('reportId'))
+        return '/app/support' + (f'#report-{report}' if report else '#support-inbox')
+    if row['type'] == 'ACCESS_REQUESTED':
+        request = uuid_value(payload.get('requestId'))
+        if request:
+            return f'/app/admin/admissions#request-{request}'
+        return '/app/admin/people' if row['href'] == '/app/admin/people' else '/app/admin/admissions'
+    return row['href']
+
+
 @router.get('/api/notifications')
 async def get_notifications(req: Request):
     user = await current_user(req)
@@ -438,12 +452,14 @@ async def get_notifications(req: Request):
             rows = []
         else:
             rows = await conn.fetch('''SELECT id,user_id,type,title,body,href,payload,read_at,created_at
-                                       FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 30''', user['id'])
+                                       FROM notifications WHERE user_id=$1 AND (NOT $2::boolean OR read_at IS NULL)
+                                       ORDER BY created_at DESC, id DESC LIMIT 30''',
+                                    user['id'], req.query_params.get('unread') == '1')
     notifications = []
     for row in rows:
         d = row_to_dict(row)
         notifications.append({'id': d['id'], 'userId': d['user_id'], 'type': d['type'],
-            'title': d['title'], 'body': d['body'], 'href': d['href'], 'payload': d['payload'],
+            'title': d['title'], 'body': d['body'], 'href': notification_destination(d), 'payload': d['payload'],
             'readAt': d['read_at'], 'createdAt': d['created_at']})
     return j({'ok': True, 'notifications': notifications, 'unread': unread or 0}, headers=PRIVATE)
 

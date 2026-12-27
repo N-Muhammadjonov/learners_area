@@ -37,8 +37,8 @@ html[data-theme] #root :is([data-dock-shell],[data-focus-workspace][data-ui-syst
  --tutor-rim:#fff;--tutor-side:#fff9;--tutor-ink:#11294b;--tutor-muted:#354c6c;
  --tutor-depth:inset 0 1px 1px var(--tutor-rim),inset 1px 0 1px var(--tutor-side),0 12px 33px -17px #24519d44,0 2px 3px -2px #24499c35;
  --tutor-frost:linear-gradient(142deg,#ffffffe6 4%,#ffffff4a 52%,#f9feff99);
- --tutor-selected:linear-gradient(148deg,#ffffffd6,#dbf3ff91 45%,#bbcfff87 84%,#e5edffbd);
- --tutor-selected-ink:#103a96;--tutor-line:#4a6fa42e;
+ --tutor-selected:var(--la-graphite);
+ --tutor-selected-ink:#fff;--tutor-line:#4a6fa42e;
 }
 html[data-theme=night] #root :is([data-dock-shell],[data-focus-workspace][data-ui-system]){
  --tutor-surface:rgba(9,23,52,.6);--tutor-edge:#c6edff3b;
@@ -46,7 +46,7 @@ html[data-theme=night] #root :is([data-dock-shell],[data-focus-workspace][data-u
  --tutor-pool:linear-gradient(156deg,#132e50bf,#0a1831ab 58%,#272453a6);
  --tutor-rim:#eefaff69;--tutor-side:#e2fbff1a;--tutor-ink:#f8fcff;--tutor-muted:#dae9ff;
  --tutor-frost:linear-gradient(145deg,#d4f4ff30,#8bb4fc09 54%,#dccdff1f),#13274f40;
- --tutor-selected:linear-gradient(145deg,#afebff4f,#2082ea66 50%,#8577ff3b),#12386861;
+ --tutor-selected:var(--la-graphite);
  --tutor-selected-ink:#fff;--tutor-line:#bcdeff2e;
 }
 html[data-theme=day] .la-tutor-sky{
@@ -116,14 +116,13 @@ html[data-theme] #root [data-dock-shell] :is(.btn-secondary,.btn-ghost,.module-n
 html[data-theme] #root [data-ui-system][data-dock-shell] :is(.btn-secondary,.btn-ghost,.module-nav-hamburger,.module-nav-switch,[data-utilities-launcher]):not(:where(
  :disabled,[aria-disabled=true],[aria-pressed=true],[aria-selected=true],[aria-current],.btn-danger,[data-destructive=true],[data-confirm-action],[data-interaction-type=destructive],
  [data-reading-full-focus] *,[data-listening-full-focus] *,[data-cd-exam] *,[data-listening-cd-exam] *)){
- background:var(--tutor-frost);border:1px solid var(--tutor-edge);border-radius:999px;color:var(--tutor-ink);box-shadow:var(--tutor-depth);
+ background:var(--la-button-paper);border:1px solid var(--la-button-line);border-radius:999px;color:var(--la-button-ink);box-shadow:var(--la-button-shadow);
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.btn-primary,.btn-gold-solid):not(:where(
  :disabled,[aria-disabled=true],[aria-selected=true],[aria-pressed=true],[aria-current],[role=tab],[role=tablist] *,[data-module-section],
  .btn-danger,[data-destructive=true],[data-confirm-action],[data-interaction-type=destructive],[data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
- background:radial-gradient(ellipse 68% 57% at 17% 0%,#a2f7ff80,transparent),linear-gradient(178deg,#ecfcff53,transparent 44%,#14176a30 78%,#b4e8ff35),linear-gradient(112deg,#0560b8,#244fce 54%,#5140c6);
- color:white;border:1px solid #c7e7ff85;border-radius:999px;
- text-shadow:0 1px 2px #00235a5e;box-shadow:inset 0 1px 1px #e7ffffc2,inset 1px 0 3px #7fdcffb0,inset -1px -1px 3px #cad7ff8f,0 5px 12px -4px #153a9d60;
+ background:var(--la-graphite);color:white;border:1px solid #ffffff26;border-radius:999px;
+ text-shadow:none;box-shadow:var(--la-button-shadow);
 }
 html[data-theme] #root [data-dock-shell] .la-skill-shortcut .la-skill-icon{
  background:none;box-shadow:none;width:clamp(58px,6.3vw,90px);height:auto;aspect-ratio:1;
@@ -179,7 +178,7 @@ html[data-theme] #root [data-dock-shell] [data-utilities-launcher]{
  border-radius:999px!important;background:var(--tutor-selected)!important;color:var(--tutor-selected-ink)!important;border:1px solid var(--tutor-edge)!important;box-shadow:var(--tutor-depth)!important;
 }
 html[data-theme] #root [data-dock-shell] [data-utilities-launcher][aria-expanded=true]{
- background:linear-gradient(148deg,#2a79dd,#4945b7)!important;color:#fff!important;
+ background:var(--la-commit)!important;color:#fff!important;
 }
 
 /* Tutor HTML reference .sectionBar and .libStates: use the original wrapping
@@ -198,18 +197,14 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-hea
  display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-width:0;flex:0 1 auto;
  padding:10px 16px;min-height:41px;height:auto;white-space:normal;overflow-wrap:anywhere;
  line-height:1.25;font-size:14px;font-weight:520;text-align:center;border-radius:999px;
- color:var(--tutor-ink);background:var(--tutor-frost);border:1px solid var(--tutor-edge);
+ color:var(--la-button-ink);background:var(--la-button-paper);border:1px solid var(--la-button-line);
  box-shadow:var(--tutor-depth);text-decoration:none;
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-section],[data-writing-tab],[data-video-header-sections] a,[data-video-header-sections] button):is([aria-current=page],[aria-selected=true],[aria-pressed=true]),
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-status][aria-pressed=true],
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-typing-trainer] .typing-presets [aria-checked=true]{
- background:radial-gradient(ellipse 68% 57% at 17% 0%,#a2f7ff80,transparent),
- linear-gradient(178deg,#ecfcff53,transparent 44%,#14176a30 78%,#b4e8ff35),
- linear-gradient(112deg,#0560b8,#244fce 54%,#5140c6);
- color:white;border:1px solid #c7e7ff85;border-radius:999px;
- text-shadow:0 1px 2px #00235a5e;
- box-shadow:inset 0 1px 1px #e7ffffc2,inset 1px 0 3px #7fdcffb0,inset -1px -1px 3px #cad7ff8f,0 5px 12px -4px #153a9d60;
+ background:var(--la-graphite);color:white;border:1px solid #ffffff26;border-radius:999px;
+ text-shadow:none;box-shadow:var(--la-button-shadow);
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-native-module-header] :is([data-module-section],[data-writing-tab])::before{content:none!important}
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([data-reading-filters],[data-passage]){
@@ -222,7 +217,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([
  border:1px solid var(--tutor-edge);box-shadow:var(--tutor-depth);text-decoration:none;
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-reading-status][aria-pressed=true]{
- background:linear-gradient(156deg,#1563bf,#383ebb);color:white;box-shadow:var(--tutor-depth);
+ background:var(--la-graphite);color:white;box-shadow:var(--tutor-depth);
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-reading-filter]>summary{
  width:100%;min-height:44px;justify-content:space-between;border-radius:999px;
@@ -244,7 +239,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] :
  border:1px solid var(--tutor-edge);border-radius:999px;box-shadow:var(--tutor-depth);
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-presets [aria-checked=true]{
- background:linear-gradient(160deg,#296acf,#2848b7)!important;color:#fff!important;border-color:#b3dbff7a;
+ background:var(--la-graphite)!important;color:#fff!important;border-color:#b3dbff7a;
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-typing-trainer] .typing-pause-orb{
  flex:none;width:44px;height:44px;min-width:44px;min-height:44px;
@@ -347,12 +342,10 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
  :is([data-video-status],[data-video-tablist] button,[data-season-choice],[data-period],
  [data-staff-view] :is(.chip,[role=tab]),[data-management-hub] .chip):is([aria-pressed=true],[aria-selected=true],[aria-current=page]){
- background:linear-gradient(179deg,#b4f7ff40,transparent 47%,#110c5124),linear-gradient(118deg,#205b9c,#2947a6 50%,#513db4);
- box-shadow:inset 0 1px 2px #eeffffb3,inset 1px 0 5px #5accff70,inset -1px -2px 4px #9996ff54,0 7px 26px -7px #198dfa63;
- color:#fff;border-color:#c0eaff99;
+ background:var(--la-graphite);box-shadow:var(--la-button-shadow);color:white;border-color:#ffffff30;
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-direct-player] :is(button.btn-ghost,select){
- color:#fff;background:#233450;border:1px solid #c1e1ff73;border-radius:999px;box-shadow:none;min-height:34px;
+ color:#fff;background:#282827;border:1px solid #c1e1ff73;border-radius:999px;box-shadow:none;min-height:34px;
 }
 [data-direct-player] input[type=range]{min-width:60px;accent-color:#5de0fa}
 [data-direct-player] [class*=flex]:has(>input[type=range]){flex-wrap:wrap;gap:.42rem}
@@ -365,7 +358,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data
 .la-history-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,1fr) minmax(86px,.9fr) minmax(112px,1fr);align-items:center;gap:14px;padding:14px 10px;overflow-wrap:anywhere}
 .la-history-list .la-history-line{border-top:1px solid var(--tutor-line);font-size:.9rem;color:var(--tutor-ink);text-decoration:none}
 .la-history-list :is(a,summary).la-history-line{cursor:pointer;border-radius:12px}
-.la-history-list :is(a,summary).la-history-line:is(:hover,:focus-visible){background:var(--tutor-frost);color:var(--tutor-selected-ink)}
+.la-history-list :is(a,summary).la-history-line:is(:hover,:focus-visible){background:var(--tutor-frost);color:var(--tutor-ink)}
 .la-history-list summary strong::before{content:'▸';margin-inline-end:7px}
 .la-history-list details[open] summary strong::before{content:'▾'}
 .la-history-labels,.la-history-line time{font-size:.83rem;color:var(--tutor-muted)}
@@ -389,6 +382,13 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-management-hub] [
  box-shadow:var(--tutor-depth);border-radius:16px
 }
 
+/* Starting a workspace and committing data are different actions. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(button.btn-primary[type=submit],[data-video-save-response],.riwi-send):not(:where(
+ [data-task-state],:disabled,[aria-disabled=true],[aria-pressed],.btn-danger,[data-confirm-action],[data-destructive],[data-interaction-type=destructive],
+ [data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
+ background:var(--la-commit);border-color:#a43612;color:white;box-shadow:var(--la-button-shadow)
+}
 /* Only high-intent actions get a moving edge. Practice choices stay still. */
 @property --la-action-turn{syntax:"<angle>";inherits:false;initial-value:30deg}
 @keyframes la-action-refraction{to{--la-action-turn:390deg}}
@@ -433,11 +433,11 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
    For repeated row actions keep only the targeted edge in motion. */
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:not([data-task-state]){
  border:0;border-radius:999px;color:white;
- background:radial-gradient(ellipse at 22% 0%,#ffffff20,transparent 63%),linear-gradient(170deg,#192440,#080e22);
- box-shadow:inset 0 1px 7px #d5e3ff30,0 4px 12px #17245624
+ background:radial-gradient(ellipse at 22% 0%,#ffffff20,transparent 63%),linear-gradient(170deg,#262522,#0a0a0a);
+ box-shadow:inset 0 1px 7px #fff4dc30,0 4px 12px #27221f24
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([data-prism],[data-riwi-draft]):is(:hover,:focus-visible){
- box-shadow:0 0 0 1px #5dbfff3b,0 0 17px #2970ff36,inset 0 0 12px #a2d7ff17
+ box-shadow:0 0 0 1px #ffbd963b,0 0 17px #e8975036,inset 0 0 12px #ffeece17
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:active:not(:disabled){scale:.97}
 
@@ -448,7 +448,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state]{
  display:inline-flex;align-items:center;justify-content:center;position:relative;isolation:isolate;overflow:hidden;gap:7px;
  border:1px solid transparent;border-radius:12px;filter:none;opacity:1;max-width:100%;color:#fff;box-shadow:inset 0 1px 1px #ffffff42,0 2px 4px #14224927;
- background:#152440;text-shadow:none
+ background:#211f1d;text-shadow:none
 }
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=busy]{cursor:progress}
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=busy]::before{
@@ -469,5 +469,42 @@ html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state
   [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
   [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain)::before,
  #root [data-task-state]::before,#root .la-task-mark,#root .la-task-mark i{animation:none!important}
+ #root .module-sidebar,#root .mw-space,
  #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary,[data-prism],[data-riwi-draft]){transition:none!important;translate:none!important;scale:none!important}
+}
+
+/* Give inbox and admissions content a solid reading surface over seasonal artwork. */
+html[data-theme] #root [data-ui-system][data-dock-shell] :is([data-admissions-page],[data-support-page],[data-notification-content]) .card{
+ background:var(--la-button-paper)!important;color:var(--la-button-ink);border:1px solid var(--la-button-line);
+ overflow-wrap:anywhere;min-width:0;
+}
+#root [data-recent-admissions]{list-style:none;margin:14px 0 0;padding:0}
+#root [data-recent-admissions] li{
+ display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;
+ border-top:1px solid var(--la-button-line);font-size:.925rem;font-weight:550;
+}
+#root [data-recent-admissions] .admission-initial{
+ display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+ background:color-mix(in srgb,var(--la-button-accent) 12%,transparent);color:var(--la-button-accent);
+}
+#root [data-recent-admissions] time{font-size:.8rem;font-weight:450;font-variant-numeric:tabular-nums}
+@media(max-width:480px){
+ #root [data-recent-admissions] li{grid-template-columns:34px minmax(0,1fr);row-gap:2px}
+ #root [data-recent-admissions] .admission-initial{grid-row:span 2}
+}
+#root :is([data-report-id],[data-access-request],[data-recent-admissions] li){scroll-margin-block:20px}
+#root :is([data-report-id],[data-access-request],[data-recent-admissions] li):is(:target,:focus){
+ outline:3px solid var(--la-button-accent);outline-offset:3px
+}
+#root [data-support-page] :has(>[data-report-toggle]){border:0;padding:0}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-support-page] [data-report-toggle]{
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;
+ width:fit-content;max-width:100%;min-height:48px;padding:10px 21px;border-radius:14px;
+ background:var(--la-commit);color:white;font-weight:650;box-shadow:var(--la-button-shadow);
+}
+html[data-theme] #root [data-ui-system] [data-support-page] [data-report-toggle] svg{color:inherit!important}
+#root [data-support-page] [data-report-toggle]::before{content:none!important}
+#root [data-notification-content] [data-notification-continue]{min-height:38px;padding-inline:18px}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-admissions-page] button.admission-approve:not(:disabled){
+ background:var(--la-graphite)!important;border-color:#ffffff40!important;color:#fff!important;
 }

@@ -2,7 +2,7 @@ import {el,listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
 import {CHANGED} from '../shell/notifications.js';
 /** View-owned, visibility-bound acknowledgements. Never optimistic badge counts. */
-export function notificationRead({ids,label,errorLabel,signal}){
+export function notificationRead({ids,label,errorLabel,signal,onReadAll}){
  const host=el('div',{class:'flex flex-col items-start gap-2'}),button=el('button',{type:'button',class:'btn-primary'},label),error=el('p',{role:'alert',hidden:true,class:'text-sm text-band-bad'});host.append(button,error);
  let observer,attachment,timer,attachDeadline,stopped=false,sending=false,allQueued=false;
  const queued=new Set(),seen=new Set(),unread=new Set(ids);
@@ -15,6 +15,7 @@ export function notificationRead({ids,label,errorLabel,signal}){
    if(data?.ok===false||!Number.isSafeInteger(data?.unread)||data.unread<0)throw Error('Invalid unread count');
    if(all){unread.clear();queued.clear();observer?.disconnect();}else for(const id of batch)unread.delete(id);
    publish(data.unread);
+   if(all)onReadAll?.(data.unread);
   }catch{if(!stopped&&!signal.aborted){error.textContent=errorLabel;error.hidden=false;}}
   finally{sending=false;if(!stopped){button.disabled=false;button.removeAttribute('aria-busy');if(allQueued||queued.size&&document.visibilityState==='visible')void flush();}}
  }

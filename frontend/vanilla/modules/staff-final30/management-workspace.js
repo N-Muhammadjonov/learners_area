@@ -1,8 +1,10 @@
 import {el,listen} from '../../js/dom.js';
+import {compactSidebar} from '../shell/compact-sidebar.js';
+import {isFocusShortcut} from '../shell/study-focus.js';
 import {managementAreas} from './management-areas.js';
 import {icon,copy} from './finance-ui.js';
 import {IconDashboard,IconAdmissions,IconAssignments,IconPeople,IconMock,IconContent,
- IconSettings,IconProgress,IconAlert,IconMenu,IconClose,IconSupport,IconChevronDown,IconReading,IconLive} from '../../js/generated/icons.js';
+ IconSettings,IconProgress,IconTarget,IconArrowLeft,IconAlert,IconMenu,IconClose,IconSupport,IconChevronDown,IconReading,IconLive} from '../../js/generated/icons.js';
 
 const HUB='/app/management';
 const fold=text=>text.toLowerCase().replace(/['‘’ʻʼ`]/g,'').trim();
@@ -30,13 +32,16 @@ export function managementWorkspace(ctx,content){
   return a;
  };
  const single=(node,component)=>{
-  if(node){node.prepend(mark(component));blocks.push(node);}
+  if(node){
+   node.dataset.railLabel=node.textContent;node.setAttribute('aria-label',node.textContent);
+   node.replaceChildren(mark(component),el('span',{},node.textContent));blocks.push(node);
+  }
   return node;
  };
  const group=(title,component,...children)=>{
   const available=children.filter(Boolean);
   if(!available.length)return;
-  const section=el('details',{class:'mw-group'},el('summary',{},mark(component),title,IconChevronDown({})),
+  const section=el('details',{class:'mw-group'},el('summary',{'data-rail-label':title,'aria-label':title},mark(component),el('span',{},title),IconChevronDown({})),
    el('div',{class:'mw-sub'},available));
   blocks.push(section);
  };
@@ -60,7 +65,7 @@ export function managementWorkspace(ctx,content){
  single(take('/management?view=mocks','Mock testlar','Mock tests'),IconMock);
  group(t('Darslar','Teaching'),IconLive,take('/teacher/live-classes','Jonli darslar','Live classes'),
   take('/teacher/speaking','Speaking','Speaking'),take('/teacher/homework','Uy vazifalari','Homework'));
- group(t('O‘zlashtirish','Progress'),IconProgress,take('/management/study-plans','O‘quv rejalari','Study plans'),
+ group(t('O‘zlashtirish','Progress'),IconTarget,take('/management/study-plans','O‘quv rejalari','Study plans'),
   take('/reports'));
  group(t('Materiallar','Materials'),IconContent,take('/admin/content'),take('/admin/materials'),
   take('/admin/video-lessons','Video darslar','Video lessons'),...['reading','listening','writing','grammar'].map(k=>{
@@ -78,9 +83,12 @@ export function managementWorkspace(ctx,content){
   el('img',{src:'/brand/learners-area-la-glass.svg',alt:'',width:46,height:46}),
   el('div',{},el('b',{},'Learners Area'),el('small',{},dict.nav.management)));
  const close=el('button',{type:'button',class:'mw-close','aria-label':t('Yopish','Close')},IconClose({}));
- const nav=el('nav',{class:'mw-menu','aria-label':dict.nav.management},
+ const studyLabel=t('O‘qishga qaytish','Back to learning');
+ const studyLink=el('a',{href:'/app',class:'mw-return','aria-label':studyLabel,'data-rail-label':studyLabel},
+  mark(IconArrowLeft),el('span',{},studyLabel));
+ const nav=el('nav',{id:'management-menu',class:'mw-menu','aria-label':dict.nav.management},
   el('div',{class:'mw-brand-row'},brand,close),el('label',{class:'mw-find'},icon('search'),search),
-  el('div',{class:'mw-menu-list'},blocks.slice(0,split),divider,blocks.slice(split),empty));
+  el('div',{class:'mw-menu-list'},blocks.slice(0,split),divider,blocks.slice(split),empty),studyLink);
  // Search reaches a particular register without adding four duplicate menu entries.
  if(areas.some(a=>a.href===HUB+'/finance')){
   for(const [key,label,aliases] of [
@@ -138,5 +146,30 @@ export function managementWorkspace(ctx,content){
   content.prepend(el('section',{class:'mw-basics'},el('h2',{},dict.nav.management),
    areas.map(a=>el('a',{href:a.href},mark(a.icon),a.title))));
  }
- return el('div',{class:'mw-space','data-mw':finance?'finance':'overview'},sidebar,drawer,el('div',{class:'mw-body'},mobile,content));
+ const space=el('div',{class:'mw-space','data-mw':finance?'finance':'overview'},sidebar,drawer,el('div',{class:'mw-body'},mobile,content));
+ const narrow=window.matchMedia?.('(max-width: 1179px)')??{matches:false};
+ const rail=compactSidebar({root:space,panel:nav,kind:'management',locale:ctx.locale,signal,onChange(compact){
+  if(compact&&search.value){search.value='';filter();}
+ }});
+ const finder=el('button',{type:'button',class:'mw-search-open','aria-label':search.placeholder,
+  'data-rail-label':search.placeholder},icon('search'));
+ nav.querySelector('.mw-brand-row').append(rail.toggle);
+ nav.querySelector('.mw-find').after(finder);
+ listen(finder,'click',()=>{rail.change();search.focus();},signal);
+ listen(nav,'click',event=>{
+  const summary=event.target.closest?.('.mw-group>summary');
+  if(!summary||!space.hasAttribute('data-icons-only'))return;
+  event.preventDefault();rail.change();summary.parentElement.open=true;
+  summary.scrollIntoView?.({block:'nearest'});
+ },signal);
+ listen(document,'keydown',event=>{
+  if(narrow.matches||!space.isConnected||!isFocusShortcut(event))return;
+  event.preventDefault();rail.change();rail.toggle.focus({preventScroll:true});
+ },signal);
+ const resize=()=>{
+  if(!narrow.matches&&drawer.open)drawer.close();
+  rail.update(!narrow.matches);
+ };
+ narrow.addEventListener?.('change',resize,{signal});resize();
+ return space;
 }

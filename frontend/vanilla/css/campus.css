@@ -198,7 +198,7 @@
  font-weight:600;
 }
 :root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button){
- border-radius:9999px!important;background:#3d50fa!important;color:#fff!important;border-width:1px;box-shadow:0 5px 14px rgb(61 80 250 / .2);
+ border-radius:9999px!important;background:var(--la-graphite)!important;color:#fff!important;border-width:1px;box-shadow:0 5px 14px rgb(61 80 250 / .2);
 }
 :root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button):hover:not(:disabled){background:#3042dc!important}
 :root:not(:has([data-ui-system])) [data-campus-shell] :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button) :is(span,small,strong){color:inherit!important}
@@ -222,7 +222,7 @@
 @media(max-width:600px){[data-people-directory] [data-people-search-form]{grid-template-columns:minmax(0,1fr)}[data-people-directory] [data-people-search-form]>*{width:100%}}
 /* Dialogs mounted on body share the same action style as workspace actions. */
 [data-theme] :is(.dictionary-folder-dialog,.dictionary-context-panel,dialog.interaction-confirm-dialog,[data-global-search-dialog]) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold){font-weight:600}
-[data-theme]:not(:has([data-ui-system])) :is(.dictionary-folder-dialog,.dictionary-context-panel,dialog.interaction-confirm-dialog,[data-global-search-dialog]) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold){border-radius:9999px!important;background:#3d50fa!important;color:#fff!important}
+[data-theme]:not(:has([data-ui-system])) :is(.dictionary-folder-dialog,.dictionary-context-panel,dialog.interaction-confirm-dialog,[data-global-search-dialog]) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold){border-radius:9999px!important;background:var(--la-graphite)!important;color:#fff!important}
 
 
 /* Public login/register only: rounded Telegram CTA and outlined route switch.
@@ -320,7 +320,7 @@ html[data-theme="day"] [data-campus-shell] :is(input,select,textarea){color-sche
 html[data-theme="night"]:has([data-campus-shell]) .focus-surface{background-color:#1a1625}
 html[data-theme]:has([data-campus-shell]) :is(.bg-signal-100,.bg-signal-50){--accent-strong:var(--workspace-accent-strong)!important}
 html[data-theme]:has([data-campus-shell]) dialog.interaction-confirm-dialog :is(h2,p){color:rgb(var(--workspace-ink))!important}
-html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) [data-shell-topbar] :is([data-profile-menu-trigger],[data-locale-switcher] button){background:#3d50fa!important;color:#fff!important;backdrop-filter:none!important}
+html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) [data-shell-topbar] :is([data-profile-menu-trigger],[data-locale-switcher] button){background:var(--la-graphite)!important;color:#fff!important;backdrop-filter:none!important}
 html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) [data-shell-topbar] [data-profile-menu-trigger]>span{color:#fff!important;background:transparent!important}
 html:not(:has([data-ui-system]))[data-theme][data-focus="on"]:has([data-campus-shell]) :is([data-workspace-header],[data-native-module-header],[data-shell-topbar]){background:rgb(var(--workspace-raised))!important}
 
@@ -357,14 +357,14 @@ html:not(:has([data-ui-system]))[data-theme][data-focus="on"]:has([data-campus-s
 
 /* Restore contrast where legacy module and portal palettes had their own pale text. */
 html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) :is([data-module-sections],[data-writing-tablist]) :is(a,button,[role="tab"]){color:rgb(var(--workspace-ink))!important}
-html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) :is([data-module-sections],[data-writing-tablist]) :is([aria-current="page"],[aria-selected="true"]){color:#fff!important;background:#3d50fa!important;border-radius:.6rem}
+html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) :is([data-module-sections],[data-writing-tablist]) :is([aria-current="page"],[aria-selected="true"]){color:#fff!important;background:var(--la-graphite)!important;border-radius:.6rem}
 html[data-theme]:has([data-campus-shell]) .dictionary-folder-dialog :is(h2,p,label,legend,span,strong){color:rgb(var(--workspace-ink))!important}
 html[data-theme]:has([data-campus-shell]) .dictionary-folder-dialog button :is(span,strong){color:inherit!important}
 html[data-theme]:has([data-campus-shell]) .dictionary-context-panel{background:rgb(var(--workspace-raised))!important;color:rgb(var(--workspace-ink))!important;color-scheme:inherit}
 html[data-theme]:has([data-campus-shell]) .dictionary-context-panel :is(input,select,option){background:rgb(var(--workspace-raised))!important;color:rgb(var(--workspace-ink))!important}
 html[data-theme]:has([data-campus-shell]) :is([data-global-dictionary],.dictionary-folder-dialog,.dictionary-context-panel) [class*="bg-sky-50"]{background:rgb(var(--workspace-sunken))!important;color:rgb(var(--workspace-ink))!important}
 html[data-theme]:has([data-campus-shell]) .retention-level-option{background:rgb(var(--workspace-sunken))!important;color:rgb(var(--workspace-ink))!important}
-html[data-theme]:has([data-campus-shell]) .retention-level-option[aria-pressed="true"]{background:#3d50fa!important;color:#fff!important;box-shadow:inset 0 0 0 2px #3d50fa}
+html[data-theme]:has([data-campus-shell]) .retention-level-option[aria-pressed="true"]{background:var(--la-graphite)!important;color:#fff!important;box-shadow:inset 0 0 0 2px var(--la-primary-start)}
 html[data-theme]:has([data-campus-shell]) .retention-level-option[aria-pressed="true"] :is(strong,span){color:#fff!important}
 html[data-theme]:has([data-campus-shell]) [data-retention-page]{max-width:90rem;width:100%}
 html[data-theme]:has([data-campus-shell]) :is([data-retention-source],[data-retention-answer]){font-size:clamp(1.125rem,1rem + .5vw,1.5rem)!important;line-height:1.85!important;padding:clamp(1rem,2.5vw,2.5rem);border-radius:1rem}
@@ -380,19 +380,19 @@ html[data-theme="night"] :is([data-word-popover],.dictionary-context-panel){--lo
 html[data-theme] body :is([data-word-popover],.dictionary-context-panel){background:var(--lookup-bg)!important;color:var(--lookup-fg)!important}
 html[data-theme] body :is([data-word-popover],.dictionary-context-panel) :is(p,span,strong,label,summary,li,h2,h3,h4,select,option,input){color:var(--lookup-fg)!important}
 html[data-theme] body :is([data-word-popover],.dictionary-context-panel) :is(select,option,input){background:var(--lookup-bg)!important}
-html:not(:has([data-ui-system]))[data-theme] body :is([data-word-popover],.dictionary-context-panel) :is(.btn-primary,.btn-secondary,.btn-ghost){background:#3d50fa!important;color:#fff!important}
+html:not(:has([data-ui-system]))[data-theme] body :is([data-word-popover],.dictionary-context-panel) :is(.btn-primary,.btn-secondary,.btn-ghost){background:var(--la-graphite)!important;color:#fff!important}
 html:not(:has([data-ui-system]))[data-theme] body :is([data-word-popover],.dictionary-context-panel) :is(.btn-primary,.btn-secondary,.btn-ghost) :is(span,strong){color:#fff!important}
 html[data-theme="day"] [data-retention-result-permalink]{color:#263ac9!important}
 html[data-theme="night"] [data-retention-result-permalink]{color:#a4e1ff!important}
 [data-retention-result-permalink]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
 #root [data-writing-back]{display:inline-flex!important;align-self:flex-start}
 html[data-theme] #root [data-stealing-filters] a[aria-current="true"],
-html[data-theme] #root [data-translation-setup] :is([aria-pressed="true"],[aria-checked="true"],[data-translation-selected="true"]){background:#3d50fa!important;color:#fff!important;border-color:#3d50fa!important}
+html[data-theme] #root [data-translation-setup] :is([aria-pressed="true"],[aria-checked="true"],[data-translation-selected="true"]){background:var(--la-graphite)!important;color:#fff!important;border-color:var(--la-button-line)!important}
 html[data-theme] #root [data-translation-setup] :is([aria-pressed="true"],[aria-checked="true"],[data-translation-selected="true"]) :is(span,strong){color:#fff!important}
 
 html[data-theme]:has([data-campus-shell]) [data-global-dictionary] :is(h2,h3,h4,p,strong,span,summary,blockquote,label,li){color:rgb(var(--workspace-ink))!important}
 html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) [data-global-dictionary] :is(.btn-primary,.btn-secondary,.btn-ghost,[aria-pressed="true"]) :is(span,strong),html:not(:has([data-ui-system]))[data-theme]:has([data-campus-shell]) [data-global-dictionary] [aria-pressed="true"]{color:#fff!important}
-html[data-theme]:has([data-campus-shell]) [data-global-dictionary] [aria-pressed="true"]{background:#3d50fa!important}
+html[data-theme]:has([data-campus-shell]) [data-global-dictionary] [aria-pressed="true"]{background:var(--la-graphite)!important}
 
 @media(min-width:1280px){.general-passage-grid[data-passage-columns="true"]>[data-passage-slot="1"]{grid-column:1}.general-passage-grid[data-passage-columns="true"]>[data-passage-slot="2"]{grid-column:2}.general-passage-grid[data-passage-columns="true"]>[data-passage-slot="3"]{grid-column:3}}
 
@@ -559,7 +559,7 @@ html[data-theme] #root :is([data-mock-runner],[data-mock-create-workspace],[data
 .flashcard-batch-list{display:grid;gap:8px;list-style:none;padding:0;margin:0}
 .flashcard-batch-button{display:flex;width:100%;min-height:80px;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border:1px solid rgb(var(--workspace-line));border-radius:12px;text-align:left;background:rgb(var(--workspace-sunken));color:rgb(var(--workspace-ink))}
 .flashcard-batch-button span{font-size:12px}
-.flashcard-batch-button[aria-current=step]{background:#3d50fa;color:#fff}
+.flashcard-batch-button[aria-current=step]{background:var(--la-graphite);color:#fff}
 .flashcard-batch-button[aria-current=step] *{color:#fff!important}
 .flashcard-batch-button:disabled{opacity:.5;cursor:not-allowed}
 .flashcard-batch-button strong{max-width:100%;overflow-wrap:anywhere;line-height:1.4}
@@ -612,8 +612,8 @@ html:not(:has([data-ui-system]))[data-theme="night"]:has([data-campus-shell]):no
 }
 #root [data-root-entry] .la-welcome-cta,
 #root [data-auth-shell] .auth-telegram-pill {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
 }
 /* Gradient border only: keep each auth panel / route link's existing fill, size and radius. */
 #root [data-auth-shell] :is(.card, .auth-switch-pill) {
@@ -625,7 +625,7 @@ html:not(:has([data-ui-system]))[data-theme="night"]:has([data-campus-shell]):no
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -638,7 +638,7 @@ html:not(:has([data-ui-system]))[data-theme="night"]:has([data-campus-shell]):no
 
 /* Shared header and dashboard action colours — keep geometry and SPA actions intact. */
 html[data-theme] #root :is([data-campus-shell],[data-auth-shell]) {
-  --dashboard-action-gradient: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  --dashboard-action-gradient: var(--la-graphite);
 }
 
 /* Header controls match Dashboard on the campus map and every module. */
@@ -649,10 +649,10 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-route-usable="dashboard"] .btn-secondary
 ) {
   background: var(--dashboard-action-gradient) !important;
-  color: #000000 !important;
+  color: #fff !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-shell-topbar] [data-profile-menu-trigger] > span {
-  color: #000000 !important;
+  color: inherit !important;
 }
 
 /* Only the dashboard vocabulary review action remains an outline. */
@@ -671,7 +671,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-she
   [data-locale-switcher] button[aria-pressed="true"]
 ) {
   background: var(--dashboard-action-gradient) !important;
-  color: #000000 !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-auth-shell] [data-locale-switcher] button[aria-pressed="false"] {
@@ -691,13 +691,13 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-she
 /* Keep the original circular utilities button; only its palette changes. */
 html[data-theme] #root [data-campus-shell] [data-utilities-launcher] {
   background: var(--dashboard-action-gradient) !important;
-  color: #000000 !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-utilities-launcher] .module-emoji {
   background: transparent !important;
   border-color: transparent !important;
-  color: #000000 !important;
+  color: inherit !important;
 }
 
 /* Search text fields only: leave the inner search element borderless.
@@ -738,10 +738,10 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-native-view="reading-academic"],
   [data-native-view="reading-history"]
 ) :is(.btn-primary, .btn-gold-solid, a.chip-active) {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
-  box-shadow: 0 0 8px rgb(59 108 255 / 15%) !important;
+  box-shadow: var(--la-button-shadow) !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-native-view="listening-lessons"],
@@ -849,7 +849,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-reading-filter] > summary
 )::before {
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
 }
 
 
@@ -858,8 +858,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-native-module-header]
   :is([data-module-sections="reading"], [data-module-sections="listening"])
   a[data-module-section][aria-current="page"] {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-native-module-header]
@@ -889,7 +889,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-nat
   :is([data-module-sections="reading"], [data-module-sections="listening"])
   a[data-module-section]:not([aria-current="page"])::before {
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
 }
 
 /* Retention only, including its active reading / recall controls and history.
@@ -898,15 +898,15 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-ret
   .btn-primary, .btn-gold-solid,
   .retention-level-option[aria-pressed="true"]
 ) {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
-  box-shadow: 0 0 8px rgb(59 108 255 / 15%) !important;
+  box-shadow: var(--la-button-shadow) !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-retention-page]
   :is(.btn-primary, .btn-gold-solid, .retention-level-option[aria-pressed="true"])
   :is(span, strong, small) {
-  color: #000000 !important;
+  color: inherit !important;
 }
 html[data-theme] #root [data-campus-shell] [data-retention-page] :is(
   .btn-secondary, .btn-ghost, .btn-gold,
@@ -940,7 +940,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-ret
   .retention-level-option:not([aria-pressed="true"])
 )::before {
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
 }
 
 
@@ -954,10 +954,10 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-route-usable="grammar-lesson"],
   [data-grammar-topic]
 ) :is(.btn-primary, .btn-gold-solid) {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
-  box-shadow: 0 0 8px rgb(59 108 255 / 15%) !important;
+  box-shadow: var(--la-button-shadow) !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-route-usable="live-classes"],
@@ -1019,13 +1019,13 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-grammar-topic]
 ) :is(.btn-secondary, .btn-ghost, .btn-gold)::before {
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
 }
 /* Grammar's shared header tabs: selected = filled, other = gradient outline. */
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-native-module-header]
   [data-module-sections="grammar"] a[data-module-section][aria-current="page"] {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-native-module-header]
@@ -1051,7 +1051,7 @@ html[data-theme] #root [data-campus-shell] [data-native-module-header]
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-native-module-header]
   [data-module-sections="grammar"] a[data-module-section]:not([aria-current="page"])::before {
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
 }
 /* Only the topbar user-name text; dynamically supplied for any account. */
 html[data-theme] #root [data-campus-shell] [data-shell-topbar]
@@ -1067,12 +1067,12 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-she
    same gradient; neither depends on a night-mode foreground override. */
 html[data-theme] #root [data-campus-shell] [data-shell-topbar] [data-profile-menu-trigger] {
   background: var(--dashboard-action-gradient) !important;
-  color: #000000 !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-shell-topbar] [data-profile-menu-trigger] > [data-profile-name] {
-  --la-profile-name-ink: #000000;
-  color: #000000 !important;
+  --la-profile-name-ink: currentColor;
+  color: inherit !important;
 }
 
 
@@ -1084,7 +1084,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-nat
   :is([data-module-sections="reading"],[data-module-sections="listening"],
       [data-module-sections="grammar"],[data-module-sections="vocabulary"])
   a[data-module-section]:not([aria-current="page"]) {
-  background-image: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
+  background-image: var(--la-graphite) !important;
   background-position: left bottom !important;
   background-repeat: no-repeat !important;
   background-size: 100% 2px !important;
@@ -1100,20 +1100,20 @@ html[data-theme] #root [data-campus-shell] [data-native-module-header]
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-native-module-header]
   [data-module-sections="vocabulary"] a[data-module-section][aria-current="page"] {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 
 /* TED/Podcast studio section tabs. Inactive = underline, active = gradient. */
 html[data-theme] #root [data-campus-shell] [data-video-tablist] [data-video-tab][aria-selected="true"] {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-video-tablist] [data-video-tab][aria-selected="false"] {
   background-color: transparent !important;
-  background-image: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
+  background-image: var(--la-graphite) !important;
   background-repeat: no-repeat !important;
   background-position: left bottom !important;
   background-size: 100% 2px !important;
@@ -1130,8 +1130,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-route-usable="vocabulary-game"],
   #vocabulary-panel:not([data-vocabulary-panel="dictionary"])
 ) :is(.btn-primary,.btn-gold-solid) {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
@@ -1188,7 +1188,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   #vocabulary-panel:not([data-vocabulary-panel="dictionary"])
 ) :is(.btn-secondary,.btn-ghost,.btn-gold)::before {
   border-radius: inherit;
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+  background: var(--la-graphite);
 }
 
 /* Vocabulary folder/filter/mode switches are styled by state; the rest of
@@ -1196,8 +1196,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
 html[data-theme] #root [data-campus-shell]
   #vocabulary-panel:not([data-vocabulary-panel="dictionary"])
   button[aria-pressed="true"]:not([data-pick]) {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell]
@@ -1216,7 +1216,7 @@ html[data-theme] #root [data-campus-shell]
   inset: 0;
   padding: 2px;
   border-radius: inherit;
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+  background: var(--la-graphite);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -1230,8 +1230,8 @@ html[data-theme] #root [data-campus-shell]
    In this screen primary, ghost and secondary are all existing solid-blue actions. */
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-route-usable="speaking-ai"]
   :is(.btn-primary,.btn-ghost,.btn-secondary,.btn-gold-solid) {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-route-usable="speaking-ai"]
@@ -1267,8 +1267,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-route-usable="writing"],
   [data-route-usable^="writing-"]
 ) :is(.btn-primary,.btn-gold-solid) {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
@@ -1320,19 +1320,19 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-route-usable^="writing-"]
 ) :is(.btn-secondary,.btn-ghost,.btn-gold)::before {
   border-radius: inherit;
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+  background: var(--la-graphite);
 }
 /* Writing section tabs: unselected only an underline; selected a filled pill. */
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-writing-tablist]
   [role="tab"][aria-selected="true"] {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-writing-tablist]
   [role="tab"][aria-selected="false"] {
   background-color: transparent !important;
-  background-image: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
+  background-image: var(--la-graphite) !important;
   background-position: left bottom !important;
   background-repeat: no-repeat !important;
   background-size: 100% 2px !important;
@@ -1344,8 +1344,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-wri
 /* Applies to existing Owner/Admin/Teacher action controls only.
    Dictionary controls, management cards, routing, permissions and geometry stay intact. */
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staff-view]:not([data-staff-view="owner-dictionary"])) :is(.btn-primary, .btn-gold-solid):not([data-global-dictionary] *) {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staff-view]:not([data-staff-view="owner-dictionary"])) :is(.btn-primary, .btn-gold-solid):not([data-global-dictionary] *) :is(span, strong, small) {
@@ -1372,18 +1372,18 @@ html[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staf
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staff-view]:not([data-staff-view="owner-dictionary"])) :is(.btn-secondary, .btn-ghost, .btn-gold, .link-inline):not([data-global-dictionary] *)::before {
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
 }
 /* Staff statistics and student-results section selectors:
    selected = filled, unselected = bottom underline, no rectangular outline. */
 html[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staff-view]:not([data-staff-view="owner-dictionary"])) a.chip.chip-active {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staff-view]:not([data-staff-view="owner-dictionary"])) a.chip:not(.chip-active) {
   background-color: transparent !important;
-  background-image: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
+  background-image: var(--la-graphite) !important;
   background-repeat: no-repeat !important;
   background-position: left bottom !important;
   background-size: 100% 2px !important;
@@ -1395,13 +1395,13 @@ html[data-theme] #root [data-campus-shell] :is([data-management-hub], [data-staf
 /* Learner Dictionary: saved-sense + / CEFR = fill; POS and related links = outline. */
 html[data-theme] #root [data-campus-shell] .vocabulary-dictionary .dictionary-add-meaning,
 html[data-theme] #root [data-campus-shell] .vocabulary-dictionary .dictionary-level {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color: #000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] .vocabulary-dictionary .dictionary-pos,
 html[data-theme] #root [data-campus-shell] .vocabulary-dictionary .dictionary-related-items button {
-  background: linear-gradient(var(--dictionary-surface),var(--dictionary-surface)) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background: linear-gradient(var(--dictionary-surface),var(--dictionary-surface)) padding-box,var(--la-graphite) border-box !important;
   border: 1px solid transparent !important;
   color: var(--dictionary-accent) !important;
 }
@@ -1409,7 +1409,7 @@ html[data-theme] #root [data-campus-shell] .vocabulary-dictionary .dictionary-po
 
 /* Owner's Dictionary has its own staff view and existing actions. */
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] :is(.btn-primary,.btn-gold-solid) {
-  background: linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important; color: #000 !important; border-color: transparent !important;
+  background: var(--la-graphite) !important; color: #fff !important; border-color: transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] :is(.btn-primary,.btn-gold-solid) :is(span,strong,small) { color: inherit !important; }
 html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] :is(.btn-secondary,.btn-ghost,.btn-gold) {
@@ -1422,29 +1422,29 @@ html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] 
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;
 }
-html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] :is(.btn-secondary,.btn-ghost,.btn-gold)::before {border-radius:inherit;background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] :is(.btn-secondary,.btn-ghost,.btn-gold)::before {border-radius:inherit;background:var(--la-graphite);
 }
 html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] [data-dictionary-pos] {
-  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,var(--la-graphite) border-box !important;
   border:1px solid transparent !important;color:rgb(var(--workspace-ink)) !important;
 }
 html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] [data-dictionary-cefr] {
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;color:#000 !important;
+  background:var(--la-graphite) !important;color: #fff !important;
 }
 
 /* Only profile editor actions, including the study form and photo upload label. */
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-profile-page] :is(.btn-primary,.btn-gold-solid) {
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;color:#000 !important;border-color:transparent !important;
+  background:var(--la-graphite) !important;color: #fff !important;border-color:transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-profile-page] :is(.btn-primary,.btn-gold-solid) :is(span,strong,small) { color:inherit !important; }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-profile-page] :is(.btn-secondary,.btn-ghost,.btn-gold) {
-  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,var(--la-graphite) border-box !important;
   border-color:transparent !important;color:rgb(var(--workspace-ink)) !important;
 }
 
 /* Floating ⏏ menu actions: AI Coach, Report a problem, and Report submission. */
 html[data-theme] #root [data-campus-shell] [data-shell-utilities-panel] :is([data-coach-fab],[data-report-toggle],[data-report-send]) {
-  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,var(--la-graphite) border-box !important;
   border-color:transparent !important;color:rgb(var(--workspace-ink)) !important;
 }
 html[data-theme] #root [data-campus-shell] [data-shell-utilities-panel] :is([data-coach-fab],[data-report-toggle],[data-report-send]) :is(span,strong,small,svg) { color:inherit !important; }
@@ -1467,8 +1467,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-staff-view] button[aria-pressed="true"]:not([data-global-dictionary] button),
   [data-staff-view] button[aria-selected="true"]:not([data-global-dictionary] button)
 ) {
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color:#000000 !important;
+  background:var(--la-graphite) !important;
+  color: #fff !important;
   border-color:transparent !important;
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
@@ -1549,7 +1549,7 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] :is(
   [data-management-hub] [data-management-area]
 )::before {
   border-radius:inherit;
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+  background:var(--la-graphite);
 }
 /* Game-specific colours preserve correct/incorrect and disabled feedback.
    Neutral secondary blue fills become the existing workspace panel colour. */
@@ -1559,13 +1559,13 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-ded
 }
 /* Global notification bell, without changing its clickable dimensions. */
 html[data-theme] #root [data-campus-shell] [data-campus-header-profile] > a[href="/app/notifications"] {
-  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,var(--la-graphite) border-box !important;
   border-color:transparent !important;
   color:rgb(var(--workspace-ink)) !important;
 }
 /* The existing Support form is also used from the bottom-right utilities. */
 html[data-theme] #root [data-campus-shell] [data-report-form] :is([data-report-send],button[aria-label]) {
-  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,var(--la-graphite) border-box !important;
   border-color:transparent !important;
   color:rgb(var(--workspace-ink)) !important;
 }
@@ -1582,7 +1582,7 @@ html[data-theme] #root [data-campus-shell] [data-profile-menu] [role="menuitem"]
   inset:0;
   padding:1.5px;
   border-radius:inherit;
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+  background:var(--la-graphite);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
@@ -1592,26 +1592,26 @@ html[data-theme] #root [data-campus-shell] [data-profile-menu] [role="menuitem"]
 /* Vocabulary Dictionary: pronunciation and selected EN/UZ = filled gradient.
    Unselected language, back, expand, search/clear controls = outlined. */
 html[data-theme] #root [data-campus-shell] .vocabulary-dictionary :is(.dictionary-pronounce,.dictionary-directions button[aria-pressed="true"]) {
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color:#000000 !important;
+  background:var(--la-graphite) !important;
+  color: #fff !important;
   border-color:transparent !important;
 }
 html[data-theme] #root [data-campus-shell] .vocabulary-dictionary :is(.dictionary-directions button[aria-pressed="false"],.dictionary-entry-nav button,.dictionary-expand-all,.dictionary-search-submit,.dictionary-clear:not([hidden])) {
   position:relative;
-  background:linear-gradient(var(--dictionary-surface),var(--dictionary-surface)) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(var(--dictionary-surface),var(--dictionary-surface)) padding-box,var(--la-graphite) border-box !important;
   color:var(--dictionary-accent) !important;
   border:1px solid transparent !important;
 }
 /* Owner Dictionary: direction and special administrative controls.
    Existing sense editing/adding primary buttons already have filled gradient. */
 html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] [data-dictionary-direction][aria-pressed="true"] {
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color:#000000 !important;
+  background:var(--la-graphite) !important;
+  color: #fff !important;
   border-color:transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] [data-dictionary-direction][aria-pressed="false"],
 html[data-theme] #root [data-campus-shell] [data-staff-view="owner-dictionary"] :is([data-dictionary-back],[data-dictionary-relation]) {
-  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+  background:linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,var(--la-graphite) border-box !important;
   border-color:transparent !important;
   color:rgb(var(--workspace-ink)) !important;
 }
@@ -1640,7 +1640,7 @@ html[data-theme] #root [data-campus-shell] [data-staff-view]:not([data-staff-vie
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-staff-view]:not([data-staff-view="owner-dictionary"])
   button:not(.btn-primary):not(.btn-secondary):not(.btn-ghost):not(.btn-gold):not(.btn-gold-solid):not([role="menuitem"]):not(:disabled):not([data-state="right"]):not([data-state="wrong"]):not([aria-pressed="true"]):not([aria-selected="true"])::before {
   border-radius:inherit;
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+  background:var(--la-graphite);
 }
 
 
@@ -1649,19 +1649,19 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell] [data-sta
    Keep all dimensions, layout, disabled state and click handlers unchanged. */
 html[data-theme] #root [data-campus-shell] [data-translation-setup]
   :is(button[role="radio"][aria-checked="true"],button[aria-pressed="true"]:not(:disabled)) {
-  background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) !important;
-  color:#000000 !important;
+  background:var(--la-graphite) !important;
+  color: #fff !important;
   border-color:transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-translation-setup]
   button[role="radio"][aria-checked="true"] :is(span,strong,small) {
-  color:#000000 !important;
+  color:inherit !important;
 }
 html[data-theme] #root [data-campus-shell] [data-translation-setup]
   :is(button[role="radio"][aria-checked="false"],button[aria-pressed="false"]:not(:disabled)) {
   background:
     linear-gradient(rgb(var(--workspace-raised)),rgb(var(--workspace-raised))) padding-box,
-    linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%) border-box !important;
+    var(--la-graphite) border-box !important;
   border-color:transparent !important;
   color:rgb(var(--workspace-ink)) !important;
 }
@@ -1686,8 +1686,8 @@ html[data-theme] #root [data-retention-page] [data-retention-workspace]:is(
 /* Only Retention history's Open result action gets the filled accent palette.
    Keep the original anchor element, click handling, dimensions and radius. */
 html[data-theme] #root [data-campus-shell] [data-retention-page] a[data-retention-history-open] {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-retention-page] a[data-retention-history-open]::before {
@@ -1704,8 +1704,8 @@ html:not(:has([data-ui-system]))[data-theme] #root :is(
   [data-retention-page] [data-retention-result],
   [data-retention-result-page]
 ) :is(.btn-primary, .btn-secondary) {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root :is(
@@ -1734,7 +1734,7 @@ html[data-theme] #root :is(
   inset: 0;
   padding: 2px;
   border-radius: inherit;
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%);
+  background: var(--la-graphite);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -1847,8 +1847,8 @@ html[data-theme] #root [data-campus-shell] :is(
 
 /* Retention paginated history: "Load more" matches "Open result". */
 html[data-theme] #root [data-campus-shell] [data-retention-page] button[data-retention-history-more] {
-  background: linear-gradient(90deg, #3EE6D0 0%, #3B6CFF 100%) !important;
-  color: #000 !important;
+  background: var(--la-graphite) !important;
+  color: #fff !important;
   border-color: transparent !important;
 }
 html[data-theme] #root [data-campus-shell] [data-retention-page] button[data-retention-history-more]::before {
@@ -1862,8 +1862,8 @@ html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell]
  :is(span,strong,small){color:inherit!important}
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell]
  :is(.btn-primary,.btn-gold-solid,button.bg-signal-600,a.bg-signal-600):not([data-state="right"]):not([data-state="wrong"]):not([data-cd-exam] *):not([data-reading-full-focus] *){
- background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%)!important;
- color:#000!important;border-color:transparent!important;
+ background:var(--la-graphite)!important;
+ color: #fff!important;border-color:transparent!important;
 }
 html[data-theme] #root [data-campus-shell]
  :is(.btn-secondary,.btn-ghost,.btn-gold):not([data-cd-exam] *):not([data-reading-full-focus] *){
@@ -1882,7 +1882,7 @@ html[data-theme] #root [data-campus-shell]
 }
 html:not(:has([data-ui-system]))[data-theme] #root [data-campus-shell]
  :is(.btn-secondary,.btn-ghost,.btn-gold):not([data-cd-exam] *):not([data-reading-full-focus] *)::before{border-radius:inherit;
- background:linear-gradient(90deg,#3EE6D0 0%,#3B6CFF 100%);
+ background:var(--la-graphite);
 }
 /* Standalone MCQ uses the Listening activity's practice surface. */
 [data-native-mcq-day]{min-height:100%;background:rgb(var(--workspace-bg,var(--paper)));color:rgb(var(--workspace-ink,var(--ink-900)));padding:26px 22px 60px}

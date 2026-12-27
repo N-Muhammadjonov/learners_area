@@ -18,12 +18,21 @@ export const mount=mountStaff({name:'management-admissions',roles:['admin','owne
    const note=el('input',{class:'input flex-1 text-xs',placeholder:t.notePlaceholder,maxlength:'500','data-focus-key':'note-'+r.id,'aria-label':t.notePlaceholder});note.value=state.notes[r.id]??'';
    listen(note,'input',()=>{state.notes[r.id]=note.value;},signal);
    const mk=(label,cls,decision)=>confirmAction({signal,trigger:label,triggerClassName:cls,triggerDisabled:state.busy!==null,title:t.confirmDecisionTitle,description:t.confirmDecisionBody,confirmLabel:dict.common.confirm,cancelLabel:dict.common.cancel,pendingLabel:dict.loadingPage.label,failureMessage:dict.people.failed,onConfirm:()=>act(r.id,decision)}).node;
-   put(queue,el('div',{class:'card flex flex-col gap-3 p-4','data-access-request':r.id,'data-applicant':r.applicantEmail??r.applicantName},
+   put(queue,el('div',{class:'card flex flex-col gap-3 p-4',id:'request-'+r.id,'data-access-request':r.id,'data-applicant':r.applicantEmail??r.applicantName},
     el('div',{class:'flex flex-wrap items-start justify-between gap-2'},el('div',{},el('p',{class:'text-sm font-medium text-ink-900'},r.applicantName),el('p',{class:'text-xs text-ink-300'},`${r.applicantEmail??'—'} · ${t.requestedOn} ${dateOnly(r.createdAt)}`)),el('span',{class:'badge bg-band-warn/10 text-band-warn'},t.statusPending)),
     r.message?el('p',{class:'rounded-sm bg-paper-sunken p-3 text-xs text-ink-500'},r.message):null,
-    el('div',{class:'flex flex-col gap-2 sm:flex-row sm:items-center'},note,el('div',{class:'flex gap-2'},mk(t.approve,'btn-primary text-xs','approve'),mk(t.reject,'btn-secondary text-xs','reject')))));
+    el('div',{class:'flex flex-col gap-2 sm:flex-row sm:items-center'},note,el('div',{class:'flex gap-2'},mk(t.approve,'btn-primary admission-approve text-xs','approve'),mk(t.reject,'btn-secondary text-xs','reject')))));
   }
-  return el('div',{class:'mx-auto flex max-w-3xl flex-col gap-6'},heading(t.title,t.explainer),
-   el('section',{class:'flex flex-col gap-3'},el('h2',{class:'font-display text-lg text-ink-900'},t.queueTitle,data.pending.length?el('span',{class:'ml-2 badge bg-band-warn/10 text-band-warn','data-pending-count':''},String(data.pending.length)):null),queue),
-   data.recent.length?el('section',{class:'flex flex-col gap-3'},el('h2',{class:'font-display text-lg text-ink-900'},t.recentTitle),el('ul',{class:'flex w-full min-w-0 flex-col gap-3','data-recent-admissions':''},data.recent.map(r=>el('li',{class:'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1 text-sm'},el('span',{class:'min-w-0 break-words text-ink-700'},r.applicantName),el('span',{class:'shrink-0 whitespace-nowrap text-xs text-ink-300'},r.decidedAt?dateOnly(r.decidedAt):'—'))))):null);
+  const approved=data.recent.map(r=>el('li',{id:'request-'+r.id},
+   el('span',{class:'admission-initial','aria-hidden':'true'},Array.from(r.applicantName.trim())[0]?.toUpperCase()||'✓'),
+   el('span',{dir:'auto'},r.applicantName),
+   el('time',{datetime:r.decidedAt?dateOnly(r.decidedAt):null},r.decidedAt?dateOnly(r.decidedAt):'—')));
+  return el('div',{class:'mx-auto flex max-w-3xl flex-col gap-4','data-admissions-page':''},
+   el('header',{class:'card p-5'},heading(t.title,t.explainer)),
+   el('section',{class:'card flex flex-col gap-3 p-5'},
+    el('h2',{class:'font-display text-lg text-ink-900'},t.queueTitle,
+     data.pending.length?el('span',{class:'ml-2 badge bg-band-warn/10 text-band-warn','data-pending-count':''},String(data.pending.length)):null),queue),
+   approved.length?el('section',{class:'card p-5'},
+    el('h2',{class:'font-display text-lg text-ink-900'},t.recentTitle),
+    el('ul',{'data-recent-admissions':''},approved)):null);
  }});

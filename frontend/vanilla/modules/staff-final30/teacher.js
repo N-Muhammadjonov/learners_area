@@ -43,14 +43,14 @@ export const studentsMount=mountStaff({name:'management-students',roles:STAFF,lo
     pager({label:t.title,page:data.page,totalPages:data.totalPages,href:n=>`/app/teacher/students?page=${n}`,pageOf:ctx.locale==='uz'?'{total} sahifadan {page}':'Page {page} of {total}',previous:dict.people.previousPage,next:dict.people.nextPage,attr:'data-students-pagination'})));
  }});
 /** Source: components/support/ResolveReportButton.tsx + teacher/support/page.tsx. */
-export const supportMount=mountStaff({name:'management-support',roles:['teacher','admin','owner'],load:c=>support(c.signal),
+export const supportMount=mountStaff({name:'management-support',roles:['teacher','admin','owner'],load:c=>support(c.signal,c.url?.hash),
  render(ctx,data,view){const {dict,signal,locale}=ctx,t=dict.support,S=(ctx.state.support??={errors:{},busy:null});
   const card=r=>{const btn=el('button',{type:'button',class:'btn-secondary','data-report-resolve':r.id,disabled:S.busy===r.id},t.resolved);
    listen(btn,'click',async()=>{if(S.busy)return;S.busy=r.id;delete S.errors[r.id];view.rerender();try{await resolveReport(r.id,signal);if(signal.aborted)return;S.busy=null;await view.reload({quiet:true});}catch(e){if(signal.aborted)return;S.busy=null;if(e?.status===409||e?.status===404){await view.reload({quiet:true});}else{S.errors[r.id]=true;view.rerender();}}},signal);
-   return el('div',{class:'card p-5','data-report-id':r.id},el('div',{class:'flex flex-wrap items-center justify-between gap-2'},el('p',{class:'text-sm font-medium text-ink-900'},`${r.route} · ${r.module}`),el('span',{class:`badge ${r.status==='resolved'?'bg-band-good/10 text-band-good':'bg-signal-100 text-signal-700'}`,'data-report-status':r.status},r.status==='resolved'?t.statusResolved:t.statusOpen)),
+   return el('div',{class:'card p-5',id:'report-'+r.id,'data-report-id':r.id},el('div',{class:'flex flex-wrap items-center justify-between gap-2'},el('p',{class:'text-sm font-medium text-ink-900'},`${r.route} · ${r.module}`),el('span',{class:`badge ${r.status==='resolved'?'bg-band-good/10 text-band-good':'bg-signal-100 text-signal-700'}`,'data-report-status':r.status},r.status==='resolved'?t.statusResolved:t.statusOpen)),
     el('p',{class:'mt-2 text-sm text-ink-700'},r.message),el('p',{class:'mt-2 text-xs text-ink-300'},`${r.reporterName} · ${centreDateTime(r.createdAt,locale)}${r.viewport?` · ${t.viewport}: ${r.viewport}`:''}${r.lastErrorCode?` · ${t.lastError}: ${r.lastErrorCode}`:''}`),
     r.status!=='resolved'?el('div',{class:'mt-2'},S.errors[r.id]?el('p',{role:'alert',class:'text-sm text-band-bad'},dict.common.error):null,btn):null);};
-  return el('div',{class:'mx-auto flex max-w-3xl flex-col gap-4'},el('div',{},el('h1',{class:'font-display text-2xl text-ink-900'},t.inbox),el('p',{class:'text-sm text-ink-500'},t.subtitle)),data.reports.length===0?emptyState(t.nothingYet):el('div',{class:'flex flex-col gap-3'},data.reports.map(card)));}});
+  return el('div',{class:'mx-auto flex max-w-3xl flex-col gap-4'},el('h2',{class:'font-display text-2xl text-ink-900'},t.inbox),data.reports.length===0?emptyState(t.nothingYet):el('div',{class:'flex flex-col gap-3'},data.reports.map(card)));}});
 function feedbackForm(ctx,sub,view){
  const {dict,signal}=ctx,S=((ctx.state.feedback??={})[sub.id]??={open:false,comment:'',band:'',sent:false});
  if(S.sent)return el('p',{class:'text-sm text-band-good'},`${dict.teacher.feedbackSent} ✓`);

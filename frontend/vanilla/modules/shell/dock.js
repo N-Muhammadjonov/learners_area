@@ -38,8 +38,10 @@ export function activeDockModule(url){
   ['admin','owner','teacher'].includes(segment)?'management':segment;
 }
 
-export function moduleNavigationVisible(url,html=document.documentElement){
- return returnForWindow(url).mode!=='back'&&html.dataset.studyFocus!=='on'&&html.dataset.retentionFocus!=='on';
+export function moduleNavigationVisible(url,html=document.documentElement,{sidebar=false}={}){
+ // Management has its own navigation. Leave the learner's Dock/sidebar preference intact.
+ return activeDockModule(url)!=='management'&&returnForWindow(url).mode!=='back'&&
+  (sidebar||html.dataset.studyFocus!=='on')&&html.dataset.retentionFocus!=='on';
 }
 
 export function moduleDock(context,{switchButton,isSelected=()=>true}={}){

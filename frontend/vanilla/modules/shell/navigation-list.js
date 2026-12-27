@@ -1,5 +1,6 @@
 import {el,listen} from '../../js/dom.js';
 import {paymentsNavigationVisible} from '../../js/adapters/frontend.js';
+import {compactSidebar} from './compact-sidebar.js';
 import {dockIcon} from './dock-icons.js';
 import {activeDockModule,dockItems,moduleDock,moduleNavigationVisible} from './dock.js';
 /** Optional labelled navigation, inside Study tools. Uses the Dock's exact role-scoped items. */
@@ -32,18 +33,20 @@ export function moduleNavigation(context,{top,main}){
  const toSidebar=el('button',{type:'button',class:'module-nav-switch','data-module-nav-switch':'sidebar',
   'aria-label':sidebarLabel,title:sidebarLabel},splitIcon());
  const toDock=el('button',{type:'button',class:'module-nav-switch','data-module-nav-switch':'dock',
-  title:dockLabel},splitIcon(),el('span',{},dockLabel));
+  'aria-label':dockLabel,'data-rail-label':dockLabel},splitIcon(),el('span',{},dockLabel));
  const toggle=el('button',{type:'button',class:'module-nav-hamburger','data-module-nav-hamburger':'',
   'aria-controls':SIDEBAR_ID,'aria-expanded':'false','aria-label':openLabel,hidden:true},
   el('span',{class:'module-nav-hamburger-icon','aria-hidden':'true'}));
  top.querySelector('[data-campus-header-identity]')?.prepend(toggle);
  const scroll=el('nav',{'aria-label':dict.shell.learningNav,class:'module-sidebar__links'});
  const links=dockItems(dict,session.user.role,paymentsNavigationVisible(session)).map(item=>
-  el('a',{href:item.href,'data-module-sidebar-link':item.key},dockIcon(item.key,{reference:false}),el('span',{},item.label)));
+  el('a',{href:item.href,'data-module-sidebar-link':item.key,'aria-label':item.label,'data-rail-label':item.label},dockIcon(item.key,{reference:false}),el('span',{},item.label)));
  scroll.append(...links);
  const panel=el('aside',{id:SIDEBAR_ID,'data-module-sidebar':'',class:'module-sidebar',hidden:true},
-  el('div',{class:'module-sidebar__title'},dict.shell.learningNav),scroll,
+  el('div',{class:'module-sidebar__title'},el('span',{},dict.shell.learningNav)),scroll,
   el('div',{class:'module-sidebar__footer'},toDock));
+ const rail=compactSidebar({root:panel,panel,kind:'study',locale:context.locale,signal});
+ panel.querySelector('.module-sidebar__title').append(rail.toggle);
  const backdrop=el('div',{class:'module-sidebar-backdrop','aria-hidden':'true',hidden:true});
  let mode=readNavigationMode(),mobileOpen=false,current=context.url;
  const dock=moduleDock(context,{switchButton:toSidebar,isSelected:()=>mode==='dock'});
@@ -53,10 +56,11 @@ export function moduleNavigation(context,{top,main}){
   if(bottom>0)panel.style.setProperty('--module-sidebar-top',bottom+'px');
  }
  function render(){
-  const available=mode==='sidebar'&&moduleNavigationVisible(current);
+  const available=mode==='sidebar'&&moduleNavigationVisible(current,document.documentElement,{sidebar:!mobile.matches});
   if(!available||!mobile.matches)mobileOpen=false;
   const overlayOpen=available&&mobile.matches&&mobileOpen;
   panel.hidden=!available||(mobile.matches&&!mobileOpen);
+  rail.update(!mobile.matches,document.documentElement.dataset.studyFocus==='on');
   toggle.hidden=!available||!mobile.matches;
   toggle.setAttribute('aria-expanded',String(overlayOpen));
   toggle.setAttribute('aria-label',overlayOpen?closeLabel:openLabel);
@@ -107,7 +111,7 @@ export function moduleNavigation(context,{top,main}){
  signal.addEventListener('abort',()=>{observer.disconnect();resize?.disconnect();},{once:true});
 
  function update(url){
-  if(current.href!==url.href)mobileOpen=false;
+  if(current.href!==url.href){mobileOpen=false;rail.hide();}
   current=url;
   const active=activeDockModule(url);
   for(const link of links){

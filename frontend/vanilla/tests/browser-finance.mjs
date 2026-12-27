@@ -38,6 +38,9 @@ try{
    await page.goto(origin+'/app/management');await dismissDailyReward(page);
    const hub=page.locator('[data-management-hub]');
    await hub.locator('.fn-bars').waitFor();
+   for(const selector of ['[data-module-dock]','[data-module-sidebar]','[data-module-nav-hamburger]']){
+    assert.equal(await page.locator(selector).isVisible(),false,selector+' should stay in learning');
+   }
    await page.screenshot({path:resolve(dir,width+'-management.png')});
    const rim=hub.locator('[data-prism]').first();
    const animation=el=>el.evaluate(n=>getComputedStyle(n,'::before').animationName);
@@ -47,6 +50,23 @@ try{
    assert.equal(await animation(rim),'none');
    await page.emulateMedia({reducedMotion:'no-preference'});
    if(width===1440){
+    const backToStudy=page.locator('.mw-menu .mw-return');
+    await backToStudy.click();
+    await page.locator('[data-module-dock]:visible').waitFor();
+    await page.locator('[data-dock-module=management]').click();
+    await hub.locator('.fn-bars').waitFor();
+    assert.equal(await page.locator('[data-module-dock]').isVisible(),false);
+    const compact=page.locator('[data-sidebar-toggle=management]');
+    await compact.click();
+    await page.waitForFunction(()=>document.querySelector('.mw-rail').offsetWidth<80);
+    const financeLink=page.locator('.mw-menu a[href="/app/management/finance"]');
+    await financeLink.hover();
+    await page.locator('.la-sidebar-tip').filter({hasText:'Moliya'}).waitFor();
+    await page.screenshot({path:resolve(dir,width+'-compact.png')});
+    await page.keyboard.press('f');
+    await page.waitForFunction(()=>document.querySelector('.mw-rail').offsetWidth>220);
+    assert.equal(await compact.getAttribute('aria-expanded'),'true');
+    assert.equal(await page.locator('.la-sidebar-tip').count(),0);
     // Isolate one unavailable response, then retry against the actual staff API.
     await page.route('**/api/staff/academy/today?*',r=>r.fulfill({status:503,json:{error:'temporarily_unavailable'}}),{times:1});
     const refresh=hub.locator('.mw-refresh');
@@ -74,6 +94,20 @@ try{
    await debtor.waitFor();await snap('debtors');
    assert.equal(await animation(fin.locator('.fn-heading [data-prism]')),'la-action-refraction');
    assert.equal(await animation(tabs.first()),'none');
+   // Check the final paint after the shell and module styles have both loaded.
+   const stops=button=>button.evaluate(n=>[...getComputedStyle(n).backgroundImage.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)]
+    .map(([,r,g,b])=>[Number(r),Number(g),Number(b)]));
+   const graphite=async button=>{
+    const colors=await stops(button);
+    assert(colors.length>=2&&colors.every(([r,g,b])=>Math.max(r,g,b)<80&&Math.abs(r-b)<15),'Neutral graphite button');
+   };
+   const orange=async button=>{
+    const colors=await stops(button);
+    assert(colors.length>=2&&colors.every(([r,g,b])=>r>g*2&&g>b),'Orange action button');
+   };
+   await graphite(tabs.first());
+   await graphite(fin.locator('.fn-heading [data-prism]'));
+   await orange(debtor.locator('.fn-actions button').last());
    const period=fin.locator('.fn-period summary');
    await period.click();await snap('period');
    assert.ok(await fin.locator('.fn-period input[type=date]').evaluateAll(inputs=>
@@ -104,6 +138,7 @@ try{
    await debtor.locator('.fn-actions button').last().click();
    const payment=dialog.locator('[data-academy-payment-form]');
    assert.equal(await payment.locator('input[type=number]').inputValue(),'800000');
+   await orange(payment.locator('button[type=submit]'));
    await snap('pay');await page.keyboard.press('Escape');
    await tabs.nth(1).click();await fin.locator('.fn-payments article').first().waitFor();await snap('payments');
    await tabs.nth(2).click();await fin.locator('.fn-charges article').first().waitFor();await snap('charges');

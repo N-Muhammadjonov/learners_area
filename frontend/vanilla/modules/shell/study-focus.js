@@ -14,6 +14,21 @@ export function studyFocus({signal},changed=()=>{}){
   if(html.dataset.retentionFocus!=='on')html.dataset.focus=on?'on':'off';
   changed();
  }
+ listen(document,'keydown',event=>{
+  if(useful&&isFocusShortcut(event)){event.preventDefault();apply(!on);}
+ },signal);
+ signal.addEventListener('abort',()=>{useful=false;apply(false);},{once:true});
+ return {get on(){return on;},get useful(){return useful;},toggle(){apply(!on);},update(url){
+  const next=url.pathname+url.search;if(location===next)return;
+  const samePath=location?.split('?')[0]===url.pathname;
+  location=next;useful=supportsStudyFocus(url);apply(samePath?on:false);
+ }};
+}
+
+/** Give fields, dialogs, IMEs and modified shortcuts priority over presentation keys. */
+export function isFocusShortcut(event){
+ if(event.key?.toLowerCase()!=='f'||event.defaultPrevented||event.repeat||event.isComposing||
+    event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return false;
  const typing=node=>Boolean(node?.isContentEditable||node?.closest?.('input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"],[data-lexical-editor],.ProseMirror,.CodeMirror,dialog[open],[role="dialog"]'));
  const editing=event=>{
   if(typing(event.target)||typing(document.activeElement))return true;
@@ -25,14 +40,5 @@ export function studyFocus({signal},changed=()=>{}){
   }
   return false;
  };
- listen(document,'keydown',event=>{
-  if(!useful||event.defaultPrevented||event.repeat||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||editing(event))return;
-  if(event.key.toLowerCase()==='f'){event.preventDefault();apply(!on);}
- },signal);
- signal.addEventListener('abort',()=>{useful=false;apply(false);},{once:true});
- return {get on(){return on;},get useful(){return useful;},toggle(){apply(!on);},update(url){
-  const next=url.pathname+url.search;if(location===next)return;
-  const samePath=location?.split('?')[0]===url.pathname;
-  location=next;useful=supportsStudyFocus(url);apply(samePath?on:false);
- }};
+ return !editing(event);
 }
