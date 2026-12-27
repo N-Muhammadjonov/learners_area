@@ -1,6 +1,6 @@
 """Server-graded reuse of the public landing diagnostic question bank.
 
-A 15-question self-check is useful to choose study material, not an official
+A 17-question self-check is useful to choose study material, not an official
 CEFR or IELTS certificate. The server owns scoring and randomized option maps.
 """
 from __future__ import annotations
@@ -49,10 +49,6 @@ def score_public_hint(data: object, *, now: datetime | None = None,
         if question is None or row['id'] in ids:
             return None
         level = LEVELS.index(question['level'])
-        # The visible public bank uses the first one/two canonical items per skill.
-        if row['id'] not in {f"{question['level']}-{question['skill']}-{i}"
-                             for i in range(1, (1 if level < 3 else 2) + 1)}:
-            return None
         answer = row['answer']
         if type(answer) is not int or not -1 <= answer < len(question['options']):
             return None
@@ -95,6 +91,57 @@ def read_bank(path: Path = BANK_FILE) -> dict[str, dict]:
     if any(count != 5 for count in counts.values()):
         raise ValueError("incomplete_level_bank")
     return bank
+
+
+def guest_placement(data: object, bank: dict[str, dict] | None = None) -> dict | None:
+    """Return one balanced guest form, or its review after submission.
+
+    Keep the bank, answer keys and audio scripts out of the static bundle.
+    The authenticated import independently regrades the submitted answers.
+    """
+    if not isinstance(data, dict) or set(data) not in ({"ids"}, {"raw_answers"}):
+        return None
+    owned = read_bank() if bank is None else bank
+    grading = "raw_answers" in data
+    ids = data.get("ids")
+    now = datetime.now(timezone.utc)
+    if not grading and (not isinstance(ids, list) or len(ids) != QUESTION_COUNT):
+        return None
+    rows = data["raw_answers"] if grading else [{"id": key, "answer": -1} for key in ids]
+    grade = score_public_hint({"version": 1, "source": "public-level-check",
+                               "created_at": now.isoformat(), "raw_answers": rows},
+                              now=now, bank=owned)
+    if grade is None:
+        return None
+    items = [owned[row["id"]] for row in rows]
+    if grading:
+        complete = all(row["answer"] >= 0 for row in rows)
+        return {"review": [
+            {"id": item["id"], "correct": row["answer"] == item["answer"],
+             **({"answer": item["answer"], "why": item["explanation"]} if complete else {})}
+            for item, row in zip(items, rows)
+        ]}
+
+    questions = []
+    recordings = {"A1-listening-1": "0", "A2-listening-1": "1", "B1-listening-1": "2"}
+    for item in items:
+        key = item["id"]
+        question = {"id": key, "q": item["q"], "options": list(item["options"])}
+        if item["skill"] == "reading":
+            question["passage"] = item["passage"]
+            # Make the time frame and the action match the passage precisely.
+            if key == "A1-reading-2":
+                question["q"] = "What does Sara have for breakfast today?"
+            if key == "A2-reading-3":
+                question["q"] = "When must applicants complete the form?"
+                question["options"][item["answer"]] = "By Thursday evening"
+        if item["skill"] == "listening":
+            if item.get("sourceDay"):
+                question["audio"] = f"/api/study-plan/monthly/sequence/level/landing/audio/{item['sourceDay']}"
+            else:
+                question["clip"] = recordings.get(key, key)
+        questions.append(question)
+    return {"questions": questions}
 
 
 def new_attempt(level: str, bank: dict[str, dict] | None = None) -> list[dict]:

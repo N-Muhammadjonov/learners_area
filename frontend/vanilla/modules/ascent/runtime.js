@@ -1,3 +1,5 @@
+import {bank as publicQuestions,createPlacementDraw,shuffle,requestForm} from './placement.js';
+import {mountListening} from './placement-audio.js';
 import {RIWI3D} from './rig.js';
 import {stagePublicLevelHint,clearPublicLevelHint} from '../../js/public-level-hint.js';
 
@@ -187,14 +189,15 @@ function lab(){
  <div class="modes">${lessonList().map(([s,name,d,idx])=>`<button data-cmd="shot:${idx}" aria-pressed="${idx===currentSlide}">${toolIcon(idx)}${s}</button>`).join('')}</div>
  ${slideDeck()}<div class="demo reveal">${gallery()}</div><div class="moreTools">${shortcuts()}${button('tour',i('tiles')+t('Mashqlarni ochish','Explore lessons'),'textual')}</div></section>`
 }
-const clips={3:'The workshop was originally due to start at nine. To give everyone time to travel, we have moved the start to half past ten.',2:'What is the secret of a strong memory? Instead of reading a new word five times, close the book and try to recall it. Each time you retrieve it, the connection becomes stronger.'};
+const clips={2:'What is the secret of a strong memory? Instead of reading a new word five times, close the book and try to recall it. Each time you retrieve it, the connection becomes stronger.'};
 function activity(n){
  const q={3:['When will the workshop start?',['9:00','10:00','10:30'],2,'Half past ten = 10:30.'],
  4:['Why did the team move the sensors?',['To avoid the shade','To get more sunlight for plants','To record the wind'],0,'“In the shade” explains why the first readings were lower.'],
  2:['What does the speaker recommend?',['Copying the book','Recalling a word from memory','Reading the same word five times'],1,'“Try to recall it” means actively retrieving the word.'],
  5:['What does “retain” mean here?',['Keep','Hide','Lose'],0,'The plants keep water available for later use.']};
  let extra='';
- if(clips[n])extra=`${soundBar(n)}<details class="trans"><summary>${t('Matnni ko‘rish','Transcript')}${i('down')}</summary><p lang="en">${clips[n]}</p></details>`;
+ if(n===3)extra=soundBar(n);
+ if(n===2)extra=`${soundBar(n)}<details class="trans"><summary>${t('Matnni ko‘rish','Transcript')}${i('down')}</summary><p lang="en">${clips[n]}</p></details>`;
  if(n===4||n===5)extra=`<blockquote lang="en">${n===4?'The first temperature readings were unexpectedly low. The team discovered that the sensors were in the shade for most of the day, so they moved them to an open field.':'During dry spells, some alpine plants <strong>retain</strong> water in their thick leaves. They can survive for weeks without fresh rainfall.'}</blockquote>`;
  if(q[n]){
  const [title,answers,ok,why]=q[n],a=quizAnswers[n];
@@ -782,7 +785,7 @@ function guideAction(d){
 
 const closable=()=>circle('close',t('Yopish','Close'),'x','exit');
 function showPanel(name){
- stopDemo();openPanel=name;modal.className=name;document.documentElement.classList.add('has-modal');modal.innerHTML=closable()+'<div class="inside"></div>';
+ stopSpeech();stopDemo();openPanel=name;modal.className=name;document.documentElement.classList.add('has-modal');modal.innerHTML=closable()+'<div class="inside"></div>';
  if(name==='test'){if(!S.m)launch();question()}
  else if(name==='lesson'){
   $('.inside').innerHTML=lesson();
@@ -795,7 +798,7 @@ function showPanel(name){
  if(name==='test')titleFocus();else $('.exit').focus({preventScroll:true})
 }
 function endPanel(){
- if(openPanel==='test'){reviewIndex=-1;refreshProfile();refreshSchedule()}
+ if(openPanel==='test'){request?.abort();request=null;reviewIndex=-1;refreshProfile();refreshSchedule()}
  stopDemo();stopSpeech();
 
  if(modal.open)modal.close();
@@ -821,7 +824,7 @@ function stopDemo(){
  clearInterval(speakTimer);talkLeft=0;
  clearTimeout(voiceTimeout);
  if(demoSpeech){demoSpeech.ontimeupdate=null;haltVoice(demoSpeech);demoSpeech=null}
- all('.player').forEach(el=>{soundState(el,false);paintSeek(el,0)});
+ all('.player:not(.examPlayer)').forEach(el=>{soundState(el,false);paintSeek(el,0)});
 }
 function syncDemo(){
  const el=demoHome(); if(!el)return;
@@ -853,8 +856,12 @@ function say(){
    return
  }
  if(demoSpeech){stopDemo();return}
- const desc=root.querySelector('details'),voice=openPanel==='lesson'?fromMP3(art.speech[practising-1]):recording(clips[currentSlide]);
- const fallback=()=>{stopDemo();desc.open=true};
+ const voice=fromMP3(openPanel==='lesson'?art.speech[practising-1]:art.audio[currentSlide===3?3:4]);
+ const fallback=()=>{
+  stopDemo();
+  const status=root.querySelector('.feedback');
+  if(status)status.textContent=t('Audio yuklanmadi. Qayta urinib ko‘ring.','Audio unavailable. Please try again.');
+ };
  if(!voice){fallback();return}
  demoSpeech=voice;
  soundState(holder,true);
@@ -1853,7 +1860,7 @@ function flakes(sky,w,h,stars,t){
 }
 onPage(window,'scroll',()=>{if(!pendingScroll)pendingScroll=requestAnimationFrame(syncScroll)},{passive:true});
 onPage(window,'resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(measure,120)});
-onPage(document,'visibilitychange',()=>{if(document.hidden)stopSpeech();else requestFrame()});
+onPage(document,'visibilitychange',()=>{if(document.hidden)listening?.pause();else requestFrame()});
 onPage(motion,'change',e=>{systemStill=e.matches;updateMode();measure()});
 function atmosphere(c,t,desk,peak){
  const ctx=desk?c.riwiG:c.peakG,w=ctx.canvas.width,h=ctx.canvas.height;
@@ -2002,59 +2009,22 @@ function sessionDraft(key, onFailure = () => {}) {
   };
 }
 
-const US_ENGLISH = 'en-US';
-
-function americanUtterance(text, {rate = 0.92} = {}) {
-  const {speechSynthesis: speech, SpeechSynthesisUtterance: Utterance} = window;
-  if (!speech || typeof Utterance !== 'function' || !text) return null;
-
-  const available = speech.getVoices?.() ?? [];
-  const voices = available.filter(voice =>
-    voice.lang.replace('_', '-').toLowerCase() === 'en-us');
-  if (available.length && !voices.length) return null;
-  const preferred = [
-    /natural|neural|premium|enhanced/i,
-    /google us english/i,
-    /samantha|ava|allison|jenny|aria/i,
-  ];
-  const voice = preferred.map(pattern => voices.find(item => pattern.test(item.name))).find(Boolean)
-    ?? voices.find(item => item.default) ?? voices[0];
-  const utterance = new Utterance(text);
-  utterance.lang = US_ENGLISH;
-  utterance.rate = rate;
-  if (voice) utterance.voice = voice;
-  return utterance;
-}
-
-function speakAmerican(text, options) {
-  const utterance = americanUtterance(text, options);
-  if (!utterance) return false;
-  if (options?.onstart) utterance.onstart = options.onstart;
-  if (options?.onerror) utterance.onerror = options.onerror;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
-  return true;
-}
-
 const LV=['A1','A2','B1','B2','C1','C2'],NM=['Starter','Elementary','Intermediate','Upper-intermediate','Advanced','Proficiency'];
 const SK={g:'Grammar',v:'Vocabulary',r:'Reading',l:'Listening',u:'Use of English'},ORD=['l','r','u','g','v'];
-const Q=[{"l":0,"s":"g","q":"Choose the sentence about a daily routine.","opts":["She usually walk to work.","She usually walks to work.","She is usually walk to work.","She walking usually to work."],"answer":1,"x":""},{"l":0,"s":"v","q":"Choose the opposite of “early”.","opts":["soon","late","quickly","before"],"answer":1,"x":""},{"l":0,"s":"r","q":"When does Ali finish work?","opts":["At 8 a.m.","At 9 a.m.","At 5 p.m.","At 6 p.m."],"answer":2,"x":"Ali works in a library. He arrives at eight forty-five, begins work at nine and goes home at five. His brother finishes at six."},{"l":0,"s":"l","q":"What time will the train actually leave?","opts":["7:45","8:05","8:15","8:30"],"answer":2,"x":"Good morning. The train at seven forty-five has been cancelled. The next one leaves at eight fifteen. Please be on the platform by eight oh five."},{"l":0,"s":"u","q":"At a café, you are ready to order. Which request is most appropriate?","opts":["Could I have a tea, please?","Would you have a tea?","Do I get you a tea?","I should give you a tea."],"answer":0,"x":""},{"l":1,"s":"g","q":"“We ___ the exhibition last Saturday.”","opts":["have visited","visited","were visiting","had visited"],"answer":1,"x":""},{"l":1,"s":"v","q":"Which document shows you have already paid?","opts":["invoice","receipt","estimate","application"],"answer":1,"x":""},{"l":1,"s":"r","q":"Why did Anna miss the bus?","opts":["She forgot the route.","The bus was full.","Her alarm did not ring.","She went to the wrong stop."],"answer":2,"x":"Anna arrived late because her alarm did not ring. She missed the 8:10 bus and took the next one at 8:40."},{"l":1,"s":"l","q":"When will the class start?","opts":["10:00","10:15","10:30","11:00"],"answer":2,"x":"We usually begin at ten, but our teacher’s train is delayed. Today we will start half an hour later, at ten thirty."},{"l":1,"s":"u","q":"You need to reschedule a lesson. Which message is best?","opts":["I will not arrive yesterday.","Could we move tomorrow’s lesson to Friday?","My lesson can be moving after.","Tomorrow we are not previous lesson."],"answer":1,"x":""},{"l":2,"s":"g","q":"I wish I ___ more time to study.","opts":["have","had","will have","am having"],"answer":1,"x":""},{"l":2,"s":"v","q":"Which word best describes someone whose promises you can depend on?","opts":["consistent","reliable","predictable","accurate"],"answer":1,"x":""},{"l":2,"s":"r","q":"What is the writer’s main concern?","opts":["The price of buses","The number of shops","The lack of evening services","The quality of roads"],"answer":2,"x":"Public transport has improved during the day, but people who work late still struggle to get home. The last bus leaves before many evening shifts finish."},{"l":2,"s":"l","q":"Why did the workshop finish early?","opts":["The presenter was unwell","A technical issue interrupted the session","Too few people registered","The venue was double-booked"],"answer":1,"x":"We planned to continue until five. Attendance was good and the speaker felt fine, but the sound system stopped working, so we finished early."},{"l":2,"s":"u","q":"You disagree politely in a team meeting. Choose the best response.","opts":["I understand your point, but could we consider another option?","That is not right, and everybody knows it.","You should have thought before speaking.","Whatever, do as you like."],"answer":0,"x":""},{"l":3,"s":"g","q":"Hardly ___ the presentation begun when the alarm rang.","opts":["had","has","did","was"],"answer":0,"x":""},{"l":3,"s":"g","q":"If she had left earlier, she ___ the train.","opts":["will catch","would catch","would have caught","caught"],"answer":2,"x":""},{"l":3,"s":"v","q":"“Mitigate” a risk means to ___.","opts":["ignore it","increase it","reduce its impact","describe it"],"answer":2,"x":""},{"l":3,"s":"v","q":"Which collocation is most natural?","opts":["deeply concern about","deep concern about","strong concerned for","high concerning on"],"answer":1,"x":""},{"l":3,"s":"r","q":"What is the writer’s attitude toward remote work?","opts":["Entirely negative","Unconditionally positive","Cautiously supportive","Completely neutral"],"answer":2,"x":"Remote work can make employment accessible to more people, particularly those with lengthy commutes. Yet managers should not assume it suits every task: mentoring and collaborative design sometimes benefit from being together."},{"l":3,"s":"r","q":"What is the main implication?","opts":["The pilot proved the system useless.","The results require broader testing.","All regions are identical.","The costs have disappeared."],"answer":1,"x":"A pilot programme reduced waste by 18% in one city. However, the organisers warned that local recycling facilities differ considerably, so the outcome should not be extrapolated without further trials."},{"l":3,"s":"l","q":"What was Jack's attitude to nutritional food labels before this project?","opts":["He didn't read everything on them.","He didn't think they were important.","He thought they were too complicated."],"answer":0,"x":"/api/study-plan/monthly/sequence/level/landing/audio/1"},{"l":3,"s":"l","q":"Why didn’t Amy phone her family?","opts":["She didn't have enough credit left on her phone.","She forgot that she had promised to call them.","She didn't want them to hear her sounding unhappy."],"answer":2,"x":"/api/study-plan/monthly/sequence/level/landing/audio/4"},{"l":3,"s":"u","q":"Which sentence expresses a cautious inference?","opts":["He might have misunderstood the instructions.","He had to misunderstand the instructions.","He must not misunderstood the instructions.","He will have misunderstand the instructions."],"answer":0,"x":""},{"l":3,"s":"u","q":"Choose the strongest but fair concession.","opts":["Although the cost is high, the long-term benefits may justify it.","The cost is high, so any benefit is impossible.","The cost is high, and every benefit is certain.","The cost is high because it is high."],"answer":0,"x":""},{"l":4,"s":"g","q":"Rarely ___ such a nuanced analysis in a public debate.","opts":["we encounter","do we encounter","we do encounter","are we encounter"],"answer":1,"x":""},{"l":4,"s":"g","q":"Had the findings been replicated, the claim ___ stronger.","opts":["is","will be","would have been","was"],"answer":2,"x":""},{"l":4,"s":"v","q":"“Equivocal” evidence is ___.","opts":["overwhelming","irrelevant","open to multiple interpretations","deliberately false"],"answer":2,"x":""},{"l":4,"s":"v","q":"“Inadvertently” most nearly means ___.","opts":["unintentionally","confidently","repeatedly","strategically"],"answer":0,"x":""},{"l":4,"s":"r","q":"What rhetorical strategy does the author use?","opts":["A tentative finding followed by a definitive dismissal","A comparison of two mutually exclusive models","Concession followed by qualification","A chronological explanation with no evaluative stance"],"answer":2,"x":"The intervention undeniably improved short-term engagement. Nevertheless, treating engagement as a proxy for sustained learning risks overlooking whether participants retain and transfer the knowledge months later."},{"l":4,"s":"r","q":"Which inference is best supported?","opts":["All groups improved, but at different rates.","The analysis may mask internal differences.","The improvement cannot be attributed to the intervention.","Prior experience was excluded from the analysis."],"answer":1,"x":"Although the aggregate figures suggest modest gains, separating participants by prior experience reveals two sharply contrasting trajectories. The overall average therefore tells only part of the story."},{"l":4,"s":"l","q":"What problem did the woman have with the swan?","opts":["She misunderstood its intentions.","She underestimated the speed of its approach.","She failed to realise the consequences of disturbing it."],"answer":2,"x":"/api/study-plan/monthly/sequence/level/landing/audio/8"},{"l":4,"s":"l","q":"Scott and Liz agree that using Maori terminology in their presentation","opts":["will be of interest to international students.","is required as a component of their research.","would be best avoided."],"answer":2,"x":"/api/study-plan/monthly/sequence/level/landing/audio/10"},{"l":4,"s":"u","q":"Which claim is most carefully qualified?","opts":["The policy is guaranteed to improve outcomes.","The findings suggest an association, although causation remains unproven.","The policy works in every situation.","The evidence has eliminated all uncertainty."],"answer":1,"x":""},{"l":4,"s":"u","q":"Choose the transition that signals a consequence of the policy change.","opts":["Nevertheless","Consequently","By contrast","For example"],"answer":1,"x":""},{"l":5,"s":"g","q":"No sooner ___ the announcement been made than speculation intensified.","opts":["should","has","had","would have"],"answer":2,"x":""},{"l":5,"s":"g","q":"Were it not for the preliminary data, the hypothesis ___ untenable.","opts":["would remain","would have remained","will have remained","had remained"],"answer":0,"x":""},{"l":5,"s":"v","q":"“Perspicacious” most nearly means ___.","opts":["astute and perceptive","analytical but indecisive","precise and methodical","sceptical and dismissive"],"answer":0,"x":""},{"l":5,"s":"v","q":"“Obfuscate” an argument means to ___.","opts":["challenge its assumptions","compress its complexity","qualify its conclusions","make it less clear"],"answer":3,"x":""},{"l":5,"s":"r","q":"Which underlying critique is implied?","opts":["Staff deliberately misreported all completion figures.","The main source of inefficiency was administrative duplication.","The metrics worked poorly because too little information was collected.","A measurement framework can distort the phenomenon it purports to capture."],"answer":3,"x":"Once departments were ranked by the volume of completed cases, staff began prioritising quick resolutions. The reported efficiency gains were real in a narrow sense, but the more complex cases accumulated out of view."},{"l":5,"s":"r","q":"What is the author’s central paradox?","opts":["Uniform rules inevitably erase all socioeconomic differences.","Safeguards designed to improve fairness may introduce new inequities.","The reform failed solely because staff misapplied the scoring rules.","Extracurricular achievements provide no useful admissions evidence."],"answer":1,"x":"The revised admissions rules sought to eliminate subjective judgement. Yet by assigning rigid scores to extracurricular activities, they inadvertently advantaged applicants who could afford extensive private coaching."},{"l":5,"s":"l","q":"What do the students think about research into the impact of nutritional food labelling?","opts":["It did not produce clear results.","It focused on the wrong people.","It made unrealistic recommendations."],"answer":0,"x":"/api/study-plan/monthly/sequence/level/landing/audio/2"},{"l":5,"s":"l","q":"What does Darren now think about the Latin name of the red squirrel?","opts":["It is meaningless.","It is an amusing description.","It is suitable for this species."],"answer":2,"x":"/api/study-plan/monthly/sequence/level/landing/audio/26"},{"l":5,"s":"u","q":"Which version makes a subtle reservation without outright dismissal?","opts":["The thesis is defensible only if its critics abandon their objections.","The thesis has merit, though its underlying assumptions warrant scrutiny","The thesis is persuasive in all essential respects, notwithstanding minor uncertainties.","The thesis warrants dismissal unless every assumption is empirically proven."],"answer":1,"x":""},{"l":5,"s":"u","q":"“The arrangement was a ___ solution, intended to bridge the gap until the full system was ready.”","opts":["piecemeal","stopgap","comprehensive","permanent"],"answer":1,"x":""}];
-
-const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*0xffffffff))%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const drawPlacement=createPlacementDraw();
 let S={m:0,i:0,a:[],qs:[],pc:{},t:'6.5',d:'',mn:'60',res:null};
-const publicQuestionId=q=>LV[q.l]+'-'+({g:'grammar',v:'vocabulary',r:'reading',l:'listening',u:'use'}[q.s])+'-'+Q.slice(0,Q.indexOf(q)+1).filter(x=>x.l===q.l&&x.s===q.s).length;
-const publicQuestions=new Map(Q.map(q=>[publicQuestionId(q),q]));
 let bankVersion=2166136261;
-for(const char of JSON.stringify(Q))bankVersion=Math.imul(bankVersion^char.charCodeAt(0),16777619);
+for(const char of JSON.stringify([...publicQuestions.values()]))bankVersion=Math.imul(bankVersion^char.charCodeAt(0),16777619);
 let draftUnavailable=false;
 const publicDraft=sessionDraft('la:arctic-preview:v1',()=>{draftUnavailable=true;});
 let draftExpiry=0;
-function shownQuestion(id,q,order){
- return {id,l:q.l,s:q.s,q:q.q,x:q.x,o:order.map(k=>({t:q.opts[k],k,ok:k===q.answer}))};
+function shownQuestion(id,q,order,key,why){
+ return {id,l:q.l,s:q.s,key,why,o:order.map(k=>({k,ok:k===key}))};
 }
 function savePublicDraft(){
  if(![1,2].includes(S.m))return;
  publicDraft.write({bankVersion,expiry:draftExpiry,mode:S.m,index:S.i,
+  review:S.m===2?S.qs.map(q=>[q.key,q.why]):null,
   order:S.qs.map(q=>[q.id,q.o.map(o=>o.k)]),answers:S.a,filling,plays:S.pc,target:S.t,date:S.d,minutes:S.mn});
 }
 function restorePublicDraft(){
@@ -2069,11 +2039,14 @@ function restorePublicDraft(){
  for(const [i,entry] of row.order.entries()){
   const [id,order]=Array.isArray(entry)?entry:[];
   const q=publicQuestions.get(id),answer=row.answers[i];
-  if(!q||unique.has(id)||!Array.isArray(order)||order.length!==q.opts.length||new Set(order).size!==order.length||
-     order.some(k=>!Number.isInteger(k)||k<0||k>=q.opts.length)||
-     (answer!==null&&(!Number.isInteger(answer)||answer< -1||answer>=q.opts.length))||
+  if(!q||unique.has(id)||!Array.isArray(order)||order.length!==q.size||new Set(order).size!==order.length||
+     order.some(k=>!Number.isInteger(k)||k<0||k>=q.size)||
+     (answer!==null&&(!Number.isInteger(answer)||answer< -1||answer>=q.size))||
      (row.mode===2&&answer===null)){publicDraft.clear();return;}
-  unique.add(id);questions.push(shownQuestion(id,q,order));
+  const [key,why]=row.mode===2&&Array.isArray(row.review?.[i])?row.review[i]:[];
+  if(row.mode===2&&(!Number.isInteger(key)||key< -1||key>=q.size||typeof why!=='string'||
+     (key<0&&!row.answers.includes(-1)))){publicDraft.clear();return}
+  unique.add(id);questions.push(shownQuestion(id,q,order,key,why));
  }
  if(['5.5','6.0','6.5','7.0','7.5','8.0','8.5','9.0'].includes(row.target))S.t=row.target;
  if(['30','45','60','90','120'].includes(row.minutes))S.mn=row.minutes;
@@ -2090,18 +2063,9 @@ const rk=Object.entries(sk).map(([k,v])=>[k,v[0]/v[1]]).sort((x,y)=>x[1]-y[1]||O
 return{p,idx,sk,rk,total:c.reduce((x,y)=>x+y,0)}}
 
 
-function selectSet(){ const counts=[2,3,3,3,3,3];let selected=[];
- for(let tries=0;tries<100;tries++){
-  selected=counts.flatMap((need,level)=>sh(Q.filter(q=>q.l===level&&!q.x.startsWith("/api/"))).slice(0,need));
-  if(['g','v','r','l','u'].every(s=>selected.filter(q=>q.s===s).length>=2))break;
- }
- // Keep all five competencies measurable even on an unlucky draw.
- if(!ORD.every(k=>selected.filter(q=>q.s===k).length>=2)){
-  selected=['lg','lru','lvg','rvu','gru','guv'].flatMap((skills,level)=>
-   [...skills].map(s=>sh(Q.filter(q=>q.l===level&&q.s===s&&!q.x.startsWith('/api/')))[0]))
- }
- S.qs=sh(selected).map(q=>shownQuestion(publicQuestionId(q),q,sh(q.opts.map((_,k)=>k))));
- }
+function selectSet(){
+ S.qs=drawPlacement().map(q=>shownQuestion(q.id,q,shuffle(Array.from({length:q.size},(_,k)=>k))));
+}
 // The guest plan is local. Store progress, never the learner's free text.
 let localOnly=false;
 const earned=new Set();
@@ -2271,7 +2235,7 @@ function refreshReturn(){
 function guidedPractice(k){
  const time=routine(practising).split[k]
  const tasks=[
-  t('Matnni yopib, eshitgan gapingizni yozing. Qayta tinglab, tushib qolgan so‘zlarni toping. Oxirida gapni ovoz chiqarib takrorlang.','Hide the transcript and write down what you hear. Replay the clip, check missing words and repeat the sentence aloud.'),
+  t('Eshitgan gapingizni yozing. Qayta tinglab, tushib qolgan so‘zlarni toping. Oxirida gapni ovoz chiqarib takrorlang.','Write down what you hear. Replay the clip, check missing words and repeat the sentence aloud.'),
   t('Javobingizga dalil bo‘lgan jumlani toping. Qolgan ikki variant nega mos kelmasligini yozing. Matnni yopib, asosiy fikrni bir gapda ayting.','Find the supporting sentence. Explain why the other two choices fail, then close the text and summarise it in one sentence.'),
   t('Namunani yoping. Shu bog‘lovchi yordamida hayotingizdan ikkita yangi misol yozing. Ularni ovoz chiqarib o‘qing va ortiqcha so‘zlarni olib tashlang.','Hide the model. Use the same linking phrase in two sentences about your life. Read them aloud and cut unnecessary words.')
  ]
@@ -2344,8 +2308,7 @@ function lesson(){
  <div class="answers" lang="en">${[0,1,2].map((n)=>{
  const ix=(n+Math.floor(d*1.35)+k*2)%3;
  return button('pick:'+n,`<b>${'ABC'[n]}</b><span>${row[off+1+ix]}</span>`,'lessonPick')
- }).join('')}</div>
- ${k===0?`<details class="trans"><summary>${t('Audio matni','Transcript')}${i('down')}</summary><p lang="en">${art.lines[d-1]}</p></details>`:''}`:
+ }).join('')}</div>`:
  `<blockquote lang="en">${row[13]}</blockquote>
  <h3>${t('“'+row[14]+'” yordamida bitta gap yozing.','Write one sentence using “'+row[14]+'”.')}</h3>
  <textarea autocomplete="off" spellcheck="true" aria-label="Writing" lang="en" placeholder="${t('Javobingiz…','Your answer…')}" maxlength="600"></textarea>
@@ -2448,51 +2411,6 @@ loadPlan();
 
 for(let d=1;d<=30;d++)if(doneCount(d)===3)marks.add(d);
 
-// Match the wording to the original question, independent of display order.
-// Six questions that require server-side audio never enter the offline test.
-const explainByPrompt=new Map();
-for(const line of `0|“Usually” odatni bildiradi. Present Simple’da “she” bilan fe’lga -s qo‘shiladi.|“Usually” signals a habit. In the present simple, “she” takes a verb ending in -s.
-1|“Early” belgilangan vaqtdan oldin, “late” esa undan keyin degani.|“Early” means before the expected time. “Late” means after it.
-2|“Goes home at five” Alining ish kuni tugashini bildiradi. Oltida akasi yoki ukasi ishini tugatadi.|“Goes home at five” is about Ali. Six is when his brother finishes.
-3|7:45 dagi poyezd bekor qilingan. 8:05 da platformada bo‘lish kerak. Poyezd o‘n daqiqadan keyin jo‘naydi.|The 7:45 train is cancelled. Passengers need to be on the platform at 8:05, ten minutes before departure.
-4|“Could I have …, please?” buyurtmani muloyim so‘rash uchun ishlatiladi.|“Could I have …, please?” is a polite way to place an order.
-5|“Last Saturday” tugagan vaqtni bildiradi. Shu sababli fe’l Past Simple shaklida keladi.|“Last Saturday” places the visit in a finished period. Use the past simple.
-6|To‘lovdan keyin “receipt” beriladi. “Bill” esa qancha to‘lash kerakligini bildiradi.|A receipt confirms payment. A bill tells you how much you owe.
-7|“Because”dan keyin sabab aytilgan. Budilnik jiringlamagani uchun Anna kech qolgan.|The clause after “because” gives the cause. Her alarm failed to ring, so she was late.
-8|Odatdagi vaqt 10:00. “Half an hour later” unga 30 daqiqa qo‘shadi.|The usual start is ten. “Half an hour later” adds thirty minutes.
-9|“Could we move …?” o‘zgarishni muloyim so‘raydi va yangi kunni aniq taklif qiladi.|“Could we move …?” makes a polite request and offers a specific alternative date.
-10|Hozirgi vaziyat boshqacha bo‘lishini istaganda “wish”dan keyin Past Simple ishlatiladi.|A wish about a different present situation uses a past form after “wish”.
-11|“Reliable” va’dasini bajaradigan, ishonish mumkin bo‘lgan kishini ta’riflaydi.|A reliable person can be trusted to keep a promise.
-12|“But” muammoga ishora qiladi. Oxirgi avtobus kechki smena tugashidan avval jo‘naydi.|“But” introduces the concern. The last bus leaves before many evening shifts end.
-13|Qatnashchilar yetarli, spiker sog‘lom. “Sound system stopped working” texnik nosozlikni bildiradi.|Attendance and the speaker were fine. “The sound system stopped working” identifies a technical failure.
-14|Avval suhbatdoshning fikri e’tirof etiladi. Keyin boshqa variant savol orqali taklif qilinadi.|The speaker acknowledges a colleague’s view before inviting the group to consider an alternative.
-15|“Hardly” gap boshida kelsa, yordamchi fe’l egadan oldinga chiqadi. Birinchi hodisa Past Perfect’da.|With initial “Hardly”, the auxiliary comes before the subject. The earlier event takes the past perfect.
-16|Bu o‘tmishda amalga oshmagan shart. “If + had left” natijasi “would have + caught” bilan ifodalanadi.|This is a past counterfactual. Pair “if + had left” with “would have + past participle”.
-17|“Mitigate” xavfning mumkin bo‘lgan salbiy ta’sirini kamaytirishni anglatadi.|To mitigate a risk is to make its possible consequences less severe.
-18|“Deep concern” kuchli tashvishni bildiradi. Uning sababi “about”dan keyin aytiladi.|“Deep concern” is a common pairing. “About” introduces the issue that causes concern.
-19|Muallif masofaviy ishning foydasini tan oladi. “Yet”dan keyin ayrim vazifalarda yuzma-yuz ish afzal ekanini aytadi.|The author sees benefits, then uses “yet” to acknowledge limits for mentoring and design.
-20|Natija bitta shaharga tegishli. Boshqa joylarda qayta ishlash imkoniyatlari farq qilgani uchun yana sinash kerak.|The pilot took place in one city. Different local facilities limit how far its result can be generalised.
-23|“Might have + V3” o‘tmishdagi voqea haqida ehtimolni bildiradi. So‘zlovchi bunga to‘liq amin emas.|“Might have + past participle” presents a possible explanation for a past event while leaving room for doubt.
-24|“Although” yuqori xarajatni tan oladi. “May” uzoq muddatli foyda haqidagi xulosani ehtiyotkor ifodalaydi.|“Although” concedes the cost. “May” avoids overstating the benefit.
-25|“Rarely” gap boshida kelsa, inversiya bo‘ladi. Present Simple’da “we”dan oldin “do” qo‘yiladi.|Initial “Rarely” triggers inversion. In the present simple, “do” comes before “we”.
-26|“Had the findings been replicated” iborasi “If the findings had been replicated”ga teng. Natija ham o‘tmishga tegishli.|The inverted clause means “If the findings had been replicated”. Its unreal past result needs “would have been”.
-27|“Equivocal” dalillarni bir necha xil talqin qilish mumkinligini bildiradi.|Equivocal evidence allows more than one plausible interpretation.
-28|“Inadvertently” biror ish bilmasdan yoki bexosdan qilinganini bildiradi.|Something done inadvertently happens by accident, without a deliberate intention.
-29|“Undeniably” bilan qisqa muddatli foyda tan olinadi. “Nevertheless” bilan bu xulosaning chegarasi ko‘rsatiladi.|“Undeniably” grants the short-term benefit. “Nevertheless” restricts what can be inferred from it.
-30|Tajriba bo‘yicha ajratilgan ikki guruh keskin farq qiladi. Umumiy o‘rtacha qiymat bu farqni yashiradi.|Splitting the data by prior experience reveals two contrasting paths hidden in the average.
-33|“Suggest” dalil kuchini ehtiyotkor ifodalaydi. Bog‘liqlikning o‘zi sababni isbotlamaydi.|“Suggest” qualifies the strength of the evidence. An association alone cannot establish causation.
-34|“Consequently” oldingi fikr sabab bo‘lgan natijani kiritadi. O‘zbekchada “natijada” degani.|“Consequently” introduces a result of what came before. Try substituting “as a result”.
-35|“No sooner … than” bilan birinchi hodisa Past Perfect’da keladi. “Had” egadan avval yoziladi.|“No sooner … than” places the earlier event in the past perfect with “had” before the subject.
-36|“Were it not for” hozirgi faraziy shartni bildiradi. Natija “would” va fe’lning asosiy shakli bilan beriladi.|“Were it not for” introduces a hypothetical present condition. Its result takes “would” plus the base form.
-37|“Perspicacious” yashirin jihatlarni tez ilg‘aydigan, ziyrak kishini ta’riflaydi.|A perspicacious person notices subtle details and understands what they imply.
-38|“Obfuscate” fikrni chalkashtirib, tushunishni qiyinlashtirish degani.|To obfuscate an argument is to obscure its meaning or make it harder to follow.
-39|Xodimlar ko‘proq ish yopish uchun oson ishlarni tanlashdi. Baholash mezoni ularning ish uslubini o‘zgartirdi.|Counting completed cases led staff to favour easy cases. The measure changed the behaviour it was supposed to capture.
-40|Adolatni oshirish uchun kiritilgan qat’iy mezon qimmat tayyorgarlikka qurbi yetganlarga ustunlik berdi.|The reform aimed at fairness ended up favouring those who could pay for additional coaching.
-43|“Has merit” ijobiy baho beradi. “Though” dalillar asosini yana tekshirish kerakligiga ishora qiladi.|“Has merit” recognises the idea’s value. “Though” introduces a reservation about its assumptions.
-44|“Until the full system was ready” vaqtinchalik yechim kerakligini bildiradi. “Stopgap” aynan shu ma’noda.|“Until the full system was ready” signals a temporary solution. That is the role of a stopgap.`.split('\n')){
- const [n,uz,en]=line.split('|')
- explainByPrompt.set(Q[+n].q,[uz,en])
-}
 function showReason(){
  const pane=modal.querySelector('.exam-layout'),toggle=modal.querySelector('[data-cmd="why"]')
  const reason=pane.querySelector('.reason'),show=reason.hidden
@@ -2503,12 +2421,6 @@ function showReason(){
  fitTest()
 }
 
-// Prefer local recordings. No installed voice or network is required.
-function recording(text){
- const idx=[...Q.filter(q=>q.s==='l'&&!q.x.startsWith('/api/')).map(q=>q.x),clips[3],clips[2]].indexOf(text);
- if(idx<0||!art.audio[idx])return americanUtterance(text);
- return fromMP3(art.audio[idx])
-}
 function fromMP3(src){
  const player=new Audio(src);
  player.onplaying=()=>{player.onplaying=null;player.onstart?.()};
@@ -2524,7 +2436,36 @@ function playVoice(v){
  if(v instanceof Audio)v.play().catch(()=>v.onerror?.());else window.speechSynthesis.speak(v)
 }
 let filling=false;
-let speaking=null,listenTimer,resetting=false;
+let listening=null,resetting=false,request=null;
+async function fetchTest(grading){
+ const panel=$('.inside');
+ request?.abort();
+ const controller=request=new AbortController();
+ const cancel=()=>controller.abort();
+ signal.addEventListener('abort',cancel,{once:true});
+ const timer=setTimeout(cancel,15000);
+ stopSpeech();
+ panel.innerHTML=`<h2 id="dialogTitle" role="status">${grading?t('Natija hisoblanmoqda…','Checking answers…'):t('Savollar yuklanmoqda…','Loading questions…')}</h2>`;
+ try{
+  const rows=await requestForm(S.qs,grading?S.a:null,controller.signal);
+  if(signal.aborted||request!==controller||openPanel!=='test')return;
+  S.qs=rows;
+  if(grading){
+   S.m=2;S.i=17;filling=false;
+   if(hasEstimate())recordAssessment();
+   savePublicDraft();
+  }
+  question();titleFocus();
+ }catch{
+  if(signal.aborted||request!==controller||openPanel!=='test')return;
+  panel.innerHTML=`<h2 id="dialogTitle">${t('Ulanishni tekshirib, qayta urinib ko‘ring.','Check your connection and try again.')}</h2>
+   ${button(grading?'retryGrade':'retryForm',t('Qayta urinish','Retry'))}`;
+  titleFocus();
+ }finally{
+  clearTimeout(timer);signal.removeEventListener('abort',cancel);
+  if(request===controller)request=null;
+ }
+}
 function launch(){
  filling=false;
  selectSet();S.i=0;S.a=Array(17).fill(null);S.m=1;S.res=null;S.pc={};draftExpiry=Date.now()+1800000;
@@ -2534,25 +2475,10 @@ function titleFocus(){
  const e=$('#dialogTitle');e.tabIndex=-1;e.focus({preventScroll:true});modal.scrollTop=0;fitTest()
 }
 function stopSpeech(){
- if(speaking){const old=speaking;speaking=null;haltVoice(old)}
- clearTimeout(listenTimer)
+ listening?.destroy();
+ listening=null;
 }
 let reviewIndex=-1;
-function listen(){
- const note=$('#audioInfo'),slot=reviewIndex<0?S.i:reviewIndex,clip=S.qs[slot],trigger=$('[data-cmd="listen"]');if(!note||speaking||(reviewIndex<0&&(S.pc[slot]||0)>=3))return;
- const current=recording(clip.x);
- function fail(){stopSpeech();note.textContent=t('Audio ochilmadi. Quyidagi matnni o‘qing.','Audio unavailable. Read the transcript below.');trigger.disabled=false;$('#script').open=true}
- if(!current){fail();return}
- speaking=current;trigger.disabled=true;
- current.onstart=()=>{
- if(current!==speaking)return;
- clearTimeout(listenTimer);if(reviewIndex>=0)return;S.pc[slot]=(S.pc[slot]||0)+1;savePublicDraft();note.textContent=t('Urinish','Plays')+' · '+S.pc[slot]+' / 3'
- };
- current.onend=()=>{if(speaking!==current)return;clearTimeout(listenTimer);speaking=null;trigger.disabled=reviewIndex<0&&S.pc[slot]>=3};
- current.onerror=()=>{if(speaking===current)fail()};
- if(!(current instanceof Audio))listenTimer=setTimeout(()=>{if(current===speaking)fail()},4100);
- playVoice(current)
-}
 // Keep the title, counter, close button and next action outside the
 // reading area. Tighten spacing only for prompts that actually need it.
 let pendingFit;
@@ -2585,6 +2511,7 @@ function question(){
  modal.classList.toggle('review',review);
  modal.classList.toggle('confirm-view',resetting);
  if(S.m===2&&!review){body.innerHTML=outcome();return}
+ if(!S.qs[0].q){void fetchTest(false);return}
  const at=review?reviewIndex:S.i,q=S.qs[at],choice=S.a[at],heard=review?0:S.pc[at]||0;
  const chosen=(item,n)=>review?
     `<div class="reviewPick ${item.ok?'right':choice===n?'wrong':''}">
@@ -2597,15 +2524,22 @@ function question(){
  <div class="testBody exam-layout"><section class="prompt">
  <h2 id="dialogTitle" lang="en">${q.q}</h2>
  ${q.s==='r'?`<blockquote lang="en">${q.x}</blockquote>`:''}
- ${q.s==='l'?`<div class="clip"><button class="simple-btn" data-cmd="listen" ${heard>=3?'disabled':''}>${i('volume')}${t('Tinglash','Listen')}</button><span id="audioInfo" aria-live="polite">${review?'':t('Urinish','Plays')+' · '+heard+' / 3'}</span></div><details id="script"><summary>${t('Audio matni','Transcript')}</summary><p lang="en">${q.x}</p></details>`:''}
+ ${q.s==='l'?`<div class="examSound">
+ <div class="player examPlayer">${circle('listen',t('Tinglash','Listen'),'play','audioBtn')}
+ <div class="soundStrip" aria-hidden="true"><div class="wave"></div></div>
+ <span class="clipTime" aria-live="off"></span></div>
+ <span id="audioInfo" role="status"></span></div>`:''}
  </section>
  <div class="choices" lang="en">${q.o.map(chosen).join('')}</div>
- ${review?`<section hidden id="reason" class="reason"><b lang="en">${q.o.find(o=>o.ok).t}</b><p>${t(...explainByPrompt.get(q.q))}</p></section>`:''}
+ ${review?`<section hidden id="reason" class="reason"><b lang="en">${q.o.find(o=>o.ok).t}</b><p></p></section>`:''}
  </div>
  ${review?`<div class="testFoot"><button data-cmd="revBack" ${at===0?'disabled':''}>${i('less')}${t('Ortga','Back')}</button>${button('revClose',t('Natija','Results'))}<button class="simple-btn" data-cmd="revNext">${at===16?t('Yakunlash','Finish'):t('Keyingi','Next')}${i('arrow')}</button></div>`:`<div class="testFoot"><button data-cmd="backQ" ${S.i?'':'disabled'}>${i('less')}${t('Ortga','Back')}</button>${button('skip',t('Bilmayman','Not sure'))}<button class="simple-btn" data-cmd="nextQ" ${choice===null?'disabled':''}>${(filling?S.a.some((v,j)=>j!==S.i&&v===null):S.i<16)?t('Keyingi','Next'):t('Natijam','Result')}${i('arrow')}</button></div>
  ${draftUnavailable?`<small>${t('Sahifa yopilsa, urinish saqlanmaydi.','Answers will be lost if you close this page.')}</small>`:''}`}`
- const transcript=$('#script');
- if(transcript)transcript.ontoggle=fitTest;
+ if(review)body.querySelector('#reason p').textContent=q.why;
+ if(q.s==='l')listening=mountListening({
+  root:body,question:q,review,plays:heard,t,soundState,timeLabel,
+  save:count=>{S.pc[at]=count;savePublicDraft()}
+ });
 }
 function outcome(){
  const r=S.res=score(),level=LV[r.idx];
@@ -2622,8 +2556,11 @@ function outcome(){
  <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake'))}${button('download',i('download')+t('Yuklab olish','Download score'),'textual')}<a class="textual" href="${site}/login">${t('Kirish','Sign in')}</a><a class="simple-btn" href="${site}/register">${t('Hisob yaratish','Create account')}${i('external')}</a></div>`
 }
 function testAction(action,v){
+ if(request)return;
+ if(action==='retryForm'||action==='retryGrade')return fetchTest(action==='retryGrade');
+ if(action==='select'&&!modal.querySelector('.choices'))return;
  if(action==='why'&&reviewIndex>=0)return showReason();
- if(action==='listen')return listen();
+ if(action==='listen')return listening?.toggle();
  if(hasEstimate()&&['review','revNext','revBack','revClose'].includes(action)){
     reviewIndex=action==='review'?0:action==='revClose'?-1:action==='revBack'?Math.max(0,reviewIndex-1):reviewIndex===16?-1:reviewIndex+1;
     question();titleFocus();return
@@ -2651,9 +2588,12 @@ function testAction(action,v){
  else if(action==='nextQ'||action==='skip'){
  if(action==='skip')S.a[S.i]=-1;if(S.a[S.i]===null)return;
  if(filling){const n=S.a.findIndex((v,j)=>j>S.i&&v===null);S.i=n<0?17:n}else S.i++;
- if(S.i===17){const missing=S.a.indexOf(null);if(missing>=0)S.i=missing;else{S.m=2;filling=false}}
+ if(S.i===17){
+  const missing=S.a.indexOf(null);
+  if(missing>=0)S.i=missing;
+  else{S.i=16;savePublicDraft();return fetchTest(true)}
+ }
  }else return;
- if(hasEstimate())recordAssessment();
  savePublicDraft();question();titleFocus()
 }
 modal.addEventListener('input',e=>{
