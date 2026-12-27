@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {completedExercise} from '../../js/exercise-completion.js';
 import {h,request,guardArray,params,SETS,GAMES,notifyLedger} from './shared.js';
 import {anySignal} from '../../js/signals.js';
@@ -249,7 +250,7 @@ export function mountGames(ctx,host,id=null){
       h('p',{class:'text-sm text-ink-500'},ctx.locale==='uz'
        ?'Bu guruhda qolgan so‘z yo‘q. Keyingi bo‘limni tanlang.'
        :'No words remain in this group. Choose the next section.'),
-      !sectionData?h('a',{class:'btn-primary w-fit',href:gameURL('cards',selected,folder,pack,batch!==null?{batch}:{})},g.cards):null));
+      !sectionData?h('a',{class:'btn-primary w-fit',href:gameURL('cards',selected,folder,pack,batch!==null?{batch}:{})},actionLabel(g.cards,'forward')):null));
      // This handoff has completed the whole section, including its earlier rounds.
      attempt={state:{_handoff:{sourceDeck:full,completed:full}}};
      renderSections();renderSwitcher();return;

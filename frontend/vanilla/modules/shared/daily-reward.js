@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {el,listen} from '../../js/dom.js';
 import {goldCoin} from './coin-reward.js';
 
@@ -35,10 +36,10 @@ export function dailyReward({session,signal,client,storage}){
   },el('span',{},t((i+1)+'-KUN','DAY '+(i+1))),goldCoin(),el('strong',{},'+'+(i+1)),
    el('span',{class:'daily-reward-day-state'},i<completedDays?t('Olindi','Claimed'):i===completedDays?t('Olish mumkin','Available'):t('Kutilmoqda','Upcoming')))));
   const balance=el('p',{class:'daily-reward-balance',hidden:true});
-  const earned=el('p',{class:'daily-reward-earned',role:'status'},t('Bugun +'+next+' tanga olish mumkin.','Claim +'+next+' coins today.'));
+  const earned=el('p',{class:'daily-reward-earned',role:'status'},t('Bugun +'+next+' tanga olish mumkin.','Claim +'+next+(next===1?' coin':' coins')+' today.'));
   const message=el('p',{role:'alert',class:'daily-reward-error',hidden:true});
-  const claimButton=el('button',{type:'button',class:'btn-primary daily-reward-claim','data-daily-reward-claim':''},t('Olish','Claim'));
-  const link=(label,href)=>{const a=el('a',{href,class:'btn-secondary'},label);listen(a,'click',event=>{
+  const claimButton=el('button',{type:'button',class:'btn-primary daily-reward-claim','data-daily-reward-claim':''},actionLabel(t('Olish','Claim'),'spark'));
+  const link=(label,href,icon)=>{const a=el('a',{href,class:'btn-secondary'},actionLabel(label,icon));listen(a,'click',event=>{
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    event.preventDefault();seen.add(state.date);remove();void context.navigate(href);
   },signal);return a;};
@@ -46,7 +47,7 @@ export function dailyReward({session,signal,client,storage}){
    close,goldCoin(),el('h2',{id:'daily-reward-title'},t('Kunlik mukofot','Daily reward')),
    el('p',{id:'daily-reward-description'},t('Har kuni qayting. Ketma-ket 7 kunda +1 dan +7 gacha tanga oling.','Come back every day. Earn +1 to +7 coins through a seven-day streak.')),
    days,earned,claimButton,message,
-   el('div',{class:'daily-reward-actions'},link(t('Tanga yig‘ish va tarix','Earn coins and history'),'/app/study-plan/rewards?view=earn'),link(t('Sovg‘alar','Gifts'),'/app/study-plan/rewards?view=gifts')),balance);
+   el('div',{class:'daily-reward-actions'},link(t('Tanga yig‘ish va tarix','Earn coins and history'),'/app/study-plan/rewards?view=earn','history'),link(t('Sovg‘alar','Gifts'),'/app/study-plan/rewards?view=gifts','gift')),balance);
   async function claim() {
    if(!dialog||claimButton.disabled||signal.aborted||state.claimed)return;
    claimButton.disabled=true;message.hidden=true;
@@ -55,7 +56,7 @@ export function dailyReward({session,signal,client,storage}){
     if(signal.aborted||!dialog)return;
     if(!valid(result)||!result.claimed||result.date!==state.date)throw Error('invalid_daily_claim');
     state=result;markSeen(result.date);
-    earned.textContent=t('Bugun +'+result.todayCoins+' tanga olindi.','Earned +'+result.todayCoins+' coins today.');
+    earned.textContent=t('Bugun +'+result.todayCoins+' tanga olindi.','Earned +'+result.todayCoins+(result.todayCoins===1?' coin':' coins')+' today.');
     claimButton.textContent=t('Olindi','Claimed');
     days.querySelectorAll('li').forEach((item,index)=>{
      item.classList.toggle('daily-reward-day--claimed',index<result.streak);

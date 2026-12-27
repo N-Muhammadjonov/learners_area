@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {anySignal} from '../../js/signals.js';
 import {publishSessionEvent} from '../../js/session-events.js';
 import {el,listen} from '../../js/dom.js';
@@ -26,7 +27,10 @@ export function telegram(context,auth,purpose){
  let controller,pending,revision=0,waiting=false,link=null,error='';const now=context.now??Date.now,sleep=context.sleep??delay;
  const known={not_subscribed:t.telegramNotSubscribed,phone_required:t.telegramPhoneRequired,membership_unavailable:t.telegramMembershipUnavailable,full_name_required:t.telegramFullNameRequired,gender_required:t.errorGenderRequired,telegram_already_linked:t.telegramConflict,no_linked_account:t.telegramNoAccount,already_signed_in:t.telegramAlreadySignedIn,already_consumed:t.telegramExpired,expired:t.telegramExpired,intent_not_confirmed:t.telegramExpired,intent_required:t.telegramExpired};
  const callbackError=url.searchParams.get('error');if(callbackError?.startsWith('telegram_'))error=known[callbackError.slice(9)]??'';
- function paint(){if(signal.aborted)return;button.disabled=waiting;button.textContent=waiting?(purpose==='register'?t.telegramRegisterWaiting:t.telegramWaiting):label;holder.replaceChildren(...(nameField?[nameField,genderField]:[]),button);if(nameInput)nameInput.disabled=waiting;
+ function paint(){if(signal.aborted)return;button.disabled=waiting;if(waiting)button.textContent=purpose==='register'?t.telegramRegisterWaiting:t.telegramWaiting;
+  else if(purpose==='login'||purpose==='register')button.replaceChildren(actionLabel(label,'plane'));
+  else button.textContent=label;
+  holder.replaceChildren(...(nameField?[nameField,genderField]:[]),button);if(nameInput)nameInput.disabled=waiting;
   for(const input of genderInputs)input.disabled=waiting;
   if(genderGroup){genderGroup.setAttribute('aria-invalid',String(genderInvalid));if(genderInvalid){genderGroup.setAttribute('aria-describedby','telegram-gender-error');genderField.append(genderErrorNode);}else{genderGroup.removeAttribute('aria-describedby');genderErrorNode.remove();}}
   if(waiting){const cancel=el('button',{type:'button',class:'text-xs text-ink-400 hover:underline'},t.telegramCancel);listen(cancel,'click',cancelIntent,signal);holder.append(cancel);}

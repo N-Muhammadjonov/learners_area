@@ -8,15 +8,14 @@
 #root .la-auth-redesign .la-login-skills .la-welcome-chip{display:grid;place-items:center;color:#e6b94f;background:#dcb86c19;border:1px solid #e6b94f50;box-shadow:inset 0 0 9px #e6b94f15,0 5px 13px #0003;border-radius:12px;width:46px;height:46px;flex:0 1 auto}
 #root .la-auth-redesign .la-login-skills .module-emoji{width:26px;height:26px;color:inherit!important;background:none!important;border:0!important;box-shadow:none!important}
 #root .la-auth-redesign .la-login-skills svg{width:26px;height:26px;stroke:#e6b94f}
-#root .la-auth-redesign .la-auth-card{position:relative;width:100%;max-width:660px;background:rgba(9,28,55,.88)!important;box-shadow:0 28px 85px #0007,inset 0 1px #ffffff12!important;border:1px solid #32decf!important;border-right-color:#386dff!important;border-bottom-color:#386dff!important;border-radius:24px!important;padding:clamp(25px,3.2vw,42px)!important;color:#f2f3f8!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+#root .la-auth-redesign .la-auth-card{position:relative;width:100%;max-width:660px;background:rgba(9,28,55,.88)!important;box-shadow:0 28px 85px #0007,inset 0 1px #ffffff12!important;border:1px solid #b9dbff40!important;border-radius:24px!important;padding:clamp(25px,3.2vw,42px)!important;color:#f2f3f8!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
 #root .la-auth-redesign .la-auth-card h1{color:#fff!important;font-size:clamp(27px,3vw,38px);line-height:1.2;font-weight:750;letter-spacing:-.035em;margin:0 0 14px}
 #root .la-auth-redesign .la-auth-card p,#root .la-auth-redesign .la-auth-card span,#root .la-auth-redesign .la-auth-card label{color:#e3eaf4!important;line-height:1.65}
 #root .la-auth-redesign .la-auth-card a:not(.btn-primary){color:#8ce5e8!important;text-underline-offset:3px}
 #root .la-auth-redesign .la-auth-card :is(input,textarea,select){background:#102747!important;color:#fff!important;border:1px solid #7295ba!important;border-radius:12px!important}
 #root .la-auth-redesign .la-auth-card :is(button,.btn-primary,.btn-secondary){min-height:47px;border-radius:999px!important}
 #root .la-auth-redesign .la-auth-card :is(.btn-primary,.btn-secondary,button[type=submit],[data-telegram-login]){background:var(--la-commit)!important;color:white!important;border:1px solid var(--la-commit-line)!important;font-weight:700;box-shadow:var(--la-button-shadow)}
-#root .la-auth-redesign .la-auth-footer{font-size:15px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:29px;color:#f3eee5!important;text-align:center}
-#root .la-auth-redesign .la-auth-footer>a{color:#f3eee5!important;border-radius:999px!important;background:transparent!important;border:2px solid #32decf!important;padding:10px 23px!important;min-height:47px;font-weight:650}
+#root .la-auth-redesign .la-auth-footer{font-size:15px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:21px;color:#f3eee5!important;text-align:center}
 #root .la-auth-redesign [data-auth-controls]{position:absolute;inset:0 0 auto;z-index:7;justify-content:flex-end;pointer-events:none}
 #root .la-auth-redesign [data-auth-controls]>*{pointer-events:auto}
 #root .la-auth-redesign [data-auth-controls] :is(button,[role=group]){border-color:#5a8cc4;color:#f8fafc}
@@ -42,7 +41,6 @@
 #root .la-auth-redesign .la-login-skills .la-welcome-chip:nth-child(4){animation-delay:-1.86s!important}
 #root .la-auth-redesign .la-login-skills .la-welcome-chip:nth-child(5){animation-delay:-2.48s!important}
 #root .la-auth-redesign .la-login-skills .la-welcome-chip:nth-child(6){animation-delay:-3.1s!important}
-#root .la-auth-redesign .la-auth-footer .auth-switch-pill{border:1px solid #ffffff48!important;color:white!important;background:var(--la-graphite)!important;box-shadow:var(--la-button-shadow);min-height:48px!important;padding:10px 24px!important;white-space:normal}
 #root .la-auth-redesign [data-locale-switcher] [role=group]{display:flex!important;gap:0!important;border:1px solid #ffffff55!important;border-radius:13px!important;overflow:hidden!important;box-shadow:none!important;background:#22211f}
 #root .la-auth-redesign [data-locale-switcher] button{border-radius:0!important;min-height:38px!important;padding:8px 14px!important}
 #root .la-auth-redesign [data-locale-switcher] button:first-child{border-top-left-radius:12px!important;border-bottom-left-radius:12px!important}
@@ -58,6 +56,30 @@
   animation-play-state: paused !important;
   will-change: auto;
 }
-.la-login-motion { margin-top: .75rem; }
 
 #root .la-auth-redesign [data-locale-switcher] button[aria-pressed=true]{background:#fff!important;color:#242320!important}
+/* Keep the submission action recognisable while the route switch stays quiet. */
+#root .la-auth-redesign .la-auth-card :is(.auth-telegram-pill,button[type=submit]){
+ background:var(--la-commit)!important;color:white!important;border:1px solid var(--la-commit-line)!important;
+ font-weight:700;min-height:52px;padding:12px 20px;box-shadow:var(--la-button-shadow);
+ white-space:normal;text-align:center;max-width:100%;
+}
+#root .la-auth-redesign .la-auth-card .auth-telegram-pill span{
+ color:inherit!important;line-height:1.36;
+}
+#root .la-auth-redesign .la-auth-card .auth-telegram-pill:disabled{opacity:.66}
+#root .la-auth-redesign .la-auth-footer .auth-switch-pill{
+ border:1px solid #d5ebff52!important;color:#f6faff!important;
+ background:var(--la-graphite)!important;
+ box-shadow:inset 0 1px 2px #dcefff36,0 5px 17px #03081222;
+ min-height:46px!important;padding:10px 20px!important;white-space:normal
+}
+#root .la-auth-redesign .la-auth-footer .auth-switch-pill .la-action-icon{color:#aaf4e4}
+#root .la-auth-redesign .la-auth-footer{margin-top:21px}
+#root .la-auth-redesign :is(.auth-switch-pill,.auth-telegram-pill):focus-visible{
+ outline:3px solid #9defff;outline-offset:4px
+}
+@media(max-width:480px){
+ #root .la-auth-redesign .la-auth-card .auth-telegram-pill{font-size:.94rem;padding-inline:12px}
+ #root .la-auth-redesign .la-auth-footer{flex-direction:column}
+}

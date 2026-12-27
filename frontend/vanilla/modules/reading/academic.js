@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {answerProgress} from '../shared/progress.js';
 import {el} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
@@ -24,7 +25,7 @@ export function mountAcademicCatalogue(context){
      el('h2',{class:'card-title'},set.title),
      set.locked?null:el('ol',{},set.passages.map(p=>el('li',{},`${dict.generalReading.passageN.replace('{n}',String(p.passageNo))}: ${p.title}`))),
      answerProgress({state:set.assessmentStatus,done:set.answeredCount,total:set.totalQuestions,label:set.assessmentStatus==='completed'?dict.readingHub.stateCompleted:set.assessmentStatus==='in_progress'?dict.readingHub.stateInProgress:dict.readingHub.stateNotStarted,attrs:{'data-academic-state':set.assessmentStatus}}),
-     set.locked?el('p',{'data-academic-locked-hint':true},`🔒 ${dict.readingHub.lockedHint}`):el('a',{class:'btn-primary self-start',href:set.attemptId?`/app/reading/attempts/${set.attemptId}`:`/app/reading/academic/${set.id}`},set.assessmentStatus==='completed'?dict.readingV4.review:set.attemptId?dict.readingHub.actionResume:dict.readingV4.open))))));const nav=el('nav',{class:'flex gap-3','aria-label':dict.readingHub.page});if(page>1)nav.append(el('a',{class:'btn-secondary',href:`?page=${page-1}`,rel:'prev'},dict.readingHub.prevPage));if(sets.length>page*24)nav.append(el('a',{class:'btn-secondary',href:`?page=${page+1}`,rel:'next'},dict.readingHub.nextPage));host.append(nav);
+     set.locked?el('p',{'data-academic-locked-hint':true},`🔒 ${dict.readingHub.lockedHint}`):el('a',{class:'btn-primary self-start',href:set.attemptId?`/app/reading/attempts/${set.attemptId}`:`/app/reading/academic/${set.id}`},actionLabel(set.assessmentStatus==='completed'?dict.readingV4.review:set.attemptId?dict.readingHub.actionResume:dict.readingV4.open,'forward')))))));const nav=el('nav',{class:'flex gap-3','aria-label':dict.readingHub.page});if(page>1)nav.append(el('a',{class:'btn-secondary',href:`?page=${page-1}`,rel:'prev'},dict.readingHub.prevPage));if(sets.length>page*24)nav.append(el('a',{class:'btn-secondary',href:`?page=${page+1}`,rel:'next'},dict.readingHub.nextPage));host.append(nav);
   }catch(e){
    if(signal.aborted)return;
    if(e.status===404){host.replaceChildren(missing(dict));return;}

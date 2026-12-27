@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {enableDiagnostics} from '../../js/diagnostics.js';
 import {api} from '../../js/api-client.js';
 import {publishSessionEvent} from '../../js/session-events.js';
@@ -30,7 +31,7 @@ export async function mount(context){
  const {root,url,signal,navigate}=context,{locale}=readPreferences(),dict=await dictionary(locale);if(signal.aborted)return;
  const path=url.pathname,register=path==='/register',reset=path.startsWith('/reset-password'),confirm=path.endsWith('/confirm');
  const title=register?dict.auth.registerTitle:reset?confirm?dict.auth.resetConfirmTitle:dict.auth.resetTitle:dict.auth.loginTitle;
- const footer=reset?undefined:[register?dict.auth.haveAccount:'',el('a',{href:register?'/login':'/register',class:'btn-secondary auth-switch-pill'},register?dict.auth.loginCta:(locale==='uz'?'Birinchi marta keldingizmi?':'First time here?'))];
+ const footer=reset?undefined:[register?dict.auth.haveAccount:'',el('a',{href:register?'/login':'/register',class:'btn-secondary auth-switch-pill'},actionLabel(register?dict.auth.loginCta:(locale==='uz'?'Hisob yaratish':'Create account'),'enter'))];
  const region=el('div',{'data-public-auth':''}),shell=authShell({...context,dict,locale},{title,children:region,footer});root.append(shell);let busy=false;
  // A bot-issued login proof is kept in the URL fragment, not a server-visible query.
  // Remove the fragment synchronously before exchanging it for an HttpOnly session.
