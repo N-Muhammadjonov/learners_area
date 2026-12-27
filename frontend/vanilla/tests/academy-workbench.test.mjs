@@ -140,6 +140,7 @@ for(const role of ['owner','admin','teacher']){
    const links=h.qa('.mw-menu [data-management-area]').map(a=>a.getAttribute('href'));
    assert.deepEqual(links.sort(),allowed.sort());
    assert.equal(links.length,new Set(links).size);
+   assert(h.q('.mw-menu-list > a[href="/app/management/rescue"]:not([hidden])'));
    const search=h.q('.mw-find input');
    const materials=h.q('.mw-menu a[href="/app/admin/materials"]').closest('details');
    const people=h.q('.mw-menu a[href="/app/management/guardians"]').closest('details');

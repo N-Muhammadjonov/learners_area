@@ -2,7 +2,7 @@ import {el,listen} from '../../js/dom.js';
 import {managementAreas} from './management-areas.js';
 import {icon,copy} from './finance-ui.js';
 import {IconDashboard,IconAdmissions,IconAssignments,IconPeople,IconMock,IconContent,
- IconSettings,IconProgress,IconMenu,IconClose,IconSupport,IconChevronDown,IconReading,IconLive} from '../../js/generated/icons.js';
+ IconSettings,IconProgress,IconAlert,IconMenu,IconClose,IconSupport,IconChevronDown,IconReading,IconLive} from '../../js/generated/icons.js';
 
 const HUB='/app/management';
 const fold=text=>text.toLowerCase().replace(/['‘’ʻʼ`]/g,'').trim();
@@ -55,12 +55,13 @@ export function managementWorkspace(ctx,content){
   links.push({a:attendance,terms:fold(attendance.textContent)});
   single(attendance,IconAssignments);
  }
+ single(take('/management/rescue'),IconAlert);
  const split=blocks.length;
  single(take('/management?view=mocks','Mock testlar','Mock tests'),IconMock);
  group(t('Darslar','Teaching'),IconLive,take('/teacher/live-classes','Jonli darslar','Live classes'),
   take('/teacher/speaking','Speaking','Speaking'),take('/teacher/homework','Uy vazifalari','Homework'));
  group(t('O‘zlashtirish','Progress'),IconProgress,take('/management/study-plans','O‘quv rejalari','Study plans'),
-  take('/management/rescue'),take('/reports'));
+  take('/reports'));
  group(t('Materiallar','Materials'),IconContent,take('/admin/content'),take('/admin/materials'),
   take('/admin/video-lessons','Video darslar','Video lessons'),...['reading','listening','writing','grammar'].map(k=>{
    const label=k[0].toUpperCase()+k.slice(1);return take('/admin/'+k,label,label);
