@@ -6,7 +6,7 @@ import {brandBlock} from '../../js/components/brand.js';
 /** Module roots use the Dock. Details keep their existing Back destination. */
 export function campusHeader(header,{dict,back:goBack,signal}={}){
  const brand=el('div',{'data-campus-topbar-brand':''},brandBlock('',44,true));
- const back=el('a',{href:'/app','data-campus-back-link':'','aria-label':dict?.common?.back??'Back',class:'btn-secondary'},el('span',{'aria-hidden':'true'},'←'),el('span',{class:'native-return-label','aria-hidden':'true'},'Back'));
+ const back=el('a',{href:'/app','data-campus-back-link':'','aria-label':dict?.common?.back??'Back',class:'btn-secondary'},el('span',{'aria-hidden':'true'},'←'),el('span',{class:'native-return-label','aria-hidden':'true'},dict?.common?.back??'Back'));
  back.addEventListener('click',event=>{if(!back.hasAttribute('data-campus-back-link')||!plainPrimaryClick(event)||!goBack)return;event.preventDefault();goBack(back.getAttribute('href'));},{signal});
  const name=el('span',{'data-campus-module-name':'','aria-current':'location'});
  const sectionTitle=el('div',{'data-campus-section-title':'',hidden:true});

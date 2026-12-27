@@ -1,6 +1,6 @@
 import {api} from '../../js/api-client.js';
 import {el,listen} from '../../js/dom.js';
-import {paymentMoney,paymentDate} from '../payments/format.js';
+import {paymentMoney} from '../payments/format.js';
 import {API,action,box,copy,empty,icon,loading,money,option,person,select,table} from './finance-ui.js';
 
 /** Filter the complete student balance on the server, never a single page of rows. */
@@ -15,13 +15,14 @@ export function financeDebtors(ctx,onSelect,{onPay,onMessage,onGroups}={}){
  const status=el('p',{role:'status'}),rows=box('rows'),submit=action(ctx,'',null,{type:'submit',symbol:'search','aria-label':t('Qidirish','Search')});
  const prev=action(ctx,t('Oldingi','Previous'),()=>{offset=Math.max(0,offset-20);void load();});
  const next=action(ctx,t('Keyingi','Next'),()=>{offset+=20;void load();});
- const download=el('a',{class:'fn-button',hidden:true,download:true,'data-balance-packet':''},t('Hisoblar ZIP','Accounts ZIP'));
+ const download=el('a',{class:'fn-button',hidden:true,download:true,'data-balance-packet':''},icon('download'),t('Hisoblar ZIP','Accounts ZIP'));
  const form=el('form',{class:'fn-filter'},group,box('search',submit,q));
+ download.title=t('Shu sahifadagi o‘quvchilar hisoblarini yuklash','Download accounts on this page');
  const footer=box('pager',status,download,prev,next);
  const host=el('section',{class:'fn-debtors','data-finance-debtors':''},
   box('filters',form,el('details',{class:'fn-extra'},el('summary',{class:'fn-button','aria-label':t('Filtrlar','Filters')},icon('filter')),
    box('stack',branch,el('label',{class:'fn-check'},overdue,t('Muddati o‘tgan','Overdue only'))))),
-  rows,footer,el('small',{class:'fn-muted'},t('Joriy qoldiqlar barcha davrlarni qamrab oladi. Filtrlar o‘quvchining hozirgi guruhlariga qaraydi. ZIP faylda shu sahifadagi hisoblar bor.',
+  rows,footer,el('small',{class:'sr-only'},t('Joriy qoldiqlar barcha davrlarni qamrab oladi. Filtrlar o‘quvchining hozirgi guruhlariga qaraydi. ZIP faylda shu sahifadagi hisoblar bor.',
    'Current balances only, across all periods. Filters use current memberships. ZIP includes accounts on this page.')));
  let offset=0,ticket=0,timer,groups=[];
  function updateGroups(){
@@ -34,7 +35,7 @@ export function financeDebtors(ctx,onSelect,{onPay,onMessage,onGroups}={}){
   open.replaceChildren(person(row,row.phone));
   open.setAttribute('aria-label',t('Hisobni ochish','Open account'));
   const buttons=box('actions',
-   onMessage?action(ctx,ctx.session.assistantEnabled?t('AI xabar','AI message'):t('Xabar','Message'),()=>onMessage(row),{symbol:'message'}):null,
+   onMessage?action(ctx,ctx.session.assistantEnabled?t('AI xabar','AI message'):t('Xabar','Message'),()=>onMessage(row),{symbol:'message','data-riwi-draft':ctx.session.assistantEnabled}):null,
    onPay?action(ctx,t('To‘lov','Pay'),()=>onPay(row),{symbol:'card'}):action(ctx,t('Hisobni ochish','Open account'),()=>onSelect(row.studentId,row.name)));
   return [onPay?open:person(row,row.phone),row.groups?.length?row.groups.map(g=>el('span',{class:'fn-badge'},g)):'—',
    money(ctx,row.chargedMinor),el('b',{class:'fn-positive'},money(ctx,row.paidMinor)),
@@ -63,7 +64,7 @@ export function financeDebtors(ctx,onSelect,{onPay,onMessage,onGroups}={}){
     download.href=API+'/balance-packets.zip?'+new URLSearchParams({studentIds:result.items.map(row=>row.studentId).join(',')});
     download.hidden=false;
    }
-   status.textContent=paymentDate(result.asOf,ctx.locale,'—')+' · '+t('Topildi: ','Found: ')+result.total;
+   status.textContent=t('Jami ','Total ')+result.total+t(' o‘quvchi · Barcha davrlar',' students · All periods');
    prev.hidden=next.hidden=offset===0&&!result.pagination.hasMore;
    prev.disabled=!offset;next.disabled=!result.pagination.hasMore;footer.hidden=false;
   }catch{

@@ -393,17 +393,26 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-management-hub] [
 @property --la-action-turn{syntax:"<angle>";inherits:false;initial-value:30deg}
 @keyframes la-action-refraction{to{--la-action-turn:390deg}}
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
- :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary){
+ :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary,[data-level-begin],
+  [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
+  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain){
  position:relative;isolation:isolate
 }
 @supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
  html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
- :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary):not(:disabled,[aria-busy=true],[aria-disabled=true])::before{
-  pointer-events:none;content:"";position:absolute;inset:0;padding:1.65px;border-radius:inherit;
-  background:conic-gradient(from var(--la-action-turn),transparent 12%,#65cdff 18%,white 22%,#b6fdff 26%,transparent 36% 58%,#ffd998 65%,white 68%,#8db6ff 74%,transparent 88%);
+ :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary,[data-level-begin],
+  [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
+  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain):not(:disabled,[aria-busy=true],[aria-disabled=true])::before{
+  pointer-events:none;content:"";position:absolute;inset:0;padding:2px;border-radius:inherit;z-index:1;
+  background:conic-gradient(from var(--la-action-turn),#fff,#fff4ca 14deg,#f59b4f 24deg,#54332f 32deg,#101424 47deg,
+   #241382 64deg,#4440fc 78deg,#2f7cff 87deg,#5afce9 100deg,#f7e49f 107deg,#fb7e63 115deg,#b79afe 132deg,
+   #e9f7ff 155deg,#fff 182deg,#fbfaf1 196deg,#ffa654 210deg,#313141 225deg,#101527 244deg,#3127a7 256deg,
+   #5568ff 267deg,#6edaff 276deg,#ecffdd 283deg,#d6833d 293deg,#5e525c 313deg,#fff4e1 345deg,#fff);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
-  animation:la-action-refraction 6s linear infinite;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+  animation:la-action-refraction 4s linear infinite;
  }
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
@@ -420,7 +429,45 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
  :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary):active:not(:disabled,[aria-disabled=true],[aria-busy=true]){
  scale:.965;translate:0 0
 }
+/* The landing page's prism marks a primary launch or an AI request.
+   For repeated row actions keep only the targeted edge in motion. */
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:not([data-task-state]){
+ border:0;border-radius:999px;color:white;
+ background:radial-gradient(ellipse at 22% 0%,#ffffff20,transparent 63%),linear-gradient(170deg,#192440,#080e22);
+ box-shadow:inset 0 1px 7px #d5e3ff30,0 4px 12px #17245624
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([data-prism],[data-riwi-draft]):is(:hover,:focus-visible){
+ box-shadow:0 0 0 1px #5dbfff3b,0 0 17px #2970ff36,inset 0 0 12px #a2d7ff17
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:active:not(:disabled){scale:.97}
+
+/* The sweep represents pending work. Only the request owner changes the result. */
+@keyframes la-task-fill{from{transform:scaleX(.035)}to{transform:scaleX(.9)}}
+@keyframes la-task-level{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes la-task-check{0%{scale:.7;opacity:.3}32%{scale:1.22;opacity:1}65%,100%{scale:1}}
+html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state]{
+ display:inline-flex;align-items:center;justify-content:center;position:relative;isolation:isolate;overflow:hidden;gap:7px;
+ border:1px solid transparent;border-radius:12px;filter:none;opacity:1;max-width:100%;color:#fff;box-shadow:inset 0 1px 1px #ffffff42,0 2px 4px #14224927;
+ background:#152440;text-shadow:none
+}
+html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=busy]{cursor:progress}
+html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=busy]::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;transform-origin:left;
+ background:linear-gradient(102deg,#b23a19,#c6411d);border-right:2px solid #ffbd84;
+ animation:la-task-fill 2.4s cubic-bezier(.12,.68,.26,1) both
+}
+html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state]::after{content:none}
+html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=ready]{background:#11634c}
+html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=error]{background:#a12b29}
+.la-task-mark{display:inline-flex;align-items:center;justify-content:center;gap:2px;height:16px;width:15px;font:700 16px/1 system-ui;flex:none}
+.la-task-mark i{display:block;width:3px;height:14px;border-radius:3px;background:currentColor;animation:la-task-level .46s alternate infinite ease-in-out}
+.la-task-mark i:nth-child(2){animation-delay:-.2s}
+.la-task-mark i:nth-child(3){animation-delay:-.36s}
+[data-task-state=ready] .la-task-mark{animation:la-task-check .54s ease-out both}
 @media(prefers-reduced-motion:reduce){
- #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary)::before{animation:none!important}
- #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary){transition:none!important;translate:none!important;scale:none!important}
+ #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary,[data-level-begin],
+  [data-translation-start],[data-activation-start],.btn-primary[data-passage-action=start],[data-fluency-start],.riwi-send,
+  [data-prism],[data-riwi-draft]:is(:hover,:focus-visible,:active),.riwi-btn--explain)::before,
+ #root [data-task-state]::before,#root .la-task-mark,#root .la-task-mark i{animation:none!important}
+ #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary,[data-prism],[data-riwi-draft]){transition:none!important;translate:none!important;scale:none!important}
 }

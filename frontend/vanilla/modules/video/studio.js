@@ -1,3 +1,4 @@
+import {beginTask} from '../shared/task-button.js';
 import {rewardBadge} from '../shared/coin-reward.js';
 import {el} from '../../js/dom.js';
 import {embedUrlFor,safeEmbedOrigin,formatClock} from './provider.js';
@@ -46,7 +47,7 @@ export function createVideoStudio(context,{mode,video}){
  let reported=progress?.watchedSeconds??0;
  let playbackDuration=lesson.durationSeconds>0?lesson.durationSeconds:null;
  let ownNotes=progress?.summaryText??'';
- let saving=false, requestError=false, savedResponse=null;
+ let saving=false, requestError=false, savedResponse=null, notesTask;
  let progressRequest=null, mutation=null;
  let frame=null, frameTeardown=null, directHandle=null, transcriptHandle=null, transcriptLoading=false, recorder=null;
  const panels=new Map();
@@ -274,7 +275,10 @@ export function createVideoStudio(context,{mode,video}){
   mutation=ctl;
   const deadline=setTimeout(()=>ctl.abort(),REQUEST_LIMIT);
   saving=true;requestError=false;
-  if(kind==='response')savedResponse=null;
+  if(kind==='response'){
+   savedResponse=null;
+   notesTask=beginTask(panelRefs.saveButton,{signal:life,locale:context.locale});
+  }
   paint();
   try{
    const res=await fetch(`/api/video-lessons/${lesson.id}/${kind}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal,credentials:'same-origin',cache:'no-store',redirect:'error'});
@@ -282,10 +286,13 @@ export function createVideoStudio(context,{mode,video}){
    const body=await res.json();
    if(mutation!==ctl||ctl.signal.aborted||destroyed)return false;
    if(body.state)setState(body.state);
-   if(kind==='response')savedResponse=payload.summaryText===ownNotes?true:null;
+   if(kind==='response'){
+    savedResponse=payload.summaryText===ownNotes?true:null;
+    if(savedResponse)notesTask.done();else notesTask.reset();
+   }
    return true;
   }catch{
-   if(mutation===ctl&&!destroyed){requestError=true;if(kind==='response')savedResponse=false;}
+   if(mutation===ctl&&!destroyed){requestError=true;if(kind==='response'){savedResponse=false;notesTask.fail();}}
    return false;
   }finally{
    clearTimeout(deadline);
@@ -295,7 +302,7 @@ export function createVideoStudio(context,{mode,video}){
  function paint(){
   if(destroyed)return;
   requestErr.hidden=!requestError;
-  if(panelRefs.saveButton){panelRefs.saveButton.disabled=saving;panelRefs.saveButton.textContent=saving?t.saving:t.save;}
+  if(panelRefs.saveButton)panelRefs.saveButton.disabled=saving;
   const status=panelRefs.responseStatus;
   if(status){
    status.setAttribute('data-video-response-state',savedResponse===true?'saved':savedResponse===false?'error':'idle');
@@ -310,7 +317,7 @@ export function createVideoStudio(context,{mode,video}){
  function ownNotesPanel(){
   const input=el('textarea',{class:'input min-h-28',id:`${tabIdBase}-own-notes`,maxlength:'4000','data-video-own-notes-input':'',placeholder:dict.courseRoadmap.notesPlaceholder});
   input.value=ownNotes;
-  input.addEventListener('input',()=>{ownNotes=input.value;savedResponse=null;paint();},{signal:life});
+  input.addEventListener('input',()=>{ownNotes=input.value;savedResponse=null;if(!saving)notesTask?.reset();paint();},{signal:life});
   const save=el('button',{type:'button',class:'btn-primary','data-video-save-response':''},t.save);
   save.addEventListener('click',()=>writeLesson('response',{summaryText:ownNotes}),{signal:life});
   const status=el('span',{role:'status','data-video-response-state':'idle','data-video-response-verdict':state});

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {ApiError} from '../js/api-client.js';
 import {financeDebtors} from '../modules/staff-final30/finance-debtors.js';
 import {academyToday} from '../modules/staff-final30/academy-today.js';
-import {mount as management} from '../modules/staff-final30/management-hub.js';
+import {mount as management,managementAreas} from '../modules/staff-final30/management-hub.js';
 import {academyAiPanel} from '../modules/shared/academy-ai.js';
 import {setup,tick,ID} from './staff-final30/harness.mjs';
 
@@ -122,5 +122,88 @@ test('RIWI rejects an external workflow URL instead of rendering a model supplie
  try{
   const node=academyAiPanel(h.ctx,{endpoint:'/api/staff/academy/assistant/proposals'});h.ctx.root.append(node);
   h.click(node.querySelector('button'));await tick();assert.equal(node.querySelector('a'),null);assert.match(node.textContent,/assistant is unavailable/);
+ }finally{h.dispose();}
+});
+
+for(const role of ['owner','admin','teacher']){
+ test('Management menu keeps each allowed destination once and scopes search for '+role,async()=>{
+  const h=setup({path:'/app/management',role,locale:'uz'});
+  h.ctx.session.academyEnabled=true;
+  h.stub({
+   '/api/staff/academy/today':{date:'2026-12-27',observedAt:'2026-12-27T00:00:00Z',classes:{count:0,items:[]}},
+   '/api/staff/finance/register':{items:[]},
+   '/api/workspace/season':{season:'off'},
+  });
+  try{
+   await h.mount({mount:management});
+   const allowed=managementAreas(h.ctx.dict,role,true).map(a=>a.href);
+   const links=h.qa('.mw-menu [data-management-area]').map(a=>a.getAttribute('href'));
+   assert.deepEqual(links.sort(),allowed.sort());
+   assert.equal(links.length,new Set(links).size);
+   const search=h.q('.mw-find input');
+   const materials=h.q('.mw-menu a[href="/app/admin/materials"]').closest('details');
+   const people=h.q('.mw-menu a[href="/app/management/guardians"]').closest('details');
+   people.open=true;
+   h.input(search,'materiallar');
+   assert(materials.open);
+   assert(people.hidden);
+   h.input(search,"o'zlashtirish");
+   assert.equal(h.q('.mw-menu a[href="/app/management/study-plans"]').hidden,false);
+   h.input(search,'xarajat');
+   if(role==='teacher'){
+    assert.equal(h.q('a[href*="/management/finance"]'),null);
+    assert.equal(h.q('.mw-chart'),null);
+    assert(!h.calls.some(c=>c.path.includes('/staff/finance/')));
+    assert(!h.q('.mw-empty').hidden);
+   }else{
+    assert.equal(h.q('.mw-menu a[href="/app/management/finance?view=expenses"]').hidden,false);
+    assert(h.calls.some(c=>c.path.includes('/staff/finance/register?')&&c.path.includes('view=trends')));
+   }
+   h.input(search,'');
+   assert.equal(materials.open,false);
+   assert(people.open&&!people.hidden);
+   assert.equal(h.qa('.mw-menu a[href*="/finance?view="]:not([hidden])').length,0);
+   h.click(h.q('.mw-trigger'));
+   assert(h.q('.mw-drawer[open] nav'));
+   h.click(h.q('.mw-close'));
+   assert(h.q('.mw-rail nav'));
+  }finally{h.dispose();}
+ });
+}
+
+test('Management keeps academy routes and financial reads disabled outside the academy',async()=>{
+ const h=setup({path:'/app/management',role:'admin'});
+ h.ctx.session.academyEnabled=false;
+ try{
+  await h.mount({mount:management});
+  assert(h.q('a[href="/app/admin/people"]'));
+  assert.equal(h.q('a[href*="/management/finance"],a[href*="/management/groups"]'),null);
+  assert(!h.calls.some(c=>c.path.includes('/staff/')));
+ }finally{h.dispose();}
+});
+
+test('Task button follows the current request, restores the original icon and stops on navigation',async()=>{
+ const {beginTask}=await import('../modules/shared/task-button.js');
+ const h=setup({locale:'uz'});
+ try{
+  const button=document.createElement('button'),icon=document.createElement('i');
+  button.append(icon,'Saqlash');h.ctx.root.append(button);
+  const first=beginTask(button,h.ctx);
+  assert.equal(button.getAttribute('aria-busy'),'true');
+  assert.equal(button.dataset.taskState,'busy');
+  assert.equal(button.querySelectorAll('.la-task-mark i').length,3);
+  first.fail();
+  assert.equal(button.dataset.taskState,'error');
+  assert.equal(button.getAttribute('aria-busy'),'false');
+  const retry=beginTask(button,h.ctx);
+  first.reset();
+  assert.equal(button.dataset.taskState,'busy');
+  retry.done();
+  assert.equal(button.dataset.taskState,'ready');
+  assert.match(button.textContent,/Saqlandi/);
+  h.controller.abort();
+  assert.equal(button.firstChild,icon);
+  assert.equal(button.textContent,'Saqlash');
+  assert(!button.hasAttribute('aria-busy')&&!button.hasAttribute('data-task-state'));
  }finally{h.dispose();}
 });

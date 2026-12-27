@@ -11,6 +11,10 @@ export const select=(...options)=>el('select',{class:'input'},options);
 export const box=(cls,...kids)=>el('div',{class:'fn-'+cls},kids);
 
 const icons={
+ reload:'M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 14-1l1 5M4 12l1 5a8 8 0 0 0 14-1',
+ calendar:'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 2v4m10-4v4M3 10h18',
+ arrow:'M5 12h14m-5-5 5 5-5 5',
+ download:'M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5',
  filter:'M4 6h16M7 12h10M10 18h4',
  add:'M5 12h14M12 5v14', close:'M6 6l12 12M6 18L18 6',
  bulk:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
@@ -59,5 +63,11 @@ export function modal(ctx,title,description,body){
  const dialog=el('dialog',{class:'fn-dialog','aria-label':title},box('dialog-head',el('div',{},el('h2',{},title),el('p',{},description)),close),body);
  listen(dialog,'cancel',event=>{if(close.disabled)event.preventDefault();},ctx.signal);
  dialog.busy=value=>{close.disabled=value;};
+ // Close once the confirmation has played. No waiting when motion is disabled.
+ dialog.showResult=async()=>{
+  const mark=dialog.querySelector('[data-task-state=ready] .la-task-mark');
+  const check=mark?.getAnimations?.().find(a=>a.animationName==='la-task-check');
+  if(check)await check.finished.catch(()=>{});
+ };
  return dialog;
 }

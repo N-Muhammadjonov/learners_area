@@ -1,3 +1,4 @@
+import {beginTask} from '../shared/task-button.js';
 import {api} from '../../js/api-client.js';
 import {el,listen} from '../../js/dom.js';
 import {API,action,box,copy,field,input,modal,money,option,select} from './finance-ui.js';
@@ -24,14 +25,17 @@ export function commandDialog(ctx,kind,today,groups,saved){
   ...groups.filter(g=>g.status==='active').map(g=>option(g.id,g.name+' · '+g.branch)));
  const student=select(),contract=select(),search=input('search',{required:false,maxlength:120,placeholder:t('Ism yoki email','Name or email')});
  const errors=el('p',{role:'alert'}),help=el('small',{role:'status'});
- const submit=action(ctx,bulk?t('Hisoblarni yaratish','Generate charges'):t('Saqlash','Save'),null,{type:'submit',primary:true});
+ const submit=action(ctx,bulk?t('Hisoblarni yaratish','Generate charges'):expense?t('Xarajatni saqlash','Save expense'):t('Hisob yaratish','Create charge'),null,{type:'submit',primary:true});
  const cancel=action(ctx,t('Bekor qilish','Cancel'),()=>dialog.close());
  const check=el('input',{type:'checkbox',required:true}),month=input('month',{value:today.slice(0,7),pattern:'[0-9]{4}-(0[1-9]|1[0-2])'});
+ const cycle=box('duo',field(t('Oy','Month'),month),field(t('To‘lov muddati','Due date'),date));
+ const price=field(t('Summa (so‘m)','Amount (UZS)'),amount);
+ amount.inputMode='numeric';amount.placeholder='500 000';
+ note.placeholder=expense?t('Masalan, xona ijarasi','For example, room rental'):t('Masalan, yanvar oyi','For example, January tuition');
  const fields=el('fieldset',{class:'fn-stack'},
-  expense?[field(t('Toifa','Category'),category),field(t('Summa (so‘m)','Amount (UZS)'),amount),field(t('Usul','Method'),method)]:
-  [bulk?field(t('Guruh','Group'),group):[field(t('O‘quvchi qidirish','Search students'),search),field(t('O‘quvchi','Student'),student),help,
-   field(t('Shartnoma','Contract'),contract),field(t('Summa (so‘m)','Amount (UZS)'),amount)],field(t('Oy','Month'),month)],
-  field(expense?t('Sana','Date'):t('To‘lov muddati','Due date'),date),
+  expense?[field(t('Toifa','Category'),category),price,box('duo',field(t('Usul','Method'),method),field(t('Sana','Date'),date))]:
+  [bulk?field(t('Guruh','Group'),group):[box('duo',field(t('Qidirish','Search'),search),field(t('O‘quvchi','Student'),student)),help,
+   field(t('Shartnoma','Contract'),contract),price],cycle],
   field(expense?t('Xarajat nomi','Description'):t('Izoh (ixtiyoriy)','Note (optional)'),note),
   el('label',{class:'fn-check'},check,t('Ma’lumotlarni tekshirdim','I checked these details')));
  const form=el('form',{class:'fn-stack','data-finance-entry':kind},fields,errors,box('buttons',cancel,submit));
@@ -89,14 +93,18 @@ export function commandDialog(ctx,kind,today,groups,saved){
   if(expense&&!reason)return fail(t('Xarajat nomini yozing.','Enter a description.'));
   if(pending?.signature!==signature)pending={signature,key:crypto.randomUUID()};
   fields.disabled=cancel.disabled=submit.disabled=true;dialog.busy(true);errors.textContent='';
+  const task=beginTask(submit,ctx,expense?'save':'create');
   try{
    const result=await api.request(API+(expense?'/expenses':bulk?'/charges/bulk':'/charges'),{method:'POST',signal:ctx.signal,
     body:{...data,commandId:pending.key}});
+   if(ctx.signal.aborted)return;
+   task.done();await dialog.showResult();
    if(ctx.signal.aborted)return;
    dialog.close();
    saved(expense?'expenses':'charges',date.value,bulk?t('Yaratildi ','Created ')+result.created+' · '+t('Avval yaratilgan ','Skipped ')+result.skipped:
     expense?t('Xarajat yozildi','Expense recorded'):t('Hisob qoralamasi yaratildi','Charge drafted'));
   }catch(error){
+   task.fail();
    const messages={charge_already_exists_for_period:t('Bu oy uchun hisob mavjud.','A charge already exists for this month.'),
     backdating_requires_owner:t('Eski sana uchun egasi kerak.','Only the owner may backdate this entry.'),
     installment_outside_contract:t('Sana shartnoma muddatidan tashqarida.','Date is outside the contract.'),
@@ -115,8 +123,12 @@ export function reminder(ctx,row){
  const status=el('small',{role:'status'},ctx.dict.common.loading);
  const enabled=ctx.session.assistantEnabled;
  const button=action(ctx,t('Nusxalash','Copy'),async()=>{
-  try{await navigator.clipboard.writeText(area.value);status.textContent=t('Nusxalandi','Copied');}
-  catch{area.select();status.textContent=t('Belgilangan matnni nusxalang','Copy the selected text');}
+  if(button.disabled)return;
+  button.disabled=true;
+  const task=beginTask(button,ctx,'copy');
+  try{await navigator.clipboard.writeText(area.value);task.done();status.textContent=t('Nusxalandi','Copied');}
+  catch{task.fail();area.select();status.textContent=t('Belgilangan matnni nusxalang','Copy the selected text');}
+  finally{button.disabled=false;}
  },{primary:true,disabled:true});
  async function draft(){
   try{
