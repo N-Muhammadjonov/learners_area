@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from . import main as core
 from .study_plan_level import (
     LEVELS, QUESTION_COUNT, interpretation, new_attempt, public_questions,
-    read_bank, score_attempt, score_public_hint,
+    guest_placement, read_bank, score_attempt, score_public_hint,
 )
 from .study_plan_port import body_object, failure, response, plan_participant
 from .study_plan_thirty import normalize_level
@@ -39,6 +39,15 @@ async def _save_level(con, user_id, level: str) -> None:
            VALUES($1,$2)
            ON CONFLICT(user_id) DO UPDATE SET current_level=EXCLUDED.current_level""",
         user_id, level)
+
+
+@router.post('/landing/attempt')
+async def guest_level_attempt(req: Request) -> JSONResponse:
+    """Anonymous 17-question diagnostic. No profile, database or storage access."""
+    result = guest_placement(await body_object(req, {'ids', 'raw_answers'}))
+    if result is None:
+        return failure('invalid_public_assessment', 400)
+    return response(result)
 
 
 @router.post('/landing/import')

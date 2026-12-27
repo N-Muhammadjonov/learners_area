@@ -80,3 +80,50 @@ def test_import_is_once_and_cannot_overwrite_existing_level(monkeypatch):
     assert sum('onboarding_profiles' in query for query in con.writes) == 1
     for raw in [b'{', b'x'*4097]:
         assert asyncio.run(port.import_public_level(request(raw))).status_code == 400
+
+
+def test_guest_retake_accepts_every_bank_position_but_rejects_unknown_ids():
+    bank = read_bank()
+    for position in range(1, 6):
+        data = payload()
+        for row in data['raw_answers']:
+            row['id'] = row['id'][:-1] + str(position)
+            row['answer'] = bank[row['id']]['answer']
+        assert score_public_hint(data, now=NOW) == {'level': 'C2', 'correct': 17}
+    data['raw_answers'][0]['id'] = 'A1-grammar-6'
+    assert score_public_hint(data, now=NOW) is None
+
+
+def test_guest_attempt_returns_only_the_current_questions_and_hides_scripts():
+    from app.study_plan_level import guest_placement
+    bank = read_bank()
+    for shift in range(5):
+        for index in range(1, 6):
+            rows = payload()['raw_answers']
+            for row in rows:
+                level, skill, _ = row['id'].split('-')
+                group = ['grammar', 'vocabulary', 'reading', 'listening', 'use']
+                skill = group[(group.index(skill) + shift) % 5]
+                row['id'] = f'{level}-{skill}-{index}'
+                row['answer'] = bank[row['id']]['answer']
+            ids = [row['id'] for row in rows]
+            questions = guest_placement({'ids': ids}, bank)['questions']
+            assert [q['id'] for q in questions] == ids
+            for q in questions:
+                item = bank[q['id']]
+                assert not {'answer', 'explanation', 'why'} & q.keys()
+                if item['skill'] == 'reading':
+                    assert q['passage'] == item['passage']
+                if item['skill'] == 'listening':
+                    if item.get('sourceDay'):
+                        assert q['audio'] == item['audio']
+                    else:
+                        assert 'audio' not in q and item['audio'] not in json.dumps(q)
+                        assert q['clip'] in {'0', '1', '2', q['id']}
+            review = guest_placement({'raw_answers': rows}, bank)['review']
+            assert all(r['correct'] and r['answer'] == bank[r['id']]['answer'] for r in review)
+            rows[0]['answer'] = -1
+            incomplete = guest_placement({'raw_answers': rows}, bank)['review']
+            assert not any('answer' in r or 'why' in r for r in incomplete)
+            assert guest_placement({'ids': ids + ids}, bank) is None
+            assert guest_placement({'ids': ids, 'raw_answers': rows}, bank) is None

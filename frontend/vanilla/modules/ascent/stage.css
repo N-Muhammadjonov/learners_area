@@ -27,7 +27,7 @@ button svg,.icon{width:1.18em;height:1.18em;flex:none}
 .wrap{width:var(--max);margin-inline:auto}
 #bar{position:fixed;inset:0 0 auto;z-index:20;background:none;pointer-events:none}
 #bar :is(a,button,#drawer,#loc){pointer-events:auto;text-shadow:0 1px 5px #02102a,0 1px 15px #01081c}
-.nav,.brand,.tools,nav,.actions,.trust,.controls,.base,.explore,.arrows,footer,.out,.try-top,.trial-actions,.fbar,.testFoot,.testTop,.line,.clip,.demoHead,.dates,.dayHeading,.player,.speaking,.options,.miniCal{display:flex;align-items:center;gap:13px}
+.nav,.brand,.tools,nav,.actions,.trust,.controls,.base,.explore,.arrows,footer,.out,.try-top,.trial-actions,.fbar,.testFoot,.testTop,.line,.demoHead,.dates,.dayHeading,.player,.speaking,.options,.miniCal{display:flex;align-items:center;gap:13px}
 .nav,.base,footer,.try-top,.testFoot,.line,.fbar,.demoHead,.dayHeading{justify-content:space-between}
 .nav{height:var(--nav);width:min(88.4%,1520px)}
 .brand{color:white;font:680 clamp(19px,1.48vw,25px) Bricolage Grotesque;letter-spacing:-.058em;gap:9px;white-space:nowrap}
@@ -188,8 +188,7 @@ footer .brand{color:white}
 
 dialog.tour .demoHead{padding-right:52px}
 .testFoot button,.simple-btn,.testFoot a{font-size:15px;padding-inline:18px}
-.testFoot{gap:8px}.clip{gap:14px}.line u{flex:1;height:7px;background:#233556;border-radius:7px}.line s{display:block;height:100%;background:var(--aqua);border-radius:7px}
-#script p{padding:16px}
+.testFoot{gap:8px}.line u{flex:1;height:7px;background:#233556;border-radius:7px}.line s{display:block;height:100%;background:var(--aqua);border-radius:7px}
 @property --spin{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes rim{to{--spin:360deg}}
 button:disabled:before,.has-modal #page :is(button,summary,a):before,.hidden-tab :is(button,summary,a):before{animation-play-state:paused!important}
@@ -218,8 +217,7 @@ blockquote,.insight{padding:15px 21px;border-left:2px solid var(--ice);color:#d7
 .choices [aria-pressed=true] b{background:var(--ice);color:#031629}
 .testFoot{margin-top:25px;font-size:15px;flex-wrap:wrap}.testFoot button{gap:8px}
 .simple-btn{font-size:15px;padding:12px 22px;gap:9px;font-weight:530;color:#cff6ff;background:#2e89cd3b;border-color:#5accff7d}
-.clip{justify-content:flex-start;color:#b2c8e5;font-size:14px}
-#script{margin-top:15px}.breakdown{margin:21px 0;display:grid;gap:10px;font-size:15px}
+.breakdown{margin:21px 0;display:grid;gap:10px;font-size:15px}
 .insight{display:flex;align-items:center;gap:10px;font-size:15px}
 .goalbox{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin:22px 0}
 .goalbox label{display:grid;color:var(--ash);font-size:13px;gap:6px;min-width:0}
@@ -278,7 +276,6 @@ nav a.here{--lustre:.31}
 button:active{transform:scale(.97)}
 .copy{width:max-content;max-width:56%}
 .copy p{max-width:min(36vw,625px)}
-#script summary{justify-content:flex-start}
 #riwi{scroll-margin-top:-12px}
 @media(min-width:761px) and (max-height:640px){
  :root{--nav:64px}
@@ -438,7 +435,6 @@ button:active{transform:scale(.97)}
  .choices button{font-size:15px;padding:10px}
  .fbar{flex-wrap:wrap}
  .fbar .textual{font-size:12px}
- .clip{flex-wrap:wrap}
  .inside h2{font-size:20px;margin-top:12px}
  
 }
@@ -922,16 +918,30 @@ dialog.test{
 .testBody{overflow:auto;overscroll-behavior:contain;min-height:0;display:grid;grid-template-columns:1fr 1.12fr;gap:var(--gutter);align-items:center;scrollbar-width:thin;padding:5px}
 .testBody>*{min-width:0}
 .test .inside h2{margin:0;letter-spacing:-.035em;font-size:clamp(22px,2vw,30px);font-weight:625;line-height:1.16;text-wrap:pretty}
-.test .prompt{display:grid;align-content:center;gap:var(--space)}
-.test .prompt .clip{gap:13px;flex-wrap:wrap}
-.test .clip button{padding:9px 17px}
-.test .prompt blockquote,.test #script p{margin:0;color:#e7f1ff;font:420 clamp(15px,1.22vw,18px)/1.5 Geist;letter-spacing:0}
+.test .prompt{display:grid;align-content:center;gap:var(--space);grid-template-columns:minmax(0,1fr)}
+.examSound{min-width:0}
+.test .examPlayer{
+ width:100%;gap:9px;padding:8px;border:1px solid #add9ff32;border-radius:22px;
+ background:#07162eb8;box-shadow:inset 0 1px #a7ccff04
+}
+.test .examPlayer .audioBtn{
+ height:48px;width:48px;min-height:48px;min-width:48px;padding:0;
+ background:var(--aqua);color:#092961;box-shadow:none
+}
+.test .examPlayer .audioBtn:disabled{opacity:.55}
+.test .examPlayer .audioBtn .icon{width:22px;height:22px;rotate:none}
+.test .examPlayer .soundStrip{overflow:hidden}
+.test .examPlayer .wave i{width:1%;min-width:1px;border-radius:5px}
+.test .examPlayer .clipTime{min-width:4ch;text-align:right;letter-spacing:0}
+.test #audioInfo{display:block;color:#b2c8e5;font:450 13px/1.4 Geist;margin:8px 0 0 5px}
+.test #audioInfo:empty{display:none}
+@media(max-width:420px),(max-height:440px){
+ .test .examPlayer{gap:7px;padding:6px;border-radius:18px}
+ .test .examPlayer .audioBtn{width:44px;height:44px;min-height:44px;min-width:44px}
+ .test .examPlayer .wave{height:40px}
+}
+.test .prompt blockquote{margin:0;color:#e7f1ff;font:420 clamp(15px,1.22vw,18px)/1.5 Geist;letter-spacing:0}
 .test .prompt blockquote{padding:9px 0 9px 16px;background:none;border-radius:0}
-.test #script{margin:0}
-.test #script summary{display:inline-flex;gap:20px;min-height:38px;font-size:14px;padding:7px 14px;color:var(--ice-text)}
-.test #script summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:translateY(-2px) rotate(45deg)}
-.test #script[open] summary:after{transform:translateY(2px) rotate(225deg)}
-.test #script p{margin-top:11px}
 .test .choices{gap:10px;grid-template-columns:minmax(0,1fr)}
 .test .choices button{
  display:grid;grid-template-columns:auto 1fr 17px;min-height:61px;align-items:center;
@@ -994,7 +1004,7 @@ dialog.confirm-view{width:min(94vw,540px)}
 }
 dialog.test:is([data-density=compact],[data-density=tight]){--space:10px;--gutter:13px;--rim:6px;--inset:clamp(11px,3vw,22px)}
 .test:is([data-density=compact],[data-density=tight]) .inside h2{font-size:19px}
-.test:is([data-density=compact],[data-density=tight]) :is(.prompt blockquote,#script p){font-size:14px;line-height:1.36}
+.test:is([data-density=compact],[data-density=tight]) .prompt blockquote{font-size:14px;line-height:1.36}
 .test:is([data-density=compact],[data-density=tight]) .choices{gap:6px}
 .test:is([data-density=compact],[data-density=tight]) .choices button{padding:7px;gap:7px;font-size:14px;min-height:44px}
 .test:is([data-density=compact],[data-density=tight]) .choices b{width:25px;height:25px}
@@ -1002,7 +1012,7 @@ dialog.test:is([data-density=compact],[data-density=tight]){--space:10px;--gutte
 .test:is([data-density=compact],[data-density=tight]) .printNote{font-size:12px}
 dialog.test[data-density=tight]{--space:6px;--gutter:8px;--inset:10px;--rim:4px;border-radius:16px}
 .test[data-density=tight] .inside h2{font-size:17px}
-.test[data-density=tight] :is(.prompt blockquote,#script p){font-size:13px;line-height:1.26}
+.test[data-density=tight] .prompt blockquote{font-size:13px;line-height:1.26}
 .test[data-density=tight] .prompt blockquote{padding:3px 8px}
 .test[data-density=tight] .choices button{font-size:13px;padding:5px 7px;min-height:42px}
 .test[data-density=tight] .choices{gap:4px}
@@ -1023,9 +1033,7 @@ dialog.test[data-density=tight]{--space:6px;--gutter:8px;--inset:10px;--rim:4px;
  .test[data-density=tight] .testBody{padding:2px;grid-template-columns:1fr 1.17fr}
  .test[data-density=tight] .testBody.result-grid{grid-template-columns:1.09fr 1fr}
  .test[data-density=tight] .prompt{gap:5px}
- .test[data-density=tight] .prompt .clip,.test[data-density=tight] #audioInfo{font-size:12px}
- .test[data-density=tight] .prompt :is(button,summary),.test[data-density=tight] #script summary{min-height:33px;padding:5px 12px;font-size:13px}
- .test[data-density=tight] #script p{margin-top:5px}
+ .test[data-density=tight] #audioInfo{font-size:12px}
  .test[data-density=tight] .choices button{line-height:1.2;gap:5px;grid-template-columns:auto 1fr 13px}
  .test[data-density=tight] .printNote{line-height:1.27}
  .test[data-density=tight] .goalbox label{font-size:12px;gap:3px}
@@ -1044,11 +1052,9 @@ dialog.test[data-density=tight]{--space:6px;--gutter:8px;--inset:10px;--rim:4px;
  .test[data-density=tight] .estimate{margin-top:4px;font-size:13px}
 }
 @media(min-width:550px) and (max-height:380px){
- .test[data-density=tight] .exam-layout:has(#script){grid-template-columns:1.22fr 1fr}
- .test[data-density=tight] .exam-layout:not(:has(blockquote,#script)){grid-template-columns:1fr 1.55fr}
+ .test[data-density=tight] .exam-layout:has(.examPlayer){grid-template-columns:1.22fr 1fr}
+ .test[data-density=tight] .exam-layout:not(:has(blockquote,.examPlayer)){grid-template-columns:1fr 1.55fr}
  .test[data-density=tight] .exam-layout h2{font-size:16px}
- .test[data-density=tight] .prompt #script summary{margin:0}
- .test[data-density=tight] .prompt #script p{margin-top:4px;padding:0}
 }
 /* Daybreak. Colour follows the stage so the navigation never needs a band. */
 :root{--ink:#081d43;--blue:#1157dd}

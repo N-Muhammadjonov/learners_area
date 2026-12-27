@@ -2130,6 +2130,11 @@
     "name": "read_level_check"
   },
   {
+    "method": "POST",
+    "path": "/api/study-plan/monthly/sequence/level/landing/attempt",
+    "name": "guest_level_attempt"
+  },
+  {
     "method": "GET",
     "path": "/api/study-plan/monthly/sequence/level/landing/audio/{day}",
     "name": "landing_mcq_audio"
