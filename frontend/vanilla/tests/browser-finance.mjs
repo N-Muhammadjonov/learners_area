@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import {readFileSync,mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {chromium,webkit} from 'playwright-core';
+import {dismissDailyReward} from './browser-daily-reward.mjs';
+
+const origin=process.env.ACADEMY_UX_ORIGIN;
+assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+const {token}=JSON.parse(readFileSync(0,'utf8'));
+const engine=process.env.FINANCE_WEBKIT?'webkit':'chromium';
+const dir=resolve(process.env.ACADEMY_UX_OUTPUT,'finance-'+engine);
+mkdirSync(dir,{recursive:true});
+const browser=engine==='webkit'?await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE}):
+ await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
+const errors=[];
+try{
+ for(const [width,theme] of [[390,'night'],[1440,'day']]){
+  const context=await browser.newContext({viewport:{width,height:width===390?844:920},serviceWorkers:'block'});
+  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await context.addCookies([['la_session',token],['la_locale','uz'],['la_theme',theme]].map(([name,value])=>({name,value,url:origin})));
+  const page=await context.newPage();page.setDefaultTimeout(8000);
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('response',r=>{if(r.status()>=400&&r.url().includes('/api/staff/finance'))errors.push(r.status()+' '+r.url());});
+  const fin=page.locator('[data-academy-finance]'),dialog=fin.locator('dialog[open]');
+  const tabs=fin.locator('.fn-tabs button'),snap=async label=>{
+   await page.screenshot({path:resolve(dir,width+'-'+label+'.png')});
+   const overflow=await fin.evaluate(root=>[...root.querySelectorAll('input,select,button,.fn-row,.fn-metric,dialog,textarea')].filter(n=>{
+    const r=n.getBoundingClientRect();return r.width>0&&(r.left< -1||r.right>innerWidth+1);
+   }).map(n=>n.className));
+   assert.deepEqual(overflow,[],label);
+   if(await dialog.count()){
+    const fits=await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1&&
+     [...node.querySelectorAll('.fn-check')].every(n=>n.getBoundingClientRect().height<90));
+    assert.ok(fits,'Dialog contents fit for '+label);
+   }
+  };
+  try{
+   await page.goto(origin+'/app/management/finance');await dismissDailyReward(page);
+   const debtor=fin.locator('.fn-debts article').filter({hasText:'Madina'});
+   await debtor.waitFor();await snap('debtors');
+   const period=fin.locator('.fn-period summary');
+   await period.click();await snap('period');
+   assert.ok(await fin.locator('.fn-period input[type=date]').evaluateAll(inputs=>
+    inputs.length===2&&inputs.every(n=>n.clientWidth>=125&&n.getBoundingClientRect().height>=44)));
+   await period.click();
+   if(width===390){
+    for(const extraWidth of [320,768]){
+     await page.setViewportSize({width:extraWidth,height:920});await snap('width-'+extraWidth);
+    }
+    await page.setViewportSize({width,height:844});
+   }
+   await fin.locator('.fn-heading .fn-actions button').last().click();
+   const lookup=dialog.locator('[data-academy-student-search]');
+   await lookup.locator('input').fill('Jamshid');await lookup.locator('[type=submit]').click();
+   await lookup.locator('option').filter({hasText:'Jamshid'}).waitFor({state:'attached'});
+   await lookup.locator('button').last().click();await dialog.locator('[data-academy-payment-form]').waitFor();
+   await snap('lookup');await page.keyboard.press('Escape');
+   await fin.locator('.fn-filter select').selectOption({label:'IELTS-805'});
+   await fin.locator('.fn-debts article').filter({hasText:'Jamshid'}).waitFor();
+   assert.equal(await fin.locator('.fn-debts article').count(),1);
+   await fin.locator('.fn-filter select').selectOption('');await debtor.waitFor();
+   await debtor.locator('.fn-actions button').first().click();
+   await dialog.locator('textarea').waitFor();
+   assert.match(await dialog.locator('textarea').inputValue(),/800 000/);
+   await snap('draft');
+   assert.ok(await dialog.locator('textarea').evaluate(n=>n.clientHeight>=140));
+   await page.keyboard.press('Escape');
+   await debtor.locator('.fn-actions button').last().click();
+   const payment=dialog.locator('[data-academy-payment-form]');
+   assert.equal(await payment.locator('input[type=number]').inputValue(),'800000');
+   await snap('pay');await page.keyboard.press('Escape');
+   await tabs.nth(1).click();await fin.locator('.fn-payments article').first().waitFor();await snap('payments');
+   await tabs.nth(2).click();await fin.locator('.fn-charges article').first().waitFor();await snap('charges');
+   await tabs.nth(3).click();await fin.locator('.fn-expense-tools').waitFor();await snap('expenses');
+   await fin.locator('.fn-expense-tools>.fn-primary').click();await snap('expense-form');
+   if(width===390){await page.keyboard.press('Escape');continue;}
+   await dialog.locator('select').first().selectOption('rent');
+   await dialog.locator('input[type=number]').fill('35000');
+   await dialog.locator('input[type=text]').fill('Xona ijarasi');
+   await dialog.locator('input[type=checkbox]').check();
+   await dialog.locator('[type=submit]').click();
+   await fin.locator('.fn-costs').getByText('Xona ijarasi').waitFor();await snap('expense-saved');
+   await fin.locator('.fn-heading .fn-actions button').nth(1).click();
+   await dialog.locator('input[type=search]').fill('Madina');
+   const students=dialog.locator('select').first();
+   await students.locator('option').filter({hasText:'Madina'}).waitFor({state:'attached'});
+   await students.selectOption({label:'Madina Karimova'});
+   await page.waitForFunction(()=>document.querySelector('dialog[open] input[type=number]')?.value==='240000');
+   await snap('single');await dialog.locator('input[type=checkbox]').check();await dialog.locator('[type=submit]').click();
+   await fin.locator('.fn-charges').getByText('Qoralama').first().waitFor();
+   await fin.locator('.fn-heading .fn-actions button').first().click();await snap('bulk');
+   await dialog.locator('input[type=checkbox]').check();await dialog.locator('[type=submit]').click();
+   await fin.locator('.fn-notice').filter({hasText:'Yaratildi 1'}).waitFor();
+   await tabs.first().click();await debtor.locator('.fn-actions button').last().click();
+   await payment.locator('[type=number]').fill('120000');await payment.locator('[type=checkbox]').check();
+   await payment.locator('[type=submit]').click();
+   await debtor.getByText('680 000 so‘m',{exact:true}).waitFor();
+   await fin.locator('.fn-account>.fn-button').click();
+   await fin.locator('.fn-panel').first().locator('summary').click();
+   await fin.locator('.fn-bars').scrollIntoViewIfNeeded();await snap('bars');
+   await fin.locator('.fn-trend .fn-chips button').last().click();
+   await fin.locator('.fn-bars svg').waitFor();await snap('lines');
+  }catch(error){
+   await page.screenshot({path:resolve(dir,width+'-error.png')});
+   console.log((await fin.innerText().catch(()=>'' )).slice(0,950),errors);throw error;
+  }finally{await context.close();}
+ }
+ assert.deepEqual(errors,[]);
+}finally{await browser.close();}

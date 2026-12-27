@@ -29,6 +29,7 @@ from fastapi.responses import Response
 
 from . import main as core
 from . import academy_payroll as payroll
+from . import finance_register
 from .academy_availability import require_academy
 from .finance_report_snapshot import read_report
 from .admin_authoring_port import uuid_val
@@ -266,7 +267,7 @@ async def create_charge(req: Request):
                     conn, actor_user_id=user['id'], student_user_id=body.studentUserId,
                     period=body.periodKey, due_date=body.dueDate,
                     gross_amount_minor=body.grossAmountMinor, contract_id=body.contractId,
-                    adjustment_reason=body.adjustmentReason))
+                    adjustment_reason=body.adjustmentReason, note=body.note))
         except LedgerError as exc:
             return failure(exc)
     return core.j({'ok': True, 'charge': serialize(charge)}, headers=PRIVATE)
@@ -728,6 +729,66 @@ async def close_period(req: Request):
 
 
 # ─────────────────────────────── read models ───────────────────────────────
+@router.get('/api/staff/finance/register')
+async def finance_register_page(req: Request, view: str, start: date, end: date,
+                                category: str = '', offset: int = 0, limit: int = 20):
+    async with core.authenticated_read(req) as connection:
+        user, denied = await actor(req, MONEY_READ_ROLES)
+        if denied:
+            return denied
+        if (end < start or view not in ('payments','charges','expenses','trends')
+                or category and category not in finance_register.EXPENSE_ACCOUNTS
+                or not 0 <= offset <= 100000 or not 1 <= limit <= 50):
+            return err('invalid_range', 422)
+        conn = await connection()
+        async with conn.transaction(isolation='repeatable_read', readonly=True):
+            if view == 'trends':
+                result = await finance_register.trends(conn, end)
+            else:
+                result = await finance_register.pages(conn, view=view, start=start, end=end,
+                                                      category=category, offset=offset, limit=limit)
+                if view == 'expenses':
+                    summary = await ledger.finance_summary(conn, start=start, end=end)
+                    result['revenueMinor'] = summary['recognizedRevenueMinor']
+                    result['profitMinor'] = result['revenueMinor'] - result['expenseMinor']
+    return core.j(result, headers=PRIVATE)
+
+
+async def _register_write(req, model, action, execute):
+    user, denied = await actor(req, WRITE_ROLES)
+    if denied:
+        return denied
+    try:
+        body = typed(model, await payload(req))
+    except ValidationError as exc:
+        return invalid(exc)
+    if isinstance(body, schemas.ExpenseCreate) and user['role'] != 'owner':
+        today = ledger.business_date(datetime.now(timezone.utc))
+        if (today-body.businessDate).days > schemas.BACKDATE_GRACE_DAYS:
+            return err('backdating_requires_owner', 403)
+    limited = await _write_gate(req, user)
+    if limited:
+        return limited
+    db = await core.pool()
+    try:
+        async with db.acquire() as conn, conn.transaction():
+            result, duplicate = await _retryable_document(
+                conn, user['id'], action, body, lambda: execute(conn, user['id'], body))
+    except LedgerError as exc:
+        return failure(exc)
+    return core.j({'ok':True, 'duplicate':duplicate, **result}, headers=PRIVATE)
+
+
+@router.post('/api/staff/finance/expenses')
+async def create_expense(req: Request):
+    return await _register_write(req, schemas.ExpenseCreate, 'expense.create', finance_register.add_expense)
+
+
+@router.post('/api/staff/finance/charges/bulk')
+async def create_bulk_charges(req: Request):
+    return await _register_write(req, schemas.BulkCharges, 'charge.bulk', finance_register.bulk_charges)
+
+
 @router.get('/api/staff/finance/summary')
 async def finance_summary(req: Request):
     async with core.authenticated_read(req) as connection:

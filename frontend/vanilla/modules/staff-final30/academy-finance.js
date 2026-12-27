@@ -1,3 +1,7 @@
+import {action,box,copy,field,loading,metric,modal} from './finance-ui.js';
+import {commandDialog,reminder} from './finance-actions.js';
+import {financeRegister} from './finance-register.js';
+import {trends} from './finance-trends.js';
 import {api} from '../../js/api-client.js';
 import {el, listen} from '../../js/dom.js';
 import {anySignal} from '../../js/signals.js';
@@ -6,7 +10,7 @@ import {financeDocuments} from './finance-documents.js';
 import {academyPayroll} from './academy-payroll.js';
 import {pageGuide} from '../shared/page-guide.js';
 import {financeDebtors} from './finance-debtors.js';
-import {paymentDate} from '../payments/format.js';
+import {paymentDate,paymentMoney} from '../payments/format.js';
 import {prepaidContracts} from './prepaid-contracts.js';
 
 const STAFF_API='/api/staff/finance';
@@ -17,7 +21,7 @@ function translations(ctx){
  return ctx.locale==='uz'?{
   title:'Akademiya moliyasi',journal:'Jurnal CSV',period:'Jurnal oyi',start:'Boshlanish',end:'Tugash',report:'Hisobot',statement:'O‘quvchi hisoboti',
   find:'O‘quvchi qidirish',select:'O‘quvchini tanlang',open:'Ochish',submit:'To‘lovni yozish',
-  cash:'Naqd',bank:'Bank',purpose:'To‘lov maqsadi',amount:'Miqdor (so‘m)',confirm:'To‘lov miqdori va usulini tekshirdim',
+  cash:'Naqd',bank:'Karta / bank',purpose:'To‘lov maqsadi',amount:'Miqdor (so‘m)',confirm:'To‘lov miqdori va usulini tekshirdim',
   total:'Jami tushum',net:'Qaytarishlardan keyingi tushum',recognized:'Tan olingan daromad',debt:'Qarz',overdue:'Muddati o‘tgan qarz',
   advance:'Avans',refunds:'Qaytarilgan mablag‘',charges:'Hisoblangan to‘lovlar',payments:'To‘lovlar',
   receipt:'Ichki to‘lov tasdiqnomasi',print:'Chop etish',noRows:'Yozuv yo‘q.',retry:'Qayta urinish',
@@ -27,7 +31,7 @@ function translations(ctx){
   refunded:'Qaytarilgan',provider:'To‘lov provayderi',reconcile:'Hisoblarni solishtirish',match:'Hisoblar mos',
   mismatch:'Hisoblar o‘rtasida farq bor',invalid_amount:'Butun so‘m miqdorini kiriting.',
   aging:'Qarzning muddati',current:'Muddati kelmagan',agingDay:'Hisob sanasi',
-  day_closed:'Kassa kuni yopilgan.',finance_period_locked:'Moliya davri yopilgan.',
+  period_closed:'Moliya davri yopilgan.',backdating_requires_owner:'Bu sanaga faqat egasi to‘lov kirita oladi.',day_closed:'Kassa kuni yopilgan.',finance_period_locked:'Moliya davri yopilgan.',
   closeDay:'Kassa kunini yopish', day:'Kassa sanasi', opening:'Boshlang‘ich qoldiq', counted:'Sanalgan mablag‘',
   expected:'Hisob bo‘yicha qoldiq', variance:'Farq', closeConfirm:'Sanalgan mablag‘ni tekshirdim va kassani yopishga tayyorman',
   cashCountPurpose:'Bu yerda kassadagi mablag‘ sanog‘i va hisobdagi qoldiqdan farqi qayd etiladi. Pul o‘tkazmalari va xarajatlar moliyaviy jurnalda alohida yoziladi.',
@@ -35,7 +39,7 @@ function translations(ctx){
  }:{
   title:'Academy finance',journal:'Journal CSV',period:'Journal month',start:'Start',end:'End',report:'Report',statement:'Student statement',
   find:'Search students',select:'Select a student',open:'Open',submit:'Record payment',
-  cash:'Cash',bank:'Bank',purpose:'Payment purpose',amount:'Amount (UZS)',confirm:'I checked the payment method and amount',
+  cash:'Cash',bank:'Card / bank',purpose:'Payment purpose',amount:'Amount (UZS)',confirm:'I checked the payment method and amount',
   total:'Total collected',net:'Collections after refunds',recognized:'Recognized revenue',debt:'Outstanding balance',overdue:'Overdue balance',
   advance:'Advance',refunds:'Settled refunds',charges:'Charges',payments:'Payments',
   receipt:'Internal payment acknowledgment',print:'Print',noRows:'No records.',retry:'Retry',
@@ -45,7 +49,7 @@ function translations(ctx){
   refunded:'Refunded',provider:'Payment provider',reconcile:'Reconcile accounts',match:'Accounts agree',
   mismatch:'Accounts differ',invalid_amount:'Enter a whole UZS amount.',
   aging:'Receivables aging',current:'Current',agingDay:'As of',
-  day_closed:'The cash day is closed.',finance_period_locked:'The financial period is locked.',
+  period_closed:'Period closed.',backdating_requires_owner:'Only the owner may use this date.',day_closed:'The cash day is closed.',finance_period_locked:'The financial period is locked.',
   closeDay:'Close cash day', day:'Business date', opening:'Opening cash', counted:'Counted cash',
   expected:'Expected cash', variance:'Variance', closeConfirm:'I checked the cash count and am ready to close the day',
   cashCountPurpose:'Record the cash count and its difference from the expected balance here. Cash transfers and expenses are recorded separately in the financial journal.',
@@ -130,7 +134,8 @@ function statementView(ctx,data,studentLabel){
  return view;
 }
 
-function staffPaymentForm(ctx,id,onSaved){
+function staffPaymentForm(ctx,id,onSaved,dialog){
+ const today=businessDate(),date=el('input',{class:'input',type:'date',value:today,max:today,required:true});
  const t=translations(ctx), amount=el('input',{class:'input',type:'number',min:1,step:1,max:Number.MAX_SAFE_INTEGER,required:true});
  const method=el('select',{class:'input'},['cash','bank'].map(value=>el('option',{value},t[value])));
  const purpose=el('input',{class:'input',maxlength:120});
@@ -144,38 +149,46 @@ function staffPaymentForm(ctx,id,onSaved){
   }catch{if(!ctx.signal.aborted)status.textContent=ctx.locale==='uz'?'Paketlarni yuklab bo‘lmadi. Paket uchun to‘lov yozishdan oldin sahifani yangilang.':'Packages could not load. Refresh before recording a package payment.';}
  }
  const confirm=el('input',{type:'checkbox',required:true});
- const save=button(t.submit,{type:'submit',class:'btn-primary'});
+ const save=button(t.submit,{type:'submit',class:dialog?'fn-button fn-primary':'btn-primary'});
  const status=el('p',{role:'status'}), error=el('p',{role:'alert'});
  let pending=null;
- const form=el('form',{class:'card space-y-3 p-3','data-academy-payment-form':''},
+ const form=el('form',{class:dialog?'fn-stack':'card space-y-3 p-3','data-academy-payment-form':''},
   el('h3',{class:'font-semibold'},t.submit),policyLabel,label(t.amount,amount),label(t.method,method),
-  label(t.purpose,purpose),el('label',{class:'flex gap-2'},confirm,t.confirm),save,status,error);
+  label(t.received,date),label(t.purpose,purpose),el('label',{class:'flex gap-2'},confirm,t.confirm),save,status,error);
+ listen(form,'input',e=>{if(e.target!==confirm)confirm.checked=false;},ctx.signal);
  listen(form,'submit',async event=>{
   event.preventDefault();
   if(save.disabled||ctx.signal.aborted||!form.reportValidity())return;
   const value=amount.valueAsNumber;
   if(!Number.isSafeInteger(value)||value<1){error.textContent=t.invalid_amount;return;}
   const data={studentUserId:id,amountMinor:value,method:method.value,receiptPurpose:purpose.value.trim()||null,
+   ...date.value===businessDate()?{}:{occurredAt:date.value+'T12:00:00+05:00'},
    ...policy.value?{servicePolicyId:policy.value}:{}};
   const fingerprint=JSON.stringify(data);
   if(pending?.fingerprint!==fingerprint)pending={fingerprint,key:crypto.randomUUID()};
-  save.disabled=true;error.textContent='';status.textContent=ctx.dict.common.saving;
+  const busy=value=>{
+   for(const node of form.querySelectorAll('input,select,button'))node.disabled=value;
+   dialog?.busy(value);
+   const link=dialog?.querySelector('.fn-split button');if(link)link.disabled=value;
+  };
+  busy(true);error.textContent='';status.textContent=ctx.dict.common.saving;
   try {
    await api.request(STAFF_API+'/payments',{method:'POST',signal:ctx.signal,
     body:{...data,idempotencyKey:pending.key}});
    if(ctx.signal.aborted)return;
    pending=null;
+   const paidOn=date.value;
    form.reset();
    status.textContent=t.recorded;
-   await onSaved();
+   await onSaved(paidOn);
   } catch(cause){
    if(!ctx.signal.aborted){status.textContent='';error.textContent=Object.hasOwn(t,cause.code)?t[cause.code]:ctx.dict.common.error;}
-  }finally{save.disabled=false;}
+  }finally{busy(false);}
  },ctx.signal);
  return {node:form,refresh:refreshPolicies};
 }
 
-function studentStatement(ctx,id,studentLabel,allowPayment,onUpdated=async()=>{}){
+function studentStatement(ctx,id,studentLabel,allowPayment,onUpdated=async()=>{},revealPath){
  const t=translations(ctx),v=el('div',{class:'space-y-3'});
  const feedback=el('p',{role:'status'});
  const shell=el('section',{class:'space-y-3'},el('h2',{class:'font-display text-xl'},t.statement+' · '+studentLabel),feedback,v);
@@ -193,6 +206,11 @@ function studentStatement(ctx,id,studentLabel,allowPayment,onUpdated=async()=>{}
     await load();
     await onUpdated();
    }));
+   if(revealPath){
+    const target=[...v.querySelectorAll('[data-finance-command]')].find(f=>f.dataset.financeCommand===revealPath);
+    if(target){target.closest('details').open=true;target.querySelector('input')?.focus();}
+    revealPath=null;
+   }
    if(payment)await payment.refresh();
   }catch{
    if(ctx.signal.aborted)return;
@@ -200,7 +218,7 @@ function studentStatement(ctx,id,studentLabel,allowPayment,onUpdated=async()=>{}
    v.replaceChildren(el('p',{role:'alert'},ctx.dict.common.error),retry);
   }finally{reading=false;}
  }
- const payment=allowPayment?staffPaymentForm(ctx,id,async()=>{await load();await onUpdated();}):null;
+ const payment=allowPayment?staffPaymentForm(ctx,id,async date=>{await load();await onUpdated(date);}):null;
  if(payment)shell.append(payment.node);
  void load();
  return shell;
@@ -239,94 +257,156 @@ export function financeInProfile(ctx,id,studentLabel=''){
 
 export async function mount(ctx){
  if(!MANAGERS.includes(ctx.session?.user?.role)||ctx.signal.aborted)return;
- const t=translations(ctx),fmt=amounts(ctx),today=businessDate();
+ if(!document.querySelector('[data-finance-css]'))document.head.append(el('link',{rel:'stylesheet',href:'/modules/staff-final30/finance.css','data-finance-css':''}));
+ const t=translations(ctx),fmt=amounts(ctx),text=copy(ctx),today=businessDate();
  const start=el('input',{type:'date',class:'input',value:today.slice(0,8)+'01',required:true});
  const end=el('input',{type:'date',class:'input',value:today,required:true});
- const submit=button(t.report,{type:'submit'});
- const reconcile=button(t.reconcile);
- const summary=el('div',{class:'space-y-3'});
- const recon=el('div',{class:'space-y-3'});
- const form=el('form',{class:'flex flex-wrap items-end gap-3'},label(t.start,start),label(t.end,end),submit,reconcile);
- const search=el('input',{type:'search',maxlength:120,class:'input'});
+ const submit=action(ctx,t.report,null,{type:'submit'});
+ const form=el('form',{class:'fn-dates'},field(t.start,start),field(t.end,end),submit);
+ const reconcile=button(t.reconcile),recon=box('stack'),summary=box('stack'),metrics=box('metrics');
+ const scope=el('span',{'data-finance-report-scope':''}),net=box('net'),feedback=el('p',{role:'status',class:'fn-notice'});
+ const account=box('account'),history=trends(ctx);
+ const advanced=el('details',{class:'fn-panel','data-finance-advanced':''},
+  el('summary',{},text('Batafsil hisobot, kassa va ish haqi','Detailed report, cash close and payroll')),
+  summary,reconcile,recon,journalExport(ctx,today),agingReport(ctx),cashClose(ctx,today),academyPayroll(ctx));
+ const guide=pageGuide(ctx,{key:'finance',title:text('Moliya bo‘limidan foydalanish','How to use finance'),
+  steps:[text('Qarz barcha davrlardagi qoldiqni ko‘rsatadi. Hisoblar to‘lov muddati, tushum pul kelgan sana bo‘yicha ko‘rsatiladi.',
+   'Debt covers all periods. Charges use the due date and collections use the date received.'),
+   text('O‘quvchi ismini bosib uning hisobini oching. To‘lov uchun faqat qabul qilingan summani kiriting.',
+    'Select a student name to open their account. Record only funds received.'),
+   text('Qoralamani boshqa vakolatli egasi tasdiqlaydi. Hisob jurnalga yozilgach balans o‘zgaradi.',
+    'A separate owner approves drafts. Balances change on posting.')],
+  example:text('Tushumga avans ham kirishi mumkin. Sof foyda tan olingan daromaddan jurnal xarajatlarini ayirib hisoblanadi.',
+   'Collections can include advances. Net profit is recognized revenue less journal expenses.')});
+ const tabs=box('tabs'),counts={},switches={};
+ const labels={debtors:text('Qarzdorlar','Debtors'),payments:t.payments,charges:text('Oylik hisoblar','Monthly charges'),expenses:text('Xarajatlar','Expenses')};
+ let view='debtors',groups=[],reportNumber=0,range={start:start.value,end:end.value};
+ let selectedController,dialogController;
+ const search=el('input',{type:'search',maxlength:120,class:'input',placeholder:text('Ism yoki email','Name or email')});
  const matches=el('select',{class:'input','aria-label':t.select});
- const open=button(t.open,{disabled:true});
- const lookup=button(t.find,{type:'submit'});
- const lookupForm=el('form',{class:'flex flex-wrap items-end gap-3','data-academy-student-search':''},
-  label(t.find,search),lookup,label(t.select,matches),open);
- const findStatus=el('p',{role:'status'});
- const studentHost=el('div',{class:'space-y-3'});
- const uz=ctx.locale==='uz',text=(a,b)=>uz?a:b;
- const payPanel=el('section',{class:'card space-y-3 p-4',style:{scrollMarginTop:'6rem'},'data-finance-payment-task':''},
-  el('h2',{class:'font-display text-xl'},text('O‘quvchining to‘lovini yozish','Record a student payment')),
-  el('p',{},text('Ism bo‘yicha qidiring, o‘quvchini oching va faqat olingan pulni yozing.','Search by name, open the student and record only funds you have received.')),
-  lookupForm,findStatus,studentHost);
- const debtorList=financeDebtors(ctx,(id,name)=>{
-  selectedController?.abort();selectedController=new AbortController();
+ const open=action(ctx,t.open,()=>{if(UUID.test(matches.value))pay(matches.value,matches.selectedOptions[0].textContent);},{disabled:true});
+ const lookup=action(ctx,t.find,null,{type:'submit'});
+ const lookupForm=el('form',{class:'fn-stack','data-academy-student-search':''},
+  box('pair',field(t.find,search),lookup),box('pair',field(t.select,matches),open));
+ const findStatus=el('p',{role:'status'}),paymentHost=box('stack');
+ const paymentDialog=modal(ctx,text('To‘lov qabul qilish','Record payment'),text('Naqd yoki karta orqali olingan summani kiriting.',
+  'Enter the amount received in cash or by card.'),box('stack',lookupForm,findStatus,paymentHost));
+ function show(dialog){
+  if(!dialog.isConnected)host.append(dialog);
+  if(!dialog.open)dialog.showModal();
+ }
+ function clearAccount(){
+  selectedController?.abort();account.replaceChildren();
+ }
+ function onAccount(id,name,path){
+  clearAccount();selectedController=new AbortController();
   const selected={...ctx,signal:anySignal([ctx.signal,selectedController.signal])};
-  studentHost.replaceChildren(studentStatement(selected,id,name,true,refreshAccounts));
-  payPanel.scrollIntoView({block:'start'});
- });
- const debtPanel=el('details',{class:'card space-y-3 p-4','data-finance-debt-task':''},
-  el('summary',{class:'cursor-pointer font-semibold'},text('Qarzdorlarni topish','Find outstanding tuition')),debtorList,agingReport(ctx));
- let debtLoaded=false;
- listen(debtPanel,'toggle',()=>{if(debtPanel.open&&!debtLoaded){debtLoaded=true;debtorList.dispatchEvent(new Event('academy-load'));}},ctx.signal);
- const expert=el('details',{class:'card space-y-3 p-4','data-finance-advanced':''},
-  el('summary',{class:'cursor-pointer font-semibold'},text('Batafsil: hisoblarni tekshirish, kassa va ish haqi','Advanced: account checks, cash close and payroll')),
-  el('p',{},text('Tushum — kelgan pul. Daromad — ko‘rsatilgan ta’lim xizmati uchun hisoblangan summa. Ular bir xil bo‘lishi shart emas.',
-   'Collections are received funds. Recognized revenue represents delivered tuition services. These amounts can differ.')),
-  reconcile,recon,journalExport(ctx,today),cashClose(ctx,today),academyPayroll(ctx));
- const startPayment=button(text('To‘lovni yozish','Record payment'),{class:'btn-primary'});
- listen(startPayment,'click',()=>{payPanel.scrollIntoView({block:'start'});search.focus();},ctx.signal);
- const guide=pageGuide(ctx,{key:'finance',title:text('Moliya sahifasidan foydalanish','How to use finance'),
-  steps:[text('Davrni tanlang. Jami tushum kelgan pulni, qarz esa hali to‘lanmagan summani bildiradi.','Select the date range. Collections show received funds, while outstanding tuition is unpaid.'),
-   text('To‘lovni yozish uchun o‘quvchini qidiring, hisobini oching va naqd yoki bank usulini tanlang.','To record funds, find the student, open the account and choose cash or bank.'),
-   text('Qarzdorlarni alohida ro‘yxatdan ko‘ring. Hisob tekshiruvi va kassa yopish amallari “Batafsil” ichida.','Find debtors in their own list. Reconciliation and cash closing are under Advanced.')],
-  example:text('O‘quvchini ochganingizda uning haqiqiy qarzi, avansi va to‘lovlari ko‘rinadi. Faqat olingan summani yozing, qoldiq serverda qayta hisoblanadi.',
-   'Open a student to see actual debt, advance and payments. Record the received amount; the server recalculates the remainder.')});
- const host=el('div',{class:'mx-auto max-w-6xl space-y-4','data-academy-finance':''},
-  BackLink({fallbackHref:'/app/management',label:ctx.dict.common.back}),el('h1',{class:'font-display text-3xl'},t.title),
-  el('p',{},text('To‘lovlarni yozing, qarzdorlarni toping va tanlangan davrdagi tushumni tekshiring.','Record payments, find outstanding tuition and review collections for the selected period.')),
-  startPayment,form,summary,payPanel,debtPanel,guide,expert);
+  account.append(action(ctx,text('Yopish','Close'),clearAccount,{symbol:'close'}),
+   studentStatement(selected,id,name,true,refreshAccounts,path));
+  account.scrollIntoView?.({block:'start'});
+ }
+ function pay(id,name,amount){
+  clearAccount();dialogController?.abort();dialogController=new AbortController();
+  const selected={...ctx,signal:anySignal([ctx.signal,dialogController.signal])};
+  const payment=staffPaymentForm(selected,id,async date=>{
+   feedback.textContent=t.recorded+' · '+name;
+   paymentHost.replaceChildren();
+   if(paymentDialog.open)paymentDialog.close();
+   onAccount(id,name);
+   await refreshAccounts(date);
+  },paymentDialog);
+  if(amount)payment.node.querySelector('input[type=number]').value=String(amount);
+  const link=action(ctx,text('Hisobni ochish','Open account'),()=>{
+   if(paymentDialog.open)paymentDialog.close();onAccount(id,name);
+  });
+  paymentHost.replaceChildren(box('split',el('b',{},name),link),payment.node);
+  lookupForm.hidden=true;findStatus.textContent='';void payment.refresh();
+ }
+ listen(paymentDialog,'close',()=>{
+  dialogController?.abort();paymentHost.replaceChildren();lookupForm.hidden=false;search.value='';matches.replaceChildren();
+  open.disabled=true;findStatus.textContent='';
+ },ctx.signal);
+ function command(kind){show(commandDialog(ctx,kind,today,groups,(next,day,message)=>{
+  clearAccount();feedback.textContent=message;view=next;void refreshAccounts(day,true);
+ }));}
+ const debtors=financeDebtors(ctx,onAccount,{onGroups:data=>{groups=data;},
+  onPay:row=>{pay(row.studentId,row.name,row.balanceDueMinor);show(paymentDialog);},onMessage:row=>show(reminder(ctx,row))});
+ const register=financeRegister(ctx,{onAccount,onExpense:()=>command('expenses')});
+ function activate(reset=true){
+  for(const [key,node] of Object.entries(switches))node.setAttribute('aria-pressed',String(view===key));
+  debtors.hidden=view!=='debtors';void register.show(view,range,reset);
+ }
+ for(const [key,label] of Object.entries(labels)){
+  counts[key]=el('span',{hidden:true});
+  switches[key]=action(ctx,[label,counts[key]],()=>{
+   if(view===key)return;view=key;clearAccount();feedback.textContent='';activate();
+   if(view==='debtors')debtors.dispatchEvent(new Event('academy-load'));
+  });
+  tabs.append(switches[key]);
+ }
+ const actions=box('actions',
+  action(ctx,text('Ommaviy hisob','Bulk charge'),()=>command('bulk'),{symbol:'bulk'}),
+  action(ctx,text('Hisob yaratish','Create charge'),()=>command('charges'),{symbol:'bill'}),
+  action(ctx,text('To‘lov qabul qilish','Record payment'),()=>{clearAccount();show(paymentDialog);search.focus();},{primary:true,symbol:'add'}));
+ const dates=el('details',{class:'fn-period'},el('summary',{},scope),form);
+ const host=el('div',{'data-academy-finance':''},
+  box('top',BackLink({fallbackHref:'/app/management',label:ctx.dict.common.back}),el('h1',{},text('Moliya','Finance'))),
+  box('heading',el('div',{},el('h2',{},t.title),dates),actions),
+  feedback,metrics,account,box('book',tabs,debtors,register.node),net,history.panel,advanced,guide,paymentDialog);
  ctx.root.append(host);
- let selectedController;
- async function refreshAccounts(){
-  await report();
-  if(debtLoaded)debtorList.dispatchEvent(new Event('academy-load'));
+ async function refreshAccounts(date,reset=false){
+  if(typeof date==='string'&&(date<range.start||date>range.end)){
+   start.value=date.slice(0,8)+'01';end.value=date;range={start:start.value,end:date};reset=true;
+  }
+  await report(reset);
  }
- if(ctx.url?.searchParams.get('view')==='debts'){
-  debtPanel.open=true;
-  host.insertBefore(debtPanel,form);
- }
- let reportNumber=0;
- async function report(){
-  if(!form.reportValidity()||ctx.signal.aborted)return;
+ async function report(reset){
+  if(ctx.signal.aborted)return;
   const ticket=++reportNumber;
-  submit.disabled=true;
-  summary.replaceChildren(el('p',{role:'status'},ctx.dict.common.loading));
+  submit.disabled=true;summary.replaceChildren();recon.replaceChildren();net.replaceChildren();scope.textContent=text('Hisobot davri','Reporting period');
+  metrics.replaceChildren(loading(ctx));
+  Object.values(counts).forEach(b=>{b.hidden=true;});
+  const request=api.request(STAFF_API+'/summary?'+new URLSearchParams(range),{signal:ctx.signal,fresh:true});
+  activate(reset);history.refresh(range);
+  if(view==='debtors'||!groups.length)debtors.dispatchEvent(new Event('academy-load'));
   try{
-   const data=await api.request(STAFF_API+'/summary?'+new URLSearchParams({start:start.value,end:end.value}),{signal:ctx.signal,fresh:true});
-   if(!ctx.signal.aborted&&ticket===reportNumber)summary.replaceChildren(
-    el('p',{'data-finance-report-scope':'',class:'text-sm'},text('Barcha filiallar','All branches')+' · '+
-     paymentDate(data.range?.start??start.value,ctx.locale,'—')+' – '+paymentDate(data.range?.end??end.value,ctx.locale,'—')),
+   const data=await request;
+   if(ctx.signal.aborted||ticket!==reportNumber)return;
+   scope.textContent=text('Barcha filiallar','All branches')+' · '+
+    paymentDate(data.range?.start??range.start,ctx.locale,'—')+' – '+paymentDate(data.range?.end??range.end,ctx.locale,'—');
+   const count=(n,uz,en)=>Number.isInteger(n)?n+' '+text(uz,en):'';
+   metrics.replaceChildren(
+    metric(ctx,text('Jami qarzdorlik','Total debt'),data.outstandingReceivableMinor,count(data.debtorCount,'ta qarzdor o‘quvchi','students with debt'),'debt','red'),
+    metric(ctx,text('Faol to‘lovlar','Confirmed collections'),data.collectedTotalMinor,count(data.paymentCount,'ta tasdiqlangan to‘lov','confirmed payments'),'wallet','green'),
+    metric(ctx,text('Hisoblangan summa','Total charged'),data.invoicedTuitionMinor,count(data.postedCount,'ta jurnaldagi hisob','posted charges'),'bill','blue'));
+   net.replaceChildren(el('span',{},t.net),el('b',{},Number.isSafeInteger(data.collectedNetMinor)?paymentMoney(data.collectedNetMinor,ctx.locale):'—'));
+   for(const [key,n] of Object.entries({debtors:data.debtorCount,payments:data.paymentRows,charges:data.chargeCount})){
+    if(Number.isInteger(n)){counts[key].textContent=String(n);counts[key].hidden=false;}
+   }
+   summary.replaceChildren(
     el('p',{},text('Tushum va qaytarishlar tanlangan davrga tegishli. Qarz va avans esa barcha davrlardagi hozirgi qoldiq. Daromad ko‘rsatilgan xizmat uchun hisoblanadi.',
      'Collections and refunds cover the selected period. Debt and advances are current balances across all periods. Revenue represents delivered tuition services.')),
-    totals([[t.total,fmt(data.collectedTotalMinor)],[t.net,fmt(data.collectedNetMinor)],
-    [t.cash,fmt(data.collectedCashMinor)],[t.bank,fmt(data.collectedBankMinor)],[t.recognized,fmt(data.recognizedRevenueMinor)],
-    [t.debt,fmt(data.outstandingReceivableMinor)],[t.overdue,fmt(data.overdueReceivableMinor)],
-    [t.advance,fmt(data.customerAdvanceMinor)],[t.refunds,fmt(data.refundsMinor)]]),
-    el('p',{class:'text-sm',role:'status'},text('Yangilandi (Toshkent): ','Updated (Tashkent): ')+paymentDate(data.asOf,ctx.locale,'—')));
-  }catch{if(!ctx.signal.aborted&&ticket===reportNumber)summary.replaceChildren(el('p',{role:'alert'},ctx.dict.common.error));}
-  finally{if(ticket===reportNumber)submit.disabled=false;}
+    totals([[t.total,fmt(data.collectedTotalMinor)],[t.cash,fmt(data.collectedCashMinor)],[t.bank,fmt(data.collectedBankMinor)],
+     [t.provider,fmt(data.collectedProviderMinor)],[t.recognized,fmt(data.recognizedRevenueMinor)],[t.overdue,fmt(data.overdueReceivableMinor)],
+     [t.advance,fmt(data.customerAdvanceMinor)],[t.refunds,fmt(data.refundsMinor)]]),
+    el('p',{role:'status'},text('Yangilandi (Toshkent): ','Updated (Tashkent): ')+paymentDate(data.asOf,ctx.locale,'—')));
+  }catch{
+   if(!ctx.signal.aborted&&ticket===reportNumber)metrics.replaceChildren(box('empty',el('p',{role:'alert'},ctx.dict.common.error),action(ctx,t.retry,()=>report(false))));
+  }finally{if(ticket===reportNumber)submit.disabled=false;}
  }
- listen(form,'submit',event=>{event.preventDefault();void report();},ctx.signal);
+ listen(form,'submit',event=>{
+  event.preventDefault();if(!form.reportValidity())return;
+  if(end.value<start.value){feedback.textContent=text('Tugash sanasi boshlanishdan oldin.','End date precedes start date.');return;}
+  feedback.textContent='';dates.open=false;range={start:start.value,end:end.value};void report(true);
+ },ctx.signal);
  listen(reconcile,'click',async()=>{
-  if(reconcile.disabled||!form.reportValidity()||ctx.signal.aborted)return;
-  reconcile.disabled=true;
+  if(reconcile.disabled||ctx.signal.aborted)return;
+  const ticket=reportNumber;reconcile.disabled=true;
   recon.replaceChildren(el('p',{role:'status'},ctx.dict.common.loading));
   try{
-   const result=await api.request(STAFF_API+'/reconciliation?'+new URLSearchParams({start:start.value,end:end.value}),{signal:ctx.signal});
-   if(!ctx.signal.aborted)recon.replaceChildren(el('p',{role:'status'},result.journal?.balanced===true&&result.summary?.ok===true?t.match:t.mismatch));
-  }catch{if(!ctx.signal.aborted)recon.replaceChildren(el('p',{role:'alert'},ctx.dict.common.error));}
+   const result=await api.request(STAFF_API+'/reconciliation?'+new URLSearchParams(range),{signal:ctx.signal,fresh:true});
+   if(!ctx.signal.aborted&&ticket===reportNumber)recon.replaceChildren(el('p',{role:'status'},result.journal?.balanced===true&&result.summary?.ok===true?t.match:t.mismatch));
+  }catch{if(!ctx.signal.aborted&&ticket===reportNumber)recon.replaceChildren(el('p',{role:'alert'},ctx.dict.common.error));}
   finally{reconcile.disabled=false;}
  },ctx.signal);
  listen(lookupForm,'submit',async event=>{
@@ -341,13 +421,7 @@ export async function mount(ctx){
   }catch{if(!ctx.signal.aborted)findStatus.textContent=ctx.dict.common.error;}
   finally{lookup.disabled=false;}
  },ctx.signal);
- listen(open,'click',()=>{
-  const id=matches.value;if(!UUID.test(id))return;
-  selectedController?.abort();selectedController=new AbortController();
-  const selected={...ctx,signal:anySignal([ctx.signal,selectedController.signal])};
-  studentHost.replaceChildren(studentStatement(selected,id,matches.selectedOptions[0].textContent,true,refreshAccounts));
- },ctx.signal);
- await report();
+ await report(true);
 }
 
 function cashClose(ctx,today){
