@@ -104,7 +104,6 @@ html[data-theme=night] [data-ui-system],[data-native-landing],.la-auth-redesign,
  }
  [data-native-landing] .step.active button>span:first-child{color:#8bfaf4!important}
  [data-native-landing] .step:not(.active) button>span:first-child{color:#a5bcdf!important}
- [data-ui-system] [data-profile-menu-trigger] [data-profile-name]{color:inherit!important}
  :is([data-profile-menu] [role=menuitem],.riwi-slash-suggestions button):is(:hover,:focus-visible):not(:where([data-confirm-action],[data-destructive],.btn-danger,[data-action-tone])){
   background:var(--action-glass)!important
  }
