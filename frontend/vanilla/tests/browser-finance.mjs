@@ -88,10 +88,19 @@ try{
    await menu.locator('summary').filter({hasText:'Odamlar'}).click();
    await menu.locator('a[href="/app/admin/people"]').waitFor();
    await page.screenshot({path:resolve(dir,width+'-menu.png')});
+   const initialMenu=await menu.elementHandle();
+   const groups='/app/management/groups';
+   await menu.locator('a[href="'+groups+'"]').click();
+   await menu.locator('[aria-current=page][href="'+groups+'"]').waitFor({state:'attached'});
+   assert.equal(await page.locator('[data-module-dock]:visible,[data-module-sidebar]:visible').count(),0);
+   if(width===390)await page.locator('.mw-trigger').click();
+   assert(await initialMenu.evaluate(n=>n===document.querySelector('.mw-menu')),'Menu stays mounted on Groups');
    await menu.locator('a[href="/app/management/finance"]').click();
    await dismissDailyReward(page);
    const debtor=fin.locator('.fn-debts article').filter({hasText:'Madina'});
    await debtor.waitFor();await snap('debtors');
+   assert(await initialMenu.evaluate(n=>n===document.querySelector('.mw-menu')),'Menu stays mounted on Finance');
+   assert.equal(await menu.locator('[aria-current=page]').getAttribute('href'),'/app/management/finance');
    assert.equal(await animation(fin.locator('.fn-heading [data-prism]')),'la-action-refraction');
    assert.equal(await animation(tabs.first()),'none');
    // Check the final paint after the shell and module styles have both loaded.
@@ -101,13 +110,13 @@ try{
     const colors=await stops(button);
     assert(colors.length>=2&&colors.every(([r,g,b])=>Math.max(r,g,b)<80&&Math.abs(r-b)<15),'Neutral graphite button');
    };
-   const orange=async button=>{
-    const colors=await stops(button);
-    assert(colors.length>=2&&colors.every(([r,g,b])=>r>g*2&&g>b),'Orange action button');
+   const emerald=async button=>{
+    assert.deepEqual(await stops(button),[[8,119,97],[4,84,66]],'Emerald action gradient');
+    assert.equal(await button.evaluate(n=>getComputedStyle(n).color),'rgb(255, 255, 255)');
    };
    await graphite(tabs.first());
    await graphite(fin.locator('.fn-heading [data-prism]'));
-   await orange(debtor.locator('.fn-actions button').last());
+   await emerald(debtor.locator('.fn-actions button').last());
    const period=fin.locator('.fn-period summary');
    await period.click();await snap('period');
    assert.ok(await fin.locator('.fn-period input[type=date]').evaluateAll(inputs=>
@@ -138,7 +147,7 @@ try{
    await debtor.locator('.fn-actions button').last().click();
    const payment=dialog.locator('[data-academy-payment-form]');
    assert.equal(await payment.locator('input[type=number]').inputValue(),'800000');
-   await orange(payment.locator('button[type=submit]'));
+   await emerald(payment.locator('button[type=submit]'));
    await snap('pay');await page.keyboard.press('Escape');
    await tabs.nth(1).click();await fin.locator('.fn-payments article').first().waitFor();await snap('payments');
    await tabs.nth(2).click();await fin.locator('.fn-charges article').first().waitFor();await snap('charges');

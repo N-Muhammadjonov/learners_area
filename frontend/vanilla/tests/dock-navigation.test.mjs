@@ -7,6 +7,9 @@ import {createShell,focusFrame} from '../modules/shell/layout.js';
 import {moduleDock} from '../modules/shell/dock.js';
 import {navigationList} from '../modules/shell/navigation-list.js';
 import {shellUtilities} from '../modules/shell/utilities.js';
+import {createManagementFrame} from '../modules/staff-final30/management-workspace.js';
+import {managementAreas} from '../modules/staff-final30/management-areas.js';
+import {staffWorkspace} from '../modules/shell/dock.js';
 import {supportsStudyFocus} from '../modules/shell/study-focus.js';
 import routes from '../js/routes.js';
 import * as dashboard from '../modules/dashboard.js';
@@ -247,4 +250,57 @@ test('study sidebar keeps accessible icon links in focus and remembers manual co
   h.click(toggle);
   assert.equal(toggle.getAttribute('aria-expanded'),'true');
  }finally{h.dispose();}
+});
+
+
+for(const role of ['owner','admin','teacher'])test(role+': all allowed sections share one persistent management menu',()=>{
+ const h=fixture('/app/management',role);
+ try{
+  h.ctx.session.academyEnabled=true;
+  const shell=createShell({...h.ctx,managementFrame:createManagementFrame});
+  h.ctx.root.append(shell.host);
+  const nav=h.q('.mw-menu');
+  const move=path=>{
+   const next=url(path);
+   assert(staffWorkspace(next,role));
+   shell.update(next,null,null,createManagementFrame);
+   shell.outlet.replaceChildren(document.createElement('section'));
+   assert.equal(h.q('.mw-menu'),nav);
+   assert.equal(h.qa('.mw-space').length,1);
+   assert(h.q('[data-module-dock]').hidden&&h.q('[data-module-sidebar]').hidden);
+   const active=nav.querySelectorAll('[aria-current=page]');
+   assert.equal(active.length,1,path);
+   assert(!active[0].closest('details:not([open])'),path);
+   return active[0].getAttribute('href');
+  };
+  for(const item of managementAreas(h.ctx.dict,role,true))assert.equal(move(item.href),item.href);
+  assert.equal(move('/app/management?view=mock-create'),'/app/management?view=mocks');
+  assert.equal(move('/app/management/groups?view=attendance'),'/app/management/groups?view=attendance');
+  shell.updateLocation(url('/app/management/groups?group=2'));
+  assert.equal(nav.querySelector('[aria-current=page]').getAttribute('href'),'/app/management/groups');
+  if(role==='owner'){
+   assert.equal(move('/app/admin/people/123'),'/app/admin/people');
+   assert.equal(move('/app/management/finance?view=payments'),'/app/management/finance');
+  }
+  press(h);
+  assert(h.q('.mw-space[data-icons-only]'));
+  move('/app/management/rescue');
+  assert(h.q('.mw-space[data-icons-only]'));
+  shell.update(url('/app'));
+  assert(!h.q('.mw-menu'));
+  assert(!h.q('[data-module-dock]').hidden);
+  assert(shell.outlet.isConnected);
+ }finally{h.dispose();}
+});
+
+test('support and reports retain learner navigation for a student',()=>{
+ for(const path of ['/app/support','/app/reports']){
+  const h=fixture(path,'student');
+  try{
+   assert(!staffWorkspace(url(path),'student'));
+   const shell=createShell(h.ctx);h.ctx.root.append(shell.host);
+   assert(!h.q('.mw-space'));
+   assert(!h.q('[data-module-dock]').hidden);
+  }finally{h.dispose();}
+ }
 });

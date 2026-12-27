@@ -56,7 +56,7 @@ export function moduleNavigation(context,{top,main}){
   if(bottom>0)panel.style.setProperty('--module-sidebar-top',bottom+'px');
  }
  function render(){
-  const available=mode==='sidebar'&&moduleNavigationVisible(current,document.documentElement,{sidebar:!mobile.matches});
+  const available=mode==='sidebar'&&moduleNavigationVisible(current,document.documentElement,{sidebar:!mobile.matches,role:session.user.role});
   if(!available||!mobile.matches)mobileOpen=false;
   const overlayOpen=available&&mobile.matches&&mobileOpen;
   panel.hidden=!available||(mobile.matches&&!mobileOpen);

@@ -11,10 +11,30 @@ const fold=text=>text.toLowerCase().replace(/['‘’ʻʼ`]/g,'').trim();
 const mark=component=>el('span',{class:'mw-mark','aria-hidden':'true'},component({}));
 const wallet=()=>icon('wallet');
 
-/** Menus, search and shortcuts all start with the same permission-filtered set. */
+// Standalone mounts have no shell. The ordinary workspace owns just one rail.
 export function managementWorkspace(ctx,content){
- const {session,signal,url,dict}=ctx,t=copy(ctx);
- const finance=url.pathname===HUB+'/finance';
+ if(content.hasAttribute('data-management-hub')&&!content.querySelector('[data-academy-today]')){
+  const areas=managementAreas(ctx.dict,ctx.session.user.role,ctx.session.academyEnabled);
+  content.prepend(el('section',{class:'mw-basics'},el('h2',{},ctx.dict.nav.management),
+   areas.map(a=>el('a',{href:a.href,'data-management-area':a.href},mark(a.icon),a.title))));
+ }
+ return ctx.managementFrame?content:createManagementFrame(ctx,content).space;
+}
+
+function sectionHref(url){
+ const path=url.pathname.replace(/\/+$/,''),view=url.searchParams.get('view');
+ if(path===HUB){
+  if(['mocks','mock-create','mock-grading'].includes(view))return HUB+'?view=mocks';
+  return view==='coins'?HUB+'?view=coins':HUB;
+ }
+ if(path===HUB+'/groups'&&view==='attendance')return path+'?view=attendance';
+ if(path.startsWith('/app/teacher/assessments/'))return '/app/teacher/students';
+ return path;
+}
+
+/** Menus, search and shortcuts all start with the same permission-filtered set. */
+export function createManagementFrame(ctx,content){
+ const {session,signal,dict}=ctx,t=copy(ctx);
  for(const name of ['finance','management-workspace']){
   if(!document.querySelector('link[data-'+name+'-css]'))document.head.append(
    el('link',{rel:'stylesheet',href:'/modules/staff-final30/'+name+'.css',['data-'+name+'-css']:''}));
@@ -26,8 +46,7 @@ export function managementWorkspace(ctx,content){
   const item=pool.get(key);if(!item)return null;
   pool.delete(key);
   const name=uz?t(uz,en):item.title;
-  const a=el('a',{class:'mw-entry',href:item.href,'data-management-area':item.href,
-   'aria-current':item.href===url.pathname?'page':null},name);
+  const a=el('a',{class:'mw-entry',href:item.href,'data-management-area':item.href},name);
   links.push({a,terms:fold(name+' '+item.title+' '+item.body)});
   return a;
  };
@@ -45,7 +64,7 @@ export function managementWorkspace(ctx,content){
    el('div',{class:'mw-sub'},available));
   blocks.push(section);
  };
- const overview=el('a',{href:HUB,class:'mw-entry','aria-current':finance?null:'page'},t('Asosiy sahifa','Overview'));
+ const overview=el('a',{href:HUB,class:'mw-entry'},t('Asosiy sahifa','Overview'));
  links.push({a:overview,terms:fold(overview.textContent)});
  single(overview,IconDashboard);
  single(take('/management/finance','Moliya','Finance'),wallet);
@@ -86,9 +105,10 @@ export function managementWorkspace(ctx,content){
  const studyLabel=t('O‘qishga qaytish','Back to learning');
  const studyLink=el('a',{href:'/app',class:'mw-return','aria-label':studyLabel,'data-rail-label':studyLabel},
   mark(IconArrowLeft),el('span',{},studyLabel));
+ const list=el('div',{class:'mw-menu-list'},blocks.slice(0,split),divider,blocks.slice(split),empty);
  const nav=el('nav',{id:'management-menu',class:'mw-menu','aria-label':dict.nav.management},
   el('div',{class:'mw-brand-row'},brand,close),el('label',{class:'mw-find'},icon('search'),search),
-  el('div',{class:'mw-menu-list'},blocks.slice(0,split),divider,blocks.slice(split),empty),studyLink);
+  list,studyLink);
  // Search reaches a particular register without adding four duplicate menu entries.
  if(areas.some(a=>a.href===HUB+'/finance')){
   for(const [key,label,aliases] of [
@@ -97,7 +117,7 @@ export function managementWorkspace(ctx,content){
    ['charges',t('Oylik hisoblar','Monthly charges'),'oylik hisob ommaviy shartnoma charge invoice'],
    ['debtors',t('Qarzdorlar','Debtors'),'qarz qarzdor debt reminder eslatma']]){
    const a=el('a',{class:'mw-entry',href:HUB+'/finance?view='+key,hidden:true},mark(wallet),label);
-   nav.querySelector('.mw-menu-list').prepend(a);
+   list.prepend(a);
    links.unshift({a,terms:fold(label+' '+aliases),searchOnly:true});
   }
  }
@@ -133,20 +153,43 @@ export function managementWorkspace(ctx,content){
  listen(drawer,'close',()=>sidebar.append(nav),signal);
  const mobile=el('div',{class:'mw-mobile'},trigger);
  const quick=el('div',{class:'mw-quick'});
- const routes=finance?['/management']:['/management/finance','/management/groups','/teacher/students','/management?view=mocks','/management/guardians','/admin/people'];
- for(const path of routes){
-  const node=links.find(x=>x.a.getAttribute('href')==='/app'+path)?.a;
-  if(!node)continue;
-  const a=el('a',{href:'/app'+path},node.textContent);
-  if(finance)mobile.append(a);
-  else if(quick.childElementCount<3)quick.append(a);
+ const space=el('div',{class:'mw-space'},sidebar,drawer,el('div',{class:'mw-body'},mobile,content));
+ const entries=links.filter(item=>!item.searchOnly).map(({a})=>({a,href:a.getAttribute('href')}))
+  .sort((a,b)=>b.href.length-a.href.length);
+ for(const path of ['/management/finance','/management/groups','/teacher/students','/management?view=mocks','/management/guardians','/admin/people']){
+  const item=entries.find(e=>e.href==='/app'+path);
+  if(item&&quick.childElementCount<3)quick.append(el('a',{href:item.href},item.a.textContent));
  }
- if(!finance)mobile.append(quick);
- if(!finance&&!content.querySelector('[data-academy-today]')){
-  content.prepend(el('section',{class:'mw-basics'},el('h2',{},dict.nav.management),
-   areas.map(a=>el('a',{href:a.href},mark(a.icon),a.title))));
+ const home=el('a',{href:HUB},overview.textContent);
+ // Restore the active row on deep links and history navigation without
+ // scrolling the page or changing the user's focus.
+ function revealCurrent(){
+  if(!list.isConnected||!list.clientHeight||search.value)return;
+  const current=list.querySelector('[aria-current=page]');
+  if(!current)return;
+  const row=current.offsetHeight?current:current.closest('details')?.querySelector('summary');
+  if(!row)return;
+  const bounds=list.getBoundingClientRect(),rect=row.getBoundingClientRect();
+  if(rect.bottom>bounds.bottom)list.scrollTop+=rect.bottom-bounds.bottom;
+  else if(rect.top<bounds.top)list.scrollTop+=rect.top-bounds.top;
  }
- const space=el('div',{class:'mw-space','data-mw':finance?'finance':'overview'},sidebar,drawer,el('div',{class:'mw-body'},mobile,content));
+ function update(url){
+  const href=sectionHref(url);
+  const selected=entries.find(e=>e.href===href||(e.href!==HUB&&href.startsWith(e.href+'/')));
+  const finance=href===HUB+'/finance';
+  space.dataset.mw=finance?'finance':href===HUB?'overview':'section';
+  mobile.replaceChildren(trigger,finance?home:quick);
+  if(drawer.open)drawer.close();
+  if(search.value){search.value='';filter();}
+  for(const entry of entries){
+   if(entry===selected)entry.a.setAttribute('aria-current','page');
+   else entry.a.removeAttribute('aria-current');
+  }
+  const parent=selected?.a.closest('details');
+  if(parent)parent.open=true;
+  if(space.isConnected)window.requestAnimationFrame?.(revealCurrent);
+ }
+ update(ctx.url);
  const narrow=window.matchMedia?.('(max-width: 1179px)')??{matches:false};
  const rail=compactSidebar({root:space,panel:nav,kind:'management',locale:ctx.locale,signal,onChange(compact){
   if(compact&&search.value){search.value='';filter();}
@@ -171,5 +214,10 @@ export function managementWorkspace(ctx,content){
   rail.update(!narrow.matches);
  };
  narrow.addEventListener?.('change',resize,{signal});resize();
- return space;
+ if(window.ResizeObserver){
+  const visibleRows=new window.ResizeObserver(revealCurrent);
+  visibleRows.observe(list);
+  signal.addEventListener('abort',()=>visibleRows.disconnect(),{once:true});
+ }
+ return {space,update};
 }

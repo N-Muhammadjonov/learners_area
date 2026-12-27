@@ -345,7 +345,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
  background:var(--la-graphite);box-shadow:var(--la-button-shadow);color:white;border-color:#ffffff30;
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-direct-player] :is(button.btn-ghost,select){
- color:#fff;background:#282827;border:1px solid #c1e1ff73;border-radius:999px;box-shadow:none;min-height:34px;
+ color:#fff;background:#25282e;border:1px solid #c1e1ff73;border-radius:999px;box-shadow:none;min-height:34px;
 }
 [data-direct-player] input[type=range]{min-width:60px;accent-color:#5de0fa}
 [data-direct-player] [class*=flex]:has(>input[type=range]){flex-wrap:wrap;gap:.42rem}
@@ -387,7 +387,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
  :is(button.btn-primary[type=submit],[data-video-save-response],.riwi-send):not(:where(
  [data-task-state],:disabled,[aria-disabled=true],[aria-pressed],.btn-danger,[data-confirm-action],[data-destructive],[data-interaction-type=destructive],
  [data-cd-exam] *,[data-reading-full-focus] *,[data-listening-full-focus] *,[data-listening-cd-exam] *)){
- background:var(--la-commit);border-color:#a43612;color:white;box-shadow:var(--la-button-shadow)
+ background:var(--la-commit);border-color:var(--la-commit-line);color:white;box-shadow:var(--la-button-shadow)
 }
 /* Only high-intent actions get a moving edge. Practice choices stay still. */
 @property --la-action-turn{syntax:"<angle>";inherits:false;initial-value:30deg}
@@ -433,11 +433,11 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
    For repeated row actions keep only the targeted edge in motion. */
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:not([data-task-state]){
  border:0;border-radius:999px;color:white;
- background:radial-gradient(ellipse at 22% 0%,#ffffff20,transparent 63%),linear-gradient(170deg,#262522,#0a0a0a);
- box-shadow:inset 0 1px 7px #fff4dc30,0 4px 12px #27221f24
+ background:radial-gradient(ellipse at 22% 0%,#ffffff20,transparent 63%),var(--la-graphite);
+ box-shadow:inset 0 1px 7px #f5faff30,0 4px 12px #17202f24
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] :is([data-prism],[data-riwi-draft]):is(:hover,:focus-visible){
- box-shadow:0 0 0 1px #ffbd963b,0 0 17px #e8975036,inset 0 0 12px #ffeece17
+ box-shadow:0 0 0 1px #99ffe53b,0 0 17px #28bd9936,inset 0 0 12px #ccfff217
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data-prism]:active:not(:disabled){scale:.97}
 
@@ -448,12 +448,12 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] [data
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state]{
  display:inline-flex;align-items:center;justify-content:center;position:relative;isolation:isolate;overflow:hidden;gap:7px;
  border:1px solid transparent;border-radius:12px;filter:none;opacity:1;max-width:100%;color:#fff;box-shadow:inset 0 1px 1px #ffffff42,0 2px 4px #14224927;
- background:#211f1d;text-shadow:none
+ background:#18191d;text-shadow:none
 }
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=busy]{cursor:progress}
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state=busy]::before{
  content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;transform-origin:left;
- background:linear-gradient(102deg,#b23a19,#c6411d);border-right:2px solid #ffbd84;
+ background:linear-gradient(102deg,#065c4e,#087761);border-right:2px solid #8bf7da;
  animation:la-task-fill 2.4s cubic-bezier(.12,.68,.26,1) both
 }
 html[data-theme] #root [data-ui-system] [data-shell-main] button[data-task-state]::after{content:none}

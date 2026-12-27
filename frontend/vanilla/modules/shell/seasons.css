@@ -18,31 +18,31 @@
 [data-season=autumn]{--season-emblem:url("/images/seasons/leaf.svg")}
 [data-season=summer]{--emblem-width:38px;--emblem-height:17px}
 [data-season=autumn]{--emblem-width:22px;--emblem-height:23px}
-[data-season] :is(.la-tutor-stat,.la-skill-shortcut,.sequence-dashboard-card,[data-management-area]):nth-child(even){--rim-side:16%}
+[data-season] :is(.la-tutor-stat,.la-skill-shortcut,.sequence-dashboard-card):nth-child(even){--rim-side:16%}
 
 /* Preserve the hover arrow on the cards' ::after, and button shine on ::before. */
 html[data-theme] #root [data-ui-system][data-season] :is(
  .la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-daily-card],[data-dashboard-stats]>*,
- .la-skill-shortcut,[data-dashboard-content]>.card,[data-management-area],[data-season-owner],
+ .la-skill-shortcut,[data-dashboard-content]>.card,[data-season-owner],
  [data-video-filters],[data-passage].card,[data-ui-card=module],[data-listening-academic-card],[data-academic-set],
  [data-global-search-field],[data-global-search-trigger],[data-theme-switch],[data-profile-menu-trigger],
  [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-switcher]>[role=group],
  [data-module-section],[data-writing-tab],[data-history-link],[data-season-choice],[data-video-status],
  [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary
-):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *)){
+):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *,.mw-menu *,.module-sidebar *)){
  position:relative;overflow:visible;
 }
 html[data-theme] #root [data-ui-system][data-season] :is(
  .la-dashboard-hero,.sequence-dashboard-card,[data-dashboard-daily-card],[data-dashboard-stats]>*,
- .la-skill-shortcut,[data-dashboard-content]>.card,[data-management-area],[data-season-owner],
+ .la-skill-shortcut,[data-dashboard-content]>.card,[data-season-owner],
  [data-video-filters],[data-passage].card,[data-ui-card=module],[data-listening-academic-card],[data-academic-set]
-):not(:where([hidden],[aria-busy=true],.absolute,.fixed,dialog *,[role=dialog] *))::before,
+):not(:where([hidden],[aria-busy=true],.absolute,.fixed,dialog *,[role=dialog] *,.mw-menu *,.module-sidebar *))::before,
 html[data-theme] #root [data-ui-system][data-season] :is(
  [data-global-search-field],[data-global-search-trigger],[data-theme-switch],[data-profile-menu-trigger],
  [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-switcher]>[role=group],
  [data-module-section],[data-writing-tab],[data-history-link],[data-season-choice],[data-video-status],
  [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary
-):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *))::after{
+):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *,.mw-menu *,.module-sidebar *))::after{
  content:"";position:absolute;pointer-events:none;inset:var(--rim-top,-7px) -1px -1px;
  border-radius:inherit;z-index:1;
  background:var(--cluster,var(--season-emblem) var(--rim-side,85%) 0 /
@@ -82,7 +82,7 @@ html[data-theme] #root [data-ui-system][data-season] :is(
 [data-season=winter] .module-dock::after{
  background:var(--season-emblem) center top/100% 17px no-repeat,var(--rim-corners);
 }
-[data-season=winter] :is(.la-skill-shortcut,.la-tutor-stat,[data-management-area]):nth-child(even)::before{
+[data-season=winter] :is(.la-skill-shortcut,.la-tutor-stat):nth-child(even)::before{
  scale:-1 1;--emblem-height:15px;
 }
 [data-season=winter] [data-locale-switcher]>[role=group]{

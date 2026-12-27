@@ -2,7 +2,7 @@
 @font-face{font-family:Geist;src:url("/modules/ascent/assets/fonts/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Mono;src:url("/modules/ascent/assets/fonts/roboto-mono-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-:root{--launch:linear-gradient(165deg,#302f2e,#0e0e0e 92%);--commit:linear-gradient(174deg,#ce461c,#b33510);color-scheme:dark;--night:#020817;--glass:#d8ecff13;--line:#cae6ff29;--text:#f6f9ff;--ash:#b2c1d8;--ice:#7de8fc;--aqua:linear-gradient(106deg,#9dfff9 1%,#4bdaff 38%,#669aff 92%);--max:min(86%,1390px);--nav:clamp(74px,6.2vw,96px);--trans:cubic-bezier(.21,.82,.25,1);scroll-padding-top:calc(var(--nav) + 8px);scroll-behavior:smooth;background:var(--night);-webkit-text-size-adjust:100%}
+:root{--launch:linear-gradient(165deg,#36383d,#18191d 92%);--commit:linear-gradient(174deg,#087761,#045442);color-scheme:dark;--night:#020817;--glass:#d8ecff13;--line:#cae6ff29;--text:#f6f9ff;--ash:#b2c1d8;--ice:#7de8fc;--aqua:linear-gradient(106deg,#9dfff9 1%,#4bdaff 38%,#669aff 92%);--max:min(86%,1390px);--nav:clamp(74px,6.2vw,96px);--trans:cubic-bezier(.21,.82,.25,1);scroll-padding-top:calc(var(--nav) + 8px);scroll-behavior:smooth;background:var(--night);-webkit-text-size-adjust:100%}
 body{margin:0;font:17px/1.55 Bricolage Grotesque,Arial,sans-serif;letter-spacing:-.012em;color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a,button,summary{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 a{display:inline-flex;align-items:center;text-decoration:none}
@@ -1773,7 +1773,7 @@ html:not(.still) .arrival .tickBox path{animation:checkedNow .48s .12s both}
 #bar .nav :is(.login,.signup){align-items:center;justify-content:center;border-radius:99px;font:620 15px/1.2 "Bricolage Grotesque",sans-serif;white-space:nowrap;min-height:44px;padding:10px 18px;gap:7px;margin:0}
 #bar .nav .login{background:#232322d9;border:1px solid #ffffff48;box-shadow:none}
 #bar.daybar .nav .login{background:#fffffff2;color:#252424;text-shadow:none;box-shadow:none;border-color:#1236752a}
-#bar .nav .signup,#bar.daybar .nav .signup{background:var(--commit);color:white;text-shadow:none;box-shadow:inset 0 1px 2px #fff4,0 4px 14px #411e1130}
+#bar .nav .signup,#bar.daybar .nav .signup{background:var(--commit);color:white;text-shadow:none;box-shadow:inset 0 1px 2px #fff4,0 4px 14px #053d3433}
 #bar .nav .signup>span{gap:7px;display:inline-flex;align-items:center}
 #bar .nav .signup svg{width:16px;height:16px}
 @media(max-width:1280px){
