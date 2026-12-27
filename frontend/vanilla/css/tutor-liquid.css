@@ -388,3 +388,39 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-management-hub] [
  background:var(--tutor-selected);border:1px solid var(--tutor-edge);color:var(--tutor-selected-ink);
  box-shadow:var(--tutor-depth);border-radius:16px
 }
+
+/* Only high-intent actions get a moving edge. Practice choices stay still. */
+@property --la-action-turn{syntax:"<angle>";inherits:false;initial-value:30deg}
+@keyframes la-action-refraction{to{--la-action-turn:390deg}}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary){
+ position:relative;isolation:isolate
+}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
+ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary):not(:disabled,[aria-busy=true],[aria-disabled=true])::before{
+  pointer-events:none;content:"";position:absolute;inset:0;padding:1.65px;border-radius:inherit;
+  background:conic-gradient(from var(--la-action-turn),transparent 12%,#65cdff 18%,white 22%,#b6fdff 26%,transparent 36% 58%,#ffd998 65%,white 68%,#8db6ff 74%,transparent 88%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:la-action-refraction 6s linear infinite;
+ }
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response]):not(:disabled,[aria-disabled=true],[aria-busy=true]){
+ transition:translate .26s cubic-bezier(.25,.9,.2,1),scale .2s,box-shadow .24s,filter .24s
+}
+@media(hover:hover) and (pointer:fine){
+ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true]){
+  translate:2px -2px;filter:brightness(1.09)
+ }
+}
+html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main]
+ :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary):active:not(:disabled,[aria-disabled=true],[aria-busy=true]){
+ scale:.965;translate:0 0
+}
+@media(prefers-reduced-motion:reduce){
+ #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.la-dashboard-hero-actions>.btn-primary,[data-plan-level-test],[data-dashboard-plan-open],.sequence-empty>.btn-primary)::before{animation:none!important}
+ #root [data-ui-system][data-dock-shell] [data-shell-main] :is(.sequence-task-action,[data-listening-academic-open],.reading-article-action,a.btn-primary[href^="/app/reading/academic/"],[data-video-save-response],[data-dashboard-plan-open],.la-dashboard-hero-actions>.btn-primary){transition:none!important;translate:none!important;scale:none!important}
+}
