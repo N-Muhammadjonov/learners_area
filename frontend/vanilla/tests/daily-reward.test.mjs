@@ -132,10 +132,10 @@ test('visible tab crossing Tashkent midnight checks status without auto-claiming
    return {balance:20};
   }}});
   rewards.update(h.ctx);await tick();
-  assert.match(document.querySelector('[data-daily-reward]').textContent,/Claim \+7 coins today/);
+  assert.equal(document.querySelector('[data-daily-reward] .daily-reward-earned').textContent,'Claim +7 coins today.');
   t.mock.timers.tick(60000);await tick();
   assert.equal(reads,2);assert.equal(claims,0);
   assert.equal(document.querySelectorAll('[data-daily-reward]').length,1);
-  assert.match(document.querySelector('[data-daily-reward]').textContent,/Claim \+1 coins today/);
+  assert.equal(document.querySelector('[data-daily-reward] .daily-reward-earned').textContent,'Claim +1 coin today.');
  }finally{h.dispose();}
 });
