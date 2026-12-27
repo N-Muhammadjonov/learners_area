@@ -38,9 +38,14 @@ export function activeDockModule(url){
   ['admin','owner','teacher'].includes(segment)?'management':segment;
 }
 
-export function moduleNavigationVisible(url,html=document.documentElement,{sidebar=false}={}){
+export function staffWorkspace(url,role){
+ return ['teacher','admin','owner'].includes(role)&&
+  ['management','reports','support'].includes(activeDockModule(url));
+}
+
+export function moduleNavigationVisible(url,html=document.documentElement,{sidebar=false,role}={}){
  // Management has its own navigation. Leave the learner's Dock/sidebar preference intact.
- return activeDockModule(url)!=='management'&&returnForWindow(url).mode!=='back'&&
+ return !staffWorkspace(url,role)&&activeDockModule(url)!=='management'&&returnForWindow(url).mode!=='back'&&
   (sidebar||html.dataset.studyFocus!=='on')&&html.dataset.retentionFocus!=='on';
 }
 
@@ -173,7 +178,7 @@ export function moduleDock(context,{switchButton,isSelected=()=>true}={}){
   if(next!==null){event.preventDefault();pointerX=pointerY=NaN;links[next].focus();}
  },signal);
  function visibility(){
-  const hidden=!isSelected()||!moduleNavigationVisible(current,html);
+  const hidden=!isSelected()||!moduleNavigationVisible(current,html,{role:session.user.role});
   const wasHidden=node.hidden;node.hidden=hidden;node.setAttribute('aria-hidden',String(hidden));if(hidden){reset();}else if(wasHidden)revealActive();
  }
  const observer=new MutationObserver(visibility);

@@ -1,14 +1,14 @@
 /* Action colors also serve public auth and standalone dialogs before the workspace styles load. */
 :root {
- --la-graphite:linear-gradient(174deg,var(--la-primary-start,#393835),var(--la-primary-end,#191918));
- --la-commit:linear-gradient(174deg,#ce461c,#b33510);
- --la-button-shadow:inset 0 1px 0 #ffffff24,0 1px 2px #1e1c1921,0 4px 10px #1e1c1910;
- --la-button-paper:linear-gradient(#fff,#fbfaf8);--la-button-ink:#252421;--la-button-line:#dedbd6;
- --la-button-accent:#ac3d15;
+ --la-graphite:linear-gradient(174deg,var(--la-primary-start,#36383d),var(--la-primary-end,#18191d));
+ --la-commit:linear-gradient(174deg,#087761,#045442);--la-commit-line:#045442;
+ --la-button-shadow:inset 0 1px 0 #ffffff24,0 1px 2px #0f182721,0 4px 10px #0f182710;
+ --la-button-paper:linear-gradient(#fff,#f5f7f9);--la-button-ink:#202329;--la-button-line:#d4dae2;
+ --la-button-accent:#056552;
 }
 html[data-theme="night"] {
- --la-button-paper:linear-gradient(#323232,#262625);--la-button-ink:#faf9f6;--la-button-line:#50504e;
- --la-button-accent:#ffad88;
+ --la-button-paper:linear-gradient(#343940,#23272e);--la-button-ink:#f7fafc;--la-button-line:#59626e;
+ --la-button-accent:#7eeace;
 }
 
 /* A single row of native controls on every private workspace. */
@@ -213,7 +213,7 @@ html[data-theme="night"] {
 :root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button){
  border-radius:9999px!important;background:var(--la-graphite)!important;color:#fff!important;border-width:1px;box-shadow:var(--la-button-shadow);
 }
-:root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button):hover:not(:disabled){background:var(--la-primary-end,#191918)!important}
+:root:not(:has([data-ui-system])) [data-campus-shell]:not(:has([data-campus-world])) :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button):hover:not(:disabled){background:var(--la-primary-end,#18191d)!important}
 :root:not(:has([data-ui-system])) [data-campus-shell] :is(.btn,.btn-primary,.btn-secondary,.btn-ghost,.btn-gold,.btn-gold-solid,.typing-icon-button) :is(span,small,strong){color:inherit!important}
 [data-campus-shell] .typing-presets button{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:rgb(var(--ink-500))}
 [data-campus-shell] .typing-presets button[aria-checked="true"]{color:rgb(var(--ink-900));text-decoration:underline;text-decoration-color:rgb(var(--accent));text-underline-offset:8px;text-decoration-thickness:2px}

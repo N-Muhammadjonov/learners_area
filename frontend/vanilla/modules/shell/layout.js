@@ -59,7 +59,7 @@ export function focusFrame(context,staging){
  return frame;
 }
 
-/** Persistent controls and Dock; Management keeps its existing cards. */
+/** The staff rail lives outside the changing view, including its loading frame. */
 export function createShell(context){
  const {signal}=context;
  if(context.session.diagnostics||rootDiagnosticsEnabled())void enableDiagnostics(signal,{shell:true});
@@ -78,13 +78,37 @@ export function createShell(context){
  host.prepend(el('div',{class:'la-tutor-sky','aria-hidden':'true'}),navigation.panel);host.append(navigation.dock,navigation.backdrop);
  if(utilities&&ring)host.append(utilities.node,ring.node);
  const season=bindSeasons(context,host);
+ let management,railController;
+ function leaveManagement(){
+  if(!management)return;
+  railController.abort();
+  outlet.replaceChildren(transition.node);
+  management=null;
+ }
+ signal.addEventListener('abort',()=>railController?.abort(),{once:true});
+ function updateRail(url,frame){
+  if(!frame){leaveManagement();return;}
+  if(management){management.update(url);return;}
+  railController=new AbortController();
+  management=frame({...context,url,signal:railController.signal},transition.node);
+  outlet.replaceChildren(management.space);
+  if(window.ResizeObserver){
+   // Header height changes with locale, zoom and long page titles.
+   const panel=management.space;
+   const size=new window.ResizeObserver(([entry])=>{
+    panel.style.setProperty('--mw-viewport',entry.contentRect.height+'px');
+   });
+   size.observe(main);
+   railController.signal.addEventListener('abort',()=>size.disconnect(),{once:true});
+  }
+ }
  function skill(url){season(url);host.dataset.workspaceSkill=url.pathname.split('/')[2]||'general';}
- function update(url,user,state){skill(url);host.style.setProperty('--workspace-accent',workspaceAccent(url));chrome.update(url);sections.update(url);if(state)pref.updateState?.(state);if(user)profile.update(user);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);}
+ function update(url,user,state,frame){updateRail(url,frame);skill(url);host.style.setProperty('--workspace-accent',workspaceAccent(url));chrome.update(url);sections.update(url);if(state)pref.updateState?.(state);if(user)profile.update(user);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);}
  let stopPending=()=>{};
  function end(committed=false){stopPending(committed===true);transition.end();}
  signal.addEventListener('abort',()=>stopPending(),{once:true});
- modulePrewarm({root:host,routes,signal});navigationIntent({root:host,signal});update(context.url);
- return {host,outlet:transition.content,main,sidebar:navigation.scroll,attachModuleHeader:sections.attach,preferenceFocus:()=>pref.preferenceFocus?.(),update,updateLocation(url){skill(url);chrome.update(url);sections.updateLocation(url);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);},
+ modulePrewarm({root:host,routes,signal});navigationIntent({root:host,signal});update(context.url,null,null,context.managementFrame);
+ return {host,outlet:transition.content,main,sidebar:navigation.scroll,attachModuleHeader:sections.attach,preferenceFocus:()=>pref.preferenceFocus?.(),update,updateLocation(url){management?.update(url);skill(url);chrome.update(url);sections.updateLocation(url);profile.close();search.close(false);utilities?.update(url);navigation.update(url);ring?.update(url);},
   begin:(url,flight,source)=>{end();profile.close();search.close(false);
    const anchor=source?.isConnected?source:null;const stop=beginLinkPending(anchor,flight);
    const restore=()=>{stop();flight.removeEventListener('abort',restore);stopPending=()=>{};};

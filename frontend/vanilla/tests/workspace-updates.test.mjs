@@ -166,3 +166,25 @@ test('the plan meter and weekday links follow projected dates, including skipped
   }finally{a.dispose();}
  }
 });
+
+test('winter flakes start outside the active rail and follow width changes',async()=>{
+ const h=setup({role:'owner',path:'/app/management'});
+ try{
+  const {root}=h.ctx;
+  root.innerHTML='<aside data-module-sidebar hidden></aside><main data-shell-main><aside class="mw-rail"></aside></main>';
+  const rail=h.q('.mw-rail'),study=h.q('[data-module-sidebar]');
+  let right=246;
+  rail.getBoundingClientRect=()=>({right});
+  h.stub({'/api/workspace/season':{season:'winter'}});
+  const update=bindSeasons(h.ctx,root);
+  update(h.ctx.url);await tick();
+  assert.equal(h.q('.la-weather').style.left,'246px');
+  right=94;
+  window.dispatchEvent(new window.Event('resize'));
+  assert.equal(h.q('.la-weather').style.left,'94px');
+  rail.remove();study.hidden=false;
+  study.getBoundingClientRect=()=>({right:192.3});
+  update(url('reading'));
+  assert.equal(h.q('.la-weather').style.left,'193px');
+ }finally{h.dispose();}
+});

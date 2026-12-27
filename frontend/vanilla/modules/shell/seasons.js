@@ -71,9 +71,30 @@ export function bindSeasons(ctx,host){
  let enabled=false,value='off',checked=0,busy=false;
  const root=document.documentElement;
  const activeWork='[data-exam-editor],[data-exam-timer],[data-exam-submit],[data-article-exercise],[data-question-recorder],[data-writing-source-practice],[data-grammar-book-exercise],[data-grammar-skill-exercise],[data-lesson-quiz],[data-active-quiz],[data-retention-session-region],[data-reading-full-focus],[data-listening-cd-exam]';
+ // Keep snowfall outside the actual rail, including the icon-only transition
+ // and centered wide layouts. Read geometry on size changes, never per flake.
+ const study=host.querySelector('[data-module-sidebar]');
+ let rail;
+ function clearRail(){
+  const layer=host.querySelector('.la-weather');
+  if(!layer||host.dataset.season!=='winter')return;
+  const right=Math.max(study?.getBoundingClientRect().right||0,rail?.getBoundingClientRect().right||0);
+  layer.style.left=Math.ceil(right)+'px';
+ }
+ const sizes=window.ResizeObserver?new window.ResizeObserver(clearRail):null;
+ if(study)sizes?.observe(study);
+ window.addEventListener('resize',clearRail,{signal});
+ signal.addEventListener('abort',()=>sizes?.disconnect(),{once:true});
  function paint(){
   const browsing=enabled&&value!=='off'&&root.dataset.studyFocus!=='on'&&root.dataset.retentionFocus!=='on'&&!host.querySelector(activeWork);
   decorate(host,browsing?value:'off');
+  const next=host.querySelector('.mw-rail');
+  if(next!==rail){
+   if(rail)sizes?.unobserve(rail);
+   rail=next;
+   if(rail)sizes?.observe(rail);
+  }
+  clearRail();
  }
  // Some catalogue pages start a practice session without changing their URL.
  const watcher=new window.MutationObserver(changes=>{

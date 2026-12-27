@@ -13,6 +13,7 @@ import {watchStudyTime} from './study-time.js';
 import {learningMotion} from '../modules/riwi/motion.js';
 import {dailyReward} from '../modules/shared/daily-reward.js';
 import {moduleLayout} from '../modules/shell/module-layout.js';
+import {staffWorkspace} from '../modules/shell/dock.js';
 import {createShell,focusFrame} from '../modules/shell/layout.js';
 /** Shell and authority are separate lifetimes: focus routes retain the access gate. */
 export function createWorkspace(root){let pendingScroll,lastPresentation;let shell,shellController,session,key,locationKey,authorityController,authorityKey,release;const scroll=new Map();
@@ -51,7 +52,10 @@ export function createWorkspace(root){let pendingScroll,lastPresentation;let she
   // remounted active exams in every other tab, interrupting media and inputs.
   // Login, logout and profile mutations already publish their explicit hints;
   // the unchanged authority watcher still handles revocation and expiry.
-  privateScope.setScope(session.user.id);return {dict,locale,session,invalidateSession:()=>{session=null;}};
+  const managementFrame=context.route?.layout!=='focus'&&staffWorkspace(url,session.user.role)
+   ?(await import('../modules/staff-final30/management-workspace.js')).createManagementFrame:undefined;
+  if(signal.aborted)return {};
+  privateScope.setScope(session.user.id);return {dict,locale,session,managementFrame,invalidateSession:()=>{session=null;}};
  }
  function ensureAuthority(context){const current=context.session;if(!current)return;const next=current.user.id+':'+current.user.role+':'+current.user.accountStatus+':'+current.expiresAt;
   if(authorityKey===next)return;const wasHeld=root.hasAttribute('data-riwi-entry-pending');closeAuthority();if(wasHeld)concealEntry();authorityController=new AbortController();authorityKey=next;const persistent={...context,signal:authorityController.signal,scope:privateScope,refresh:()=>{invalidate();return context.refresh();}};
@@ -75,10 +79,10 @@ export function createWorkspace(root){let pendingScroll,lastPresentation;let she
   if(!protectedRoute){closeShell();closeAuthority();session=null;privateScope.setScope(null);scroll.clear();root.replaceChildren(...staging.childNodes);return;}
   ensureAuthority(context);const showingIntro=showCompanion?.(ordinary,homeEntry(url));if(!showingIntro&&!document.querySelector('[data-riwi-scene="welcome"]'))revealEntry();rewards?.update(context,{ordinary});if(context.session.diagnostics)void enableDiagnostics(context.signal);
   if(!ordinary){closeShell();const frame=context.route?.layout==='focus'?focusFrame(context,staging):staging;root.replaceChildren(...(frame===staging?staging.childNodes:[frame]));return;}
-  const nextKey=context.session.user.id+':'+context.session.user.role+':'+context.locale;
+  const nextKey=context.session.user.id+':'+context.session.user.role+':'+context.locale+':'+context.session.academyEnabled;
   const priorScroll=pendingScroll??shell?.main.scrollTop??0;pendingScroll=undefined;shell?.end(true);
   if(shell&&locationKey)scroll.set(locationKey,priorScroll);while(scroll.size>40)scroll.delete(scroll.keys().next().value);
-  if(!shell||nextKey!==key){const sidebarScroll=shell?.sidebar.scrollTop??0,focusIntent=shell?.preferenceFocus?.(),restoreLocaleFocus=!!shell?.host.contains(document.activeElement)&&document.activeElement.matches('[data-locale-switcher] button[lang]')||focusIntent?.locale===context.locale&&focusIntent?.path===url.pathname+url.search;closeShell();shellController=new AbortController();shell=createShell({...context,signal:shellController.signal,refresh:()=>{invalidate();return context.refresh();}});key=nextKey;root.replaceChildren(shell.host);shell.sidebar.scrollTop=sidebarScroll;if(restoreLocaleFocus)shell.host.querySelector('button[lang="'+context.locale+'"]')?.focus({preventScroll:true});}else shell.update(url,context.session.user,context.state);
+  if(!shell||nextKey!==key){const sidebarScroll=shell?.sidebar.scrollTop??0,focusIntent=shell?.preferenceFocus?.(),restoreLocaleFocus=!!shell?.host.contains(document.activeElement)&&document.activeElement.matches('[data-locale-switcher] button[lang]')||focusIntent?.locale===context.locale&&focusIntent?.path===url.pathname+url.search;closeShell();shellController=new AbortController();shell=createShell({...context,signal:shellController.signal,refresh:()=>{invalidate();return context.refresh();}});key=nextKey;root.replaceChildren(shell.host);shell.sidebar.scrollTop=sidebarScroll;if(restoreLocaleFocus)shell.host.querySelector('button[lang="'+context.locale+'"]')?.focus({preventScroll:true});}else shell.update(url,context.session.user,context.state,context.managementFrame);
   shell.outlet.replaceChildren(moduleLayout(context,[...staging.childNodes]));shell.attachModuleHeader?.(shell.outlet);locationKey=(context.historyKey??'')+url.pathname+url.search;const saved=context.preserveScroll?priorScroll:scroll.get(locationKey)??0;const target=shell.main;
   // Restoring scrollTop forces a synchronous layout of the content inserted above, so the
   // write is skipped when neither the outgoing page nor this destination is scrolled, and

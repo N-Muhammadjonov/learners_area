@@ -16,7 +16,9 @@ export function companion({entry=false,live=false}={}){
   motion.srcset='/images/riwi/idle-motion.webp';
   // Put both candidates in the picture before the browser picks a resource.
   const hd=document.createElement('source');
-  hd.media=motion.media;
+  // Both placements fit within 220 CSS pixels. Keep the 1080px decoder
+  // for very high-density displays and use the 640px loop elsewhere.
+  hd.media=motion.media+' and (min-resolution: 3.5dppx)';
   hd.type='image/avif';
   hd.srcset='/images/riwi/idle-motion.avif';
   picture.append(hd,motion,image);

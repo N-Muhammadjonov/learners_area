@@ -45,7 +45,7 @@
  padding:9px 12px;font:inherit;font-size:14px;box-shadow:inset 0 1px 2px #12286006;min-width:0;max-width:100%;width:100%;
 }
 .fn-check{cursor:pointer;gap:7px}
-.fn-check input{accent-color:#bd4018;width:17px;height:17px;flex:none}
+.fn-check input{accent-color:var(--la-button-accent);width:17px;height:17px;flex:none}
 .fn-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .fn-metric,.fn-table,.fn-panel,.fn-tabs,.fn-empty,.fn-account,.fn-pending{
  border:1px solid var(--fn-line);border-radius:18px;box-shadow:var(--fn-shadow);background:var(--fn-paper);
@@ -94,7 +94,7 @@
 .fn-person{text-align:left;gap:11px}
 .fn-person>div{min-width:0;overflow-wrap:anywhere}
 .fn-name{border-radius:10px;max-width:100%}
-.fn-avatar{--tone:#d9622f;font-size:12px;color:var(--fn-accent);border:none}
+.fn-avatar{--tone:#07816a;font-size:12px;color:var(--fn-accent);border:none}
 .fn-debts .fn-avatar{--tone:#ff3d6f;color:var(--fn-red)}
 .fn-badge{font-size:12px;font-weight:550;border-radius:14px;padding:5px 9px;margin:2px 2px 2px 0}
 .fn-ok{background:color-mix(in srgb,#08cb89 12%,var(--fn-paper));color:var(--fn-green)}
@@ -328,7 +328,7 @@ html[data-theme] #root [data-shell-main] [data-academy-finance] .fn-dialog texta
 .mw-space .fn-table .fn-actions .fn-button:last-child:not(:only-child),
 .mw-space .fn-expense-tools>.fn-primary,
 .mw-space .fn-dialog button.fn-primary[type=submit]:not([data-task-state]){
- color:white;background:var(--la-commit);border-color:#a93713;box-shadow:var(--la-button-shadow)
+ color:white;background:var(--la-commit);border-color:var(--la-commit-line);box-shadow:var(--la-button-shadow)
 }
 .mw-space .fn-heading .fn-button:not(.fn-primary),.mw-space .fn-dialog .fn-button:not(.fn-primary),
 .mw-space .fn-row .fn-actions [data-riwi-draft]{border-color:var(--la-button-line)}

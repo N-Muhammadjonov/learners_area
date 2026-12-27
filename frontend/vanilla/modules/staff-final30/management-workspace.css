@@ -1,16 +1,12 @@
-/* The management hub and its finance register share a quiet, opaque surface.
-   Keep the existing shell, preferences, profile, keyboard search and back policy. */
-[data-shell]:has(.mw-space),.mw-space{
- --mw-bg:#f5f5f6;--mw-soft:#f7f7f7;--mw-ink:#202022;--mw-sub:#606169;--mw-line:#e5e5e7;
- --mw-paper:#fff;--mw-accent:var(--la-button-accent);--mw-grad:var(--la-graphite);
- --mw-shadow:0 2px 3px #0e275904,0 5px 20px #182d6107;
+/* Use the shared Tutor sky and header. Keep dense registers on readable surfaces. */
+.mw-space{
+ --mw-soft:#f1f6fc;--mw-ink:var(--tutor-ink,#11294b);--mw-sub:#455c77;--mw-line:#d1deeb;
+ --mw-paper:#fdfefe;--mw-accent:var(--la-button-accent);--mw-grad:var(--la-graphite);
+ --mw-shadow:var(--tutor-depth,0 5px 20px #182d6112);
 }
-[data-theme=night] :is([data-shell]:has(.mw-space),.mw-space){
- --mw-bg:#121213;--mw-ink:#f8f8f7;--mw-sub:#bcbcbe;--mw-line:#38383b;--mw-soft:#2b2b2d;
- --mw-paper:#1e1e20;--mw-shadow:0 4px 18px #02061122;
-}
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-dock-workspace] [data-shell-main]{
- background:radial-gradient(80% 58% at 30% 0%,color-mix(in srgb,var(--mw-accent) 5%,transparent),transparent),var(--mw-bg)!important;
+[data-theme=night] .mw-space{
+ --mw-ink:var(--tutor-ink,#f8fcff);--mw-sub:#bfd0ea;--mw-line:#334965;--mw-soft:#1b304d;
+ --mw-paper:#101e37;--mw-shadow:var(--tutor-depth,0 4px 18px #02061122);
 }
 #root [data-shell-main]:has(.mw-space)>div:first-child{
  max-width:1680px!important;padding:18px max(20px,env(safe-area-inset-right)) 44px max(20px,env(safe-area-inset-left))!important;
@@ -23,7 +19,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-do
 .mw-space :is(a,button,summary,input):focus-visible{outline:3px solid var(--mw-accent);outline-offset:2px}
 .mw-rail{position:sticky;top:16px;min-width:0}
 .mw-menu{padding:13px;display:flex;flex-direction:column;gap:15px;border:1px solid var(--mw-line);border-radius:22px;
- background:var(--mw-paper);box-shadow:var(--mw-shadow);height:calc(100dvh - 114px);min-height:320px}
+ background:var(--mw-paper);box-shadow:var(--mw-shadow);height:calc(var(--mw-viewport,100dvh - 78px) - 36px);min-height:280px}
 .mw-brand,.mw-brand-row,.mw-entry,.mw-group>summary,.mw-find,.mw-title,.mw-refresh,.mw-mobile,.mw-quick,.mw-trigger,.mw-queue-name,.mw-destination small,.mw-day [data-academy-ai]>summary{display:flex;align-items:center}
 .mw-brand{width:100%;gap:6px;color:var(--mw-ink);padding:5px 0}
 .mw-brand img{width:46px;height:46px;object-fit:contain}
@@ -39,7 +35,7 @@ html[data-theme] #root [data-shell-main] .mw-find input[type=search]{color:var(-
  line-height:1.35;letter-spacing:-.1px;border-radius:11px;padding:9px 11px;list-style:none;overflow-wrap:anywhere;margin-bottom:3px}
 .mw-group>summary>svg{margin-left:auto;width:15px;height:15px;flex:none}
 .mw-group[open]>summary>svg{transform:rotate(180deg)}
-.mw-group[open]>summary,.mw-group>summary:hover,.mw-entry:hover{color:var(--mw-accent);background:var(--mw-soft)}
+.mw-group>summary:hover,.mw-entry:hover{color:var(--mw-accent);background:var(--mw-soft)}
 html[data-theme] #root .mw-menu a[aria-current=page]{color:white;background:var(--mw-grad);box-shadow:0 4px 10px #26211e29;font-weight:650}
 .mw-mark{display:grid;place-items:center;font-size:19px;color:inherit}
 .mw-mark svg{height:19px;width:19px}
@@ -65,7 +61,7 @@ html[data-theme] #root .mw-menu a[aria-current=page]{color:white;background:var(
 .mw-queues{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:15px;align-items:start}
 .mw-queue,.mw-setting,.mw-day :is([data-page-guide],[data-academy-ai]),.mw-chart :is(.fn-trend,.fn-mix){
  border-radius:18px;border:1px solid var(--mw-line);background:var(--mw-paper);box-shadow:var(--mw-shadow);color:var(--mw-ink)}
-.mw-queue{--tint:#c44318;--tail:#fc8956;overflow:hidden;position:relative}
+.mw-queue{--tint:#007c67;--tail:#59dabe;overflow:hidden;position:relative}
 .mw-queue:before{position:absolute;content:'';inset:0 0 auto;height:3px;background:linear-gradient(95deg,var(--tint),var(--tail))}
 #today-balances{--tint:#f02055;--tail:#ff8c2c}
 #today-attendance{--tint:#8150ef;--tail:#b15cff}
@@ -143,24 +139,6 @@ html[data-theme] #root .mw-menu a[aria-current=page]{color:white;background:var(
  .mw-day [data-academy-ai]>summary strong{font-size:12px;padding:10px}
  .mw-space .fn-columns{gap:2px}
 }
-/* Match the shared controls to this workspace without changing their behavior. */
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-workspace-header]{
- --tutor-ink:var(--mw-ink);--tutor-frost:var(--mw-soft);--tutor-depth:none;--tutor-edge:var(--mw-line);
- --tutor-selected:var(--mw-grad);--tutor-selected-ink:white;--tutor-fill:var(--mw-soft);
- background:var(--mw-paper)!important;color:var(--mw-ink)!important;box-shadow:0 1px 0 var(--mw-line)!important;
-}
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-workspace-header] [data-shell-topbar].native-topbar{
- --la-topbar-control-bg:var(--mw-soft);--la-topbar-control-border:var(--mw-line);--la-topbar-text:var(--mw-ink);--la-topbar-gradient:var(--mw-grad);
- background:transparent!important;color:var(--mw-ink)!important;border-color:transparent!important;box-shadow:none!important
-}
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-shell-topbar] :is([data-campus-module-name],.native-module-title,[data-global-search-field],[data-campus-back-link],input){
- color:var(--mw-ink)!important;text-shadow:none!important
-}
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-shell-topbar] :is([data-global-search-field],[data-campus-back-link]){
- background:var(--mw-soft)!important;border:1px solid var(--mw-line)!important;border-radius:13px!important;box-shadow:none!important
-}
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-workspace-header] [data-shell-topbar].native-topbar [data-locale-switcher] button[aria-pressed=true]{color:white!important}
-html[data-theme] #root [data-ui-system][data-dock-shell]:has(.mw-space) [data-global-search-field] input::placeholder{color:var(--mw-sub)!important}
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-space .mw-menu .mw-entry{
  background:transparent;box-shadow:none;border:0;border-radius:11px;color:var(--mw-sub)
 }
@@ -168,7 +146,7 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-s
  color:var(--mw-accent);background:var(--mw-soft)
 }
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-space .mw-menu a.mw-entry[aria-current=page]{
- color:white;background:var(--mw-grad);box-shadow:inset 0 0 0 1px #ffffff26,0 3px 8px #26211e29
+ color:white;background:var(--mw-grad);box-shadow:inset 3px 0 #4be2b6,inset 0 0 0 1px #ffffff26,0 3px 8px #12202d29
 }
 .mw-space [data-academy-finance] .fn-top{display:none}
 #root [data-shell-main] .mw-space .fn-chips button.fn-button[aria-pressed=true]{background:var(--mw-grad)!important;border-color:transparent!important;color:white!important;box-shadow:none!important}
@@ -180,6 +158,16 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-s
 
 .mw-space{transition:grid-template-columns var(--la-transition)}
 .mw-menu{overflow:hidden}
+.mw-rail .mw-menu-list{min-height:0}
+.mw-rail :is(.mw-brand-row,.mw-find,.mw-return){flex:none}
+@media(min-width:1180px) and (max-height:560px){
+ .mw-rail .mw-menu{gap:7px;padding-block:8px}
+ .mw-rail .mw-brand small{display:none}
+}
+.mw-rail .mw-menu,.mw-space .mw-queue,.mw-space .mw-chart :is(.fn-trend,.fn-mix){
+ background:color-mix(in srgb,var(--mw-paper) 91%,transparent);border-color:var(--tutor-edge,var(--mw-line))
+}
+.mw-group:has([aria-current=page])>summary{color:var(--mw-accent);background:var(--mw-soft);font-weight:650}
 .mw-rail .mw-brand{min-width:0}
 .mw-rail .mw-brand img{width:36px;height:36px}
 .mw-rail .mw-brand b{font-size:15px;white-space:nowrap}

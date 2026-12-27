@@ -77,15 +77,16 @@ test('articulated animation is transparent, high-density and multi-frame within 
   if(name==='ANMF')delays.push(raw.readUIntLE(offset+20,3));
   offset+=8+size+(size%2);
  }
- assert(delays.length>=70,'Keep the hand wave and both tosses');
+ assert.equal(delays.length,88,'WebP retains every HD pose, including the catches');
  checkTiming(delays);
 });
 
 function checkTiming(delays){
  const duration=delays.reduce((sum,ms)=>sum+ms,0);
- assert(duration>=5350&&duration<=5500,'Preserve the full wave and two quick catches');
- assert(delays.slice(0,16).every(ms=>ms>=82&&ms<=84),'The greeting stays at 12 fps');
- // Two unbroken flights, separated by a relaxed hold. WebP coalesces still frames.
+ assert.equal(duration,4346,'The full greeting and both quick catches are synchronized');
+ assert(delays.every(ms=>ms>=32&&ms<=66),'No long holds or zero-duration poses');
+ assert(delays.slice(0,28).every(ms=>ms===66),'The greeting stays at 15 fps');
+ // Two unbroken flights, separated by the catch and handover.
  const flights=[];
  let airborne=false;
  for(const ms of delays){
@@ -96,7 +97,7 @@ function checkTiming(delays){
   airborne=ms<36;
  }
  assert.equal(flights.length,2);
- assert(flights.every(ms=>ms>=400&&ms<=430));
+ assert.deepEqual(flights,[416,416]);
 }
 
 test('the 1080px companion is an alpha AVIF sequence smaller than the WebP fallback',async()=>{

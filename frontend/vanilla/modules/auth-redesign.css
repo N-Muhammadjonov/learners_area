@@ -14,7 +14,7 @@
 #root .la-auth-redesign .la-auth-card a:not(.btn-primary){color:#8ce5e8!important;text-underline-offset:3px}
 #root .la-auth-redesign .la-auth-card :is(input,textarea,select){background:#102747!important;color:#fff!important;border:1px solid #7295ba!important;border-radius:12px!important}
 #root .la-auth-redesign .la-auth-card :is(button,.btn-primary,.btn-secondary){min-height:47px;border-radius:999px!important}
-#root .la-auth-redesign .la-auth-card :is(.btn-primary,.btn-secondary,button[type=submit],[data-telegram-login]){background:var(--la-commit)!important;color:white!important;border:1px solid #ad3915!important;font-weight:700;box-shadow:var(--la-button-shadow)}
+#root .la-auth-redesign .la-auth-card :is(.btn-primary,.btn-secondary,button[type=submit],[data-telegram-login]){background:var(--la-commit)!important;color:white!important;border:1px solid var(--la-commit-line)!important;font-weight:700;box-shadow:var(--la-button-shadow)}
 #root .la-auth-redesign .la-auth-footer{font-size:15px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:29px;color:#f3eee5!important;text-align:center}
 #root .la-auth-redesign .la-auth-footer>a{color:#f3eee5!important;border-radius:999px!important;background:transparent!important;border:2px solid #32decf!important;padding:10px 23px!important;min-height:47px;font-weight:650}
 #root .la-auth-redesign [data-auth-controls]{position:absolute;inset:0 0 auto;z-index:7;justify-content:flex-end;pointer-events:none}
