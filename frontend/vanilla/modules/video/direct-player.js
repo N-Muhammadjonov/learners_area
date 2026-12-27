@@ -10,7 +10,7 @@ export function createDirectPlayer({src,captions,title,labels,onTime,onPlay,onEn
  if(captions)video.append(el('track',{kind:'captions',src:captions,srclang:'en',label:'English',default:''}));
  const error=el('p',{role:'alert',class:'bg-warn-50 px-3 py-2 text-sm text-warn-800'},labels.error);
  error.hidden=true;
- const playButton=el('button',{type:'button',class:'btn-ghost btn-sm'});
+ const playButton=el('button',{type:'button','data-action-tone':'audio',class:'btn-ghost btn-sm'});
  const time=el('span',{class:'font-mono text-xs tabular-nums'});
  const seek=el('input',{type:'range','aria-label':labels.seek,min:0,max:1,step:1,value:0,class:'flex-1'});
  const ccButton=captions?el('button',{type:'button',class:'btn-ghost btn-sm'}):null;

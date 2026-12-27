@@ -236,11 +236,7 @@ html.still .glint{display:none}/* Reserve the optical rim for the main level che
  position:absolute;content:"";inset:0;z-index:2;
  padding:var(--edge);border-radius:inherit;pointer-events:none;
  background:conic-gradient(from calc(var(--spin) + var(--edge-tap,0rad)),
-   #fff 0deg,#fff4ca 14deg,#f59b4f 24deg,#54332f 32deg,#101424 47deg,
-   #241382 64deg,#4440fc 78deg,#2f7cff 87deg,#5afce9 100deg,#f7e49f 107deg,
-   #fb7e63 115deg,#b79afe 132deg,#e9f7ff 155deg,#ffffff 182deg,#fbfaf1 196deg,
-   #ffa654 210deg,#313141 225deg,#101527 244deg,#3127a7 256deg,#5568ff 267deg,
-   #6edaff 276deg,#ecffdd 283deg,#d6833d 293deg,#5e525c 313deg,#fff4e1 345deg,#fff 360deg);
+   var(--action-rim,#69e9ff,#fff,#81a2ff,#d29aff,#fff,#69e9ff));
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
  -webkit-mask-composite:xor;mask-composite:exclude;
@@ -1608,7 +1604,7 @@ html:not(.still,.hidden-tab) .onstage .waypoint:after{animation:beacon 2.4s infi
 #days .planExtras:empty{display:none}
 .practiceFocus{font:420 14px/1.46 Geist;color:#c4d7ee;margin:0 0 14px}
 #days .record button[data-phase],button[data-phase]{color:white;isolation:isolate}
-button[data-phase] .liquid{background:linear-gradient(95deg,#a83124,#c84024);border-right:2px solid #ffd29f}
+button[data-phase] .liquid{background:linear-gradient(95deg,#16456b,#155d7d);border-right:2px solid #7df9ee}
 button[data-phase=ready] .liquid{background:#115945;border:none}
 button[data-phase=fail] .liquid{background:#912715;border:none}
 button[data-phase=ready] .icon path{stroke-dasharray:34;animation:tickIn .45s both}

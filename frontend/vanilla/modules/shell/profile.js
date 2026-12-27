@@ -1,3 +1,4 @@
+import {upgradeItem} from '../shared/pricing.js';
 import {logoutControl} from '../shared/confirm-action.js';
 import {el,listen} from '../../js/dom.js';
 import {IconChevronDown,IconUser,IconSettings} from '../../js/generated/icons.js';
@@ -6,6 +7,10 @@ export function profileMenu(context){const {session,dict,signal}=context;let use
  const menu=el('div',{role:'menu','data-profile-menu':'',class:'absolute right-0 top-[calc(100%+0.5rem)] w-60 overflow-y-auto rounded-[14px] border border-ink-100 bg-paper-raised shadow-raised',style:{zIndex:'var(--z-dropdown)'}}),items=el('div',{class:'p-1.5'});menu.append(el('div',{class:'border-b border-ink-100 px-3.5 py-3'},el('p',{class:'break-words text-[0.9375rem] font-medium text-ink-900'},user.name),user.email?el('p',{class:'break-words text-[0.8125rem] text-ink-300'},user.email):null,el('p',{class:'mt-1.5 inline-flex rounded-full border border-gold/45 px-2 py-0.5 text-[0.75rem] font-medium text-ink-700'},dict.roles[user.role])),items);
  const cls='flex min-h-[44px] items-center gap-2.5 rounded-[10px] px-2.5 text-[0.9375rem] text-ink-700 transition-colors hover:bg-paper-sunken hover:text-ink-900';
  if(user.role!=='branch_admin')for(const [href,label,icon] of [['/app/profile',dict.nav.profile],['/app/profile?edit=name',dict.profile.editName,IconUser],...(['owner','admin','teacher'].includes(user.role)?[['/app/management',dict.shell.switchToManagement,IconSettings]]:[])]){const a=el('a',{href,role:'menuitem',class:cls},icon?icon({className:'text-[18px] text-ink-300'}):null,label);if(href==='/app/profile?edit=name')a.setAttribute('data-profile-menu-edit-name','');listen(a,'click',()=>hide(),signal);items.append(a);}
+ if(user.role==='student'){
+  const upgrade=upgradeItem(context,hide,trigger);
+  if(upgrade)items.append(upgrade);
+ }
  items.append(logoutControl(context,{label:dict.nav.logout,triggerRole:'menuitem',triggerClassName:'flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[0.9375rem] text-ink-700 transition-colors hover:bg-paper-sunken hover:text-ink-900'}));
  function renderAvatar(){avatar.replaceChildren();if(photo){const currentVersion=version;const img=el('img',{src:`/api/profile/photo/${encodeURIComponent(user.id)}?variant=avatar&v=${version}`,alt:'',width:32,height:32,class:'h-full w-full object-cover'});listen(img,'error',()=>{if(currentVersion!==version||!avatar.contains(img))return;photo=false;renderAvatar();},signal);avatar.append(img);}else avatar.textContent=user.name.charAt(0).toUpperCase();}
  function fitMenu(){

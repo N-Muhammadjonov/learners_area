@@ -68,9 +68,9 @@ export function localAnswerRecorder(context,{id,part,lock,answerSeconds,fromPlan
  function setBusy(v){if(busy!==v){busy=v;lock(id,v);}}
  function render(){if(signal.aborted)return;actions.replaceChildren();
   const b=(label,fn,cls='btn-secondary',attrs={})=>{const x=el('button',{type:'button',class:cls+' min-h-11',...attrs},label);listen(x,'click',fn,signal);actions.append(x);return x;};
-  if(phase==='idle')b('● '+(media?t.recordAgain:t.record),()=>{if(part==='part2'){phase='preparing';prepStart=Date.now();setBusy(true);startClock();render();}else void start();},'btn-secondary',{disabled:lock(id,'isLocked')?'':null});
-  if(phase==='preparing'){actions.append(el('span',{role:'status','data-prep-count':''},`${t.prepare} ${duration(Math.max(0,60000-(Date.now()-prepStart)))}`));b(`${t.talk} 2:00`,()=>void start(),'btn-primary');b(t.cancel,()=>{clear();phase='idle';setBusy(false);render();});}
-  if(phase==='recording'){actions.append(el('span',{role:'status','data-record-count':''},`${duration(Date.now()-started)} / ${duration(limit*1000)}`));b('■ '+t.stop,()=>void stop(),'btn-primary');}
+  if(phase==='idle')b('● '+(media?t.recordAgain:t.record),()=>{if(part==='part2'){phase='preparing';prepStart=Date.now();setBusy(true);startClock();render();}else void start();},'btn-secondary',{'data-action-tone':'audio',disabled:lock(id,'isLocked')?'':null});
+  if(phase==='preparing'){actions.append(el('span',{role:'status','data-prep-count':''},`${t.prepare} ${duration(Math.max(0,60000-(Date.now()-prepStart)))}`));b(`${t.talk} 2:00`,()=>void start(),'btn-primary',{'data-action-tone':'audio'});b(t.cancel,()=>{clear();phase='idle';setBusy(false);render();});}
+  if(phase==='recording'){actions.append(el('span',{role:'status','data-record-count':''},`${duration(Date.now()-started)} / ${duration(limit*1000)}`));b('■ '+t.stop,()=>void stop(),'btn-primary',{'data-action-tone':'stop'});}
   if(phase==='starting'||phase==='stopping')actions.append(el('span',{role:'status'},phase==='starting'?t.openingMic:t.preparingRecording));
   if(phase==='saving')actions.append(el('span',{role:'status'},copy.submitting));
   if(phase==='idle'&&objectURL){
