@@ -129,16 +129,33 @@ test('gallery, login and Campus respect their motion settings',()=>{
  }
  for(const name of assets){
   const source=readFileSync(new URL(name,base),'utf8');
+  if(name==='modules/ascent/runtime.js'){
+   assert.match(source,/prefers-reduced-motion: reduce/);
+   assert.match(source,/motion,'change'/);
+   assert.doesNotMatch(source,/choiceSpin/);
+   assert.match(source,/const edgeSelector='\.prism, \.login'/);
+   continue;
+  }
+  if(name==='modules/ascent/stage.css'){
+   assert.match(source,/prefers-reduced-motion/);
+   assert.match(source,/\.lessonPick,\.choices button,\.options button\{transform:none/);
+   continue;
+  }
   if(name==='modules/landing-stage.css'){
    assert.match(source,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.rw>div[\s\S]*?animation:none/);
    continue;
   }
   if(name==='css/tutor-liquid.css'){
    // The shared interaction rules remain independent of OS settings.
-   // Only the new decorative wallpaper may stop under reduced motion.
+   // The ambient wallpaper and action accents respect reduced motion.
    const parsed=postcss.parse(source);
    const branches=parsed.nodes.filter(n=>n.type==='atrule'&&n.name==='media'&&n.params.includes('prefers-reduced-motion'));
-   assert.equal(branches.length,1);
+   assert.equal(branches.length,2);
+   assert.equal(branches[1].params,'(prefers-reduced-motion:reduce)');
+   assert.equal(branches[1].nodes.length,2);
+   assert.match(branches[1].nodes[0].selector,/data-dashboard-plan-open/);
+   assert.equal(branches[1].nodes[0].nodes[0].value,'none');
+   assert.match(branches[1].nodes[1].selector,/data-listening-academic-open/);
    assert.equal(branches[0].params,'(prefers-reduced-motion:reduce)');
    const wallpaper=branches[0].nodes;
    assert.equal(wallpaper.length,1);
