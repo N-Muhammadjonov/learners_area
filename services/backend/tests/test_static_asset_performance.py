@@ -139,3 +139,16 @@ def test_old_chunk_fails_after_build_replacement_and_stable_head_reports_new_rev
             assert latest.status_code==200 and not latest.content
             assert (await client.get('/assets/'+second['revision']+'/js/child.js')).status_code==200
     asyncio.run(run())
+
+
+def test_action_surfaces_still_target_descendants_after_minification():
+    from rcssmin import cssmin
+
+    root = Path(__file__).resolve().parents[3]
+    source = (root / 'frontend/vanilla/modules/shared/actions.css').read_text()
+    built = cssmin(source, keep_bang_comments=True)
+    # Losing this space turns "inside the landing" into "is the landing".
+    for host in ('[data-native-landing]', '[data-ui-system]', '.la-auth-card'):
+        selectors = re.findall(re.escape(host) + r'\s+\*?:is\(', source)
+        assert selectors, host
+        assert len(re.findall(re.escape(host) + r'\s+\*?:is\(', built)) == len(selectors), host
