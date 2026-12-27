@@ -67,7 +67,8 @@ class Conn:
         if 'WITH collections AS (' in sql:
             fields = ('cash', 'bank', 'provider', 'revenue', 'fees', 'invoiced',
                       'outstanding', 'overdue', 'advances', 'refunds', 'credited')
-            return dict.fromkeys(fields) | {'observed_at': datetime(2026, 11, 29, tzinfo=timezone.utc)}
+            counts = ('payment_count','payment_rows','charge_count','posted_count','debtor_count')
+            return dict.fromkeys(fields) | dict.fromkeys(counts, 0) | {'observed_at': datetime(2026, 11, 29, tzinfo=timezone.utc)}
         if 'WITH by_charge AS' in sql:
             return {'due':0,'overdue':0,'advance':0}
         if 'count(*) FROM issues' in sql:

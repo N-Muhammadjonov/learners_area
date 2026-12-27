@@ -11,6 +11,7 @@ TASHKENT=ZoneInfo('Asia/Tashkent')
 
 
 async def debtors(conn, *, q: str='', branch: str='', overdue_only: bool=False,
+                  group_id: UUID | None=None, owner: bool=False,
                   offset: int=0, limit: int=20, observed: datetime | None = None) -> dict:
     """Match student_position, including posted reversals and separate credit notes.
 
@@ -19,12 +20,18 @@ async def debtors(conn, *, q: str='', branch: str='', overdue_only: bool=False,
     """
     now = observed or datetime.now(timezone.utc)
     day = ledger.business_date(now)
-    rows=await conn.fetch('''WITH allocations AS MATERIALIZED(
+    # Follow the staff directory's owner-only rule for verified phone numbers.
+    contact = ('LEFT JOIN telegram_contacts tc ON tc.telegram_user_id=u.telegram_id '
+               'AND tc.phone_verified_at IS NOT NULL AND (tc.linked_user_id IS NULL OR tc.linked_user_id=u.id)'
+               if owner else 'LEFT JOIN (SELECT NULL::text AS phone_number) tc ON false')
+    rows=await conn.fetch(f'''WITH allocations AS MATERIALIZED(
         SELECT charge_id,sum(amount_minor) AS applied FROM tuition_payment_allocations GROUP BY charge_id
       ), credits AS MATERIALIZED(
         SELECT charge_id,sum(amount_minor) AS credited FROM tuition_credit_notes WHERE status='posted' GROUP BY charge_id
       ), positions AS (
         SELECT c.student_user_id,
+          sum(c.net_amount_minor-coalesce(n.credited,0))::bigint AS charged,
+          coalesce(sum(a.applied),0)::bigint AS paid,
           sum(c.net_amount_minor-coalesce(a.applied,0)-coalesce(n.credited,0)) AS due,
           sum(c.net_amount_minor-coalesce(a.applied,0)-coalesce(n.credited,0)) FILTER(WHERE c.due_date<$1) AS overdue,
           min(c.due_date) FILTER(WHERE c.status='posted' AND NOT c.is_reversal
@@ -32,21 +39,26 @@ async def debtors(conn, *, q: str='', branch: str='', overdue_only: bool=False,
         FROM tuition_charges c LEFT JOIN allocations a ON a.charge_id=c.id LEFT JOIN credits n ON n.charge_id=c.id
         WHERE c.posted_at IS NOT NULL GROUP BY c.student_user_id
       ), balances AS (
-      SELECT u.id,u.name,u.account_status,greatest(p.due,0)::bigint AS due,
+      SELECT u.id,u.name,u.account_status,p.charged,p.paid,tc.phone_number,greatest(p.due,0)::bigint AS due,
         greatest(coalesce(p.overdue,0),0)::bigint AS overdue,p.oldest_due
-      FROM users u JOIN positions p ON p.student_user_id=u.id
-      WHERE u.role='student' AND ($2='' OR u.name ILIKE '%'||$2||'%' OR u.email ILIKE '%'||$2||'%')
-        AND ($3='' OR EXISTS(SELECT 1 FROM academy_group_memberships m JOIN academy_groups g ON g.id=m.group_id
+      FROM users u JOIN positions p ON p.student_user_id=u.id {contact}
+      WHERE u.role='student' AND ($2='' OR u.name ILIKE '%'||$2||'%' OR u.email ILIKE '%'||$2||'%'
+          OR tc.phone_number ILIKE '%'||$2||'%')
+        AND (($3='' AND $7::uuid IS NULL) OR EXISTS(SELECT 1 FROM academy_group_memberships m JOIN academy_groups g ON g.id=m.group_id
              WHERE m.student_user_id=u.id AND m.status IN ('active','paused')
-               AND m.starts_on<=$1 AND (m.ends_on IS NULL OR m.ends_on>=$1) AND g.branch=$3))
+               AND m.starts_on<=$1 AND (m.ends_on IS NULL OR m.ends_on>=$1) AND ($3='' OR g.branch=$3) AND ($7 IS NULL OR g.id=$7)))
     ), filtered AS MATERIALIZED(SELECT * FROM balances WHERE due>0 AND (NOT $4 OR overdue>0))
-      SELECT b.*,t.total FROM (SELECT count(*) AS total FROM filtered)t LEFT JOIN LATERAL(
-        SELECT * FROM filtered ORDER BY oldest_due NULLS LAST,lower(name),id LIMIT $5 OFFSET $6)b ON true''',
-      day,q,branch,overdue_only,limit+1,offset)
+      SELECT b.*,t.total,ARRAY(SELECT g.name FROM academy_group_memberships m
+           JOIN academy_groups g ON g.id=m.group_id WHERE m.student_user_id=b.id AND m.status IN ('active','paused')
+             AND m.starts_on<=$1 AND (m.ends_on IS NULL OR m.ends_on>=$1) ORDER BY g.name) AS groups
+      FROM (SELECT count(*) AS total FROM filtered)t LEFT JOIN LATERAL(
+        SELECT * FROM filtered ORDER BY due DESC,lower(name),id LIMIT $5 OFFSET $6)b ON true ORDER BY b.due DESC,lower(b.name),b.id''',
+      day,q,branch,overdue_only,limit+1,offset,group_id)
     total=int(rows[0]['total']);items=[r for r in rows if r['id'] is not None]
     return {'asOf':day.isoformat(),'observedAt':now.isoformat(),'total':total,
         'items':[{'studentId':str(r['id']),'name':r['name'],'accountStatus':r['account_status'],
-                  'balanceDueMinor':r['due'],'overdueMinor':r['overdue'],
+                  'chargedMinor':r['charged'],'paidMinor':r['paid'],'groups':r['groups'],
+                  'phone':r['phone_number'],'balanceDueMinor':r['due'],'overdueMinor':r['overdue'],
                   'oldestDueDate':r['oldest_due'].isoformat() if r['oldest_due'] else None} for r in items[:limit]],
         'pagination':{'offset':offset,'limit':limit,'hasMore':len(items)>limit}}
 

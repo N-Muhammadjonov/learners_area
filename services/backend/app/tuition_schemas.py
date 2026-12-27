@@ -21,7 +21,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from .tuition_ledger import business_date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, Strict, field_validator
@@ -134,7 +134,22 @@ class DiscountCreate(RetryableDocument):
         return value
 
 
+class ExpenseCreate(RetryableDocument):
+    category: Literal['salary','rent','marketing','utilities','other']
+    businessDate: date
+    method: Literal['bank','cash']
+    amountMinor: MoneyMinor = Field(gt=0, le=9007199254740991)
+    note: str = Field(min_length=1, max_length=200)
+
+
+class BulkCharges(RetryableDocument):
+    groupId: UUID | None = None
+    dueDate: date
+    note: str | None = Field(default=None, max_length=200)
+
+
 class ChargeCreate(RetryableDocument):
+    note: str | None = Field(default=None, max_length=200)
     studentUserId: UUID
     periodKey: str
     dueDate: date

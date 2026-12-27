@@ -1,0 +1,270 @@
+/* Finance workspace only. Dialogs inherit the theme from their parent even in the top layer. */
+[data-academy-finance] {
+ --fn-ink:#14203c;--fn-sub:#5b6985;--fn-paper:#fff;--fn-line:#e0e6f1;--fn-grey:#f5f8fc;--fn-field:#fbfcff;
+ --fn-blue:#2c55e9;--fn-red:#ce1749;--fn-green:#00865e;--fn-grad:linear-gradient(113deg,#255ff1,#4936e5);
+ --fn-shadow:0 5px 20px #16346b09,0 1px 3px #102b5806;
+ color:var(--fn-ink);max-width:1260px;margin:auto;display:grid;gap:20px;grid-template-columns:minmax(0,1fr);
+ font:400 14px/1.45 var(--font-ui,system-ui),sans-serif;font-variant-numeric:tabular-nums;container-type:inline-size;
+}
+[data-theme=night] [data-academy-finance] {
+ --fn-ink:#f0f3ff;--fn-sub:#a7b5cf;--fn-paper:#121a2c;--fn-line:#2b354b;--fn-grey:#1c263a;--fn-field:#0f1728;
+ --fn-blue:#94b4ff;--fn-red:#ff8ca5;--fn-green:#53e5b6;--fn-grad:linear-gradient(113deg,#315fee,#5741e3);
+ --fn-shadow:0 4px 15px #02051124;color-scheme:dark;
+}
+[data-academy-finance] [hidden]{display:none!important}
+[data-academy-finance] :is(.fn-stack,.fn-account,.fn-register,.fn-debtors,.fn-panel[open],.fn-dialog-head) {min-width:0}
+[data-academy-finance] :is(.fn-account,.fn-notice,.fn-stack,.fn-register):empty {display:none}
+.fn-top,.fn-heading,.fn-toolbar,.fn-dates,.fn-actions,.fn-buttons,.fn-tabs,.fn-filter,.fn-filters,.fn-pager,.fn-dialog-head,
+.fn-expense-tools,.fn-person,.fn-method,.fn-split,.fn-pair,.fn-check,.fn-chips,.fn-metric-head,.fn-net,.fn-search {
+ display:flex;align-items:center;gap:10px;min-width:0
+}
+.fn-top,.fn-heading,.fn-toolbar,.fn-dialog-head,.fn-expense-tools,.fn-split,.fn-metric-head {justify-content:space-between}
+.fn-top,.fn-heading,.fn-toolbar,.fn-filters,.fn-pager,.fn-expense-tools,.fn-chips,.fn-actions {flex-wrap:wrap}
+.fn-dates,.fn-pair {align-items:flex-end}
+.fn-dates .fn-field {width:164px;font-size:11px;gap:2px}
+.fn-heading>div>span,.fn-muted,.fn-pager,.fn-net,.fn-check,.fn-dialog p,.fn-panel>div>p,.fn-tooltip{color:var(--fn-sub);font-size:13px}
+.fn-button,.fn-panel>summary,.fn-name,.fn-month{cursor:pointer}
+.fn-button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--fn-line);border-radius:12px;min-height:42px;
+ padding:9px 15px;font-weight:600;font-size:13px;color:var(--fn-ink);background:var(--fn-paper);box-shadow:var(--fn-shadow);
+ transition:box-shadow .16s,transform .16s,background-color .16s;line-height:1.3
+}
+.fn-button svg,.fn-method svg{flex:none}
+.fn-button:hover:not(:disabled),.fn-name:hover,.fn-month:hover{color:var(--fn-blue);background-color:var(--fn-grey)}
+.fn-button:active:not(:disabled){transform:scale(.98)}
+.fn-button:disabled{opacity:.55;cursor:default}
+[data-academy-finance] :is(.fn-primary,.fn-button[aria-pressed=true]){background:var(--fn-grad);border-color:transparent;color:white;box-shadow:0 4px 11px #3f4eef26}
+[data-academy-finance] :is(.fn-primary,.fn-button[aria-pressed=true]):hover{filter:brightness(1.09)}
+[data-academy-finance] :is(button,summary,a,.input):focus-visible{outline:3px solid var(--fn-blue);outline-offset:3px}
+.fn-stack,.fn-register,.fn-debtors,.fn-field,.fn-account {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.fn-field{gap:6px;font-size:13px;font-weight:550}
+.fn-field>span{color:var(--fn-sub)}
+.fn-pair .fn-field {flex:1;min-width:0}
+#root [data-academy-finance] :is(.fn-field,.fn-filters,.fn-dialog) .input {
+ display:block;min-height:44px;border-radius:11px;border:1px solid var(--fn-line);background:var(--fn-field);color:var(--fn-ink);
+ padding:9px 12px;font:inherit;font-size:14px;box-shadow:inset 0 1px 2px #12286006;min-width:0;max-width:100%;width:100%;
+}
+.fn-check{cursor:pointer;gap:7px}
+.fn-check input{accent-color:#3555ed;width:17px;height:17px;flex:none}
+.fn-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.fn-metric,.fn-table,.fn-panel,.fn-tabs,.fn-empty,.fn-account,.fn-pending{
+ border:1px solid var(--fn-line);border-radius:18px;box-shadow:var(--fn-shadow);background:var(--fn-paper);
+}
+.fn-metric{position:relative;overflow:hidden;padding:19px 21px;display:grid;gap:6px;align-content:start}
+.fn-metric:before{position:absolute;content:"";inset:0 0 auto;height:3px;background:linear-gradient(92deg,var(--tone),var(--end))}
+.fn-red{--tone:#f51d55;--end:#ff9336;--amount:var(--fn-red)}
+.fn-green{--tone:#04be82;--end:#23decd;--amount:var(--fn-green)}
+.fn-blue{--tone:#275feb;--end:#6440fd;--amount:var(--fn-ink)}
+.fn-metric-head{font-weight:550;font-size:13px;color:var(--fn-sub);margin-bottom:4px}
+.fn-metric-head span,.fn-avatar{display:grid;place-items:center;border-radius:12px;width:36px;height:36px;flex:none;
+ background:color-mix(in srgb,var(--tone) 9%,var(--fn-paper));color:var(--tone);border:1px solid color-mix(in srgb,var(--tone) 16%,transparent)}
+.fn-metric strong{font:700 clamp(18px,2.08cqw,26px)/1.3 var(--font-heading),sans-serif;letter-spacing:-.04em;color:var(--amount);overflow-wrap:anywhere}
+.fn-metric small,.fn-row small,.fn-dialog small{display:block;color:var(--fn-sub);font-size:12px;font-weight:400}
+.fn-metrics>.fn-pending,.fn-metrics>.fn-empty{grid-column:1/-1}
+.fn-tabs{border-radius:15px;gap:2px;padding:4px}
+.fn-tabs .fn-button,.fn-chips .fn-button{min-height:36px;font-size:13px;padding:7px 14px;background:transparent;box-shadow:none;border-color:transparent;border-radius:11px}
+.fn-tabs .fn-button span,.fn-badge {display:inline-block;background:var(--fn-grey);border-radius:8px;min-width:20px;
+ padding:3px 6px;font-weight:600;font-size:11px;line-height:1.2;text-align:center}
+.fn-tabs [aria-pressed=true] span{background:#ffffff32}
+.fn-net{gap:7px;flex-wrap:wrap}
+.fn-net b{color:var(--fn-ink);font-size:14px}
+.fn-filter{flex:1;justify-content:flex-end}
+.fn-filters select.input{flex:0 1 172px}
+.fn-search{position:relative;flex:1 1 210px}
+.fn-search .fn-button{position:absolute;left:2px;top:2px;min-height:40px;width:39px;background:transparent;border:none;box-shadow:none;color:var(--fn-sub)}
+#root [data-academy-finance] .fn-search input.input{padding-left:40px}
+.fn-pager{gap:8px;font-size:12px}
+.fn-pager> :first-child{margin-right:auto}
+.fn-pager .fn-button,.fn-row .fn-button,.fn-chips .fn-button {min-height:34px;font-size:12px;padding:7px 11px;border-radius:10px}
+.fn-chips .fn-button{background:var(--fn-paper);border:1px solid var(--fn-line)}
+.fn-table{overflow:hidden}
+.fn-row{
+ display:grid;align-items:center;column-gap:14px;
+ grid-template-columns:1.35fr .9fr 1fr 1fr 1fr minmax(174px,1.4fr);
+ font-size:13px;line-height:1.45;padding:18px 20px;border-top:1px solid var(--fn-line);
+}
+.fn-row>div{min-width:0;overflow-wrap:anywhere}
+.fn-row>div:last-child,.fn-row .fn-actions{justify-content:flex-end;text-align:right}
+.fn-row .fn-actions{gap:6px}
+.fn-payments .fn-row,.fn-charges .fn-row{grid-template-columns:1.35fr 1fr 1fr .95fr 1fr .9fr}
+.fn-costs .fn-row{grid-template-columns:1fr 2fr 1fr 1fr}
+.fn-head{background:var(--fn-grey);font-weight:650;letter-spacing:.05em;font-size:11px;text-transform:uppercase;padding-block:14px;color:var(--fn-sub);border:0}
+.fn-row:not(.fn-head):hover{background:color-mix(in srgb,var(--fn-grey) 60%,transparent)}
+.fn-row b{font-weight:650}
+.fn-person{text-align:left;gap:11px}
+.fn-person>div{min-width:0;overflow-wrap:anywhere}
+.fn-name{border-radius:10px;max-width:100%}
+.fn-avatar{--tone:#3265f6;font-size:12px;color:var(--fn-blue);border:none}
+.fn-debts .fn-avatar{--tone:#ff3d6f;color:var(--fn-red)}
+.fn-badge{font-size:12px;font-weight:550;border-radius:14px;padding:5px 9px;margin:2px 2px 2px 0}
+.fn-ok{background:color-mix(in srgb,#08cb89 12%,var(--fn-paper));color:var(--fn-green)}
+.fn-ok:before{content:'●';font-size:10px;margin-right:5px}
+.fn-positive,.fn-notice{color:var(--fn-green)}
+.fn-negative,.fn-dialog [role=alert]{color:var(--fn-red)}
+.fn-empty,.fn-pending{display:grid;justify-items:center;gap:10px;padding:40px 16px;color:var(--fn-sub)}
+.fn-empty svg{width:30px;height:30px;opacity:.55}
+.fn-pending{padding:20px}
+.fn-pending div{background:var(--fn-grey);border-radius:12px;width:100%;height:32px;}
+.fn-panel,.fn-account{padding:18px 20px;scroll-margin-top:110px}
+.fn-panel>summary,.fn-dialog h2{font:650 16px/1.4 var(--font-heading),sans-serif;letter-spacing:-.025em}
+.fn-panel[open]>*+*{margin-top:14px}
+.fn-account>.fn-button{justify-self:end}
+.fn-account,.fn-panel{overflow-wrap:anywhere}
+.fn-dialog{background:var(--fn-paper);color:var(--fn-ink);border:1px solid var(--fn-line);width:min(480px,94vw);
+ max-height:90dvh;overflow:auto;margin:auto;border-radius:20px;box-shadow:0 24px 80px #0003;padding:0;overscroll-behavior:contain}
+.fn-dialog::backdrop{background:#131c356e;backdrop-filter:blur(6px)}
+.fn-dialog-head{padding:20px 24px;align-items:flex-start;border-bottom:1px solid var(--fn-line)}
+.fn-dialog-head p{margin-top:5px}
+.fn-dialog-head .fn-button{min-height:32px;width:32px;flex:none;padding:0;border:none;box-shadow:none}
+.fn-dialog>.fn-stack{padding:22px 24px}
+.fn-dialog :is([role=status],[role=alert]):empty{display:none}
+.fn-dialog .fn-buttons{justify-content:flex-end}
+.fn-dialog .fn-buttons .fn-button,.fn-pair .fn-button{min-height:44px}
+.fn-dialog [data-academy-payment-form]{display:grid;gap:12px;padding:0;border:none;background:transparent;box-shadow:none}
+.fn-dialog [data-academy-payment-form]>*{margin-top:0}
+.fn-dialog [data-academy-payment-form] h3{display:none}
+.fn-expense-tools .fn-chips{flex:1;gap:6px}
+.fn-chart-body {display:grid;grid-template-columns:1.45fr 1fr;gap:32px}
+.fn-mix,.fn-trend{display:grid;gap:13px;min-width:0}
+.fn-ring{margin:auto;width:164px;height:164px;display:grid;place-items:center;border-radius:50%;background:var(--fn-grey)}
+.fn-ring strong{background:var(--fn-paper);border-radius:50%;width:132px;height:132px;display:grid;place-content:center;text-align:center;font-size:15px;padding:12px}
+.fn-bars{display:grid;position:relative;grid-template-columns:repeat(6,1fr);background:repeating-linear-gradient(0deg,transparent 0 39px,var(--fn-line) 39px 40px)}
+.fn-bars svg{position:absolute;inset:0;width:100%;height:calc(100% - 24px);pointer-events:none}
+.fn-month{border-radius:9px;color:var(--fn-sub);font-size:12px;min-height:190px}
+.fn-columns{height:165px;display:flex;gap:4px;justify-content:center;align-items:flex-end;margin-bottom:6px}
+.fn-columns i{width:19%;max-width:20px;border-radius:5px 5px 0 0}
+.fn-split i{width:9px;height:9px;border-radius:50%}
+.fn-legend .fn-split{font-size:13px;padding:4px 0}
+.fn-legend b{margin-left:auto}
+@container (max-width:990px){
+ .fn-row{padding:14px;gap:10px;font-size:12px;grid-template-columns:1.4fr .85fr 1fr 1fr 1fr minmax(150px,1.3fr)}
+ .fn-row .fn-button{padding:6px 8px}
+ .fn-row .fn-button svg{display:none}
+ .fn-metrics{gap:10px}
+ .fn-metric{padding:15px}
+ .fn-toolbar,.fn-heading{gap:12px}
+ .fn-metric-head{font-size:12px}
+ .fn-chart-body{grid-template-columns:1fr}
+ .fn-mix{grid-template-columns:auto 1fr;align-items:center}
+}
+@container (max-width:790px){
+ .fn-table{display:grid;gap:12px;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+ .fn-head{display:none}
+ .fn-table .fn-row:not(.fn-head){border:1px solid var(--fn-line);border-radius:16px;background:var(--fn-paper);
+  box-shadow:var(--fn-shadow);grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-size:14px;padding:16px}
+ .fn-table .fn-row>div:not(:first-child):not(:last-child):before,.fn-costs .fn-row>div:last-child:before{
+  display:block;content:attr(data-title);color:var(--fn-sub);font-size:12px;margin-bottom:4px}
+ .fn-table:not(.fn-costs) .fn-row>div:is(:first-child,:last-child){grid-column:1/-1}
+ .fn-row>div:last-child{text-align:left}
+ .fn-row .fn-button,.fn-row .fn-actions .fn-button{width:100%;min-height:42px;flex:1;font-size:13px}
+ .fn-row .fn-button svg{display:block}
+ .fn-row>div:first-child{border-bottom:1px solid var(--fn-line);padding-bottom:14px}
+ .fn-costs .fn-row>div:first-child{border:0;padding:0}
+ .fn-metric-head span{height:27px;width:27px;border-radius:9px}
+ .fn-tabs{width:100%;justify-content:space-between}
+ .fn-tabs .fn-button{padding:8px 10px;flex:auto}
+ .fn-top{align-items:flex-end}
+ .fn-heading>.fn-actions{flex:1 1 100%}
+ .fn-heading>.fn-actions .fn-button{flex:1;padding-inline:8px}
+ .fn-metric{padding:13px}
+ .fn-metric strong{font-size:17px}
+ .fn-metric small{font-size:11px}
+}
+@container (max-width:570px){
+ .fn-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+ .fn-dates .fn-field{width:100%}
+ .fn-dates .fn-button{padding:8px;min-height:44px}
+ #root [data-academy-finance] .fn-dates input.input{padding:6px;font-size:12px}
+ .fn-top{gap:0}
+ .fn-heading>.fn-actions,.fn-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .fn-heading>.fn-actions .fn-primary{grid-column:1/-1}
+ .fn-heading .fn-button,.fn-tabs .fn-button{font-size:12px;padding:9px 4px;min-height:42px}
+ .fn-metrics{grid-template-columns:minmax(0,1fr);gap:8px}
+ .fn-metric{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:2px 8px;padding:12px 14px}
+ .fn-metric:before{bottom:0;right:auto;width:3px;height:100%}
+ .fn-metric-head{justify-content:flex-end;flex-direction:row-reverse;gap:6px;margin:0;font-size:12px;font-weight:600}
+ .fn-metric strong{grid-column:2;text-align:right;letter-spacing:-.035em;font-size:16px}
+ .fn-metric small{grid-column:1/-1;justify-self:end;font-size:11px}
+ .fn-filters{gap:8px}
+ .fn-filters .fn-check{font-size:12px}
+ .fn-pager{flex-wrap:wrap}
+ .fn-net{font-size:12px;justify-content:space-between;width:100%}
+ .fn-expense-tools{flex-direction:column;align-items:stretch}
+ .fn-chips{gap:5px}
+ .fn-chips .fn-button{font-size:11px;padding:7px}
+ .fn-dialog-head,.fn-dialog>.fn-stack,.fn-panel,.fn-account{padding:15px}
+ .fn-dialog .fn-field,.fn-dialog .fn-button{font-size:12px}
+ .fn-mix{grid-template-columns:1fr}
+ .fn-split{font-size:12px;flex-wrap:wrap}
+ .fn-dialog .fn-pair{flex-direction:column;align-items:stretch}
+ .fn-panel>summary{font-size:14px}
+ .fn-pager> :first-child{width:100%}
+}
+@media(max-width:650px){[data-academy-finance]{gap:14px}}
+.fn-top:not(:has(> :not([hidden],.sr-only))){display:none}
+[data-academy-finance] .fn-heading h2{font:750 clamp(21px,2.4cqw,29px)/1.25 var(--font-heading),sans-serif;letter-spacing:-.045em;margin:0 0 4px;color:var(--fn-ink)}
+.fn-period>summary{cursor:pointer;color:var(--fn-sub);font-size:13px;list-style:revert}
+.fn-period>summary:hover{color:var(--fn-blue)}
+.fn-period:not([open]) .fn-dates{display:none}
+.fn-period[open] .fn-dates{margin-top:10px}
+.fn-book{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 12px;align-items:center}
+.fn-book>.fn-tabs{justify-self:start}
+.fn-book>.fn-debtors:not([hidden]){display:contents}
+.fn-book :is(.fn-rows,.fn-pager,.fn-muted,.fn-register){grid-column:1/-1}
+.fn-book .fn-filters{justify-self:end;flex-wrap:nowrap;width:min(100%,460px)}
+.fn-book .fn-filters .fn-filter{flex:1;gap:10px}
+.fn-book .fn-filters .fn-filter select{flex:1 1 166px}
+.fn-book .fn-search{flex:1 1 240px}
+.fn-extra{position:relative}
+.fn-extra>summary{min-height:44px;width:44px;padding:0}
+.fn-extra>summary::-webkit-details-marker{display:none}
+.fn-extra.fn-filtered>summary,.fn-extra[open]>summary{color:var(--fn-blue);border-color:var(--fn-blue)}
+.fn-extra .fn-stack{position:absolute;right:0;top:calc(100% + 5px);padding:14px;z-index:5;width:230px;
+ background:var(--fn-paper);border:1px solid var(--fn-line);border-radius:14px;box-shadow:0 10px 32px #15254325}
+.fn-net{justify-self:end}
+.fn-muted{font-size:12px}
+.fn-pager+.fn-muted{margin-top:-12px}
+html[data-theme] #root [data-shell-main] [data-academy-finance] .fn-button[aria-pressed=true]{
+ background:var(--fn-grad)!important;color:#fff!important;box-shadow:0 3px 9px #3e46f537!important;border-color:transparent!important
+}
+html[data-theme] #root [data-shell-main] [data-academy-finance] :is(.fn-dialog,.fn-filters,.fn-dates) .input {
+ width:100%!important;max-width:100%!important;min-width:0!important;font-size:14px!important;min-height:44px!important;height:44px;
+ padding:8px 12px!important;color:var(--fn-ink)!important;background:var(--fn-field)!important;border:1px solid var(--fn-line)!important;border-radius:11px!important;
+}
+html[data-theme] #root [data-shell-main] [data-academy-finance] .fn-filters .fn-search .input[type=search]{padding-left:40px!important}
+html[data-theme] #root [data-shell-main] [data-academy-finance] .fn-dialog textarea.input {min-height:154px!important;height:154px;resize:vertical}
+.fn-dialog .fn-check{width:100%;padding-block:5px}
+.fn-dialog .fn-check input{flex:0 0 18px;width:18px;height:18px}
+.fn-dialog [data-academy-payment-form] .fn-button{min-height:44px}
+.fn-dialog [data-academy-payment-form] label{font-weight:500;color:var(--fn-sub)}
+.fn-dialog [data-academy-payment-form] label:has([type=checkbox]){align-items:center}
+.fn-dialog .fn-stack fieldset.fn-stack{padding:0;margin:0;border:0}
+.fn-dialog .fn-stack [role=alert]{font-size:13px;color:var(--fn-red)}
+@container (max-width:915px){
+ .fn-book{grid-template-columns:minmax(0,1fr);gap:14px}
+ .fn-book>.fn-tabs{justify-self:stretch;width:100%}
+ .fn-book .fn-filters{width:100%}
+ .fn-book .fn-filter{display:flex}
+ .fn-book .fn-filters .fn-filter select{flex:1 1 165px}
+ .fn-book .fn-filters .fn-search{flex:1 1 205px}
+ .fn-book .fn-pager+.fn-muted{margin-top:0}
+}
+@container (max-width:570px){
+ .fn-book .fn-filters,.fn-book .fn-filters .fn-filter{gap:6px}
+ .fn-heading>div:first-child{width:100%}
+ .fn-book .fn-extra>summary{width:38px}
+ .fn-book .fn-filter .fn-search .fn-button{width:30px;padding:4px}
+ html[data-theme] #root [data-shell-main] [data-academy-finance] .fn-filters .fn-search .input[type=search]{padding-left:31px!important}
+ .fn-book .fn-filters .fn-filter select.input{flex:0 0 46%}
+ .fn-book .fn-filters .fn-filter .fn-search{flex:1 1 auto}
+ html[data-theme] #root [data-shell-main] [data-academy-finance] :is(.fn-dates,.fn-filters) .input{font-size:12px!important;padding-inline:6px!important}
+ .fn-period[open] .fn-button{grid-column:1/-1}
+}
+@container (max-width:345px){
+ .fn-book .fn-filters .fn-filter{display:grid;grid-template-columns:minmax(0,1fr)}
+ .fn-book .fn-filters{align-items:flex-start}
+ .fn-book .fn-search{grid-column:1/-1}
+ .fn-metric-head span{display:none}
+ .fn-metric strong{font-size:14px}
+ .fn-legend .fn-split{gap:5px}
+}

@@ -1,4 +1,5 @@
 """Authenticated read-only operational entry points; no AI/finance command execution."""
+from uuid import UUID
 from fastapi import APIRouter,Depends,Query,Request
 from fastapi.responses import Response
 from . import main as core
@@ -33,7 +34,7 @@ async def finance_balance_packet(req: Request,studentIds: str=Query(...,max_leng
 
 @router.get('/api/staff/finance/debtors')
 async def finance_debtor_list(req: Request,q: str=Query('',max_length=120),branch: str=Query('',max_length=120),
-                              overdueOnly: bool=False,offset: int=Query(0,ge=0,le=100000),limit: int=Query(20,ge=1,le=50)):
+                              groupId: UUID | None=None,overdueOnly: bool=False,offset: int=Query(0,ge=0,le=100000),limit: int=Query(20,ge=1,le=50)):
     async with core.authenticated_read(req) as connection:
         user, denied = await actor(req, ('owner', 'admin'))
         if denied:
@@ -42,11 +43,17 @@ async def finance_debtor_list(req: Request,q: str=Query('',max_length=120),branc
         search, branch_name = q.strip(), branch.strip()
 
         async def read(observed):
-            return await views.debtors(conn, q=search, branch=branch_name, overdue_only=overdueOnly,
+            data = await views.debtors(conn, q=search, branch=branch_name, overdue_only=overdueOnly,
+                                       group_id=groupId, owner=user['role']=='owner',
                                        offset=offset, limit=limit, observed=observed)
+            groups = await conn.fetch("""SELECT id,name,branch,status FROM academy_groups
+                WHERE status IN ('active','paused') ORDER BY branch,name,id""")
+            data['groups'] = [dict(id=str(g['id']),name=g['name'],branch=g['branch'],status=g['status'])
+                              for g in groups]
+            return data
 
         async with conn.transaction(isolation='repeatable_read', readonly=True):
-            filters = search, branch_name, overdueOnly, offset, limit
+            filters = search, branch_name, groupId, overdueOnly, offset, limit, user['role']
             result = await read_report(conn, ('debtors', user['id'], filters), read,
                                        timestamp_field='observedAt')
     return core.j(result,headers=PRIVATE)

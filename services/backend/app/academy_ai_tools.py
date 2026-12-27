@@ -123,6 +123,26 @@ async def read_payment(conn,actor: RiwiActor,data: dict) -> dict:
     return {'observedAt':stamp,'evidence':facts}
 
 
+async def draft_payment_reminder(conn, actor: RiwiActor, data: dict) -> dict:
+    if actor.role not in ('admin','owner') or not data['studentId']:
+        raise PermissionError('staff_scope_required')
+    student = UUID(data['studentId'])
+    position, name, _ = await ledger.student_account_snapshot(conn, student)
+    amount, stamp = position['balanceDueMinor'], position['asOf']
+    href = '/app/management/finance?view=debts'
+    draft = None
+    if amount > 0:
+        if actor.locale == 'uz':
+            value = f'{amount:,}'.replace(',', ' ')
+            draft = (f"Assalomu alaykum, {name}! Learners Area hisobingizdagi to‘lanmagan summa {value} so‘m. "
+                     "To‘lov qilgan bo‘lsangiz, iltimos, bizga xabar bering. Rahmat!")
+        else:
+            draft = (f"Hello {name}, your outstanding Learners Area balance is {amount:,} UZS. "
+                     "If you have already paid, please let us know. Thank you!")
+    return {'observedAt':stamp, 'draftText':draft, 'reviewHref':href,
+            'evidence':[fact('balance_due',amount,'UZS',f'/api/staff/finance/students/{student}/statement',href,stamp)]}
+
+
 async def draft_parent_message(conn,actor: RiwiActor,data: dict) -> dict:
     if not data['studentId']:raise PermissionError('student_required')
     target=UUID(data['studentId'])
@@ -144,6 +164,7 @@ def register_academy_tools(broker: RiwiToolBroker) -> None:
     for name,capability,roles,handler in (
         ('academy.read_workbench','riwi.academy.read_workbench',('owner','admin','teacher'),read_workbench),
         ('academy.read_payment','riwi.academy.payment_help',('student','guardian'),read_payment),
+        ('academy.draft_payment_reminder','riwi.academy.read_workbench',('owner','admin'),draft_payment_reminder),
         ('academy.draft_parent_message','riwi.academy.draft_parent_message',('owner','admin','teacher'),draft_parent_message),
     ):
         broker.register(RiwiToolDefinition(name=name,required_capability=capability,allowed_roles=roles,

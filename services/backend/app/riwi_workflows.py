@@ -40,18 +40,31 @@ WORKFLOWS = (
          ('Imzolangan tasdiq takror kelsa, ayni to‘lov ikkinchi marta yozilmaydi.', 'Repeated signed confirmations do not post the same payment twice.')),
         (('Farzand, summa va provayderni tekshiring. Muvaffaqiyat sahifasi to‘langanlik dalili emas.', 'Review the child, amount and provider. A return page is not proof of payment.'),),
         (('Server tasdiqlagan holat va ichki tasdiqnoma. Bu avtomatik fiskal chek emas.', 'Server-confirmed status and an internal acknowledgement, not an automatic fiscal receipt.'),)),
-    Workflow('collections', MONEY, ('qarzdor', 'qarz undirish', 'tushum', 'pul yoz', 'tolovni yoz', 'collection', 'cash', 'debtor'), '/app/management/finance?view=debts',
+    Workflow('collections', MONEY, ('qarzdor', 'qarz undirish', 'tolov eslatmasi', 'payment reminder', 'tushum', 'pul yoz', 'tolovni yoz', 'collection', 'cash', 'debtor'), '/app/management/finance?view=debts',
         ('Qarz va olingan pul', 'Debt and received money'),
         ('Xodim haqiqatan olingan pulni tasdiqlaydi.', 'A staff member confirms money actually received.'),
         (('O‘quvchi, haqiqiy summa, usul va qayta urinish kaliti.', 'Student, actual amount, method and retry key.'),),
         (('Sayt summani ajratadi, jurnalni muvozanatlaydi va qarz/avansni yangilaydi.', 'The site allocates funds, balances the journal and refreshes debt/advance.'),
          ('Takror yuborish bir xil kalitda bitta moliyaviy ta’sir beradi.', 'Retries with the same key have one financial effect.')),
-        (('Faqat olingan pulni yozing. Chegirma, refund va daromadni tan olish alohida amallardir.', 'Record only received funds. Credits, refunds and revenue recognition are separate commands.'),),
+        (('Faqat olingan pulni yozing. Chegirma, refund va daromadni tan olish alohida amallardir.', 'Record only received funds. Credits, refunds and revenue recognition are separate commands.'),
+         ('Eslatma uchun «Qarzdorlar» qatoridagi «AI xabar»ni tanlang. RIWI qoldiqni tekshiradi va matn tayyorlaydi. Xabarni o‘zingiz tekshirib yuborasiz.',
+          'Choose the message button in the debtor row. RIWI checks the balance and drafts a reminder for you to review and send.')),
         (('Yangilangan shaxsiy hisob va ichki tasdiqnoma.', 'Updated account and internal acknowledgement.'),)),
-    Workflow('monthly_billing', MONEY, ('oylik hisob', 'kontrakt', 'installment', 'monthly billing', 'contract'), '/app/management/finance',
+    Workflow('expense_register', MONEY, ('xarajat', 'sof foyda', 'expense', 'net profit'), '/app/management/finance?view=expenses',
+        ('Xarajatlar va sof foyda', 'Expenses and net profit'),
+        ('«Xarajatlar» bo‘limida davrni tekshiring. Yangi yozuv uchun «Xarajat qo‘shish»ni bosing.',
+         'Check the reporting period in Expenses. Choose Add expense for a new entry.'),
+        (('Toifa, summa, to‘lov usuli, sana va xarajat nomini kiriting.', 'Enter a category, amount, payment method, date and description.'),),
+        (('Sayt xarajatni jurnalga yozadi va tan olingan daromaddan jami xarajatlarni ayirib, sof foydani hisoblaydi.',
+          'The site records the expense in the ledger and subtracts total expenses from recognized revenue to calculate net profit.'),),
+        (('Ish haqi yoki komissiya jurnalga yozilgan bo‘lsa, qayta kiritmang. Saqlashdan oldin ma’lumotlarni tekshiring.',
+          'Check the details before saving. Skip salaries and fees already in the ledger.'),),
+        (('Davr bo‘yicha jami xarajat, sof foyda va toifalar kesimidagi ro‘yxat.', 'Period expenses, net profit and entries by category.'),)),
+    Workflow('monthly_billing', MONEY, ('oylik hisob', 'ommaviy hisob', 'bulk charge', 'kontrakt', 'installment', 'monthly billing', 'contract'), '/app/management/finance?view=charges',
         ('Oylik hisoblash', 'Monthly billing'),
         ('Tasdiqlangan kontrakt uchun xodim oylik loyiha yaratadi.', 'A staff member drafts an installment for an approved contract.'),
-        (('Kontrakt, oy, muddat va shu oyga tasdiqlangan chegirma.', 'Contract, billing month, due date and approved discount for that month.'),),
+        (('«Hisob yaratish» orqali o‘quvchini tanlang. «Ommaviy hisob»da guruhni yoki barcha faol shartnomalarni tanlang. Oy va muddatni tekshiring.',
+          'Select one student in Create charge or a group or all active contracts in Bulk charge. Check the month and due date.'),),
         (('Sayt tasdiqlangan shartlardan summani hisoblaydi va takroriy oylik hisobni cheklaydi.', 'The site calculates from approved terms and prevents duplicate monthly charges.'),),
         (('Loyiha, tasdiqlash va jurnalga yozish turli holatlar. Kerakli owner tasdig‘ini saqlang.', 'Drafting, approval and posting are distinct states. Preserve the required owner approval.'),),
         (('Jurnalga yozilgan hisob qarzni o‘zgartiradi; loyiha o‘zgartirmaydi.', 'A posted charge changes debt; a draft does not.'),)),
@@ -135,8 +148,9 @@ def select(role: str, action: str, question: str, workflow_id: str | None, evide
     options = available(role)
     if workflow_id:
         return [workflow for workflow in options if workflow.id == workflow_id]
-    if action in ('payment_help', 'parent_message_draft'):
-        key = 'payments' if action == 'payment_help' else 'parent_message'
+    key = {'payment_help': 'payments', 'parent_message_draft': 'parent_message',
+           'payment_reminder': 'collections'}.get(action)
+    if key:
         return [workflow for workflow in options if workflow.id == key]
     matched = matching(role, question)
     if matched:

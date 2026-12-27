@@ -38,7 +38,7 @@ async def respond(req: Request, *, mode: str,child_id: UUID | None=None):
     except ValidationError as exc:return invalid(exc)
     if body.workflowId and not workflows.allowed(user['role'],body.workflowId):
         return core.j({'error':'forbidden'},403,PRIVATE)
-    required_workflow={'payment_help':'payments','parent_message_draft':'parent_message'}.get(body.action)
+    required_workflow={'payment_reminder':'collections','payment_help':'payments','parent_message_draft':'parent_message'}.get(body.action)
     if body.workflowId and required_workflow and body.workflowId!=required_workflow:
         return core.j({'error':'forbidden'},403,PRIVATE)
     if mode in ('guardian','student'):
@@ -47,8 +47,12 @@ async def respond(req: Request, *, mode: str,child_id: UUID | None=None):
         tool='academy.read_payment';target=child_id if mode=='guardian' else None
     else:
         if body.action=='payment_help':return core.j({'error':'forbidden'},403,PRIVATE)
-        if body.action=='parent_message_draft' and body.studentId is None:return core.j({'error':'student_required'},422,PRIVATE)
-        tool='academy.draft_parent_message' if body.action=='parent_message_draft' else 'academy.read_workbench'
+        if body.action=='payment_reminder' and user['role'] not in ('owner','admin'):
+            return core.j({'error':'forbidden'},403,PRIVATE)
+        if body.action in ('payment_reminder','parent_message_draft') and body.studentId is None:
+            return core.j({'error':'student_required'},422,PRIVATE)
+        tool={'parent_message_draft':'academy.draft_parent_message',
+              'payment_reminder':'academy.draft_payment_reminder'}.get(body.action,'academy.read_workbench')
         target=body.studentId
     delay=await async_counter('ai_provider_academy_'+user['role'],'u:'+str(user['id']),consume=True)
     if delay:return too_many(delay)
