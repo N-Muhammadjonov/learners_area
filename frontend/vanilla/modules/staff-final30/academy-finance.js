@@ -280,7 +280,9 @@ export async function mount(ctx){
    'Collections can include advances. Net profit is recognized revenue less journal expenses.')});
  const tabs=box('tabs'),counts={},switches={};
  const labels={debtors:text('Qarzdorlar','Debtors'),payments:t.payments,charges:text('Oylik hisoblar','Monthly charges'),expenses:text('Xarajatlar','Expenses')};
- let view='debtors',groups=[],reportNumber=0,range={start:start.value,end:end.value};
+ const requestedView=ctx.url?.searchParams?.get('view');
+ let view=Object.hasOwn(labels,requestedView)?requestedView:'debtors';
+ let groups=[],reportNumber=0,range={start:start.value,end:end.value};
  let selectedController,dialogController;
  const search=el('input',{type:'search',maxlength:120,class:'input',placeholder:text('Ism yoki email','Name or email')});
  const matches=el('select',{class:'input','aria-label':t.select});

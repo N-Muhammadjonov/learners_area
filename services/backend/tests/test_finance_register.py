@@ -102,6 +102,7 @@ async def test_reminder_is_a_private_reviewable_draft_and_rechecks_balance(famil
     await request(client,a['teacher'],'POST',route,403,json=body)
     draft=await request(client,a['owner'],'POST',route,json=body)
     assert draft['brand']=='RIWI' and draft['approvalRequired'] and not draft['canExecute']
+    assert [row['id'] for row in draft['workflows']]==['collections']
     assert '900 000' in draft['draftText'] and draft['mode']=='local'
     await ledger.record_payment(conn,actor_user_id=a['admin']['id'],student_user_id=student,
                                 amount_minor=900000,idempotency_key='reminder-paid')

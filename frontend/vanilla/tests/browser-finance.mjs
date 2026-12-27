@@ -100,6 +100,11 @@ try{
    await fin.locator('.fn-bars').scrollIntoViewIfNeeded();await snap('bars');
    await fin.locator('.fn-trend .fn-chips button').last().click();
    await fin.locator('.fn-bars svg').waitFor();await snap('lines');
+   for(const [view,index,selector] of [['expenses',3,'.fn-costs'],['charges',2,'.fn-charges'],['debts',0,'.fn-debts']]){
+    await page.goto(origin+'/app/management/finance?view='+view);await dismissDailyReward(page);
+    await fin.locator(selector).waitFor();
+    assert.equal(await tabs.nth(index).getAttribute('aria-pressed'),'true');
+   }
   }catch(error){
    await page.screenshot({path:resolve(dir,width+'-error.png')});
    console.log((await fin.innerText().catch(()=>'' )).slice(0,950),errors);throw error;
