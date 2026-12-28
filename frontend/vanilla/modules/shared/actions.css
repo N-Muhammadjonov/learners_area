@@ -136,7 +136,8 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   box-shadow:var(--panel-selected)!important
  }
  [data-ui-system] *:is(.la-navigation-list,.panel details,.card details,.reading-review-statistics,
-  [data-academy-ai],.fn-panel,[data-module-layout] details)>summary:not(:where(.mw-menu *,[data-question] *,
+  [data-academy-ai],.fn-panel,.fn-tools>details,.pay-card>details,[data-module-layout] details)>summary:not(:where(.mw-menu *,[data-reading-filter] *,[data-reading-filters] *,
+   .fn-period *,[role=menu] *,[aria-haspopup],[data-question] *,
   [data-cd-exam] *,[data-listening-full-focus] *,[data-reading-full-focus] *,[data-listening-cd-exam] *)){
   --panel-stripe:#178fac;
   border-radius:16px!important;min-height:42px;padding:10px 16px!important;cursor:pointer;
@@ -144,7 +145,8 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   box-shadow:inset 0 0 0 1px var(--action-glass-edge)!important
  }
  [data-ui-system] *:is(.la-navigation-list,.panel details,.card details,.reading-review-statistics,
-   [data-academy-ai],.fn-panel,[data-module-layout] details):is([open],:has(>summary:is(:hover,:focus-visible)))>summary:not(:where(.mw-menu *,
+   [data-academy-ai],.fn-panel,.fn-tools>details,.pay-card>details,[data-module-layout] details):is([open],:has(>summary:is(:hover,:focus-visible)))>summary:not(:where(.mw-menu *,[data-reading-filter] *,[data-reading-filters] *,
+   .fn-period *,[role=menu] *,[aria-haspopup],
    [data-question] *,[data-cd-exam] *,[data-listening-full-focus] *,[data-reading-full-focus] *,[data-listening-cd-exam] *)){
   box-shadow:var(--panel-selected)!important
  }
@@ -234,10 +236,10 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
  ):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],:active){
   scale:1;translate:0 -2px;transform:none;filter:brightness(1.07)
  }
- html:not(.still) :is(.mw-menu-list .mw-entry,.mw-group>summary,[data-ui-system] details>summary){
+ html:not(.still) :is(.mw-menu-list .mw-entry,.mw-group>summary,[data-ui-system] details:not([data-reading-filter],.fn-period)>summary){
   transition:translate .19s ease-out,box-shadow .2s ease-out,filter .18s ease-out
  }
- html:not(.still) :is(.mw-menu-list .mw-entry,.mw-group>summary,[data-ui-system] details>summary,[data-profile-menu] .profile-command):is(:hover,:focus-visible):not(:active,[aria-disabled=true],[data-cd-exam] *,[data-question] *,[data-reading-full-focus] *,[data-listening-full-focus] *){
+ html:not(.still) :is(.mw-menu-list .mw-entry,.mw-group>summary,[data-ui-system] details:not([data-reading-filter],.fn-period)>summary,[data-profile-menu] .profile-command):is(:hover,:focus-visible):not(:active,[aria-disabled=true],[data-cd-exam] *,[data-question] *,[data-reading-full-focus] *,[data-listening-full-focus] *){
   transform:none!important;translate:0 -2px!important;scale:1!important;filter:brightness(1.09)
  }
  html:not(.still) [data-native-landing] :is(.step button,.folds summary):is(:hover,:focus-visible){

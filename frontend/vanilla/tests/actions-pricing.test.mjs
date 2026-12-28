@@ -89,7 +89,10 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  <div style="height:400px"></div>
  <a class="mw-entry" href="#support">Support</a>
  </div></nav></div>
- <div data-module-layout><details open><summary>Lesson summary</summary></details></div>
+ <div data-module-layout>
+  <details open><summary>Lesson summary</summary></details>
+  <details data-reading-filter="topic"><summary>All topics</summary></details>
+ </div>
  </main></div></div></body></html>`);
  for (const path of ['css/global.css','css/riwi.css','modules/guardian/style.css','modules/study-plan/style.css','modules/staff-final30/finance.css','modules/staff-final30/management-workspace.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
    await page.addStyleTag({content:readFileSync(new URL('../'+path,import.meta.url),'utf8')});
@@ -108,12 +111,13 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
   assert.doesNotMatch(await fill('[data-cd-exam] button'),/125, 249, 238/);
   assert.equal(await fill('[href="#finance"]'),await fill('.mw-group>summary'));
   assert.match(await fill('[href="#finance"]'),/51, 53, 58/);
-  const edge=await page.locator('[data-module-layout] summary').evaluate(async n=>{
+  const edge=await page.locator('[data-module-layout] details[open]>summary').evaluate(async n=>{
     // A theme change can still be interpolating from the original shadow.
     await Promise.all(n.getAnimations().filter(a=>a.transitionProperty==='box-shadow').map(a=>a.finished));
     return getComputedStyle(n).boxShadow;
   });
   assert.match(edge,/4px 0px/);
+  assert.equal(await page.locator('[data-reading-filter]>summary').evaluate(n=>getComputedStyle(n).borderRadius),'999px');
  }
  const menu=page.locator('.mw-menu-list');
  const end=menu.locator('a').last();
