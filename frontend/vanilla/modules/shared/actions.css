@@ -339,12 +339,12 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
  /* All controls use the same raised surface. Tint identifies each function. */
  [data-shell-topbar],[data-auth-controls],#bar{
   --control-base:linear-gradient(147deg,#223759,#101e38 85%);
-  --control-ink:#ecf6ff;--control-rim:#78c9ff80;--control-halo:#42adff24;
+  --control-ink:var(--tutor-ink,#f8fcff);--control-rim:#78c9ff80;--control-halo:#42adff24;
   --picker-bg:#0d203a;--picker-over:#253d5c;
  }
  html[data-theme=day] *:is([data-shell-topbar],[data-auth-controls]),#bar.daybar{
   --control-base:linear-gradient(155deg,#fff,#e4effe);
-  --control-ink:#112548;--control-rim:#4584bb91;--control-halo:#3a87dd1f;
+  --control-ink:var(--tutor-ink,#11294b);--control-rim:#4584bb91;--control-halo:#3a87dd1f;
   --picker-bg:#f6fbff;--picker-over:#e2eeff
  }
  #root *:is([data-shell-topbar],[data-auth-controls]) *:is([data-theme-switch],[data-profile-menu-trigger],
