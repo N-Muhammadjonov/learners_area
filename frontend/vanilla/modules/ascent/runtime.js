@@ -48,8 +48,12 @@ const art={"banks":{"hero":["/modules/ascent/assets/bank/hero0.webp","/modules/a
 const $=s=>host.querySelector(s),all=s=>Array.from(host.querySelectorAll(s)),page=$('#page'),modal=$('#modal');
 const site=location.origin,telegram='https://t.me/Learnersareaaccessbot',motion=matchMedia('(prefers-reduced-motion: reduce)');
 let locale='uz',openPanel='',currentSlide=3,step=-1,example=0,revised=false,pending=false;
-try{if(localStorage.getItem('la:lang:v12')==='en')locale='en'}catch{}
-const t=(uz,en)=>locale==='uz'?uz:en;
+const languageNames={uz:'O‘zbekcha',en:'English',ru:'Русский'};
+try{
+ const saved=localStorage.getItem('la:lang:v12');
+ if(Object.hasOwn(languageNames,saved))locale=saved;
+}catch{}
+const t=(uz,en,ru=en)=>locale==='uz'?uz:locale==='ru'?ru:en;
 const ico={
  ...accountSymbols,
  tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',moon:'M21.4 14.6A10 10 0 0 1 9.2 2.5a10 10 0 1 0 12.2 12.1Z',
@@ -68,62 +72,62 @@ const i=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="${['p
 const button=(cmd,label,cls='simple')=>`<button type="button" class="${cls}" data-cmd="${cmd}">${label}</button>`;
 const circle=(cmd,label,icon,cls='')=>`<button type="button" class="circle ${cls}" data-cmd="${cmd}" title="${label}" aria-label="${label}">${i(icon)}</button>`;
 const prism=(cmd,text,icon='arrow',cl='')=>button(cmd,`<span>${text}${i(icon)}</span>`,'prism '+cl);
-const startLabel=()=>S.m===1?t('Testni davom ettirish','Resume test'):S.m===2?t('Natijamni ko‘rish','My result'):t('Bepul testni boshlash','Start free test');
+const startLabel=()=>S.m===1?t('Testni davom ettirish','Resume test',"Продолжить тест"):S.m===2?t('Natijamni ko‘rish','My result',"Мой результат"):t('Bepul testni boshlash','Start free test',"Начать бесплатный тест");
 const testCta=()=>prism('test',startLabel(),'arrow','start');
 const brand=()=>`<a class="brand" data-native href="#top" aria-label="Learners Area"><img width="59" height="40" alt="" src="${art.logo}">Learners Area</a>`;
 const label=(text)=>`<span class="caption"><b></b>${text}</span>`;
-const pages=()=>[['plan',t('Qanday ishlaydi?','How it works')],['days',t('30 kunlik reja','30-day plan')],['overview',t('Natija','Results')],['platform',t('Mashqlar','Practice')],['faq','FAQ']];
+const pages=()=>[['plan',t('Qanday ishlaydi?','How it works',"Как это работает?")],['days',t('30 kunlik reja','30-day plan',"План на 30 дней")],['overview',t('Natija','Results',"Результаты")],['platform',t('Mashqlar','Practice',"Практика")],['faq','FAQ']];
 const sections=()=>pages().map(([k,s])=>`<a class="tepa-havola" data-native href="#${k}">${s}</a>`).join('');
 let systemStill=motion.matches;const prefersStill=()=>systemStill;
 function accountLink(route,extra=''){
  const login=route==='login';
- const name=login?t('Kirish','Sign in'):t('Hisob yaratish','Create account');
+ const name=login?t('Kirish','Sign in',"Войти"):t('Hisob yaratish','Create account',"Создать аккаунт");
  const classes=login?'login':'prism signup';
  return `<a href="${site}/${route}" class="${classes}${extra}" data-account="${route}"><span>${name}${i(route)}</span></a>`
 }
 function nav(){
- return `<header id="bar"><div class="wrap nav">${brand()}<nav aria-label="${t('Asosiy menyu','Main menu')}">${sections()}</nav>
- <div class="tools">${skyToggle()}<div class="locales"><button class="lang" data-cmd="language" aria-expanded="false" aria-controls="loc">${i('globe')} ${locale.toUpperCase()} ${i('down')}</button><div id="loc" hidden>${['uz','en'].map((lang,k)=>button('set:'+lang,(k?'English':'O‘zbekcha')+(lang===locale?i('tick'):''))).join('')}</div></div>
+ return `<header id="bar"><div class="wrap nav">${brand()}<nav aria-label="${t('Asosiy menyu','Main menu',"Главное меню")}">${sections()}</nav>
+ <div class="tools">${skyToggle()}<div class="locales"><button class="lang" data-cmd="language" aria-expanded="false" aria-controls="loc">${i('globe')} ${locale.toUpperCase()} ${i('down')}</button><div id="loc" hidden>${Object.entries(languageNames).map(([lang,name])=>button('set:'+lang,name+(lang===locale?i('tick'):''))).join('')}</div></div>
  ${accountLink('login')}${accountLink('register')}
- <button data-cmd="menu" class="mobileNav" aria-label="${t('Menyu','Menu')}" aria-expanded="false" aria-controls="drawer">${i('menu')}</button></div></div>
+ <button data-cmd="menu" class="mobileNav" aria-label="${t('Menyu','Menu',"Меню")}" aria-expanded="false" aria-controls="drawer">${i('menu')}</button></div></div>
  <div id="drawer" hidden>${sections()}${shortcuts("menuLesson")}</div><div class="scrollLine"></div></header>`
 }
 function steps(){return [
- [t('Darajangizni aniqlang','Find your level'),t('17 ta savolga javob bering. Natijangizdan qaysi ko‘nikmalarni rivojlantirish kerakligini bilib olasiz.','Answer questions in five areas, from Listening to Use of English. See which skills need more attention.')],
- [t('Maqsadingizni belgilang','Set your goal'),t('Testdan so‘ng maqsad ballingizni tanlang. Imtihon sanasini va kuniga qancha vaqt ajratishingizni kiriting.','Choose your target band, exam date and how much time you can set aside each day.')],
- [t('Reja bo‘yicha mashq qiling','Follow your plan'),t('Bugungi vazifalarni bajaring. Keyin xatolaringizni ko‘rib chiqing va yangi so‘zlarni takrorlang.','Open a task from your study plan each day. Review your mistakes after a test and revisit new vocabulary.')]
+ [t('Darajangizni aniqlang','Find your level',"Узнайте свой уровень"),t('17 ta savolga javob bering. Natijangizdan qaysi ko‘nikmalarni rivojlantirish kerakligini bilib olasiz.','Answer questions in five areas, from Listening to Use of English. See which skills need more attention.',"Ответьте на вопросы по пяти направлениям, от аудирования до лексики и грамматики. Вы увидите, каким навыкам стоит уделить больше внимания.")],
+ [t('Maqsadingizni belgilang','Set your goal',"Поставьте цель"),t('Testdan so‘ng maqsad ballingizni tanlang. Imtihon sanasini va kuniga qancha vaqt ajratishingizni kiriting.','Choose your target band, exam date and how much time you can set aside each day.',"Выберите желаемый балл, дату экзамена и время, которое вы готовы выделять на занятия каждый день.")],
+ [t('Reja bo‘yicha mashq qiling','Follow your plan',"Занимайтесь по плану"),t('Bugungi vazifalarni bajaring. Keyin xatolaringizni ko‘rib chiqing va yangi so‘zlarni takrorlang.','Open a task from your study plan each day. Review your mistakes after a test and revisit new vocabulary.',"Каждый день открывайте задание из своего плана. После теста разбирайте ошибки и повторяйте новые слова.")]
 ]}
 const stepList=()=>steps().map(([a,b],k)=>`<div class="step ${step===k?'active':''}"><button data-cmd="step:${k}" aria-controls="step-note-${k}" aria-expanded="${step===k}"><span>0${k+1}</span>${a}${i('arrow')}</button><div class="detail" id="step-note-${k}" aria-hidden="${step!==k}"><div><p>${b}</p></div></div></div>`).join('');
 const lessonList=()=>[
- ['Listening','Listening MCQ',t('Audioni tinglang. Javobni tanlaganingizdan so‘ng izohni o‘qing.','Listen to a recording, choose your answer and check the explanation.'),3],
- ['Reading','Academic Reading',t('Matndan javobingizni tasdiqlaydigan jumlani toping.','Find evidence in the passage to support your answer.'),4],
- ['Writing','Writing',t('Inglizcha jumlani davom ettiring. Keyin tahrirdan oldingi va keyingi misollarni solishtiring.','Finish the sentence in English. Then compare examples before and after editing.'),9],
- ['Speaking','Speaking',t('Savolga 30 soniya davomida ovoz chiqarib javob bering.','Answer the question aloud for 30 seconds.'),8],
- ['Vocabulary','Vocabulary',t('So‘zning ma’nosini eslashga harakat qiling. Javobni ochib, misolni o‘qing.','Try to recall the meaning, then reveal the definition and example.'),6],
- ['TED','TED & Podcasts',t('Xotira haqidagi qisqa audioni tinglang va savolga javob bering.','Listen to a short talk on memory and answer the question.'),2],
- ['Articles','Reading Articles',t('Parchani o‘qing va ajratilgan so‘zning ma’nosini aniqlang.','Use context to work out the meaning of the highlighted word.'),5],
- ['Speak or Die','Speak or Die',t('Bir daqiqa to‘xtamasdan gapirishga harakat qiling.','Try to speak for a full minute without stopping.'),7],
- [t('Reja','Plan'),t('30 kunlik reja','30-day plan'),t('Kunni tanlab, qanday tinglash mashqi rejalashtirilganini ko‘ring.','Choose a day to preview its listening task.'),1]
+ ['Listening','Listening MCQ',t('Audioni tinglang. Javobni tanlaganingizdan so‘ng izohni o‘qing.','Listen to a recording, choose your answer and check the explanation.',"Прослушайте запись, выберите ответ и прочитайте объяснение."),3],
+ ['Reading','Academic Reading',t('Matndan javobingizni tasdiqlaydigan jumlani toping.','Find evidence in the passage to support your answer.',"Найдите в тексте подтверждение своего ответа."),4],
+ ['Writing','Writing',t('Inglizcha jumlani davom ettiring. Keyin tahrirdan oldingi va keyingi misollarni solishtiring.','Finish the sentence in English. Then compare examples before and after editing.',"Закончите предложение на английском. Сравните примеры до и после правки."),9],
+ ['Speaking','Speaking',t('Savolga 30 soniya davomida ovoz chiqarib javob bering.','Answer the question aloud for 30 seconds.',"Ответьте на вопрос вслух за 30 секунд."),8],
+ ['Vocabulary','Vocabulary',t('So‘zning ma’nosini eslashga harakat qiling. Javobni ochib, misolni o‘qing.','Try to recall the meaning, then reveal the definition and example.',"Вспомните значение слова, затем откройте определение и пример."),6],
+ ['TED','TED & Podcasts',t('Xotira haqidagi qisqa audioni tinglang va savolga javob bering.','Listen to a short talk on memory and answer the question.',"Прослушайте короткий рассказ о памяти и ответьте на вопрос."),2],
+ ['Articles','Reading Articles',t('Parchani o‘qing va ajratilgan so‘zning ma’nosini aniqlang.','Use context to work out the meaning of the highlighted word.',"Определите значение выделенного слова по контексту."),5],
+ ['Speak or Die','Speak or Die',t('Bir daqiqa to‘xtamasdan gapirishga harakat qiling.','Try to speak for a full minute without stopping.',"Попробуйте говорить целую минуту без остановки."),7],
+ [t('Reja','Plan',"План"),t('30 kunlik reja','30-day plan',"План на 30 дней"),t('Kunni tanlab, qanday tinglash mashqi rejalashtirilganini ko‘ring.','Choose a day to preview its listening task.',"Выберите день, чтобы посмотреть задание на аудирование."),1]
 ];
 const examples=()=>[
- ['I think that public transport is very good because it helps to make traffic less bad.','Public transport reduces traffic congestion.',t('“Reduces traffic congestion” fikrni aniq ifodalaydi. “I think” va “very good” bu gapga yangi ma’no qo‘shmaydi.','“Reduces traffic congestion” gives a precise benefit. The original fillers add no new information.')],
- ['The number of people who used the train went up a lot between 2015 and 2020.','Rail passenger numbers rose sharply from 2015 to 2020.',t('“Rose sharply” yo‘lovchilar soni keskin oshganini bildiradi. Gapda ikkala sana ham saqlanadi.','“Rose sharply” captures both the direction and the scale of the change. The dates are still explicit.')],
- ['Many students use the internet for the purpose of learning new words.','Many students use the internet to expand their vocabulary.',t('Bu gapda maqsadni ifodalash uchun “to” yetarli. “Expand their vocabulary” ingliz tilida tabiiy eshitiladi.','“To” expresses purpose on its own. “Expand their vocabulary” is a natural collocation.')]
+ ['I think that public transport is very good because it helps to make traffic less bad.','Public transport reduces traffic congestion.',t('“Reduces traffic congestion” fikrni aniq ifodalaydi. “I think” va “very good” bu gapga yangi ma’no qo‘shmaydi.','“Reduces traffic congestion” gives a precise benefit. The original fillers add no new information.',"«Reduces traffic congestion» точно описывает пользу. Слова-паразиты в исходной фразе не добавляют смысла.")],
+ ['The number of people who used the train went up a lot between 2015 and 2020.','Rail passenger numbers rose sharply from 2015 to 2020.',t('“Rose sharply” yo‘lovchilar soni keskin oshganini bildiradi. Gapda ikkala sana ham saqlanadi.','“Rose sharply” captures both the direction and the scale of the change. The dates are still explicit.',"«Rose sharply» передаёт и направление, и масштаб изменения. Даты остались в предложении.")],
+ ['Many students use the internet for the purpose of learning new words.','Many students use the internet to expand their vocabulary.',t('Bu gapda maqsadni ifodalash uchun “to” yetarli. “Expand their vocabulary” ingliz tilida tabiiy eshitiladi.','“To” expresses purpose on its own. “Expand their vocabulary” is a natural collocation.',"«To» уже выражает цель. «Expand their vocabulary» — естественное сочетание слов.")]
 ];
 function exercise(){
  const [a,b,c]=examples()[example];
- return `<div class="trial"><div class="try-top"><span>${revised?t('RIWI taklifi','RIWI’s version'):t('Asl jumla','Example sentence')}</span>${button('sample','0'+(example+1)+' / 03 '+i('arrow'),'sample')}</div>
+ return `<div class="trial"><div class="try-top"><span>${revised?t('RIWI taklifi','RIWI’s version',"Вариант RIWI"):t('Asl jumla','Example sentence',"Пример предложения")}</span>${button('sample','0'+(example+1)+' / 03 '+i('arrow'),'sample')}</div>
  <div class="sentence" aria-live="polite"><q lang="en">${revised?b:a}</q></div>
  ${revised?`<p class="why">${c}</p>`:''}
- <div class="trial-actions">${prism('rewrite',revised?t('Asl jumla','Original sentence'):t('Jumlani yaxshilash','Improve sentence'),revised?'refresh':'wand','mini')}\n${revised?button('sample',t('Keyingisi','Next')+' '+i('arrow'),'textual'):''}</div></div>`
+ <div class="trial-actions">${prism('rewrite',revised?t('Asl jumla','Original sentence',"Исходное предложение"):t('Jumlani yaxshilash','Improve sentence',"Улучшить предложение"),revised?'refresh':'wand','mini')}\n${revised?button('sample',t('Keyingisi','Next',"Далее")+' '+i('arrow'),'textual'):''}</div></div>`
 }
 const answers=()=>[
- [t('Testni hisob ochmasdan topshirsam bo‘ladimi?','Can I take the test without an account?'),t('Ha. 17 savollik test bepul. Barcha savollarga javob bergach, taxminiy darajangiz va har bir yo‘nalishdagi natijangizni ko‘rasiz.','Yes. The free 17-question test, once completed, gives you an estimated level and a breakdown by skill.')],
- [t('Natija rasmiy IELTS balli hisoblanadimi?','Is this an official IELTS band score?'),t('Yo‘q. Qisqa test qaysi darajadan boshlashni ko‘rsatadi. Rasmiy ball uchun IELTS imtihonini topshirish kerak.','No. This short test suggests a starting level for practice. An official band score requires an IELTS exam.')],
- [t('30 kunlik rejani qanday boshlayman?','How do I start the 30-day plan?'),t('Avval 17 ta savolga javob bering. Natija chiqqach, kunlik vaqt, maqsad ball va imtihon sanasini tanlang. Reja uch turdagi qisqa mashq va mustaqil shug‘ullanish uchun vaqt taklif qiladi.','Answer all 17 questions, then choose your daily study time, target band and optional exam date. The plan combines three short exercises with suggested time for independent work.')],
- [t('Mashqlar qanday tekshiriladi?','How is practice checked?'),t('Listening va Reading javoblari matndagi dalil bilan tekshiriladi. Writing’da berilgan fikrlarni bog‘laysiz. Javob saqlangan namunalar bilan solishtiriladi. Boshqa to‘g‘ri ifodalar ham bo‘lishi mumkin.','Listening and Reading answers include evidence. In Writing you link the ideas and compare your sentence with stored models. Other valid versions may exist.')],
- [t('Platformaga qanday kiraman?','How do I sign in?'),t('“Kirish” tugmasini bosing va Telegram orqali hisobingizni tasdiqlang. Yangi foydalanuvchi bo‘lsangiz, avval hisob yarating.','Select Sign in and verify your account through Telegram. If you are new, create an account first.')],
- [t('Savolim bo‘lsa, kimga murojaat qilaman?','Where can I get help?'),t('Savol va takliflaringizni Telegram orqali Learners Area administratoriga yuboring.','Contact the Learners Area administrator on Telegram.')]
+ [t('Testni hisob ochmasdan topshirsam bo‘ladimi?','Can I take the test without an account?',"Можно пройти тест без аккаунта?"),t('Ha. 17 savollik test bepul. Barcha savollarga javob bergach, taxminiy darajangiz va har bir yo‘nalishdagi natijangizni ko‘rasiz.','Yes. The free 17-question test, once completed, gives you an estimated level and a breakdown by skill.',"Да. Пройдите бесплатный тест из 17 вопросов, чтобы узнать примерный уровень и получить результаты по каждому навыку.")],
+ [t('Natija rasmiy IELTS balli hisoblanadimi?','Is this an official IELTS band score?',"Это официальный балл IELTS?"),t('Yo‘q. Qisqa test qaysi darajadan boshlashni ko‘rsatadi. Rasmiy ball uchun IELTS imtihonini topshirish kerak.','No. This short test suggests a starting level for practice. An official band score requires an IELTS exam.',"Нет. Короткий тест помогает выбрать начальный уровень для занятий. Официальный балл можно получить только на экзамене IELTS.")],
+ [t('30 kunlik rejani qanday boshlayman?','How do I start the 30-day plan?',"Как начать план на 30 дней?"),t('Avval 17 ta savolga javob bering. Natija chiqqach, kunlik vaqt, maqsad ball va imtihon sanasini tanlang. Reja uch turdagi qisqa mashq va mustaqil shug‘ullanish uchun vaqt taklif qiladi.','Answer all 17 questions, then choose your daily study time, target band and optional exam date. The plan combines three short exercises with suggested time for independent work.',"Ответьте на все 17 вопросов, укажите время на занятия и желаемый балл. При желании добавьте дату экзамена. Каждый день вас ждут три коротких задания и рекомендации для самостоятельной работы.")],
+ [t('Mashqlar qanday tekshiriladi?','How is practice checked?',"Как проверяются задания?"),t('Listening va Reading javoblari matndagi dalil bilan tekshiriladi. Writing’da berilgan fikrlarni bog‘laysiz. Javob saqlangan namunalar bilan solishtiriladi. Boshqa to‘g‘ri ifodalar ham bo‘lishi mumkin.','Listening and Reading answers include evidence. In Writing you link the ideas and compare your sentence with stored models. Other valid versions may exist.',"В аудировании и чтении мы показываем обоснование ответа. В письменных заданиях вы связываете идеи и сравниваете свою фразу с примерами. Возможны и другие правильные варианты.")],
+ [t('Platformaga qanday kiraman?','How do I sign in?',"Как войти на платформу?"),t('“Kirish” tugmasini bosing va Telegram orqali hisobingizni tasdiqlang. Yangi foydalanuvchi bo‘lsangiz, avval hisob yarating.','Select Sign in and verify your account through Telegram. If you are new, create an account first.',"Нажмите «Войти» и подтвердите вход в Telegram. Если вы здесь впервые, сначала создайте аккаунт.")],
+ [t('Savolim bo‘lsa, kimga murojaat qilaman?','Where can I get help?',"Куда обратиться за помощью?"),t('Savol va takliflaringizni Telegram orqali Learners Area administratoriga yuboring.','Contact the Learners Area administrator on Telegram.',"Напишите администратору Learners Area в Telegram.")]
 ];
 Object.assign(ico,{flake:'M12 2v20M3.3 7l17.4 10m0-10L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2m18-2-4-2 1-4',air:'M2 4l20-2-6 20-5-9L2 4Zm9 9L22 2',days:'M4 5h16v16H4zM8 2v5m8-5v5M4 10h16m-12 4h1m3 0h1m3 0h1M8 17h1m3 0h1',pencil:'M2 21l2-6L17 2l5 5L9 20zM14 5l5 5',lock:'M6 9h12v12H6zM9 9V6a4 4 0 0 1 8 0m-5 9v2',sound:'M2 11v2m4-6v10m4-14v18m4-15v12m4-9v6m4-4v2',star:'M12 1c1 8 3 10 11 11-8 1-10 3-11 11-1-8-3-10-11-11 8-1 10-3 11-11Z'});
 let day=1,quizAnswers={},speakTimer,talkLeft=0,recall=false;
@@ -131,12 +135,12 @@ const pad=v=>String(v).padStart(2,'0');
 const body3d=n=>`<div class="performer ${n}-model" aria-hidden="true"><canvas></canvas></div>`;
 function headlineCopy(){
  if(S.m===2){
-  if(!hasEstimate())return t('Javobsiz qolgan savollarni to‘ldiring. So‘ng qaysi mashqdan boshlashni bilib olasiz.','Answer the remaining questions to get your estimate and a suggested exercise.');
+  if(!hasEstimate())return t('Javobsiz qolgan savollarni to‘ldiring. So‘ng qaysi mashqdan boshlashni bilib olasiz.','Answer the remaining questions to get your estimate and a suggested exercise.',"Ответьте на оставшиеся вопросы, чтобы узнать свой уровень и получить задание для практики.");
   const {idx,total}=score();
-  return t(`Taxminiy darajangiz ${LV[idx]}. 17 ta savoldan ${total} tasiga to‘g‘ri javob berdingiz.`,`Your estimated level is ${LV[idx]}. You answered ${total} of 17 questions correctly.`)
+  return t(`Taxminiy darajangiz ${LV[idx]}. 17 ta savoldan ${total} tasiga to‘g‘ri javob berdingiz.`,`Your estimated level is ${LV[idx]}. You answered ${total} of 17 questions correctly.`,`Примерный уровень — ${LV[idx]}. Правильных ответов — ${total} из 17.`)
  }
- if(S.m===1)return t(`${S.i+1}-savoldan davom eting. Test tugagach, natijangiz va mashq tavsiyasini ko‘rasiz.`,`Continue from question ${S.i+1}. Finish the test to see your results and a practice suggestion.`)
- return t('17 ta savolda darajangizni aniqlang. Rejangizda sizga qiyin bo‘lgan ko‘nikmalarga ko‘proq vaqt ajratiladi.','Answer 17 questions to see where you need practice. Get a daily plan that fits the time you have.')
+ if(S.m===1)return t(`${S.i+1}-savoldan davom eting. Test tugagach, natijangiz va mashq tavsiyasini ko‘rasiz.`,`Continue from question ${S.i+1}. Finish the test to see your results and a practice suggestion.`,`Продолжите с вопроса № ${S.i+1}. Завершите тест, чтобы увидеть результат и задание для практики.`)
+ return t('17 ta savolda darajangizni aniqlang. Rejangizda sizga qiyin bo‘lgan ko‘nikmalarga ko‘proq vaqt ajratiladi.','Answer 17 questions to see where you need practice. Get a daily plan that fits the time you have.',"Ответьте на 17 вопросов, чтобы узнать, какие навыки стоит развить. Мы составим план с учётом вашего времени.")
 }
 function hero(){
  return `<section class="journey" id="top"><div class="stage">
@@ -144,37 +148,37 @@ function hero(){
  <div class="plate"><img class="lake" fetchpriority="high" alt="" width="1672" height="941" src="${dawn?art.dawn:art.ice}"><div class="contact"></div>${body3d('hero')}</div>
  <canvas id="dust" aria-hidden="true"></canvas>
  <div class="wrap intro"><div class="copy">
- <div class="eyebrow"><b></b>${t('Ingliz tili darajasi','Level check')} <span></span>A1 – C2</div>
- <h1><span class="wordmark">IELTS</span> <em>${t('30 kunlik rejangiz','Your 30-day plan')}<svg viewBox="0 0 205 18" aria-hidden="true"><path d="M3 15Q72 -2 202 6Q104 4 31 14" /></svg></em></h1>
+ <div class="eyebrow"><b></b>${t('Ingliz tili darajasi','Level check',"Проверка уровня")} <span></span>A1 – C2</div>
+ <h1><span class="wordmark">IELTS</span> <em>${t('30 kunlik rejangiz','Your 30-day plan',"Ваш план на 30 дней")}<svg viewBox="0 0 205 18" aria-hidden="true"><path d="M3 15Q72 -2 202 6Q104 4 31 14" /></svg></em></h1>
  <p>${headlineCopy()}</p>
  <div class="actions">${testCta()}${returnAction()}</div>
  <div class="trust">${progressCopy()}</div></div></div>
- <div class="base wrap"><div class="sceneBar"><button class="circle openTour" data-cmd="tour" aria-label="${t('Platforma bilan tanishish','Explore the platform')}" title="${t('Platforma bilan tanishish','Explore the platform')}">${i('tiles')}<span>${t('Platformani ko‘rish','Explore the platform')}</span></button></div><a class="explore"  aria-label="${t('Qanday ishlaydi?','How it works')}" data-native href="#plan">${i('mouse')}${t('Qanday ishlaydi?','How it works')} <i></i></a>
- <a class="directPlan" aria-label="${t('Rejani ko‘rish','Explore plan')}" data-native href="#days"><span>${t('Rejani ko‘rish','Explore plan')}</span><b>${t('Reja','Plan')}</b>${i('down')}</a></div>
- <button class="touchRiwi" data-cmd="ball" aria-label="${t('Qor to‘pini o‘ynatish','Toss a snowball')}" title="${t('Qor to‘pini o‘ynatish','Toss a snowball')}"></button>
+ <div class="base wrap"><div class="sceneBar"><button class="circle openTour" data-cmd="tour" aria-label="${t('Platforma bilan tanishish','Explore the platform',"Знакомство с платформой")}" title="${t('Platforma bilan tanishish','Explore the platform',"Знакомство с платформой")}">${i('tiles')}<span>${t('Platformani ko‘rish','Explore the platform',"Знакомство с платформой")}</span></button></div><a class="explore"  aria-label="${t('Qanday ishlaydi?','How it works',"Как это работает?")}" data-native href="#plan">${i('mouse')}${t('Qanday ishlaydi?','How it works',"Как это работает?")} <i></i></a>
+ <a class="directPlan" aria-label="${t('Rejani ko‘rish','Explore plan',"Посмотреть план")}" data-native href="#days"><span>${t('Rejani ko‘rish','Explore plan',"Посмотреть план")}</span><b>${t('Reja','Plan',"План")}</b>${i('down')}</a></div>
+ <button class="touchRiwi" data-cmd="ball" aria-label="${t('Qor to‘pini o‘ynatish','Toss a snowball',"Бросить снежок")}" title="${t('Qor to‘pini o‘ynatish','Toss a snowball',"Бросить снежок")}"></button>
  </div>
- <div class="wrap how" id="plan"><div class="sequence">${label(t('Qanday ishlaydi?','How it works'))}
- <h2>${t('Testdan keyin<br><em>nima qilasiz?</em>','After the test,<br><em>what comes next?</em>')}</h2>
+ <div class="wrap how" id="plan"><div class="sequence">${label(t('Qanday ishlaydi?','How it works',"Как это работает?"))}
+ <h2>${t('Testdan keyin<br><em>nima qilasiz?</em>','After the test,<br><em>what comes next?</em>',"Что делать<br><em>после теста?</em>")}</h2>
  <div id="stepList">${stepList()}</div>
  </div><div class="folio"><div id="report" role="img" aria-label="IELTS Academic · SAMPLE. Listening 8.5, Reading 8.0, Writing 7.5, Speaking 8.0. Overall 8.0."></div>
  </div></div>
  <canvas id="origami" aria-hidden="true"></canvas><canvas id="dustType" aria-hidden="true"></canvas>
- <div class="resolution"><div class="overline">${t('Rejangiz shu yerdan boshlanadi','Your plan starts here')}</div>
+ <div class="resolution"><div class="overline">${t('Rejangiz shu yerdan boshlanadi','Your plan starts here',"Начните заниматься")}</div>
  <div class="word">LEARNERS AREA</div>
- <div class="metrics">${[[17,t('ta savol','questions')],[10,t('daqiqa','minutes')],[5,t('yo‘nalish','skills')],[30,t('kunlik reja','days of practice')]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div><a data-native href="#days" class="toDays">${t('Rejani ochish','Open plan')} ${i('down')}</a>
+ <div class="metrics">${[[17,t('ta savol','questions',"вопросов")],[10,t('daqiqa','minutes',"минут")],[5,t('yo‘nalish','skills',"навыков")],[30,t('kunlik reja','days of practice',"дней практики")]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div><a data-native href="#days" class="toDays">${t('Rejani ochish','Open plan',"Открыть план")} ${i('down')}</a>
  </div></div></section>`
 }
 let marks=new Set();
 const minutes=()=>Number(S.mn)||60;
 function clockSplit(){return routine(day).split}
-function dayTitle(n){return locale==='uz'?n+'-kun':'Day '+n}
-function dayLabel(n){return dayTitle(n)+", "+dailyLessons[n-1][0]+(marks.has(n)?t(', bajarildi',', completed'):'')}
-const minuteOptions=()=>['30','45','60','90','120'].map(x=>`<option value="${x}" ${x===S.mn?'selected':''}>${x}${t(' daqiqa',' min')}</option>`).join('');
+function dayTitle(n){return t(n+'-kun','Day '+n,'День '+n)}
+function dayLabel(n){return dayTitle(n)+", "+dailyLessons[n-1][0]+(marks.has(n)?t(', bajarildi',', completed',", выполнено"):'')}
+const minuteOptions=()=>['30','45','60','90','120'].map(x=>`<option value="${x}" ${x===S.mn?'selected':''}>${x}${t(' daqiqa',' min'," мин")}</option>`).join('');
 function setMinutes(value){
  S.mn=value;
  const chooser=$('#dailyTime');
  if(!chooser){savePublicDraft();return}chooser.value=value;storePlan();
- $('.dayHeading span').innerHTML=i('clock')+' '+minutes()+' '+t('daqiqa','min');
+ $('.dayHeading span').innerHTML=i('clock')+' '+minutes()+' '+t('daqiqa','min',"мин");
  all('.tasks .tasktime').forEach(node=>node.textContent=clockSplit()[+node.closest('.entry').dataset.task]+' min');
  if(currentSlide===1&&$('.demo .activity'))$('.demo .activity').innerHTML=activity(1)
  savePublicDraft()
@@ -185,7 +189,7 @@ onPage(document,'change',ev=>{
 function pop(el){if(!prefersStill())el.animate([{opacity:.25,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:410,easing:'cubic-bezier(.12,.64,.2,1)'})}
 function tutor(){return `<section id="riwi" class="block"><div class="wrap study">
  <div class="indoor"><div class="window"></div>${body3d('desk')}</div>
- <div class="tutor reveal">${label(t('Writing · Jumla tahriri','Writing · Sentence editing'))}<h2>${t('Bir fikrni<br><em>aniqroq yozing.</em>','One idea.<br><em>A clearer sentence.</em>')}</h2>
+ <div class="tutor reveal">${label(t('Writing · Jumla tahriri','Writing · Sentence editing',"Письмо · Правка предложений"))}<h2>${t('Bir fikrni<br><em>aniqroq yozing.</em>','One idea.<br><em>A clearer sentence.</em>',"Одна мысль.<br><em>Точная фраза.</em>")}</h2>
  <div id="practice">${exercise()}</div></div></div></section>`}
 function toolIcon(n){
  const source=[null,'assignments','video-lessons','listening','reading','grammar','vocabulary','flame','speaking','writing'][n];
@@ -193,9 +197,9 @@ function toolIcon(n){
 }
 function lab(){
  return `<section id="platform" class="block wrap">
- <div class="center">${label(t('Platforma ichida','Explore the platform'))}<h2>${t('Mashqni <em>tanlang.</em>','Choose <em>an exercise.</em>')}</h2></div>
+ <div class="center">${label(t('Platforma ichida','Explore the platform',"Знакомство с платформой"))}<h2>${t('Mashqni <em>tanlang.</em>','Choose <em>an exercise.</em>',"Выберите <em>упражнение.</em>")}</h2></div>
  <div class="modes">${lessonList().map(([s,name,d,idx])=>`<button data-cmd="shot:${idx}" aria-pressed="${idx===currentSlide}">${toolIcon(idx)}${s}</button>`).join('')}</div>
- ${slideDeck()}<div class="demo reveal">${gallery()}</div><div class="moreTools">${shortcuts()}${button('tour',i('tiles')+t('Mashqlarni ochish','Explore lessons'),'textual')}</div></section>`
+ ${slideDeck()}<div class="demo reveal">${gallery()}</div><div class="moreTools">${shortcuts()}${button('tour',i('tiles')+t('Mashqlarni ochish','Explore lessons',"Посмотреть занятия"),'textual')}</div></section>`
 }
 const clips={2:'What is the secret of a strong memory? Instead of reading a new word five times, close the book and try to recall it. Each time you retrieve it, the connection becomes stronger.'};
 function activity(n){
@@ -205,18 +209,18 @@ function activity(n){
  5:['What does “retain” mean here?',['Keep','Hide','Lose'],0,'The plants keep water available for later use.']};
  let extra='';
  if(n===3)extra=soundBar(n);
- if(n===2)extra=`${soundBar(n)}<details class="trans"><summary>${t('Matnni ko‘rish','Transcript')}${i('down')}</summary><p lang="en">${clips[n]}</p></details>`;
+ if(n===2)extra=`${soundBar(n)}<details class="trans"><summary>${t('Matnni ko‘rish','Transcript',"Текст записи")}${i('down')}</summary><p lang="en">${clips[n]}</p></details>`;
  if(n===4||n===5)extra=`<blockquote lang="en">${n===4?'The first temperature readings were unexpectedly low. The team discovered that the sensors were in the shade for most of the day, so they moved them to an open field.':'During dry spells, some alpine plants <strong>retain</strong> water in their thick leaves. They can survive for weeks without fresh rainfall.'}</blockquote>`;
  if(q[n]){
  const [title,answers,ok,why]=q[n],a=quizAnswers[n];
- return extra+`<h3 lang="en">${title}</h3><div class="options">${answers.map((label,k)=>`<button data-cmd="pick:${k}" class="${a!==undefined&&k===ok?'yes':a===k?'no':''}" aria-pressed="${a===k}">${a!==undefined&&k===ok?i('tick'):a===k?i('x'):''}${label}</button>`).join('')}</div><div class="feedback" aria-live="polite">${a===undefined?'':(a===ok?t('To‘g‘ri. ','Correct. '):t('Izoh. ','Explanation. '))+why}</div>`;
+ return extra+`<h3 lang="en">${title}</h3><div class="options">${answers.map((label,k)=>`<button data-cmd="pick:${k}" class="${a!==undefined&&k===ok?'yes':a===k?'no':''}" aria-pressed="${a===k}">${a!==undefined&&k===ok?i('tick'):a===k?i('x'):''}${label}</button>`).join('')}</div><div class="feedback" aria-live="polite">${a===undefined?'':(a===ok?t('To‘g‘ri. ','Correct. ',"Верно. "):t('Izoh. ','Explanation. ',"Пояснение. "))+why}</div>`;
  }
- if(n===1&&!profile)return `<h3>${t('30 kunlik shaxsiy reja','Your 30-day plan')}</h3><p>${t('17 ta savolga javob bering. Natijangizga qarab mavzular va kunlik mashqlarni tanlaymiz.','Answer 17 questions to match your daily practice and topics to your skills.')}</p>${testCta()}`;
- if(n===1)return `<div class="miniCal">${[1,2,3].map(d=>button('miniDay:'+d,t(d+'-kun','Day '+d),d===Math.min(day,3)?'yes':'')).join('')}</div><h3>Listening Test ${Math.min(day,3)}</h3><p>${tasklist(Math.min(day,3))[0][2]} · ${routine(Math.min(day,3)).split[0]} min</p>${button('allDays',t('30 kunni ko‘rish','View 30 days')+i('arrow'),'textual')}`;
- if(n===6)return `<small>Academic vocabulary</small><h3>${recall?t('dalil, isbot','proof or supporting facts'):'evidence'}</h3><p lang="en">${recall?'The study provides evidence of a link between sleep and memory.':'/ˈev.ɪ.dəns/ · noun'}</p>${button('flip',i('refresh')+(recall?t('So‘zga qaytish','Show word'):t('Ma’nosini ochish','Reveal meaning')),'textual')}`;
- if(n===9)return `<label>${t('Ingliz tilida bitta gap yozing.','Write a sentence in English.')}<textarea rows="3" maxlength="450" placeholder="I learn best when…" class="writingBox"></textarea></label><div class="wc"></div>${button('writing',t('Tahrir misollarini ko‘rish','See editing examples')+i('arrow'),'textual')}`;
+ if(n===1&&!profile)return `<h3>${t('30 kunlik shaxsiy reja','Your 30-day plan',"Ваш план на 30 дней")}</h3><p>${t('17 ta savolga javob bering. Natijangizga qarab mavzular va kunlik mashqlarni tanlaymiz.','Answer 17 questions to match your daily practice and topics to your skills.',"Ответьте на 17 вопросов, чтобы подобрать темы и задания на каждый день.")}</p>${testCta()}`;
+ if(n===1)return `<div class="miniCal">${[1,2,3].map(d=>button('miniDay:'+d,t(d+'-kun','Day '+d,`День ${d}`),d===Math.min(day,3)?'yes':'')).join('')}</div><h3>Listening Test ${Math.min(day,3)}</h3><p>${tasklist(Math.min(day,3))[0][2]} · ${routine(Math.min(day,3)).split[0]} min</p>${button('allDays',t('30 kunni ko‘rish','View 30 days',"Все 30 дней")+i('arrow'),'textual')}`;
+ if(n===6)return `<small>Academic vocabulary</small><h3>${recall?t('dalil, isbot','proof or supporting facts',"доказательство или подтверждающие факты"):'evidence'}</h3><p lang="en">${recall?'The study provides evidence of a link between sleep and memory.':'/ˈev.ɪ.dəns/ · noun'}</p>${button('flip',i('refresh')+(recall?t('So‘zga qaytish','Show word',"Показать слово"):t('Ma’nosini ochish','Reveal meaning',"Узнать значение")),'textual')}`;
+ if(n===9)return `<label>${t('Ingliz tilida bitta gap yozing.','Write a sentence in English.',"Напишите предложение на английском.")}<textarea rows="3" maxlength="450" placeholder="I learn best when…" class="writingBox"></textarea></label><div class="wc"></div>${button('writing',t('Tahrir misollarini ko‘rish','See editing examples',"Примеры правок")+i('arrow'),'textual')}`;
  return `<small>IELTS Speaking · ${n===8?'Part 1':'Part 2'}</small><h3 lang="en">${n===8?'What is your favourite time of day to study? Why?':'Describe a place where you feel inspired. Where is it and what makes it special?'}</h3>
- <div class="speaking">${button('talk',i('clock')+(talkLeft?t('To‘xtatish','Stop'):t('Vaqtni boshlash','Start timer')),talkLeft?'textual talk-running':'textual')}<output>${pad(talkLeft|| (n===8?30:60))} s</output></div>`
+ <div class="speaking">${button('talk',i('clock')+(talkLeft?t('To‘xtatish','Stop',"Остановить"):t('Vaqtni boshlash','Start timer',"Запустить таймер")),talkLeft?'textual talk-running':'textual')}<output>${pad(talkLeft|| (n===8?30:60))} s</output></div>`
 }
 // Each module has its own persistent textured plane. Selecting a new one
 // changes the camera-space poses without swapping the exposed screenshots.
@@ -225,14 +229,14 @@ function shotImage(index,title,zoom=false){
 }
 function slideDeck(){
  const list=lessonList();
- return `<div class="viewer" role="region" aria-label="${t('Platforma galereyasi','Platform gallery')}">
-  <div class="gallery-stack" tabindex="0" aria-label="${t('Chapga yoki o‘ngga suring','Swipe left or right')}" aria-keyshortcuts="ArrowLeft ArrowRight">${list.map(([,title,,id])=>`<button class="frame" data-cmd="view:${id}" aria-label="${title} · ${t('Ko‘rish','View')}">${shotImage(id,title)}<span class="circle">${i('expand')}</span></button>`).join('')}</div>
-  <div class="readout">${circle('backImage',t('Oldingi rasm','Previous image'),'less')}<div class="slide-label"><strong aria-live="polite"></strong><span class="scrub-track" aria-hidden="true"><i></i></span></div>${circle('nextImage',t('Keyingi rasm','Next image'),'arrow')}</div>
+ return `<div class="viewer" role="region" aria-label="${t('Platforma galereyasi','Platform gallery',"Галерея платформы")}">
+  <div class="gallery-stack" tabindex="0" aria-label="${t('Chapga yoki o‘ngga suring','Swipe left or right',"Листайте влево или вправо")}" aria-keyshortcuts="ArrowLeft ArrowRight">${list.map(([,title,,id])=>`<button class="frame" data-cmd="view:${id}" aria-label="${title} · ${t('Ko‘rish','View',"Посмотреть")}">${shotImage(id,title)}<span class="circle">${i('expand')}</span></button>`).join('')}</div>
+  <div class="readout">${circle('backImage',t('Oldingi rasm','Previous image',"Предыдущее изображение"),'less')}<div class="slide-label"><strong aria-live="polite"></strong><span class="scrub-track" aria-hidden="true"><i></i></span></div>${circle('nextImage',t('Keyingi rasm','Next image',"Следующее изображение"),'arrow')}</div>
  </div>`
 }
 function lightbox(){
  const [short,title,desc,index]=lessonList().find(a=>a[3]===currentSlide);
- return `<div class="zoom-head"><h2 id="dialogTitle">${title}</h2></div><div class="wide-shot">${shotImage(index,title,true)}</div><div class="shot-line">${circle('backImage',t('Oldingi rasm','Previous image'),'less')}<p>${desc}</p>${circle('nextImage',t('Keyingi rasm','Next image'),'arrow')}</div>`
+ return `<div class="zoom-head"><h2 id="dialogTitle">${title}</h2></div><div class="wide-shot">${shotImage(index,title,true)}</div><div class="shot-line">${circle('backImage',t('Oldingi rasm','Previous image',"Предыдущее изображение"),'less')}<p>${desc}</p>${circle('nextImage',t('Keyingi rasm','Next image',"Следующее изображение"),'arrow')}</div>`
 }
 // Interpolated camera poses. Distance is fractional during a drag.
 function layoutSlides(pos,tracking=false){
@@ -272,21 +276,21 @@ function placeSlides(){
 }
 function gallery(zoom=false){
  const list=lessonList(),pos=list.findIndex(x=>x[3]===currentSlide),[short,title,desc,index]=list[pos];
- return `<div class="demoHead"><div class="caption"><b></b> ${t('Namuna','Sample')} · ${pad(pos+1)} / 09</div><div class="arrows">${circle('prev',t('Oldingi','Previous'),'less')}${circle('next',t('Keyingi','Next'),'arrow')}${zoom?'':circle('enlarge',t('Kattalashtirish','Enlarge'),'expand')}</div></div>
+ return `<div class="demoHead"><div class="caption"><b></b> ${t('Namuna','Sample',"Пример")} · ${pad(pos+1)} / 09</div><div class="arrows">${circle('prev',t('Oldingi','Previous',"Назад"),'less')}${circle('next',t('Keyingi','Next',"Далее"),'arrow')}${zoom?'':circle('enlarge',t('Kattalashtirish','Enlarge',"Увеличить"),'expand')}</div></div>
  <div class="demoBody"><div class="info">${zoom?'':toolIcon(index)}<h2 ${zoom?'id="dialogTitle"':''}>${title}</h2><p>${desc}</p>${zoom?'<div class="tour-preview">'+shotImage(index,title,true)+'</div>':''}</div><div class="activity">${activity(index)}</div></div>`
 }
 function closing(){
- return `<section class="wrap questions reveal block" id="faq"><div>${label('FAQ')}<h2>${t('Ko‘p beriladigan<br><em>savollar.</em>','Frequently asked<br><em>questions.</em>')}</h2></div>
+ return `<section class="wrap questions reveal block" id="faq"><div>${label('FAQ')}<h2>${t('Ko‘p beriladigan<br><em>savollar.</em>','Frequently asked<br><em>questions.</em>',"Частые<br><em>вопросы.</em>")}</h2></div>
  <div class="folds">${answers().map(([q,a],k)=>`<details name="faq"><summary>${q}${i('plus')}</summary><p>${a}${k===5?`<a href="${telegram}" target="_blank" rel="noopener">Telegram ${i('external')}</a>`:''}</p></details>`).join('')}</div></section>
  <section class="peak"><div class="summit">${body3d('win')}</div><div class="wrap reveal">
- <span class="awardLink">IELTS Academic · ${t('8.0 ball namunasi','Sample band 8.0')}</span>
- <h2>${t('Bugun nimani<br><em>mashq qilasiz?</em>','What will you<br><em>practise today?</em>')}</h2>
+ <span class="awardLink">IELTS Academic · ${t('8.0 ball namunasi','Sample band 8.0',"Пример результата 8.0")}</span>
+ <h2>${t('Bugun nimani<br><em>mashq qilasiz?</em>','What will you<br><em>practise today?</em>',"Что вы будете<br><em>изучать сегодня?</em>")}</h2>
  <div class="actions">${testCta()}${accountLink('register',' textual')}</div></div></section>
- <footer class="wrap">${brand()}<span>© 2026 Learners Area</span><div class="out"><a href="${site}/ielts">IELTS ${i('external')}</a><a target="_blank" rel="noopener" href="${telegram}">Telegram ${i('external')}</a></div><a data-native href="#top" aria-label="${t('Boshiga','Back to top')}" class="circle">${i('up')}</a></footer>`
+ <footer class="wrap">${brand()}<span>© 2026 Learners Area</span><div class="out"><a href="${site}/ielts">IELTS ${i('external')}</a><a target="_blank" rel="noopener" href="${telegram}">Telegram ${i('external')}</a></div><a data-native href="#top" aria-label="${t('Boshiga','Back to top',"Наверх")}" class="circle">${i('up')}</a></footer>`
 }
 function assemble(){
  document.documentElement.classList.toggle('dawn',dawn);
- document.documentElement.lang=locale;document.title=t('Learners Area — IELTS uchun kunlik reja','Learners Area — Your daily IELTS plan');
+ document.documentElement.lang=locale;document.title=t('Learners Area — IELTS uchun kunlik reja','Learners Area — Your daily IELTS plan',"Learners Area — Ваш ежедневный план подготовки к IELTS");
  page.innerHTML=nav()+`<main>${hero()}${studyPath()}${overview()}${lab()}${tutor()}${closing()}<div class="shard" aria-hidden="true"></div></main>`;
  if(paidPlans){
   const pricing=pricingSection(locale);
@@ -330,7 +334,7 @@ Course review|What would the speaker change?|Time for discussion|Lecture content
 
 // Dock and the score map open the same lessons as the platform gallery.
 function shortcuts(prefix='quick'){
- return `<div class="subjects" role="group" aria-label="${t('Mashqni tanlang','Choose a lesson')}">${lessonList().slice(0,4).map(([name,,,id])=>`<button data-cmd="${prefix}:${id}"><img width="40" height="40" src="${art.skills[name.toLowerCase()]}" alt="">${name}</button>`).join('')}</div>`
+ return `<div class="subjects" role="group" aria-label="${t('Mashqni tanlang','Choose a lesson',"Выберите занятие")}">${lessonList().slice(0,4).map(([name,,,id])=>`<button data-cmd="${prefix}:${id}"><img width="40" height="40" src="${art.skills[name.toLowerCase()]}" alt="">${name}</button>`).join('')}</div>`
 }
 function profileData(){
  if(S.m===2)return score();
@@ -338,13 +342,13 @@ function profileData(){
 }
 function suggestion(k){
  const [text,action]={
-  l:[t('Audioda ikkita vaqt aytiladi. Uchrashuv qaysi vaqtga ko‘chirilganini tinglab toping.','Listen for two different times. Which one is the new start time for the workshop?'),3],
-  r:[t('Avval savolni o‘qing. Keyin matndan javobingizni tasdiqlovchi jumlani toping.','Read the question first. Then find the sentence that supports your answer.'),4],
-  u:[t('Matndagi “retain” so‘zini boshqa so‘z bilan almashtiring. Jumla ma’nosi o‘zgarmasligi kerak.','Replace “retain” with another word. Check that the sentence still has the same meaning.'),5],
-  g:[t('“I learn best when…” jumlasini davom ettiring. “When”dan keyin ega va fe’lni ishlating.','Finish “I learn best when…” with a subject and a verb. Check that the two verbs agree with their subjects.'),9],
-  v:[t('Inglizcha so‘zning ma’nosini eslang. Kartani oching va so‘z misolda qanday ishlatilganini tekshiring.','Recall the meaning of the word. Turn over the card to see how it works in a sentence.'),6]
+  l:[t('Audioda ikkita vaqt aytiladi. Uchrashuv qaysi vaqtga ko‘chirilganini tinglab toping.','Listen for two different times. Which one is the new start time for the workshop?',"В записи прозвучат два варианта времени. На какое время перенесли начало семинара?"),3],
+  r:[t('Avval savolni o‘qing. Keyin matndan javobingizni tasdiqlovchi jumlani toping.','Read the question first. Then find the sentence that supports your answer.',"Сначала прочитайте вопрос. Затем найдите фразу, подтверждающую ответ."),4],
+  u:[t('Matndagi “retain” so‘zini boshqa so‘z bilan almashtiring. Jumla ma’nosi o‘zgarmasligi kerak.','Replace “retain” with another word. Check that the sentence still has the same meaning.',"Замените «retain» другим словом. Проверьте, сохранился ли смысл предложения."),5],
+  g:[t('“I learn best when…” jumlasini davom ettiring. “When”dan keyin ega va fe’lni ishlating.','Finish “I learn best when…” with a subject and a verb. Check that the two verbs agree with their subjects.',"Завершите фразу «I learn best when…», добавив подлежащее и глагол. Проверьте согласование глаголов с подлежащими."),9],
+  v:[t('Inglizcha so‘zning ma’nosini eslang. Kartani oching va so‘z misolda qanday ishlatilganini tekshiring.','Recall the meaning of the word. Turn over the card to see how it works in a sentence.',"Вспомните значение слова. Переверните карточку и посмотрите пример."),6]
  }[k];
- return `<div><strong>${SK[k]}</strong><span>${t('Mashq tavsiyasi','Suggested exercise')}</span></div><p>${text}</p>${button('rec:'+action,t('Mashqni ochish','Open exercise')+i('arrow'),'recAction')}`
+ return `<div><strong>${SK[k]}</strong><span>${t('Mashq tavsiyasi','Suggested exercise',"Рекомендуемое упражнение")}</span></div><p>${text}</p>${button('rec:'+action,t('Mashqni ochish','Open exercise',"Открыть упражнение")+i('arrow'),'recAction')}`
 }
 function chooseSkill(k){
  const root=$('#overview');
@@ -379,9 +383,9 @@ function profileMap(){
  </g></svg>
  ${axes.map(k=>`<button data-cmd="skill:${k}" class="pin pin-${k}" aria-pressed="${selected===k}">${SK[k]}<strong>${(sk[k]||[0,0]).join('/')}</strong></button>`).join('')}
  </div></div>
- <div class="mapWords">${label(sample?t('Test natijasi · Namuna','Sample result'):t('Test natijangiz','Your test result'))}
- <h2>${t('Qaysi ko‘nikmani<br><em>kuchaytirasiz?</em>','Which skill<br><em>comes next?</em>')}</h2>
- <p>${sample?t('Namunada 17 ta savolga 13 ta to‘g‘ri javob berilgan. Mashq tavsiyasini ko‘rish uchun diagrammadan yo‘nalish tanlang.','This example shows 13 correct answers out of 17. Choose a skill on the chart for a practice task.'):`<b>${hasEstimate()?LV[score().idx]+' · ':''}${total} / 17</b> &nbsp;${!hasEstimate()?t('Baholash uchun barcha savollarga javob bering.','Answer all questions for an estimate.'):total===17?t('Barcha javoblaringiz to‘g‘ri. Mashq uchun yo‘nalish tanlang.','All correct. Choose a skill to practise.'):t('Avval '+SK[selected]+' bo‘yicha mashq qiling. Boshqa tavsiyalarni diagrammadan tanlashingiz mumkin.','Start with '+SK[selected]+'. Choose another skill on the chart for more practice.')}`}</p>
+ <div class="mapWords">${label(sample?t('Test natijasi · Namuna','Sample result',"Пример результата"):t('Test natijangiz','Your test result',"Ваш результат"))}
+ <h2>${t('Qaysi ko‘nikmani<br><em>kuchaytirasiz?</em>','Which skill<br><em>comes next?</em>',"Какой навык<br><em>развивать дальше?</em>")}</h2>
+ <p>${sample?t('Namunada 17 ta savolga 13 ta to‘g‘ri javob berilgan. Mashq tavsiyasini ko‘rish uchun diagrammadan yo‘nalish tanlang.','This example shows 13 correct answers out of 17. Choose a skill on the chart for a practice task.',"В примере 13 правильных ответов из 17. Выберите навык на диаграмме, чтобы получить задание."):`<b>${hasEstimate()?LV[score().idx]+' · ':''}${total} / 17</b> &nbsp;${!hasEstimate()?t('Baholash uchun barcha savollarga javob bering.','Answer all questions for an estimate.',"Ответьте на все вопросы, чтобы получить оценку."):total===17?t('Barcha javoblaringiz to‘g‘ri. Mashq uchun yo‘nalish tanlang.','All correct. Choose a skill to practise.',"Всё верно. Выберите навык для практики."):t('Avval '+SK[selected]+' bo‘yicha mashq qiling. Boshqa tavsiyalarni diagrammadan tanlashingiz mumkin.','Start with '+SK[selected]+'. Choose another skill on the chart for more practice.',`Начните с раздела «${SK[selected]}». Выберите другой навык на диаграмме, чтобы получить ещё одно задание.`)}`}</p>
  <div class="skillNote" aria-live="polite">${suggestion(selected)}</div>
  </div>`
 }
@@ -399,7 +403,7 @@ function refreshProfile(){
 let dawn=true;
 try{dawn=localStorage.getItem('la:light')!=='night'}catch{}
 function skyToggle(){
- return circle('sky',dawn?t('Tungi manzara','Night scene'):t('Tong manzarasi','Day scene'),dawn?'moon':'sun','skySwitch')
+ return circle('sky',dawn?t('Tungi manzara','Night scene',"Ночной режим"):t('Tong manzarasi','Day scene',"Дневной режим"),dawn?'moon':'sun','skySwitch')
 }
 async function changeSky(){
  const next=!dawn,img=new Image();
@@ -412,7 +416,7 @@ async function changeSky(){
  document.documentElement.classList.toggle('dawn',dawn);
  $('.lake').src=img.src;
  btn.innerHTML=i(dawn?'moon':'sun');
- btn.title=dawn?t('Tungi manzara','Night scene'):t('Tong manzarasi','Day scene');
+ btn.title=dawn?t('Tungi manzara','Night scene',"Ночной режим"):t('Tong manzarasi','Day scene',"Дневной режим");
  btn.setAttribute('aria-label',btn.title);
  measure();
  };
@@ -519,9 +523,9 @@ onPage(document,'click',e=>{
 function timeLabel(n){return Math.floor(n/60)+':'+pad(Math.floor(n%60))}
 function soundBar(n){
  const {duration,samples}=art.waves[n];
- return `<div class="player">${circle('listenDemo',t('Tinglash','Listen'),'play','audioBtn')}
+ return `<div class="player">${circle('listenDemo',t('Tinglash','Listen',"Слушать"),'play','audioBtn')}
  <div class="soundStrip"><div class="wave" aria-hidden="true">${samples.map(h=>`<i style="--h:${h}%"></i>`).join('')}</div>
- <input type="range" aria-label="${t('Audio vaqti','Audio position')}" step="0.01" max="${duration}" value="0"></div>
+ <input type="range" aria-label="${t('Audio vaqti','Audio position',"Позиция в записи")}" step="0.01" max="${duration}" value="0"></div>
  <span class="clipTime">${timeLabel(duration)}</span></div>`
 }
 function paintSeek(holder,n){
@@ -540,32 +544,32 @@ onPage(document,'input',e=>{
 function soundState(root,on){
  root.classList.toggle('hearing',on);
  const btn=root.querySelector('.audioBtn');
- btn.innerHTML=i(on?'pause':'play');btn.title=on?t('Pauza','Pause'):t('Tinglash','Listen');
+ btn.innerHTML=i(on?'pause':'play');btn.title=on?t('Pauza','Pause',"Пауза"):t('Tinglash','Listen',"Слушать");
  btn.setAttribute('aria-label',btn.title)
 }
 
 // The route is indexed by study day, independent of the device calendar.
 const nStart=d=>[0,1,2].some(k=>historyLog[d+'-'+k]);
 function dayGrid(){
- return `<div class="dates" role="group" aria-label="${t('Reja kunlari','Study days')}">${dailyLessons.map((row,k)=>`<button data-cmd="day:${k+1}" data-count="${doneCount(k+1)}" class="${marks.has(k+1)?'checked':''}" aria-pressed="${day===k+1}" aria-label="${dayLabel(k+1)}" title="${dayTitle(k+1)} · ${row[0]}">${k+1}</button>`).join('')}</div>`
+ return `<div class="dates" role="group" aria-label="${t('Reja kunlari','Study days',"Дни занятий")}">${dailyLessons.map((row,k)=>`<button data-cmd="day:${k+1}" data-count="${doneCount(k+1)}" class="${marks.has(k+1)?'checked':''}" aria-pressed="${day===k+1}" aria-label="${dayLabel(k+1)}" title="${dayTitle(k+1)} · ${row[0]}">${k+1}</button>`).join('')}</div>`
 }
 function studyPath(){
  if(!profile)return `<section id="days" class="block"><div class="wrap previewPlan" style="--ridge:url('${art.ridge}')">
- <div>${label(t('17 savol   /   5 yo‘nalish','17 questions   /   5 skills'))}
- <h2>${t('Sizning <em>30 kunlik rejangiz.</em>','Your <em>30-day plan.</em>')}</h2>
- <p>${t('Avval testni yakunlang. Qaysi mavzudan boshlash va har kuni nimani ko‘proq mashq qilishni javoblaringizga qarab belgilaymiz.','Finish the level check to see where to start and which skills to practise each day.')}</p>
+ <div>${label(t('17 savol   /   5 yo‘nalish','17 questions   /   5 skills',"17 вопросов   /   5 навыков"))}
+ <h2>${t('Sizning <em>30 kunlik rejangiz.</em>','Your <em>30-day plan.</em>',"Ваш <em>план на 30 дней.</em>")}</h2>
+ <p>${t('Avval testni yakunlang. Qaysi mavzudan boshlash va har kuni nimani ko‘proq mashq qilishni javoblaringizga qarab belgilaymiz.','Finish the level check to see where to start and which skills to practise each day.',"Завершите тест, чтобы узнать, с чего начать и какие навыки развивать каждый день.")}</p>
  ${testCta()}</div></div></section>`;
  return `<section id="days" class="block"><div class="wrap itinerary">
- <div class="peakTitle"><div><h2>${t('30 kunlik <em>reja.</em>','Your <em>30-day plan.</em>')}</h2>
- <p>${LV[profile.level]+' · '+(storedFocus?t('Asosiy e’tibor — ','Priority — ')+SK[storedFocus]:t('Barcha ko‘nikmalarni mustahkamlang','Consolidate all five skills'))}</p></div>
- <div class="budget">${i('clock')}<label for="dailyTime">${t('Kuniga','Daily time')}</label><select id="dailyTime">${minuteOptions()}</select></div></div>
- <p role="status" class="volatile" ${localOnly?'':'hidden'}>${t('Saqlash o‘chirilgan. Oynani yopishdan oldin rejangizni yuklab oling.','Storage unavailable. Download your plan before closing this page.')}</p>
+ <div class="peakTitle"><div><h2>${t('30 kunlik <em>reja.</em>','Your <em>30-day plan.</em>',"Ваш <em>план на 30 дней.</em>")}</h2>
+ <p>${LV[profile.level]+' · '+(storedFocus?t('Asosiy e’tibor — ','Priority — ',"Приоритет — ")+SK[storedFocus]:t('Barcha ko‘nikmalarni mustahkamlang','Consolidate all five skills',"Закрепить все пять навыков"))}</p></div>
+ <div class="budget">${i('clock')}<label for="dailyTime">${t('Kuniga','Daily time',"Время в день")}</label><select id="dailyTime">${minuteOptions()}</select></div></div>
+ <p role="status" class="volatile" ${localOnly?'':'hidden'}>${t('Saqlash o‘chirilgan. Oynani yopishdan oldin rejangizni yuklab oling.','Storage unavailable. Download your plan before closing this page.',"Хранилище недоступно. Скачайте план, прежде чем закрыть страницу.")}</p>
  <div class="cal"><div class="route">
  ${expedition()}
- <div class="tally"><div>${t('Bajarilgan kunlar','Days completed')}</div><span>${marks.size} / 30</span><progress max="30" aria-label="${t('Bajarilgan kunlar','Days completed')}" value="${marks.size}"></progress></div>
- <div class="pickDay"><div class="routeHead"><h3>${t('Kunni tanlang','Pick a day')}</h3><button class="openDay" data-cmd="openDay"><span>${dayTitle(day)} · ${dailyLessons[day-1][0]}</span>${i('down')}</button>
- ${circle('backDay',t('Avvalgi kun','Previous day'),'less')}${circle('forthDay',t('Keyingi kun','Next day'),'arrow')}</div>${dayGrid()}</div></div>
- <div class="tasks" role="region" tabindex="-1" aria-label="${t('Kunlik mashqlar','Daily exercises')}">${tasks()}</div></div></div></section>`
+ <div class="tally"><div>${t('Bajarilgan kunlar','Days completed',"Завершено дней")}</div><span>${marks.size} / 30</span><progress max="30" aria-label="${t('Bajarilgan kunlar','Days completed',"Завершено дней")}" value="${marks.size}"></progress></div>
+ <div class="pickDay"><div class="routeHead"><h3>${t('Kunni tanlang','Pick a day',"Выберите день")}</h3><button class="openDay" data-cmd="openDay"><span>${dayTitle(day)} · ${dailyLessons[day-1][0]}</span>${i('down')}</button>
+ ${circle('backDay',t('Avvalgi kun','Previous day',"Предыдущий день"),'less')}${circle('forthDay',t('Keyingi kun','Next day',"Следующий день"),'arrow')}</div>${dayGrid()}</div></div>
+ <div class="tasks" role="region" tabindex="-1" aria-label="${t('Kunlik mashqlar','Daily exercises',"Задания на день")}">${tasks()}</div></div></div></section>`
 }
 function dayControls(){
  $('.openDay span').textContent=dayTitle(day)+' · '+dailyLessons[day-1][0];
@@ -610,16 +614,16 @@ onPage(document,'touchend',e=>{
 function practiceFocus(k,d){
  const row=dailyLessons[d-1];
  if(+S.t>=7.5)return [
-  t('Avval variantlarni o‘qimasdan tinglang. Javobni eslab, keyin variant tanlang.','Listen before reading the choices. Recall the answer, then select an option.'),
-  t('O‘zingiz tanlagan javobni matnga qaramasdan boshqacha ifodalang.','Paraphrase your choice without looking back at the passage.'),
-  t('Ikkala fikrni saqlang. Bog‘lovchi gapning qaysi qismiga urg‘u berishini tekshiring.','Preserve both ideas. Check which point the linking word emphasises.')
+  t('Avval variantlarni o‘qimasdan tinglang. Javobni eslab, keyin variant tanlang.','Listen before reading the choices. Recall the answer, then select an option.',"Сначала прослушайте запись, затем вспомните ответ и выберите вариант."),
+  t('O‘zingiz tanlagan javobni matnga qaramasdan boshqacha ifodalang.','Paraphrase your choice without looking back at the passage.',"Перефразируйте свой ответ, не заглядывая в текст."),
+  t('Ikkala fikrni saqlang. Bog‘lovchi gapning qaysi qismiga urg‘u berishini tekshiring.','Preserve both ideas. Check which point the linking word emphasises.',"Сохраните обе идеи. Проверьте, какую из них подчёркивает связующее слово.")
  ][k];
  if(+S.t<=6)return [
-  t('Savolni o‘qing. Tinglayotganda javobga ishora qiladigan so‘zga e’tibor bering.','Read the question, then listen for a clue.'),
-  t('Avval matndan shu iborani toping. ','Start by finding this phrase. ')+'“'+row[12]+'”',
-  t('Bog‘lovchi bilan boshlanadigan qismni aniqlang. Gap oxiriga nuqta qo‘ying.','Find the clause that follows the linking word. End with a full stop.')
+  t('Savolni o‘qing. Tinglayotganda javobga ishora qiladigan so‘zga e’tibor bering.','Read the question, then listen for a clue.',"Прочитайте вопрос и прослушайте запись. Обратите внимание на подсказку."),
+  t('Avval matndan shu iborani toping. ','Start by finding this phrase. ',"Сначала найдите эту фразу. ")+'“'+row[12]+'”',
+  t('Bog‘lovchi bilan boshlanadigan qismni aniqlang. Gap oxiriga nuqta qo‘ying.','Find the clause that follows the linking word. End with a full stop.',"Найдите часть предложения после союза. В конце поставьте точку.")
  ][k];
- return [t('Avval savolni o‘qing. Kerak bo‘lsa, yana bir marta tinglang.','Read the question first. Replay the clip if needed.'),t('Javobingizni tasdiqlovchi jumlani toping.','Find the sentence that supports your answer.'),t('Ikki fikrni bitta gapga birlashtiring.','Combine the two ideas into one sentence.')][k]
+ return [t('Avval savolni o‘qing. Kerak bo‘lsa, yana bir marta tinglang.','Read the question first. Replay the clip if needed.',"Сначала прочитайте вопрос. Если нужно, прослушайте запись ещё раз."),t('Javobingizni tasdiqlovchi jumlani toping.','Find the sentence that supports your answer.',"Найдите в тексте подтверждение ответа."),t('Ikki fikrni bitta gapga birlashtiring.','Combine the two ideas into one sentence.',"Объедините две мысли в одно предложение.")][k]
 }
 
 // Only a completed activity advances the study log.
@@ -629,16 +633,16 @@ function tickSymbol(checked){
 }
 function tasks(){
  const times=clockSplit(),n=doneCount(day);
- return `<div class="dayHeading"><strong>${dayTitle(day)}</strong><span>${i('clock')} ${minutes()} ${t('daqiqa','min')}</span></div>
+ return `<div class="dayHeading"><strong>${dayTitle(day)}</strong><span>${i('clock')} ${minutes()} ${t('daqiqa','min',"мин")}</span></div>
  <h3 lang="en" aria-live="polite" class="subjectTitle">${dailyLessons[day-1][0]}</h3>
  ${strategy(day)}
- <div class="checkHeader">${tickSymbol(n===3?'true':n?'mixed':'false')}<h4>${n===3?t('Kun yakunlandi','Day complete'):t('Kunlik mashqlar','Daily exercises')}</h4><span class="dayCount" aria-live="polite">${n} / 3</span></div>
+ <div class="checkHeader">${tickSymbol(n===3?'true':n?'mixed':'false')}<h4>${n===3?t('Kun yakunlandi','Day complete',"День завершён"):t('Kunlik mashqlar','Daily exercises',"Задания на день")}</h4><span class="dayCount" aria-live="polite">${n} / 3</span></div>
  ${priorityOrder(day).map(j=>{
  const [icon,name,desc]=tasklist(day)[j];
  const flag=historyLog[day+'-'+j]||'';
- return `<div class="entry" data-task="${j}" data-status="${flag}"><button class="task ${flag}" aria-label="${name} · ${times[j]} min ${statusFor(day,j)}" data-cmd="jump:${[3,4,9][j]}">${tickSymbol(flag==='done')}<span class="disc">${i(icon)}</span><span class="rowTitle"><b>${j===0?name:practiceNames[j]}</b><small>${targetExercise(day,j)||(j===0?t('Tinglang va javobni tanlang','Listen and choose an answer'):desc)}<span class="miss">${t(' · Qayta urining',' · Try again')}</span></small></span><span class="tasktime">${times[j]} min</span>${i('external')}</button></div>`}).join('')}
+ return `<div class="entry" data-task="${j}" data-status="${flag}"><button class="task ${flag}" aria-label="${name} · ${times[j]} min ${statusFor(day,j)}" data-cmd="jump:${[3,4,9][j]}">${tickSymbol(flag==='done')}<span class="disc">${i(icon)}</span><span class="rowTitle"><b>${j===0?name:practiceNames[j]}</b><small>${targetExercise(day,j)||(j===0?t('Tinglang va javobni tanlang','Listen and choose an answer',"Прослушайте и выберите ответ"):desc)}<span class="miss">${t(' · Qayta urining',' · Try again'," · Ещё раз")}</span></small></span><span class="tasktime">${times[j]} min</span>${i('external')}</button></div>`}).join('')}
  <div class="guide">${guideAction(day)}<div class="planExtras">${recap()}</div></div>
- <div class="record"><div class="planExtras">${button('adjust',i('days')+t('Rejani sozlash','Adjust plan'),'textual')}${button('exportPlan',i('download')+t('Yuklab olish','Download plan'),'textual')}</div></div>`
+ <div class="record"><div class="planExtras">${button('adjust',i('days')+t('Rejani sozlash','Adjust plan',"Изменить план"),'textual')}${button('exportPlan',i('download')+t('Yuklab olish','Download plan',"Скачать план"),'textual')}</div></div>`
 }
 function markDay(){
  const count=doneCount(day);
@@ -666,7 +670,7 @@ function taskMessage(state,label){
 }
 // Native downloads have no "saved" event. A success message refers only
 // to preparation of a Blob and the browser handoff.
-function runButton(b,run,busy,success,fail=t('Xatolik','Error')){
+function runButton(b,run,busy,success,fail=t('Xatolik','Error',"Ошибка")){
  if(!b||b.dataset.phase)return;
  const original=b.innerHTML,prev=b.style.minWidth;
  const span=b.getBoundingClientRect().width;if(!b.closest('dialog')&&innerWidth>650)b.style.minWidth=span+'px';
@@ -688,7 +692,7 @@ function deliverText(filename,body){
  try{a.href=url;a.download=filename;a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),8000)}
 }
 function downloadButton(cmd,fn){
- runButton($('[data-cmd="'+cmd+'"]'),fn,t('Tayyorlash…','Preparing…'),t('Fayl tayyor','File ready'))
+ runButton($('[data-cmd="'+cmd+'"]'),fn,t('Tayyorlash…','Preparing…',"Подготовка…"),t('Fayl tayyor','File ready',"Файл готов"))
 }
 
 // Two vetted solutions per prompt. The local checker doesn't assign essay bands.
@@ -739,9 +743,9 @@ function checkWriting(){
 }
 function writingHint(){
  const s=modal.querySelector('textarea').value.trim(),row=dailyLessons[practising-1];
- if(!(' '+normalPhrase(s)+' ').includes(' '+row[14]+' '))return t('Ikkala fikrni “'+row[14]+'” bilan bog‘lang.','Connect the ideas with “'+row[14]+'”.');
- if(!s.endsWith('.'))return t('Gap oxiriga nuqta qo‘ying.','End the sentence with a full stop.');
- return t('Javobingiz saqlangan namunalardan farq qiladi. Gapdagi sabab, vaqt yoki qarama-qarshilik saqlanganini tekshiring.','Your answer differs from the stored examples. Check that it keeps the original relationship between the ideas.')
+ if(!(' '+normalPhrase(s)+' ').includes(' '+row[14]+' '))return t('Ikkala fikrni “'+row[14]+'” bilan bog‘lang.','Connect the ideas with “'+row[14]+'”.',`Свяжите мысли с помощью «${row[14]}».`);
+ if(!s.endsWith('.'))return t('Gap oxiriga nuqta qo‘ying.','End the sentence with a full stop.',"Поставьте точку в конце предложения.");
+ return t('Javobingiz saqlangan namunalardan farq qiladi. Gapdagi sabab, vaqt yoki qarama-qarshilik saqlanganini tekshiring.','Your answer differs from the stored examples. Check that it keeps the original relationship between the ideas.',"Ответ отличается от примеров. Проверьте, сохранилась ли связь между идеями.")
 }
 // Reuse the lesson text as a second, active recall task. The difficulty changes
 // how much context is given and how much must be produced from memory.
@@ -753,32 +757,32 @@ function recallPrompt(k,d,band=levelBand()){
  let source=[art.lines[d-1],row[7],alternatives[d-1]][k],phrase=[row[5],row[12],row[14]][k];
  if(profile&&k===1&&dayFocus(d)==='v'){
   const word=source.match(/[a-z]{4,}/ig)?.sort((a,b)=>b.length-a.length)[0];
-  if(word)return [t('Matndagi so‘zni tiklang.','Recall the missing word.'),source.replaceAll(word,word[0]+'___'),word]
+  if(word)return [t('Matndagi so‘zni tiklang.','Recall the missing word.',"Вспомните пропущенное слово."),source.replaceAll(word,word[0]+'___'),word]
  }
  if(profile&&k===2&&dayFocus(d)==='g'){
   const g=source.match(/\b(?:as|will|can|had|could|was|were|is|are|did|has|have|would|should|must|does|not|to|in|at|for|on|the|a)\b/i);
-  if(g)return [t('Gapni grammatik jihatdan to‘ldiring.','Complete the sentence with the missing grammar word.'),source.slice(0,g.index)+'____'+source.slice(g.index+g[0].length),g[0]]
+  if(g)return [t('Gapni grammatik jihatdan to‘ldiring.','Complete the sentence with the missing grammar word.',"Вставьте пропущенное служебное слово."),source.slice(0,g.index)+'____'+source.slice(g.index+g[0].length),g[0]]
  }
  const start=source.toLowerCase().indexOf(phrase.toLowerCase());
  const from=source.slice(0,start),to=source.slice(start+phrase.length);
- if(band===2&&k===0)return [t('Audioni yana tinglang. Matnni to‘liq yozing.','Replay the recording. Write down the full transcript.'),'',source];
+ if(band===2&&k===0)return [t('Audioni yana tinglang. Matnni to‘liq yozing.','Replay the recording. Write down the full transcript.',"Прослушайте запись ещё раз и запишите её целиком."),'',source];
  const words=phrase.split(' '),longest=words.reduce((a,b)=>a.length>=b.length?a:b);
  const key=band===0?longest:phrase;
  const gap=band===0?phrase.replace(longest,longest[0]+'___'):'_____';
- const task= k===0?t('Tinglab, bo‘sh joyni to‘ldiring.','Listen and fill the gap.'):k===1?t('Matndagi iborani eslang.','Recall the missing words from the passage.'):t('Bog‘lovchini eslang.','Recall the linking expression.');
+ const task= k===0?t('Tinglab, bo‘sh joyni to‘ldiring.','Listen and fill the gap.',"Прослушайте запись и заполните пропуск."):k===1?t('Matndagi iborani eslang.','Recall the missing words from the passage.',"Вспомните пропущенные слова из текста."):t('Bog‘lovchini eslang.','Recall the linking expression.',"Вспомните связующее выражение.");
  return [task,from+gap+to,key]
 }
 function extraDrill(k,d){
  const [task,line]=recallPrompt(k,d);
  return `<div class="drill"><label>${task}<span lang="en">${line}</span>
  <input lang="en" maxlength="360" autocomplete="off" aria-label="${task}" type="text"></label>
- ${button('extraCheck',t('Tekshirish','Check')+i('arrow'),'simple-btn')}<div class="recallNote" role="status"></div></div>`
+ ${button('extraCheck',t('Tekshirish','Check',"Проверить")+i('arrow'),'simple-btn')}<div class="recallNote" role="status"></div></div>`
 }
 function gradeDrill(b){
  const holder=b.closest('.drill'),input=holder.querySelector('input'),note=holder.querySelector('.recallNote');
  const key=recallPrompt(practiceType,practising)[2],ok=normalPhrase(input.value)===normalPhrase(key);
  note.classList.toggle('hit',ok);
- note.textContent=ok?t('To‘g‘ri. Endi jumlani ovoz chiqarib ayting.','Correct. Now say the sentence aloud.'):t('Solishtiring va qayta yozing. ','Compare and try again. ')+key;
+ note.textContent=ok?t('To‘g‘ri. Endi jumlani ovoz chiqarib ayting.','Correct. Now say the sentence aloud.',"Верно. Теперь произнесите фразу вслух."):t('Solishtiring va qayta yozing. ','Compare and try again. ',"Сравните и попробуйте снова. ")+key;
  if(!ok)input.focus();
  note.scrollIntoView({block:'nearest',behavior:'instant'})
 }
@@ -790,12 +794,12 @@ function guideAction(d){
  const missed=[0,1,2].find(j=>historyLog[d+'-'+j]==='tried');
  const next=missed??(historyLog[d+'-'+k]!=='done'?k:[0,1,2].find(j=>historyLog[d+'-'+j]!=='done'));
  const due=[1,3,7,14].map(offset=>d-offset).filter(j=>j>0&&historyLog[j+'-'+k]==='done');
- const saved=due.length?button('recallDay:'+due.at(-1),i('refresh')+dayTitle(due.at(-1))+' · '+t('Takrorlash','Review'),'textual'):'';
- const open=next===undefined?(d===30?button('exportEnd',i('download')+t('Natijani olish','Get my plan'),'textual'):prism('advanceDate',dayTitle(d+1),'arrow','taskLaunch')):prism('coach:'+next,missed!==undefined?t('Qayta urinish','Try again'):t(nStart(d)?'Davom etish':'Mashqni boshlash',nStart(d)?'Continue':'Start practice'),'arrow','taskLaunch');
+ const saved=due.length?button('recallDay:'+due.at(-1),i('refresh')+dayTitle(due.at(-1))+' · '+t('Takrorlash','Review',"Повторить"),'textual'):'';
+ const open=next===undefined?(d===30?button('exportEnd',i('download')+t('Natijani olish','Get my plan',"Получить план"),'textual'):prism('advanceDate',dayTitle(d+1),'arrow','taskLaunch')):prism('coach:'+next,missed!==undefined?t('Qayta urinish','Try again',"Попробовать снова"):t(nStart(d)?'Davom etish':'Mashqni boshlash',nStart(d)?'Continue':'Start practice',nStart(d)?'Продолжить':'Начать занятие'),'arrow','taskLaunch');
  return `<div class="guideActions">${open}${saved}</div>`
 }
 
-const closable=()=>circle('close',t('Yopish','Close'),'x','exit');
+const closable=()=>circle('close',t('Yopish','Close',"Закрыть"),'x','exit');
 function showPanel(name){
  stopSpeech();stopDemo();openPanel=name;modal.className=name;document.documentElement.classList.add('has-modal');modal.innerHTML=closable()+'<div class="inside"></div>';
  if(name==='test'){if(!S.m)launch();question()}
@@ -847,7 +851,7 @@ function syncDemo(){
  box.value=lastTyped;
  box.oninput=()=>{
  lastTyped=box.value;const words=lastTyped.trim().split(/\s+/).filter(Boolean).length;
- activityRoot.querySelector('.wc').textContent=words+t(' ta so‘z',words===1?' word':' words')
+ activityRoot.querySelector('.wc').textContent=words+t(' ta so‘z',words===1?' word':' words',words%10===1&&words%100!==11?' слово':words%10>=2&&words%10<=4&&(words%100<12||words%100>14)?' слова':' слов')
  };box.oninput()
  }
 }
@@ -872,7 +876,7 @@ function say(){
  const fallback=()=>{
   stopDemo();
   const status=root.querySelector('.feedback');
-  if(status)status.textContent=t('Audio yuklanmadi. Qayta urinib ko‘ring.','Audio unavailable. Please try again.');
+  if(status)status.textContent=t('Audio yuklanmadi. Qayta urinib ko‘ring.','Audio unavailable. Please try again.',"Запись недоступна. Попробуйте ещё раз.");
  };
  if(!voice){fallback();return}
  demoSpeech=voice;
@@ -908,7 +912,7 @@ function demoAction(action,v){
  talkLeft=currentSlide===8?30:60;refresh();speakTimer=setInterval(()=>{
   const left=--talkLeft;
   if(!left){stopDemo();refresh()}
-  demoHome().querySelector('output').textContent=left?pad(left)+' s':t('Vaqt tugadi','Time’s up')
+  demoHome().querySelector('output').textContent=left?pad(left)+' s':t('Vaqt tugadi','Time’s up',"Время вышло")
  },1000)
  }else return false;
  return true
@@ -919,7 +923,7 @@ function toggleMenu(name,show){
  $('#bar').classList.toggle('expanded',!$('#drawer').hidden)
 }
 function useLanguage(v){
- if(locale===v)return;
+ if(!Object.hasOwn(languageNames,v)||locale===v)return;
  const pos=scrollY,fold=all('main section').find(s=>s.getBoundingClientRect().bottom>innerHeight*.3);
  const delta=fold?fold.getBoundingClientRect().top:0;
  stopDemo();locale=v;try{localStorage.setItem('la:lang:v12',v)}catch{}pending=false;assemble();scrollTo({top:fold&&fold.id?$('#'+fold.id).getBoundingClientRect().top+scrollY-delta:pos,behavior:'instant'})
@@ -944,7 +948,7 @@ function practice(action){
  root.classList.add('thinking');pending=true;
  const edit=root.querySelector('.prism');
  edit.dataset.phase='busy';edit.setAttribute('aria-busy','true');
- edit.innerHTML=taskMessage('busy',t('Tahrirlanmoqda…','Rewriting…'));
+ edit.innerHTML=taskMessage('busy',t('Tahrirlanmoqda…','Rewriting…',"Редактирование…"));
  setTimeout(refresh,680)
 }
 onPage(document,'click',ev=>{
@@ -2141,7 +2145,7 @@ function priorityOrder(d){return [...new Set([skillIndex(d),0,1,2])]}
 function targetExercise(d,k){
  if(!profile||skillIndex(d)!==k)return '';
  const s=dayFocus(d);
- return ({l:t('Asosiy tafsilotni tinglang','Listen for the key detail'),r:t('Matndan dalil toping','Locate supporting evidence'),v:t('Matndagi so‘zni tiklang','Recall a missing word'),g:t('Gap tuzilishini tekshiring','Check the sentence structure'),u:t('Mos bog‘lovchini tanlang','Use the right connector')})[s]
+ return ({l:t('Asosiy tafsilotni tinglang','Listen for the key detail',"Услышьте ключевую деталь"),r:t('Matndan dalil toping','Locate supporting evidence',"Найдите подтверждение"),v:t('Matndagi so‘zni tiklang','Recall a missing word',"Вспомните пропущенное слово"),g:t('Gap tuzilishini tekshiring','Check the sentence structure',"Проверьте структуру предложения"),u:t('Mos bog‘lovchini tanlang','Use the right connector',"Выберите подходящий союз")})[s]
 }
 function loadPlan(){
  try{
@@ -2193,25 +2197,25 @@ function routine(d){
 function strategy(d){
  const {phase,stretch,until,focus}=routine(d);
   const dailyTip={
-  l:t('Javobni tanlashdan oldin vaqt, raqam yoki joyni yozib oling.','Note the time, number or place before choosing an answer.'),
-  v:t('Matndagi yangi so‘zni toping va uni o‘z gapingizda ishlating.','Find a new word in the passage and use it in a sentence.'),
-  r:t('Javobni matndagi aniq dalil bilan tekshiring.','Check your answer against a phrase in the passage.'),
-  g:t('Gapni yozib, ega va fe’l mosligini tekshiring.','Write the sentence and check subject–verb agreement.'),
-  u:t('Ikki fikrni mos bog‘lovchi bilan birlashtiring.','Link the two ideas with a suitable connector.')
+  l:t('Javobni tanlashdan oldin vaqt, raqam yoki joyni yozib oling.','Note the time, number or place before choosing an answer.',"Прежде чем ответить, запишите время, число или место."),
+  v:t('Matndagi yangi so‘zni toping va uni o‘z gapingizda ishlating.','Find a new word in the passage and use it in a sentence.',"Найдите новое слово в тексте и составьте с ним предложение."),
+  r:t('Javobni matndagi aniq dalil bilan tekshiring.','Check your answer against a phrase in the passage.',"Сверьте свой ответ с фразой из текста."),
+  g:t('Gapni yozib, ega va fe’l mosligini tekshiring.','Write the sentence and check subject–verb agreement.',"Напишите предложение и проверьте согласование подлежащего и сказуемого."),
+  u:t('Ikki fikrni mos bog‘lovchi bilan birlashtiring.','Link the two ideas with a suitable connector.',"Свяжите две мысли подходящим союзом.")
  }[focus];
  const line=({
-  exam:t('Imtihon kuni. Faqat tanish iboralarni eslang.','Exam day. Keep it light and recall familiar phrases.'),
-  light:t('Yengil takrorlash. Oldingi xatolaringizni qayta ishlang.','Light review. Revisit your missed answers.'),
-  after:t('Imtihondan keyingi ixtiyoriy mashq.','Optional practice after your exam.'),
-  final:t('Vaqt bilan ishlang. Oxirida xatolarni tekshiring.','Work to a timer. Check mistakes at the end.'),
-  build:dailyTip||(stretch?t('Dalilni toping va o‘z so‘zlaringiz bilan ifodalang.','Find the evidence and paraphrase it.'):t('Avval asosiy fikrni, keyin tafsilotlarni toping.','Find the main idea, then the details.'))
+  exam:t('Imtihon kuni. Faqat tanish iboralarni eslang.','Exam day. Keep it light and recall familiar phrases.',"Сегодня экзамен. Спокойно повторите знакомые фразы."),
+  light:t('Yengil takrorlash. Oldingi xatolaringizni qayta ishlang.','Light review. Revisit your missed answers.',"Лёгкое повторение. Вернитесь к вопросам, в которых ошиблись."),
+  after:t('Imtihondan keyingi ixtiyoriy mashq.','Optional practice after your exam.',"Дополнительная практика после экзамена."),
+  final:t('Vaqt bilan ishlang. Oxirida xatolarni tekshiring.','Work to a timer. Check mistakes at the end.',"Работайте по таймеру. В конце разберите ошибки."),
+  build:dailyTip||(stretch?t('Dalilni toping va o‘z so‘zlaringiz bilan ifodalang.','Find the evidence and paraphrase it.',"Найдите подтверждение и перескажите своими словами."):t('Avval asosiy fikrni, keyin tafsilotlarni toping.','Find the main idea, then the details.',"Определите главную мысль, затем уточните детали."))
  })[phase];
- const distance=until===null?'':until>0?t(' · Imtihongacha '+until+' kun',' · '+until+(until===1?' day to exam':' days to exam')):'';
- return `<div class="strategy"><strong>IELTS ${S.t}${distance}</strong><p>${focus?t('Bugungi yo‘nalish — '+SK[focus]+'. ','Today’s focus — '+SK[focus]+'. '):''}${line}</p></div>`
+ const distance=until===null?'':until>0?t(' · Imtihongacha '+until+' kun',' · '+until+(until===1?' day to exam':' days to exam'),` · До экзамена осталось дней: ${until}`):'';
+ return `<div class="strategy"><strong>IELTS ${S.t}${distance}</strong><p>${focus?t('Bugungi yo‘nalish — '+SK[focus]+'. ','Today’s focus — '+SK[focus]+'. ',`Сегодня в центре внимания — ${SK[focus]}. `):''}${line}</p></div>`
 }
 function tasklist(d){
  const row=dailyLessons[d-1];
- return [['sound','Listening Test '+d,row[0]],['note','Reading · '+row[0],t('Javobni matndan toping','Find the evidence')],['pencil','Writing · '+row[0],t('Fikrlarni bog‘lang','Connect ideas')+' · '+row[14]]]
+ return [['sound','Listening Test '+d,row[0]],['note','Reading · '+row[0],t('Javobni matndan toping','Find the evidence',"Найти подтверждение")],['pencil','Writing · '+row[0],t('Fikrlarni bog‘lang','Connect ideas',"Связать идеи")+' · '+row[14]]]
 }
 function nextPractice(){
  const retry=Object.keys(historyLog).find(key=>historyLog[key]==='tried');
@@ -2225,18 +2229,18 @@ function nextPractice(){
  return null
 }
 function returnAction(){
- if(!profile)return button('one',i('volume')+t('Sinov savoli','Try one question'),'plain');
+ if(!profile)return button('one',i('volume')+t('Sinov savoli','Try one question',"Пример вопроса"),'plain');
  const next=nextPractice();
- if(!next)return button('toPlan',i('tick')+t('Rejam','My plan'),'plain');
+ if(!next)return button('toPlan',i('tick')+t('Rejam','My plan',"Мой план"),'plain');
  const [d,k]=next;
  return button('resumeLesson',i('arrow')+dayTitle(d)+' · '+practiceNames[k],'plain')
 }
 function progressCopy(){
  if(profile){
    const finished=Object.values(historyLog).filter(v=>v==='done').length
-   return i('tick')+t(marks.size+' / 30 kun',marks.size+' / 30 days')+' <b></b> '+t(finished+' / 90 mashq',finished+' / 90 exercises')
+   return i('tick')+t(marks.size+' / 30 kun',marks.size+' / 30 days',`Дни — ${marks.size} / 30`)+' <b></b> '+t(finished+' / 90 mashq',finished+' / 90 exercises',`Задания — ${finished} / 90`)
  }
- return i('shield')+' '+t('5 yo‘nalish','5 skills')+' <b></b> '+t('10 daqiqa','10 min')+' <b></b> '+t('Hisob ochish shart emas','No sign-up required')
+ return i('shield')+' '+t('5 yo‘nalish','5 skills',"5 навыков")+' <b></b> '+t('10 daqiqa','10 min',"10 минут")+' <b></b> '+t('Hisob ochish shart emas','No sign-up required',"Без регистрации")
 }
 function refreshReturn(){
  const trust=$('.copy .trust');
@@ -2247,19 +2251,19 @@ function refreshReturn(){
 function guidedPractice(k){
  const time=routine(practising).split[k]
  const tasks=[
-  t('Eshitgan gapingizni yozing. Qayta tinglab, tushib qolgan so‘zlarni toping. Oxirida gapni ovoz chiqarib takrorlang.','Write down what you hear. Replay the clip, check missing words and repeat the sentence aloud.'),
-  t('Javobingizga dalil bo‘lgan jumlani toping. Qolgan ikki variant nega mos kelmasligini yozing. Matnni yopib, asosiy fikrni bir gapda ayting.','Find the supporting sentence. Explain why the other two choices fail, then close the text and summarise it in one sentence.'),
-  t('Namunani yoping. Shu bog‘lovchi yordamida hayotingizdan ikkita yangi misol yozing. Ularni ovoz chiqarib o‘qing va ortiqcha so‘zlarni olib tashlang.','Hide the model. Use the same linking phrase in two sentences about your life. Read them aloud and cut unnecessary words.')
+  t('Eshitgan gapingizni yozing. Qayta tinglab, tushib qolgan so‘zlarni toping. Oxirida gapni ovoz chiqarib takrorlang.','Write down what you hear. Replay the clip, check missing words and repeat the sentence aloud.',"Запишите услышанное. Прослушайте запись ещё раз, проверьте пропущенные слова и повторите фразу вслух."),
+  t('Javobingizga dalil bo‘lgan jumlani toping. Qolgan ikki variant nega mos kelmasligini yozing. Matnni yopib, asosiy fikrni bir gapda ayting.','Find the supporting sentence. Explain why the other two choices fail, then close the text and summarise it in one sentence.',"Найдите фразу, подтверждающую ответ. Объясните, почему два других варианта не подходят. Закройте текст и передайте его смысл одним предложением."),
+  t('Namunani yoping. Shu bog‘lovchi yordamida hayotingizdan ikkita yangi misol yozing. Ularni ovoz chiqarib o‘qing va ortiqcha so‘zlarni olib tashlang.','Hide the model. Use the same linking phrase in two sentences about your life. Read them aloud and cut unnecessary words.',"Скройте образец. Напишите две фразы о себе с той же связкой. Прочитайте их вслух и уберите лишние слова.")
  ]
- return `<details class="studyMore" ${profile&&k===skillIndex(practising)?'open':''}><summary>${t('Mustaqil mashq','Independent practice')} · ${time} min ${i('down')}</summary><p>${tasks[k]}</p>${extraDrill(k,practising)}</details>`
+ return `<details class="studyMore" ${profile&&k===skillIndex(practising)?'open':''}><summary>${t('Mustaqil mashq','Independent practice',"Самостоятельная работа")} · ${time} min ${i('down')}</summary><p>${tasks[k]}</p>${extraDrill(k,practising)}</details>`
 }
 function statusFor(d,k){
  const value=historyLog[d+'-'+k];
- return value==='done'?t('Bajarildi','Completed'):value==='tried'?t('Qayta urining','Try again'):''
+ return value==='done'?t('Bajarildi','Completed',"Выполнено"):value==='tried'?t('Qayta urining','Try again',"Попробовать снова"):''
 }
 function recap(){
  const due=Object.keys(historyLog).filter(key=>historyLog[key]==='tried');
- return due.length?button('retryMiss',i('refresh')+t('Xatolar ustida ishlash','Review mistakes')+' · '+due.length,'textual retryMiss'):''
+ return due.length?button('retryMiss',i('refresh')+t('Xatolar ustida ishlash','Review mistakes',"Разобрать ошибки")+' · '+due.length,'textual retryMiss'):''
 }
 function refreshSchedule(){
  if(!$('.tasks'))return;
@@ -2287,15 +2291,15 @@ function showDayPlan(keepActions=false){
  $('[data-cmd="day:'+day+'"]').focus({preventScroll:true})
 }
 function tune(){
- return `<h2 id="dialogTitle">${t('Rejani moslang','Adjust your plan')}</h2><div class="planFields">
- <label>${t('IELTS maqsadi','Target band')}<select id="goalPick">${['5.5','6.0','6.5','7.0','7.5','8.0','8.5','9.0'].map(v=>`<option ${v===S.t?'selected':''}>${v}</option>`).join('')}</select></label>
- <label>${t('Kuniga','Per day')}<select id="timePick">${minuteOptions()}</select></label>
- <label>${t('Imtihon sanasi (ixtiyoriy)','Exam date (optional)')}<input type="date" id="datePick" min="${localISO()}" value="${S.d}"></label></div>
- <p class="muted">${t('Imtihon yaqinlashganda reja yengil takrorlashga o‘tadi. Vaqtlar mustaqil mashq uchun tavsiya.','The plan switches to lighter revision before your exam. Times include independent practice.')}</p>
- ${prism('commitPlan',t('Saqlash','Save'))}`
+ return `<h2 id="dialogTitle">${t('Rejani moslang','Adjust your plan',"Измените план")}</h2><div class="planFields">
+ <label>${t('IELTS maqsadi','Target band',"Целевой балл")}<select id="goalPick">${['5.5','6.0','6.5','7.0','7.5','8.0','8.5','9.0'].map(v=>`<option ${v===S.t?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label>${t('Kuniga','Per day',"В день")}<select id="timePick">${minuteOptions()}</select></label>
+ <label>${t('Imtihon sanasi (ixtiyoriy)','Exam date (optional)',"Дата экзамена (по желанию)")}<input type="date" id="datePick" min="${localISO()}" value="${S.d}"></label></div>
+ <p class="muted">${t('Imtihon yaqinlashganda reja yengil takrorlashga o‘tadi. Vaqtlar mustaqil mashq uchun tavsiya.','The plan switches to lighter revision before your exam. Times include independent practice.',"Перед экзаменом план переключается на лёгкое повторение. Время включает самостоятельную работу.")}</p>
+ ${prism('commitPlan',t('Saqlash','Save',"Сохранить"))}`
 }
 function exportPlan(){
- const text=['Learners Area · IELTS '+S.t,S.d||'',t('Kunlik reja','Daily plan')+' · '+S.mn+' min',''];
+ const text=['Learners Area · IELTS '+S.t,S.d||'',t('Kunlik reja','Daily plan',"План на день")+' · '+S.mn+' min',''];
  for(let d=1;d<=30;d++){
   const tmp=document.createElement('div');tmp.innerHTML=strategy(d);
   text.push(dayTitle(d)+' · '+dailyLessons[d-1][0]+(marks.has(d)?' ✓':''),tmp.querySelector('strong').textContent,tmp.querySelector('p').textContent);
@@ -2322,10 +2326,10 @@ function lesson(){
  return button('pick:'+n,`<b>${'ABC'[n]}</b><span>${row[off+1+ix]}</span>`,'lessonPick')
  }).join('')}</div>`:
  `<blockquote lang="en">${row[13]}</blockquote>
- <h3>${t('“'+row[14]+'” yordamida bitta gap yozing.','Write one sentence using “'+row[14]+'”.')}</h3>
- <textarea autocomplete="off" spellcheck="true" aria-label="Writing" lang="en" placeholder="${t('Javobingiz…','Your answer…')}" maxlength="600"></textarea>
- ${button('verifyWriting',i('tick')+t('Namuna bilan solishtirish','Compare with a model'),'simple-btn')}`;
- return `<div class="practiceHead"><span>${toolIcon([3,4,9][k])}</span><div>${label(previewing?t('Sinov mashqi','Practice round'):row[0])}<h2 id="dialogTitle">${title}</h2></div></div>
+ <h3>${t('“'+row[14]+'” yordamida bitta gap yozing.','Write one sentence using “'+row[14]+'”.',`Напишите одно предложение с «${row[14]}».`)}</h3>
+ <textarea autocomplete="off" spellcheck="true" aria-label="Writing" lang="en" placeholder="${t('Javobingiz…','Your answer…',"Ваш ответ…")}" maxlength="600"></textarea>
+ ${button('verifyWriting',i('tick')+t('Namuna bilan solishtirish','Compare with a model',"Сравнить с образцом"),'simple-btn')}`;
+ return `<div class="practiceHead"><span>${toolIcon([3,4,9][k])}</span><div>${label(previewing?t('Sinov mashqi','Practice round',"Практика"):row[0])}<h2 id="dialogTitle">${title}</h2></div></div>
  <p class="practiceFocus">${practiceFocus(k,d)}</p>
  ${body}<div class="feedback" role="status"></div><div class="nextExercise"></div>`
 }
@@ -2340,30 +2344,30 @@ function feedback(ok){
  }
  const f=modal.querySelector('.feedback');
  const cue=row[k===0?5:12];
- const intro=ok?t('To‘g‘ri.','Correct.'):t('Yana bir bor urinib ko‘ring.','Give it another try.');
- const evidence=k===0? t(row[6],'Listen again for this phrase.'):t('Matnda ushbu dalilni toping.','Look for this evidence in the text.');
+ const intro=ok?t('To‘g‘ri.','Correct.',"Верно."):t('Yana bir bor urinib ko‘ring.','Give it another try.',"Попробуйте ещё раз.");
+ const evidence=k===0? t(row[6],'Listen again for this phrase.',"Прослушайте запись ещё раз и найдите эту фразу."):t('Matnda ushbu dalilni toping.','Look for this evidence in the text.',"Найдите в тексте это подтверждение.");
  const extra=k===2?'':`<strong>${intro}</strong> ${evidence}<q lang="en">${cue}</q>`;
  const step=routine(d),rest=step.phase==='exam'||step.phase==='light';
- const follow=rest?t('Bugun shu iborani bir marta yoddan ayting.','Recall this phrase once today.'):step.stretch?
- t('Endi shu fikrni boshqa so‘zlar bilan inglizcha ayting.','Now paraphrase the idea in English.'):t('Matnni yopib, muhim iborani takrorlang.','Hide the text and repeat the key phrase.');
+ const follow=rest?t('Bugun shu iborani bir marta yoddan ayting.','Recall this phrase once today.',"Повторите эту фразу сегодня."):step.stretch?
+ t('Endi shu fikrni boshqa so‘zlar bilan inglizcha ayting.','Now paraphrase the idea in English.',"Теперь передайте мысль своими словами на английском."):t('Matnni yopib, muhim iborani takrorlang.','Hide the text and repeat the key phrase.',"Скройте текст и повторите ключевую фразу.");
  f.className='feedback '+(ok?'good':'retry');
- if(quizActive())f.innerHTML=(k===0&&d===1?'<strong>'+intro+'</strong> '+t('“Usually” odatdagi vaqtni bildiradi. Savol imtihon payti haqida.','“Usually” refers to normal hours. The question asks about exam time.')+'<q lang="en">'+cue+'</q>':extra)+(ok?`<small>${follow}</small>`:'');
- else f.innerHTML=`<strong>${ok?t('Namunaga mos.','Matches a model.'):t('Yana solishtiring.','Compare again.')}</strong> ${ok?t('Ma’noni namuna bilan solishtiring.','Compare the meaning with this model.'):writingHint()}<q lang="en">${row[15]}</q><small>${t('Boshqa to‘g‘ri variantlar ham bo‘lishi mumkin.','Other valid answers are possible.')}</small>`;
+ if(quizActive())f.innerHTML=(k===0&&d===1?'<strong>'+intro+'</strong> '+t('“Usually” odatdagi vaqtni bildiradi. Savol imtihon payti haqida.','“Usually” refers to normal hours. The question asks about exam time.',"«Usually» означает обычные часы работы. Вопрос относится к экзаменационному периоду.")+'<q lang="en">'+cue+'</q>':extra)+(ok?`<small>${follow}</small>`:'');
+ else f.innerHTML=`<strong>${ok?t('Namunaga mos.','Matches a model.',"Ответ совпал с образцом."):t('Yana solishtiring.','Compare again.',"Сравните ещё раз.")}</strong> ${ok?t('Ma’noni namuna bilan solishtiring.','Compare the meaning with this model.',"Сравните смысл ответа с образцом."):writingHint()}<q lang="en">${row[15]}</q><small>${t('Boshqa to‘g‘ri variantlar ham bo‘lishi mumkin.','Other valid answers are possible.',"Возможны другие правильные ответы.")}</small>`;
  if(ok)f.insertAdjacentHTML('beforeend',guidedPractice(k));
  if(finishing){
-  f.insertAdjacentHTML('beforeend',`<div class="arrival" role="status">${tickSymbol('true')}<span>${marks.size===30?t('Reja yakunlandi','Plan complete'):dayTitle(d)+' '+t('yakunlandi','complete')}</span><b>${marks.size} / 30</b></div>`)
+  f.insertAdjacentHTML('beforeend',`<div class="arrival" role="status">${tickSymbol('true')}<span>${marks.size===30?t('Reja yakunlandi','Plan complete',"План выполнен"):dayTitle(d)+' '+t('yakunlandi','complete',"выполнено")}</span><b>${marks.size} / 30</b></div>`)
  }
  modal.querySelector('.nextExercise').innerHTML=previewing?
- `${prism('test',startLabel())}${!profile?'':button('toPlan',t('Rejani ko‘rish','See plan'),'textual')}`:
+ `${prism('test',startLabel())}${!profile?'':button('toPlan',t('Rejani ko‘rish','See plan',"Посмотреть план"),'textual')}`:
  (ok&&nextPractice()?prism('resumeLesson',dayTitle(nextPractice()[0])+' · '+practiceNames[nextPractice()[1]]):'')+
- button('toPlan',t('Rejam','My plan'),'textual');
+ button('toPlan',t('Rejam','My plan',"Мой план"),'textual');
  if(finishing){
    const next=nextPractice();
-   modal.querySelector('.nextExercise').innerHTML=(next?prism('resumeLesson',dayTitle(next[0])+' · '+practiceNames[next[1]]):button('exportEnd',i('download')+t('Natijani olish','Download results'),'textual'))+
-   button('toPlan',t('Rejam','My plan'),'textual')
+   modal.querySelector('.nextExercise').innerHTML=(next?prism('resumeLesson',dayTitle(next[0])+' · '+practiceNames[next[1]]):button('exportEnd',i('download')+t('Natijani olish','Download results',"Скачать результаты"),'textual'))+
+   button('toPlan',t('Rejam','My plan',"Мой план"),'textual')
  }
  if(profile&&ok&&previewing&&k===0&&d===1&&!historyLog['1-0']){
-   modal.querySelector('.nextExercise').insertAdjacentHTML('afterbegin',button('keepOne',i('tick')+t('Rejaga yozish','Count in plan'),'textual'))
+   modal.querySelector('.nextExercise').insertAdjacentHTML('afterbegin',button('keepOne',i('tick')+t('Rejaga yozish','Count in plan',"Зачесть в плане"),'textual'))
  }
  const next=modal.querySelector('.nextExercise');
  if(next.getBoundingClientRect().bottom>modal.getBoundingClientRect().bottom-15)modal.querySelector('.inside').scrollTop=modal.querySelector('.inside').scrollHeight
@@ -2403,7 +2407,7 @@ function planCommands(cmd,val){
  case 'commitPlan':
    if(!$('#datePick').reportValidity())break;
    S.d=$('#datePick').value;S.mn=$('#timePick').value;S.t=$('#goalPick').value;savePublicDraft();showDayPlan(true);
-   runButton($('.tasks [data-cmd=adjust]'),()=>{if(localOnly)throw new Error('local')},t('Saqlanmoqda…','Saving…'),t('Saqlandi','Saved'),t('Saqlanmadi','Not saved'));break;
+   runButton($('.tasks [data-cmd=adjust]'),()=>{if(localOnly)throw new Error('local')},t('Saqlanmoqda…','Saving…',"Сохранение…"),t('Saqlandi','Saved',"Сохранено"),t('Saqlanmadi','Not saved',"Не сохранено"));break;
  case 'retryMiss':{
    const key=Object.keys(historyLog).find(k=>historyLog[k]==='tried');
    if(key){const [d,k]=key.split('-').map(Number);beginLesson(k,d)}break
@@ -2429,7 +2433,7 @@ function showReason(){
  reason.hidden=!show
  pane.querySelector('.choices').hidden=show
  toggle.setAttribute('aria-expanded',String(show))
- toggle.textContent=show?t('Variantlar','Options'):t('Izoh','Why?')
+ toggle.textContent=show?t('Variantlar','Options',"Варианты"):t('Izoh','Why?',"Почему?")
  fitTest()
 }
 
@@ -2457,7 +2461,7 @@ async function fetchTest(grading){
  signal.addEventListener('abort',cancel,{once:true});
  const timer=setTimeout(cancel,15000);
  stopSpeech();
- panel.innerHTML=`<h2 id="dialogTitle" role="status">${grading?t('Natija hisoblanmoqda…','Checking answers…'):t('Savollar yuklanmoqda…','Loading questions…')}</h2>`;
+ panel.innerHTML=`<h2 id="dialogTitle" role="status">${grading?t('Natija hisoblanmoqda…','Checking answers…',"Проверяем ответы…"):t('Savollar yuklanmoqda…','Loading questions…',"Загружаем вопросы…")}</h2>`;
  try{
   const rows=await requestForm(S.qs,grading?S.a:null,controller.signal);
   if(signal.aborted||request!==controller||openPanel!=='test')return;
@@ -2470,8 +2474,8 @@ async function fetchTest(grading){
   question();titleFocus();
  }catch{
   if(signal.aborted||request!==controller||openPanel!=='test')return;
-  panel.innerHTML=`<h2 id="dialogTitle">${t('Ulanishni tekshirib, qayta urinib ko‘ring.','Check your connection and try again.')}</h2>
-   ${button(grading?'retryGrade':'retryForm',t('Qayta urinish','Retry'))}`;
+  panel.innerHTML=`<h2 id="dialogTitle">${t('Ulanishni tekshirib, qayta urinib ko‘ring.','Check your connection and try again.',"Проверьте подключение и попробуйте снова.")}</h2>
+   ${button(grading?'retryGrade':'retryForm',t('Qayta urinish','Retry',"Повторить"))}`;
   titleFocus();
  }finally{
   clearTimeout(timer);signal.removeEventListener('abort',cancel);
@@ -2530,14 +2534,14 @@ function question(){
     <b>${'ABCD'[n]}</b><span>${item.t}</span>${item.ok||choice===n?i(item.ok?'tick':'x'):''}
     <span class="sr">${item.ok?'Correct answer':''}${choice===n?' Your answer':''}</span></div>`:
     `<button data-cmd="select:${n}" aria-pressed="${choice===n}"><b>${'ABCD'[n]}</b>${answerText(item.t)}${i('tick')}</button>`;
- const verdict=choice<0?t('O‘tkazildi','Skipped'):q.o[choice]?.ok?t('To‘g‘ri','Correct'):t('Xato','Incorrect');
- body.innerHTML=`<div class="testTop"><span>${SK[q.s]}</span> · ${review?`<span class="verdict">${verdict}</span><button data-cmd="why" aria-expanded="false" aria-controls="reason" class="reviewLink">${t('Izoh','Why?')}</button>`:LV[q.l]}<strong>${at+1} / 17</strong></div>
+ const verdict=choice<0?t('O‘tkazildi','Skipped',"Пропущено"):q.o[choice]?.ok?t('To‘g‘ri','Correct',"Верно"):t('Xato','Incorrect',"Неверно");
+ body.innerHTML=`<div class="testTop"><span>${SK[q.s]}</span> · ${review?`<span class="verdict">${verdict}</span><button data-cmd="why" aria-expanded="false" aria-controls="reason" class="reviewLink">${t('Izoh','Why?',"Почему?")}</button>`:LV[q.l]}<strong>${at+1} / 17</strong></div>
  <div class="stages">${S.a.map((a,k)=>`<b class="${k===at?'now':review?(a===-1?'':S.qs[k].o[a]?.ok?'passed':'missed'):a===null?'':'done'}"></b>`).join('')}</div>
  <div class="testBody exam-layout"><section class="prompt">
  <h2 id="dialogTitle" lang="en">${q.q}</h2>
  ${q.s==='r'?`<blockquote lang="en">${q.x}</blockquote>`:''}
  ${q.s==='l'?`<div class="examSound">
- <div class="player examPlayer">${circle('listen',t('Tinglash','Listen'),'play','audioBtn')}
+ <div class="player examPlayer">${circle('listen',t('Tinglash','Listen',"Слушать"),'play','audioBtn')}
  <div class="soundStrip" aria-hidden="true"><div class="wave"></div></div>
  <span class="clipTime" aria-live="off"></span></div>
  <span id="audioInfo" role="status"></span></div>`:''}
@@ -2545,8 +2549,8 @@ function question(){
  <div class="choices" lang="en">${q.o.map(chosen).join('')}</div>
  ${review?`<section hidden id="reason" class="reason"><b lang="en">${q.o.find(o=>o.ok).t}</b><p></p></section>`:''}
  </div>
- ${review?`<div class="testFoot"><button data-cmd="revBack" ${at===0?'disabled':''}>${i('less')}${t('Ortga','Back')}</button>${button('revClose',t('Natija','Results'))}<button class="simple-btn" data-cmd="revNext">${at===16?t('Yakunlash','Finish'):t('Keyingi','Next')}${i('arrow')}</button></div>`:`<div class="testFoot"><button data-cmd="backQ" ${S.i?'':'disabled'}>${i('less')}${t('Ortga','Back')}</button>${button('skip',t('Bilmayman','Not sure'))}<button class="simple-btn" data-cmd="nextQ" ${choice===null?'disabled':''}>${(filling?S.a.some((v,j)=>j!==S.i&&v===null):S.i<16)?t('Keyingi','Next'):t('Natijam','Result')}${i('arrow')}</button></div>
- ${draftUnavailable?`<small>${t('Sahifa yopilsa, urinish saqlanmaydi.','Answers will be lost if you close this page.')}</small>`:''}`}`
+ ${review?`<div class="testFoot"><button data-cmd="revBack" ${at===0?'disabled':''}>${i('less')}${t('Ortga','Back',"Назад")}</button>${button('revClose',t('Natija','Results',"Результаты"))}<button class="simple-btn" data-cmd="revNext">${at===16?t('Yakunlash','Finish',"Завершить"):t('Keyingi','Next',"Далее")}${i('arrow')}</button></div>`:`<div class="testFoot"><button data-cmd="backQ" ${S.i?'':'disabled'}>${i('less')}${t('Ortga','Back',"Назад")}</button>${button('skip',t('Bilmayman','Not sure',"Не знаю"))}<button class="simple-btn" data-cmd="nextQ" ${choice===null?'disabled':''}>${(filling?S.a.some((v,j)=>j!==S.i&&v===null):S.i<16)?t('Keyingi','Next',"Далее"):t('Natijam','Result',"Результат")}${i('arrow')}</button></div>
+ ${draftUnavailable?`<small>${t('Sahifa yopilsa, urinish saqlanmaydi.','Answers will be lost if you close this page.',"При закрытии страницы ответы будут потеряны.")}</small>`:''}`}`
  if(review)body.querySelector('#reason p').textContent=q.why;
  if(q.s==='l')listening=mountListening({
   root:body,question:q,review,plays:heard,t,soundState,timeLabel,
@@ -2555,17 +2559,17 @@ function question(){
 }
 function outcome(){
  const r=S.res=score(),level=LV[r.idx];
- if(resetting)return `<h2 id="dialogTitle">${t('Yangidan boshlaysizmi?','Start again?')}</h2><p>${t('Bu oynadagi avvalgi natija o‘chadi.','This will clear your current result.')}</p><div class="actions">${button('retain',t('Bekor qilish','Cancel'))}${prism('restart',t('Yangidan boshlash','Start again'),'refresh','mini')}</div>`;
- return `<div class="testTop">${t('Natijangiz','Your result')}${hasEstimate()?button('review',t('Javoblar','Review'),'reviewLink'):''}<strong>${r.total} / 17</strong></div>
- <div class="testBody result-grid"><section class="result-data"><h2 id="dialogTitle">${hasEstimate()?level+' · '+NM[r.idx]:t('Test tugallanmagan','Incomplete test')}</h2><p class="estimate">${hasEstimate()?t('Mashq uchun taxminiy daraja · 5 yo‘nalish','Practice estimate · 5 skills'):t((17-attempts())+' ta savol javobsiz', (17-attempts())+' unanswered')}</p>
+ if(resetting)return `<h2 id="dialogTitle">${t('Yangidan boshlaysizmi?','Start again?',"Начать заново?")}</h2><p>${t('Bu oynadagi avvalgi natija o‘chadi.','This will clear your current result.',"Текущий результат будет удалён.")}</p><div class="actions">${button('retain',t('Bekor qilish','Cancel',"Отмена"))}${prism('restart',t('Yangidan boshlash','Start again',"Начать заново"),'refresh','mini')}</div>`;
+ return `<div class="testTop">${t('Natijangiz','Your result',"Ваш результат")}${hasEstimate()?button('review',t('Javoblar','Review',"Повторить"),'reviewLink'):''}<strong>${r.total} / 17</strong></div>
+ <div class="testBody result-grid"><section class="result-data"><h2 id="dialogTitle">${hasEstimate()?level+' · '+NM[r.idx]:t('Test tugallanmagan','Incomplete test',"Тест не завершён")}</h2><p class="estimate">${hasEstimate()?t('Mashq uchun taxminiy daraja · 5 yo‘nalish','Practice estimate · 5 skills',"Примерная оценка · 5 навыков"):t((17-attempts())+' ta savol javobsiz', (17-attempts())+' unanswered',`Без ответа — ${17-attempts()}`)}</p>
  <div class="breakdown">${ORD.map(k=>`<div class="line"><span>${SK[k]}</span><u><s style="width:${100*r.sk[k][0]/r.sk[k][1]}%"></s></u><strong>${r.sk[k][0]}/${r.sk[k][1]}</strong></div>`).join('')}</div>
- <button class="insight" data-cmd="recommend">${i('spark')}${!hasEstimate()?t('Javoblarni ko‘rish','See breakdown'):r.total===17?t('Barcha javoblar to‘g‘ri. Mashq tanlang','Perfect score. Choose a skill'):t('Tavsiya etilgan mashq','Suggested practice')+' · '+SK[r.rk[0][0]]}${i('arrow')}</button>
- </section><section class="result-options"><h3>${t('Rejangizni sozlang','Set up your plan')}</h3><div class="goalbox"><label>${t('IELTS maqsadi','Target band')}<select id="bandGoal">${['5.5','6.0','6.5','7.0','7.5','8.0','8.5','9.0'].map(x=>`<option ${x===S.t?'selected':''}>${x}</option>`).join('')}</select></label>
- <label>${t('Kunlik vaqt','Daily time')}<select id="mins">${minuteOptions()}</select></label>
- <label>${t('Imtihon sanasi','Exam date')}<input type="date" id="examDate" value="${S.d}" min="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}"></label></div>
- <div class="planLaunch">${!hasEstimate()?button('unanswered',t('Savollarga qaytish','Answer skipped questions')+i('arrow'),'simple-btn'):prism('toPlan',t('Rejamni ochish','Open my plan'),'arrow','mini')}</div>
+ <button class="insight" data-cmd="recommend">${i('spark')}${!hasEstimate()?t('Javoblarni ko‘rish','See breakdown',"Подробнее"):r.total===17?t('Barcha javoblar to‘g‘ri. Mashq tanlang','Perfect score. Choose a skill',"Всё верно. Выберите навык"):t('Tavsiya etilgan mashq','Suggested practice',"Рекомендуемое задание")+' · '+SK[r.rk[0][0]]}${i('arrow')}</button>
+ </section><section class="result-options"><h3>${t('Rejangizni sozlang','Set up your plan',"Настроить план")}</h3><div class="goalbox"><label>${t('IELTS maqsadi','Target band',"Целевой балл")}<select id="bandGoal">${['5.5','6.0','6.5','7.0','7.5','8.0','8.5','9.0'].map(x=>`<option ${x===S.t?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>${t('Kunlik vaqt','Daily time',"Время в день")}<select id="mins">${minuteOptions()}</select></label>
+ <label>${t('Imtihon sanasi','Exam date',"Дата экзамена")}<input type="date" id="examDate" value="${S.d}" min="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}"></label></div>
+ <div class="planLaunch">${!hasEstimate()?button('unanswered',t('Savollarga qaytish','Answer skipped questions',"Ответить на пропущенные вопросы")+i('arrow'),'simple-btn'):prism('toPlan',t('Rejamni ochish','Open my plan',"Открыть мой план"),'arrow','mini')}</div>
  </section></div>
- <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake'))}${button('download',i('download')+t('Yuklab olish','Download score'),'textual')}${accountLink('login',' textual')}${accountLink('register',' simple-btn')}</div>`
+ <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake',"Пройти заново"))}${button('download',i('download')+t('Yuklab olish','Download score',"Скачать результат"),'textual')}${accountLink('login',' textual')}${accountLink('register',' simple-btn')}</div>`
 }
 function testAction(action,v){
  if(request)return;
@@ -2593,7 +2597,7 @@ function testAction(action,v){
  else if(action==='restart'){resetting=false;clearPublicLevelHint();publicDraft.clear();launch()}
  else if(action==='download'){
  if(!$('#examDate').reportValidity())return;
- const r=S.res,report=['Learners Area',(hasEstimate()?LV[r.idx]+' · '+NM[r.idx]:t('Test tugallanmagan','Incomplete test'))+' · '+r.total+'/17',...ORD.map(k=>SK[k]+'    '+r.sk[k].join('/')),'',t('Maqsad','Goal')+'   IELTS '+S.t,t('Kuniga','Per day')+'   '+S.mn+' min',S.d,'',t('Mashq uchun taxminiy natija','Practice estimate'),site].join('\n');
+ const r=S.res,report=['Learners Area',(hasEstimate()?LV[r.idx]+' · '+NM[r.idx]:t('Test tugallanmagan','Incomplete test',"Тест не завершён"))+' · '+r.total+'/17',...ORD.map(k=>SK[k]+'    '+r.sk[k].join('/')),'',t('Maqsad','Goal',"Цель")+'   IELTS '+S.t,t('Kuniga','Per day',"В день")+'   '+S.mn+' min',S.d,'',t('Mashq uchun taxminiy natija','Practice estimate',"Примерная оценка"),site].join('\n');
  downloadButton('download',()=>deliverText('Learners-Area-'+(hasEstimate()?LV[r.idx]:'Unfinished')+'.txt',report));return
  }
  else if(action==='backQ')S.i=Math.max(0,S.i-1);

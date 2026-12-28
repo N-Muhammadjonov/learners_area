@@ -27,7 +27,7 @@ export function mountListening({root,question,review,plays,save,t,soundState,tim
  wave.replaceChildren(...bars);
  let audio,resource,started=false,pending=false,lit=0,loading=false;
  const limit=()=>!review&&plays>=3;
- const counter=()=>review?'':t('Urinish','Plays')+' · '+plays+' / 3';
+ const counter=()=>review?'':t('Urinish','Plays','Прослушивания')+' · '+plays+' / 3';
  function heights(samples){
   bars.forEach((bar,k)=>bar.style.setProperty('--h',(samples?.[k]??7)+'%'));
  }
@@ -51,7 +51,7 @@ export function mountListening({root,question,review,plays,save,t,soundState,tim
   started=pending=loading=false;
   soundState(player,false);paint();
   trigger.disabled=limit();trigger.removeAttribute('aria-busy');
-  note.textContent=t('Audio yuklanmadi. Qayta urinib ko‘ring.','Audio unavailable. Please try again.');
+  note.textContent=t('Audio yuklanmadi. Qayta urinib ko‘ring.','Audio unavailable. Please try again.','Запись недоступна. Попробуйте ещё раз.');
  }
  function attach(src){
   const track=audio=new Audio();
@@ -78,7 +78,7 @@ export function mountListening({root,question,review,plays,save,t,soundState,tim
  async function load(){
   if(local){attach(question.x);return}
   loading=true;trigger.disabled=true;trigger.setAttribute('aria-busy','true');
-  note.textContent=t('Audio yuklanmoqda…','Loading audio…');
+  note.textContent=t('Audio yuklanmoqda…','Loading audio…','Загружаем запись…');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),15000);
   signal.addEventListener('abort',()=>controller.abort(),{once:true});

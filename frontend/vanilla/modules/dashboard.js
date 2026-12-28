@@ -46,10 +46,10 @@ export async function mount(context){
    // The companion is decorative; practice routes have their own explicit actions.
    mascot.classList.add('la-dashboard-companion');
    heading.after(mascot);
-   const uz=context.locale==='uz';
+   const uz=context.locale==='uz',ru=context.uiLocale==='ru';
    mascot.after(el('div',{class:'la-dashboard-hero-actions'},
-     el('a',{class:'btn-primary',href:'/app/assignments#study-plan-30'},actionLabel(uz?'Rejani ochish':'Open plan','forward')),
-     el('a',{class:'btn-secondary',href:'/app/riwi','data-action-tone':'ai'},actionLabel(uz?'RIWI bilan mashq':'Practise with RIWI','spark'))));
+     el('a',{class:'btn-primary',href:'/app/assignments#study-plan-30'},actionLabel(uz?'Rejani ochish':ru?'Открыть план':'Open plan','forward')),
+     el('a',{class:'btn-secondary',href:'/app/riwi','data-action-tone':'ai'},actionLabel(uz?'RIWI bilan mashq':ru?'Практика с RIWI':'Practise with RIWI','spark'))));
   }
   // Keep the compact goal summary adjacent to the greeting; the full daily
   // schedule belongs in a readable full-width card after learning shortcuts.

@@ -30,7 +30,14 @@ html[data-theme] #root [data-shell-main] .mw-find input[type=search]{color:var(-
 .mw-find svg,.mw-mark{flex:none}
 .mw-find:focus-within{outline:2px solid var(--mw-accent)}
 .mw-find input::placeholder{color:var(--mw-sub)}
-.mw-menu-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--mw-line) transparent;padding:3px;flex:1;margin:-3px}
+.mw-menu-list{
+ overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+ scrollbar-width:thin;scrollbar-color:#b79b6f65 transparent;
+ /* Some platforms paint overlay scrollbars inside the padding box. */
+ padding:7px 13px 9px 6px;flex:1;min-width:0;margin:-5px -8px -4px -5px;scroll-padding-block:9px
+}
+.mw-menu-list::-webkit-scrollbar{width:6px}
+.mw-menu-list::-webkit-scrollbar-thumb{background:#b79b6f65;border-radius:12px}
 .mw-entry,.mw-group>summary{min-height:43px;gap:11px;color:var(--mw-sub);font-size:14px;font-weight:550;
  line-height:1.35;letter-spacing:-.1px;border-radius:11px;padding:9px 11px;list-style:none;overflow-wrap:anywhere;margin-bottom:3px}
 .mw-group>summary>svg{margin-left:auto;width:15px;height:15px;flex:none}
@@ -139,15 +146,14 @@ html[data-theme] #root .mw-menu a[aria-current=page]{color:white;background:var(
  .mw-day [data-academy-ai]>summary strong{font-size:12px;padding:10px}
  .mw-space .fn-columns{gap:2px}
 }
-html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-space .mw-menu .mw-entry{
- background:transparent;box-shadow:none;border:0;border-radius:11px;color:var(--mw-sub)
-}
-html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-space .mw-menu a.mw-entry:hover{
- color:var(--mw-accent);background:var(--mw-soft)
-}
-html[data-theme] #root [data-ui-system][data-dock-shell] [data-shell-main] .mw-space .mw-menu a.mw-entry[aria-current=page]{
- color:white;background:var(--mw-grad);box-shadow:inset 3px 0 #4be2b6,inset 0 0 0 1px #ffffff26,0 3px 8px #12202d29
-}
+/* Section links and disclosure rows share one surface, including the
+   overview link which intentionally has no data-management-area. */
+.mw-menu-list :is(.mw-entry,.mw-group>summary){box-sizing:border-box;position:relative;
+ width:100%;min-width:0;border-radius:15px;margin-bottom:6px;padding-inline:12px}
+.mw-menu-list .mw-sub .mw-entry{padding-inline:10px;border-radius:14px}
+.mw-menu-list .mw-group>summary::-webkit-details-marker{display:none}
+.mw-menu-list .mw-mark{color:inherit}
+.mw-menu-list .mw-group>summary>span:not(.mw-mark),.mw-menu-list .mw-entry>span:not(.mw-mark){min-width:0;overflow-wrap:anywhere}
 .mw-space [data-academy-finance] .fn-top{display:none}
 #root [data-shell-main] .mw-space .fn-chips button.fn-button[aria-pressed=true]{background:var(--mw-grad)!important;border-color:transparent!important;color:white!important;box-shadow:none!important}
 #root [data-shell-main] .mw-space [data-academy-ai]>summary{color:var(--mw-ink)}

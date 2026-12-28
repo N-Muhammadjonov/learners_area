@@ -125,10 +125,34 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
  [data-native-landing] .miniCal button.yes{
   background:var(--action-ice)!important;color:var(--action-ink)!important;box-shadow:var(--action-depth)!important
  }
- [data-native-landing] *:is(.step.active button,.folds details[open] summary){
+ :where(.step button,summary,[data-module-sidebar-link],[data-navigation-list-item],.profile-command){
+  --panel-selected:inset 4px 0 0 var(--panel-stripe,#7df9ee),inset 0 0 0 1px #89efff80,inset 0 1px #d2fcff47,inset 14px 0 25px #62f5ff12;
+ }
+ /* Inset rims follow the actual border radius, inside the scrollport. */
+ [data-native-landing] *:is(.step.active button,.folds details[open]>summary,.studyMore[open]>summary),
+ [data-native-landing] *:is(.step button,.folds summary,.studyMore>summary):is(:hover,:focus-visible){
   background:linear-gradient(108deg,#1c456d,#1b3054de 78%,#394581c9)!important;
   color:#f5fbff!important;
-  box-shadow:inset 0 0 0 1px #89efff8c,inset 0 1px #d2fcff47,inset 12px 0 28px #62f5ff0f!important
+  box-shadow:var(--panel-selected)!important
+ }
+ [data-ui-system] *:is(.la-navigation-list,.panel details,.card details,.reading-review-statistics,
+  [data-academy-ai],.fn-panel,.fn-tools>details,.pay-card>details,[data-module-layout] details)>summary:not(:where(.mw-menu *,[data-reading-filter] *,[data-reading-filters] *,
+   .fn-period *,[role=menu] *,[aria-haspopup],[data-question] *,
+  [data-cd-exam] *,[data-listening-full-focus] *,[data-reading-full-focus] *,[data-listening-cd-exam] *)){
+  --panel-stripe:#178fac;
+  border-radius:16px!important;min-height:42px;padding:10px 16px!important;cursor:pointer;
+  background:var(--action-glass)!important;color:var(--action-glass-ink)!important;
+  box-shadow:inset 0 0 0 1px var(--action-glass-edge)!important
+ }
+ [data-ui-system] *:is(.la-navigation-list,.panel details,.card details,.reading-review-statistics,
+   [data-academy-ai],.fn-panel,.fn-tools>details,.pay-card>details,[data-module-layout] details):is([open],:has(>summary:is(:hover,:focus-visible)))>summary:not(:where(.mw-menu *,[data-reading-filter] *,[data-reading-filters] *,
+   .fn-period *,[role=menu] *,[aria-haspopup],
+   [data-question] *,[data-cd-exam] *,[data-listening-full-focus] *,[data-reading-full-focus] *,[data-listening-cd-exam] *)){
+  box-shadow:var(--panel-selected)!important
+ }
+ html[data-theme=night] [data-ui-system] details>summary{--panel-stripe:#7df9ee}
+ [data-ui-system] *:is([data-module-sidebar-link],[data-navigation-list-item])[aria-current=page]{
+  --panel-stripe:#167e9e;box-shadow:var(--panel-selected)!important
  }
  [data-native-landing] .step.active button>span:first-child{color:#8bfaf4!important}
  [data-native-landing] .step:not(.active) button>span:first-child{color:#a5bcdf!important}
@@ -139,11 +163,45 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   background:rgb(var(--workspace-bad,176 35 57)/.12)!important;color:rgb(var(--workspace-bad,176 35 57))!important;
   border-color:rgb(var(--workspace-bad,176 35 57)/.38)!important;text-shadow:none!important
  }
+ /* Same treatment for direct links, grouped destinations and mobile drawer. */
+ .mw-menu .mw-menu-list *:is(.mw-entry,.mw-group>summary){
+  --rail-fill:linear-gradient(130deg,#33353a,#1b1c21 78%);
+  --rail-line:#ffe0a443;
+  background:var(--rail-fill)!important;color:#f8f7f3!important;
+  border:0!important;border-radius:15px!important;text-shadow:none!important;
+  box-shadow:inset 0 0 0 1px var(--rail-line),inset 0 1px #ffffff20,0 2px 3px #0e172021!important
+ }
+ .mw-menu .mw-menu-list *:is(.mw-entry,.mw-group>summary) .mw-mark{color:#f5dba6!important}
+ .mw-menu .mw-menu-list *:is(.mw-entry[aria-current=page],.mw-group[open]>summary,
+   .mw-group:has([aria-current=page])>summary,.mw-entry:hover,.mw-group>summary:hover,
+   .mw-entry:focus-visible,.mw-group>summary:focus-visible){
+  --rail-fill:linear-gradient(115deg,#433a30,#222329 66%);
+  box-shadow:inset 4px 0 #ebc77f,inset 0 0 0 1px #edcc8b96,0 3px 7px #0f19212b!important
+ }
+ [data-profile-menu] .profile-commands [role=menuitem]{
+  border-radius:22px!important;border:0!important;box-shadow:inset 0 0 0 1px var(--action-glass-edge)!important
+ }
+ [data-profile-menu] .profile-commands a[role=menuitem]{
+  background:var(--action-glass)!important;color:var(--action-glass-ink)!important
+ }
+ [data-profile-menu] .profile-commands [role=menuitem]:is(:hover,:focus-visible){
+  --panel-stripe:#2db4c5;box-shadow:var(--panel-selected)!important
+ }
+ [data-profile-menu] .profile-commands [data-interaction-type=destructive]:is(:hover,:focus-visible){
+  --panel-stripe:rgb(var(--workspace-bad))
+ }
+ .daily-reward-dialog #daily-reward-title:focus{outline:none!important}
+
 }
 
 /* Keep existing transforms (including the animated dock and rolling labels).
    On compact rows movement stays small so adjacent hit targets do not overlap. */
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+ /* Do not move the settings hit targets when their icon or label changes. */
+ html :is([data-theme-switch],[data-locale-switcher] button,[data-native-landing] .skySwitch,
+   [data-native-landing] .lang,[data-native-landing] #loc button):is(:hover,:focus-visible){
+  translate:none!important;scale:none!important;transform:none!important;filter:none!important
+ }
  /* Lesson shadow roots inherit custom properties, not document selectors. */
  html:not(.still){--action-rise:-2px;--action-time:180ms}
  html:not(.still) :where(button,a[class*="btn-"],[role=button],[role=menuitem],[role=tab],
@@ -177,6 +235,12 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
    [data-profile-menu] [role=menuitem],[data-ui-system] .w-full:is(button,a),.reading-article-action,.la-plan-button
  ):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],:active){
   scale:1;translate:0 -2px;transform:none;filter:brightness(1.07)
+ }
+ html:not(.still) :is(.mw-menu-list .mw-entry,.mw-group>summary,[data-ui-system] details:not([data-reading-filter],.fn-period)>summary){
+  transition:translate .19s ease-out,box-shadow .2s ease-out,filter .18s ease-out
+ }
+ html:not(.still) :is(.mw-menu-list .mw-entry,.mw-group>summary,[data-ui-system] details:not([data-reading-filter],.fn-period)>summary,[data-profile-menu] .profile-command):is(:hover,:focus-visible):not(:active,[aria-disabled=true],[data-cd-exam] *,[data-question] *,[data-reading-full-focus] *,[data-listening-full-focus] *){
+  transform:none!important;translate:0 -2px!important;scale:1!important;filter:brightness(1.09)
  }
  html:not(.still) [data-native-landing] :is(.step button,.folds summary):is(:hover,:focus-visible){
   filter:brightness(1.1) drop-shadow(0 5px 8px #4687de33)
