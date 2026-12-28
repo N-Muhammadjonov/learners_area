@@ -117,7 +117,10 @@ try{
     });
     assert.equal(geometry.expanded,'true');
     assert.ok(geometry.left>=-0.5&&geometry.right>=-0.5,JSON.stringify(geometry));
-    const rim=el=>getComputedStyle(el).boxShadow;
+    const rim=async el=>{
+     await Promise.all(el.getAnimations().filter(a=>a.transitionProperty==='box-shadow').map(a=>a.finished));
+     return getComputedStyle(el).boxShadow;
+    };
     assert.match(await row.evaluate(rim),/4px 0px/);
     await snap('open-step');
     await page.locator('#bar nav a[href="#faq"]').click();

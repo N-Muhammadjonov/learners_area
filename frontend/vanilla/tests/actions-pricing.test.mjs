@@ -108,12 +108,17 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
   assert.doesNotMatch(await fill('[data-cd-exam] button'),/125, 249, 238/);
   assert.equal(await fill('[href="#finance"]'),await fill('.mw-group>summary'));
   assert.match(await fill('[href="#finance"]'),/51, 53, 58/);
-  assert.match(await page.locator('[data-module-layout] summary').evaluate(n=>getComputedStyle(n).boxShadow),/4px 0px/);
+  const edge=await page.locator('[data-module-layout] summary').evaluate(async n=>{
+    // A theme change can still be interpolating from the original shadow.
+    await Promise.all(n.getAnimations().filter(a=>a.transitionProperty==='box-shadow').map(a=>a.finished));
+    return getComputedStyle(n).boxShadow;
+  });
+  assert.match(edge,/4px 0px/);
  }
  const menu=page.locator('.mw-menu-list');
  const end=menu.locator('a').last();
  await end.hover();
- await page.waitForTimeout(320);
+ await end.evaluate(async n=>{await Promise.all(n.getAnimations().filter(a=>a.transitionProperty==='translate').map(a=>a.finished))});
  const box=await menu.evaluate(m=>{
    const b=m.lastElementChild,r=b.getBoundingClientRect(),p=m.getBoundingClientRect();
    return {scrolled:m.scrollTop>0,left:r.left-p.left,right:p.left+m.clientWidth-r.right,raise:getComputedStyle(b).translate};
