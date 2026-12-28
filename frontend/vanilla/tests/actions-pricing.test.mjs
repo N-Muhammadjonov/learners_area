@@ -97,6 +97,28 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
   assert.doesNotMatch(await fill('[data-delete-recording]'),/213, 223, 239/);
   assert.doesNotMatch(await fill('[data-cd-exam] button'),/125, 249, 238/);
  }
+ // The book and writing views render in independent shadow roots.
+ for (const file of ['book-runtime.css','mastery-v62/runtime.css','writing-course/course.css','writing-v2-runtime.css','writing-v3-runtime.css']){
+  const style=readFileSync(new URL('../modules/grammar/'+file,import.meta.url),'utf8');
+  const fills=await page.evaluate(style=>{
+    const host=document.createElement('div');
+    document.querySelector('[data-ui-system]').append(host);
+    const root=host.attachShadow({mode:'open'});
+    root.innerHTML='<style>'+style+'</style><div class="grammar-book"><button class="btn primary">Check</button><button class="btn ghost">Record</button><button class="btn ghost aud-delete">Delete</button></div>';
+    const buttons=root.querySelectorAll('button');
+    const results=[...buttons].map(b=>getComputedStyle(b).backgroundImage);
+    buttons[1].classList.add('live');
+    results.push(getComputedStyle(buttons[1]).backgroundImage);
+    host.remove();
+    return results;
+  },style);
+  assert.match(fills[0],/125, 249, 238/,file);
+  if(!file.startsWith('writing')){
+    assert.match(fills[1],/232, 204, 255/,file);
+    assert.doesNotMatch(fills[2],/125, 249, 238/,file);
+    assert.match(fills[3],/255, 153, 164/,file);
+  }
+ }
  const next = page.locator('button').first();
  await next.hover();
  await page.waitForTimeout(380);

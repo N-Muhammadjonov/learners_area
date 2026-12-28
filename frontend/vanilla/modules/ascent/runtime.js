@@ -216,7 +216,7 @@ function activity(n){
  if(n===6)return `<small>Academic vocabulary</small><h3>${recall?t('dalil, isbot','proof or supporting facts'):'evidence'}</h3><p lang="en">${recall?'The study provides evidence of a link between sleep and memory.':'/ˈev.ɪ.dəns/ · noun'}</p>${button('flip',i('refresh')+(recall?t('So‘zga qaytish','Show word'):t('Ma’nosini ochish','Reveal meaning')),'textual')}`;
  if(n===9)return `<label>${t('Ingliz tilida bitta gap yozing.','Write a sentence in English.')}<textarea rows="3" maxlength="450" placeholder="I learn best when…" class="writingBox"></textarea></label><div class="wc"></div>${button('writing',t('Tahrir misollarini ko‘rish','See editing examples')+i('arrow'),'textual')}`;
  return `<small>IELTS Speaking · ${n===8?'Part 1':'Part 2'}</small><h3 lang="en">${n===8?'What is your favourite time of day to study? Why?':'Describe a place where you feel inspired. Where is it and what makes it special?'}</h3>
- <div class="speaking">${button('talk',i('clock')+(talkLeft?t('To‘xtatish','Stop'):t('Vaqtni boshlash','Start timer')),'textual')}<output>${pad(talkLeft|| (n===8?30:60))} s</output></div>`
+ <div class="speaking">${button('talk',i('clock')+(talkLeft?t('To‘xtatish','Stop'):t('Vaqtni boshlash','Start timer')),talkLeft?'textual talk-running':'textual')}<output>${pad(talkLeft|| (n===8?30:60))} s</output></div>`
 }
 // Each module has its own persistent textured plane. Selecting a new one
 // changes the camera-space poses without swapping the exposed screenshots.

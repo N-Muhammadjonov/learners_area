@@ -61,7 +61,11 @@ try{
    const shift=await b.locator('.la-action-track').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m42);
    assert.equal(shift<0,!reduce&&!touch,sel);
   };
-  if(!touch){
+  if(!touch||width===320){
+   await page.addInitScript(({locale,theme})=>{
+    localStorage.setItem('la:lang:v12',locale);
+    localStorage.setItem('la:light',theme);
+   },{locale,theme});
    await page.goto(origin+'/landing',{waitUntil:'domcontentloaded'});
    await page.locator('#bar .signup .la-roll-track').waitFor();
    await page.evaluate(()=>document.fonts.ready);
@@ -74,8 +78,11 @@ try{
        fit:box.left>=0&&box.right<=innerWidth+1&&text.left>=box.left&&text.right<=icon.left+1&&icon.right<=box.right};
     });
     assert.equal(info.href,'/'+route);
+    const label=route==='register'?(locale==='uz'?'Hisob yaratish':'Create account'):(locale==='uz'?'Kirish':'Sign in');
+    assert.equal((await link.textContent()).trim(),label);
     assert.ok(info.fit&&info.icon>=13,JSON.stringify({width,route,info}));
     assert.match(info.fill,route==='login'?/213, 223, 239/:/125, 249, 238/);
+    if(touch)continue;
     await link.hover();
     await page.waitForTimeout(480);
     const travel=await link.locator('.la-roll-track').evaluate(n=>new DOMMatrix(getComputedStyle(n).transform).m42);

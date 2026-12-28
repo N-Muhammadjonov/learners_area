@@ -45,12 +45,12 @@ export function mount(context,dependencies={}){
   engine.finish(now());
   completeRound();
  },{'data-fluency-finish':''});
- const rerecord=button(dict.speakingStudy.recordAgain,()=>void begin(true),{'data-fluency-rerecord':''});
+ const rerecord=button(dict.speakingStudy.recordAgain,()=>void begin(true),{'data-fluency-rerecord':'','data-action-tone':'audio'});
  const remove=button(dict.speakingStudy.deleteRecording,()=>{
   recording.clear();
   remove.hidden=true;
   rerecord.focus();
- },{'data-fluency-delete':''});
+ },{'data-fluency-delete':'','data-destructive':'true'});
  remove.hidden=true;
  result.append(recording.node,el('div',{class:'fluency-controls'},rerecord,remove));
  controls.append(start,resume,finish,quit,again,change);

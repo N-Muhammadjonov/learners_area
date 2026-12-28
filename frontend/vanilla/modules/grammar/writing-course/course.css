@@ -211,3 +211,8 @@ td{background:var(--surface)}
 .lab-model-paragraph+.lab-model-paragraph{margin-top:1em}
 .lab-model-paragraph details{margin:.4rem 0 .15rem;font-size:.9rem}
 .lab-model-paragraph details p{margin:.4rem 0 0}
+:host :is(button,.button).primary:not(:disabled,[aria-disabled=true]){
+ background:var(--action-ice,#7df9ee);color:var(--action-ink,#081a35);border-color:transparent;
+ box-shadow:var(--action-depth);transition:translate var(--action-time,0s) ease-out
+}
+:host :is(button,.button).primary:not(:disabled,[aria-disabled=true]):is(:hover,:focus-visible):not(:active){translate:0 var(--action-rise,0)}

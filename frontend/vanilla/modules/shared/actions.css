@@ -6,6 +6,7 @@
  --action-pearl:linear-gradient(155deg,#fff 5%,#edf4ff 43%,#d5dfef 100%);
  --action-orbit:linear-gradient(115deg,#10324c,#101932 54%,#282149);
  --action-audio:linear-gradient(120deg,#e8ccff,#c7b5ff 46%,#a692ff);
+ --action-stop:linear-gradient(125deg,#ffd4dc,#ff99a4);
  --action-gold:linear-gradient(111deg,#ffe8b0,#fff1cd 22%,#edc67b 62%,#dda64e);
  --action-rim:#69e9ff,#bcfcff 10%,#70baff 24%,#7668dd 42%,#d29aff 55%,#fff 63%,#98adff 78%,#69e9ff;
  --action-depth:inset 0 1px 1px #ffffff9c,inset 0 -1px 2px #081a3524,0 3px 8px -3px #020c273d;
@@ -31,11 +32,11 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
    in one layer, scoped to surfaces and text, leaving the control geometry alone. */
 @layer action-surfaces{
  :where(.btn,.btn-secondary,.btn-gold,.auth-switch-pill,.la-plan-button,.fn-button,
-   [data-native-landing] *:is(.login,.plain,.testFoot [data-cmd=backQ],.testFoot [data-cmd=revBack])){
+   [data-native-landing] *:is(.login,.plain,.testFoot [data-cmd=backQ],.testFoot [data-cmd=revBack],button.textual,[data-cmd=retain])){
   --action-surface:var(--action-pearl);--action-text:var(--action-ink);--action-edge:#ffffff9c;
  }
  :where(.btn-primary,.btn-gold-solid,.auth-telegram-pill,.la-auth-card button[type=submit],
-   [data-native-landing] *:is(.prism,.simple-btn,.textual[href$="/register"]),[data-action-tone=primary],
+   [data-native-landing] *:is(.prism,.simple-btn,.textual[href$="/register"],[data-cmd=talk]),[data-action-tone=primary],
    .fn-button.fn-primary,[data-publication-save],.auth-switch-pill[href="/register"],
    .sequence-task-action,[data-dashboard-plan-open],[data-plan-level-test],[data-level-begin],
    [data-translation-start],[data-activation-start],[data-fluency-start],[data-video-save-response],
@@ -64,15 +65,15 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   --action-surface:var(--action-gold);--action-text:#331c04;--action-edge:#fff2c7;
   --action-rim:#ffe8b0,#fff,#c28633,#ffc86d,#fff4dc,#dda64e,#ffe8b0;
  }
- :is([data-action-tone=stop],.riwi-microphone.is-recording){
-  --action-surface:linear-gradient(125deg,#ffd4dc,#ff99a4);--action-text:#4d1120;--action-edge:#ffd1d5;
+ :is([data-action-tone=stop],.riwi-microphone.is-recording,[data-native-landing] [data-cmd=restart],[data-native-landing] .talk-running){
+  --action-surface:var(--action-stop);--action-text:#4d1120;--action-edge:#ffd1d5;
  }
  :is(button,a,[role=button],input[type=submit]):where(
    .btn,.btn-primary,.btn-secondary,.btn-gold,.btn-gold-solid,.auth-telegram-pill,.auth-switch-pill,
    .la-auth-card button[type=submit],.la-plan-button,[data-action-tone],.sequence-task-action,
    .fn-button:not(.fn-search *,.fn-dialog-head *),[data-publication-save],.riwi-btn--primary,
    [data-native-landing] *:is(.login,.plain,.prism,.simple-btn,.audioBtn,.textual[href$="/register"],
-     .testFoot [data-cmd=backQ],.testFoot [data-cmd=revBack]),
+     .testFoot [data-cmd=backQ],.testFoot [data-cmd=revBack],button.textual,[data-cmd=retain]),
    [data-dashboard-plan-open],[data-plan-level-test],[data-level-begin],[data-translation-start],
    [data-activation-start],[data-fluency-start],[data-video-save-response],[data-report-toggle],
    [data-level-play],.daily-reward-claim,.riwi-send,.riwi-btn--explain,.riwi-microphone,[data-riwi-draft],[data-prism]
@@ -90,7 +91,7 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   border:2px solid transparent!important;
  }
  /* Glass rows keep their native icon layout, active arrow and feedback. */
- :where([data-native-landing] *:is(.step button,.folds summary,.task:not(.done),.toDays,.out a,[data-cmd=skip]),
+ :where([data-native-landing] *:is(.step button,.folds summary,.modes button,.miniCal button:not(.yes),.task:not(.done),.toDays,.out a,[data-cmd=skip]),
    [data-ui-system] *:is(.btn-ghost,.module-nav-switch,.module-nav-hamburger,.shell-icon-button,
      [data-profile-menu-trigger],[data-module-section],[data-writing-tab],[data-video-header-section],
      [data-video-tablist] button,[data-reading-status],[data-video-status],[data-season-choice],[data-period],
@@ -115,10 +116,13 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
    [data-utilities-launcher],[data-practice-topic-category],[data-level-select],.fn-button,.pc-chip,.lp-tab,
    .coin-market-tab,.coin-ranking-tab,.writing-tabs [role=tab],[data-study-support] [role=tab],
    [data-staff-view] .chip,[data-management-hub] .chip),
-   .riwi-language-menu button,.la-period button):is([aria-pressed=true],[aria-selected=true],[aria-current=page],
+   [data-native-landing] .modes button,.riwi-language-menu button,.la-period button):is([aria-pressed=true],[aria-selected=true],[aria-current=page],
    [aria-current=true],[aria-expanded=true],.coin-market-tab--active,.coin-ranking-tab--active):not(:disabled,
    [aria-disabled=true],[aria-busy=true],[data-task-state],[data-question] *,[data-cd-exam] *,
    [data-listening-full-focus] *,[data-reading-full-focus] *,[data-listening-cd-exam] *,.btn-danger,[data-destructive]){
+  background:var(--action-ice)!important;color:var(--action-ink)!important;box-shadow:var(--action-depth)!important
+ }
+ [data-native-landing] .miniCal button.yes{
   background:var(--action-ice)!important;color:var(--action-ink)!important;box-shadow:var(--action-depth)!important
  }
  [data-native-landing] *:is(.step.active button,.folds details[open] summary){
@@ -140,6 +144,8 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
 /* Keep existing transforms (including the animated dock and rolling labels).
    On compact rows movement stays small so adjacent hit targets do not overlap. */
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+ /* Lesson shadow roots inherit custom properties, not document selectors. */
+ html:not(.still){--action-rise:-2px;--action-time:180ms}
  html:not(.still) :where(button,a[class*="btn-"],[role=button],[role=menuitem],[role=tab],
     [data-navigation-list-item],[data-module-sidebar-link],[data-management-area],[data-module-section],[data-writing-tab],.la-plan-button,
     [data-native-landing] *:is(summary,.login,.prism,.textual,.out a,.toDays)){
@@ -168,7 +174,7 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
  html:not(.still) :is(.step button,.folds summary,[data-module-sidebar-link],[data-management-area],
    [data-navigation-list-item],[data-module-section],[data-writing-tab],.fn-tabs .fn-button,.pc-chip,
    .coin-market-tab,.coin-ranking-tab,.lp-tab,.riwi-command-menu button,.riwi-language-menu button,
-   [data-profile-menu] [role=menuitem],[data-ui-system] .w-full:is(button,a),.la-plan-button
+   [data-profile-menu] [role=menuitem],[data-ui-system] .w-full:is(button,a),.reading-article-action,.la-plan-button
  ):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true],[data-task-state],:active){
   scale:1;translate:0 -2px;transform:none;filter:brightness(1.07)
  }

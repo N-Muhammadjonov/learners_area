@@ -228,20 +228,20 @@ export function createReflectionRecorder({ dict, signal }) {
   slot.replaceChildren();
   elapsedNode = null;
   if (phase === 'idle') {
-   const button = el('button', { class: 'btn-secondary min-h-11', type: 'button' }, playbackUrl ? t.again : t.record);
+   const button = el('button', { class: 'btn-secondary min-h-11', 'data-action-tone': 'audio', type: 'button' }, playbackUrl ? t.again : t.record);
    button.addEventListener('click', () => void record(), { signal });
    slot.append(button);
   }
   if (phase === 'requesting') slot.append(el('p', { role: 'status' }, t.requesting));
   if (phase === 'recording') {
    elapsedNode = el('span', { role: 'status' }, `${t.recording} ${formatDuration(elapsed)}`);
-   const stopButton = el('button', { class: 'btn-primary min-h-11', type: 'button' }, t.stop);
+   const stopButton = el('button', { class: 'btn-primary min-h-11', 'data-action-tone': 'stop', type: 'button' }, t.stop);
    stopButton.addEventListener('click', () => void stop(), { signal });
    slot.append(el('div', { class: 'flex flex-wrap items-center gap-3' }, elapsedNode, stopButton));
   }
   if (phase === 'stopping') slot.append(el('p', { role: 'status' }, t.preparing));
   if (playbackUrl) {
-   const remove = el('button', { class: 'btn-secondary', type: 'button' }, dict.common.delete);
+   const remove = el('button', { class: 'btn-secondary', 'data-destructive': 'true', type: 'button' }, dict.common.delete);
    remove.addEventListener('click', () => {
     discardPlayback();
     elapsed = 0;
