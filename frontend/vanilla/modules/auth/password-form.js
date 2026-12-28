@@ -1,3 +1,4 @@
+import {actionLabel} from '../../js/components/action-label.js';
 import {restoreWhenAttached,fieldSelection} from '../../js/focus-restore.js';
 import {publishSessionEvent} from '../../js/session-events.js';
 import {el} from '../../js/dom.js';
@@ -25,8 +26,13 @@ export async function passwordForm(context,auth,telegram){
  const setGenderError=next=>{genderError=next;draft.genderError=next;const group=host.querySelector('[role=radiogroup]');group?.setAttribute('aria-invalid',String(next));host.querySelectorAll('input[name=gender]').forEach(n=>next?n.setAttribute('aria-describedby','gender-error'):n.removeAttribute('aria-describedby'));if(next){group?.setAttribute('aria-describedby','gender-error');if(!host.querySelector('#gender-error'))group?.after(el('p',{id:'gender-error',role:'alert',class:'mt-1 text-xs text-band-bad'},dict.auth.errorGenderRequired));}else{group?.removeAttribute('aria-describedby');host.querySelector('#gender-error')?.remove();}};
  const form=view.render({dict,...draft,setEmail:v=>draft.email=v,setPassword:v=>draft.password=v,setName:v=>draft.name=v,setGender:v=>draft.gender=v,genderError,setGenderError,firstGender,error:'',pending,onSubmit,recovery:context.recovery===true,googleConfigured:auth.googleConfigured,telegram,token});
  host.append(form);firstGender.current=host.querySelector('input[value=male]');const button=form.querySelector('button[type=submit]'),label=button.textContent,anchor=document.createComment('native-auth-error');
+ const idle=reset?label:actionLabel(label,register?'register':'login');
+ if(!reset){
+  button.dataset.account=register?'register':'login';
+  button.replaceChildren(idle);
+ }
  if(reset&&!confirm)button.after(anchor);else button.before(anchor);
- function paint(){if(signal.aborted)return;button.disabled=pending||reset&&confirm&&!token;button.textContent=pending?dict.common.loading:label;form.setAttribute('aria-busy',String(pending));errorNode?.remove();errorNode=error?(reset&&!confirm?el('p',{role:'alert',class:'text-sm text-band-bad'},error):FieldError({children:[error]})):null;if(errorNode)anchor.before(errorNode);}
+ function paint(){if(signal.aborted)return;button.disabled=pending||reset&&confirm&&!token;button.replaceChildren(pending?dict.common.loading:idle);form.setAttribute('aria-busy',String(pending));errorNode?.remove();errorNode=error?(reset&&!confirm?el('p',{role:'alert',class:'text-sm text-band-bad'},error):FieldError({children:[error]})):null;if(errorNode)anchor.before(errorNode);}
  async function onSubmit(e){
   e.preventDefault();if(signal.aborted||pending||reset&&confirm&&!token||!form.checkValidity())return;
   if(register&&!draft.gender){setGenderError(true);firstGender.current?.focus();return;}

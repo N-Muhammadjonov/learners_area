@@ -276,7 +276,7 @@ export function mount(context,{createCall=(sid,deps)=>new LivePartnerCall(sid,de
   mePanel.append(button(t.micTitle,()=>void microphone(),'btn-secondary',{disabled:busy||active()?'':null}));
   if(data?.realtime?.ready&&!data.rulesAccepted)mePanel.append(button(t.rulesTitle,()=>{flow='rules';draw();}));
   if(data?.realtime?.ready&&data.rulesAccepted&&me.hasGender&&state()==='offline')mePanel.append(button(t.goOnline,()=>void act({action:'go_online'}),'btn-primary',{disabled:busy?'':null}));
-  if(active())mePanel.append(button(micMuted?t.unmuteMic:t.muteMic,()=>{micMuted=!micMuted;call?.setMuted(micMuted);draw();},'btn-secondary',{'aria-pressed':String(micMuted)}));
+  if(active())mePanel.append(button(micMuted?t.unmuteMic:t.muteMic,()=>{micMuted=!micMuted;call?.setMuted(micMuted);draw();},'btn-secondary',{'aria-pressed':String(micMuted),'data-action-tone':micMuted?'stop':'audio'}));
   if(inCall){
   mePanel.append(el('meter',{min:0,max:1,value:0,'data-partner-meter':'local','aria-label':u.micSignal}));
   const questionsPanel=el('section',{class:'lp-panel lp-questions flex flex-col gap-3 rounded-lg border border-ink-100 bg-paper p-4','data-partner-questions':''},el('h2',{class:'text-xs font-semibold uppercase tracking-wide text-ink-500'},t.questions),el('p',{class:'text-xs text-ink-500'},t.questionsOptional));
@@ -300,9 +300,9 @@ export function mount(context,{createCall=(sid,deps)=>new LivePartnerCall(sid,de
    const side=el('section',{class:'lp-panel lp-peer card','data-partner-peer':''},el('h2',{},t.partner),avatar(data.partner,t,true),el('strong',{},data.partner.name),
     el('p',{'data-call-status':callStatus??'connecting',role:'status'},t.callStates[callStatus==='connected'?'connected':callStatus==='reconnecting'?'reconnecting':'connecting']),
     el('meter',{min:0,max:1,value:0,'data-partner-meter':'remote','aria-label':u.peerSignal}),
-    peerMuted?el('p',{},u.peerMuted):null,playbackBlocked?button(u.tapAudio,()=>void playAudio(),'btn-primary'):null,
-    button(remoteMuted?t.unmutePartner:t.mutePartner,()=>{remoteMuted=!remoteMuted;remoteAudio.muted=remoteMuted;draw();},'btn-secondary',{'aria-pressed':String(remoteMuted)}),
-    button(t.endCall,()=>void endCall(),'btn-danger'),button(t.block,()=>void endCall(data.partner.userId),'btn-ghost btn-sm'));
+    peerMuted?el('p',{},u.peerMuted):null,playbackBlocked?button(u.tapAudio,()=>void playAudio(),'btn-primary',{'data-action-tone':'audio'}):null,
+    button(remoteMuted?t.unmutePartner:t.mutePartner,()=>{remoteMuted=!remoteMuted;remoteAudio.muted=remoteMuted;draw();},'btn-secondary',{'aria-pressed':String(remoteMuted),'data-action-tone':remoteMuted?'stop':'audio'}),
+    button(t.endCall,()=>void endCall(),'btn-danger'),button(t.block,()=>void endCall(data.partner.userId),'btn-danger btn-sm'));
    grid.append(mePanel,questionsPanel,side);workspace.append(grid);paintClock();media.paint();void loadTopics();
   }else{
 

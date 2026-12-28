@@ -39,11 +39,11 @@ try{
    if(p==='/api/auth/state')return send({ok:true,role:'student',accountStatus:'active',expiresAt:Math.floor(Date.now()/1000)+3600});
    if(p==='/api/notifications')return send({notifications:[],unread:0});
    if(p.startsWith('/api/'))return route.fulfill({status:503,json:{error:'fixture_not_configured'}});
-   const file=path.resolve(root,/^\/(app|login|register)$/.test(p)?'index.html':p.slice(1));
+   const file=path.resolve(root,/^\/(app|login|register|landing)$/.test(p)?'index.html':p.slice(1));
    if(!file.startsWith(root)||!await fs.stat(file).then(st=>st.isFile(),()=>false))return route.fulfill({status:404});
    return route.fulfill({path:file});
   });
-  const page=await context.newPage();page.setDefaultTimeout(10000);
+  const page=await context.newPage();page.setDefaultTimeout(20000);
   page.on('pageerror',e=>errors.push(e.message));
   const snap=async name=>{
     if(out)await page.screenshot({path:path.join(out,width+'-'+name+'.png'),fullPage:!touch});
@@ -61,6 +61,50 @@ try{
    const shift=await b.locator('.la-action-track').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m42);
    assert.equal(shift<0,!reduce&&!touch,sel);
   };
+  if(!touch||width===320){
+   await page.addInitScript(({locale,theme})=>{
+    localStorage.setItem('la:lang:v12',locale);
+    localStorage.setItem('la:light',theme);
+   },{locale,theme});
+   await page.goto(origin+'/landing',{waitUntil:'domcontentloaded'});
+   await page.locator('#bar .signup .la-roll-track').waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+   for(const route of ['login','register']){
+    const link=page.locator('#bar [data-account='+route+']');
+    const info=await link.evaluate(a=>{
+     const icon=a.querySelector('svg').getBoundingClientRect(),box=a.getBoundingClientRect();
+     const text=a.querySelector('.la-roll-label').getBoundingClientRect();
+     return {href:a.pathname,fill:getComputedStyle(a).backgroundImage,icon:icon.width,
+       fit:box.left>=0&&box.right<=innerWidth+1&&text.left>=box.left&&text.right<=icon.left+1&&icon.right<=box.right};
+    });
+    assert.equal(info.href,'/'+route);
+    const label=route==='register'?(locale==='uz'?'Hisob yaratish':'Create account'):(locale==='uz'?'Kirish':'Sign in');
+    assert.equal((await link.textContent()).trim(),label);
+    assert.ok(info.fit&&info.icon>=13,JSON.stringify({width,route,info}));
+    assert.match(info.fill,route==='login'?/213, 223, 239/:/125, 249, 238/);
+    if(touch)continue;
+    await link.hover();
+    await page.waitForTimeout(480);
+    const travel=await link.locator('.la-roll-track').evaluate(n=>new DOMMatrix(getComputedStyle(n).transform).m42);
+    assert.equal(travel < -6,!reduce,JSON.stringify({width,route,travel}));
+   }
+   if(width===1280){
+    await page.locator('#bar nav a[href="#plan"]').click();
+    const row=page.locator('#stepList button').nth(1);
+    await row.click();
+    await page.waitForTimeout(450);
+    await row.hover();
+    await page.waitForTimeout(280);
+    const geometry=await row.evaluate(el=>{
+     const r=el.getBoundingClientRect(),list=el.closest('#stepList').getBoundingClientRect();
+     return {expanded:el.getAttribute('aria-expanded'),left:r.left-list.left,right:list.right-r.right};
+    });
+    assert.equal(geometry.expanded,'true');
+    assert.ok(geometry.left>=-0.5&&geometry.right>=-0.5,JSON.stringify(geometry));
+    await snap('open-step');
+   }
+   await page.mouse.move(1,1);
+  }
   await page.goto(origin+'/register');
   await page.waitForFunction(()=>document.querySelector('link[data-login-design]')?.sheet);
   await check('.auth-telegram-pill',true);await snap('register');
@@ -75,10 +119,14 @@ try{
    assert.equal(await request.locator('.la-action-label').count(),1);
    assert.equal(intents,0);
   }
+  await check('.auth-switch-pill',false);
+  assert.equal(await page.locator('.auth-switch-pill [data-symbol=login]').count(),1);
   await press(page.locator('.auth-switch-pill'));await page.waitForURL('**/login');
   await check('.auth-telegram-pill',true);
   assert.equal(await page.locator('[data-login-motion],.la-login-motion').count(),0);
   assert.equal(await page.locator('.auth-switch-pill').getAttribute('href'),'/register');
+  await check('.auth-switch-pill',false);
+  assert.equal(await page.locator('.auth-switch-pill [data-symbol=register]').count(),1);
   await snap('login');
   await page.goto(origin+'/app');await page.locator('.daily-reward-claim').waitFor();
   await snap('reward');await check('.daily-reward-claim',true);
@@ -89,6 +137,8 @@ try{
   assert.equal(claims,1);
   await check('.la-dashboard-hero-actions .btn-primary',true);
   await check('.la-dashboard-hero-actions .btn-secondary',false);
+  const ai=page.locator('.la-dashboard-hero-actions [href="/app/riwi"]');
+  assert.match(await ai.evaluate(el=>getComputedStyle(el).backgroundImage),/conic-gradient/);
   await snap('home');
   assert.equal(await page.locator('.la-dashboard-hero-actions').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1),true);

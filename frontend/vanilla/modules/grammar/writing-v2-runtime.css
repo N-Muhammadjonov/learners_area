@@ -89,3 +89,8 @@
  .writing-book .practice-controls label{flex-basis:100%}
  .writing-book .figure,.writing-book .visual-scroll{max-width:100%}
 }
+:host :is(button,.button).primary:not(:disabled,[aria-disabled=true]){
+ background:var(--action-ice,#7df9ee);color:var(--action-ink,#081a35);border-color:transparent;
+ box-shadow:var(--action-depth);transition:translate var(--action-time,0s) ease-out
+}
+:host :is(button,.button).primary:not(:disabled,[aria-disabled=true]):is(:hover,:focus-visible):not(:active){translate:0 var(--action-rise,0)}

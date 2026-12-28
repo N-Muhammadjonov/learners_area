@@ -2,7 +2,12 @@ import {h} from '../native.js';
 
 // Directional actions opt in when rendered. No copying form controls, listening
 // for page mutations or changing the accessible name on hover.
+export const accountSymbols={
+  login:'M13 3h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-5M3 12h12m-5-5 5 5-5 5',
+  register:'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1m3-13v6m-3-3h6'
+};
 const artwork={
+  ...accountSymbols,
   forward:'M4 12h16m-6-6 6 6-6 6',
   enter:'M5 19 19 5M6 5h13v13',
   plane:'M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3',

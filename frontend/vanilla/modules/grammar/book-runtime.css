@@ -56,3 +56,14 @@ input.t,textarea.t{background:#eef2ff;border:1px solid #c7d2fe;border-bottom:2px
 .grammar-book .btn:disabled{opacity:.56;cursor:not-allowed}
 
 .chip:focus-visible,.blank:focus-visible,.wchip:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Only commands share the palette. Exercise choices retain their feedback. */
+.grammar-book .btn:not(:disabled,.aud-delete){
+ background:var(--action-ice,var(--button-bg));color:var(--action-ink,var(--button-ink));
+ box-shadow:var(--action-depth);transition:translate var(--action-time,0s) ease-out
+}
+.grammar-book .btn.ghost:not(:disabled,.aud-delete){background:var(--action-pearl,var(--card));color:var(--action-ink,var(--ink))}
+.grammar-book .btn:has(+.aud-delete):not(:disabled){background:var(--action-audio,var(--card));color:var(--action-ink,var(--ink))}
+.grammar-book .btn.live:not(:disabled,.aud-delete){background:var(--action-stop,#ffb8bc);color:#4d1120}
+.grammar-book .btn.aud-delete{color:var(--red);border:1px solid currentColor;background:var(--card)}
+.grammar-book .btn:is(:hover,:focus-visible):not(:disabled,:active,.aud-delete){translate:0 var(--action-rise,0)}

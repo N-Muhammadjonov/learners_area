@@ -1,6 +1,7 @@
 import {paidPlans,pricingSection} from '../shared/pricing.js';
 import {bank as publicQuestions,createPlacementDraw,shuffle,requestForm} from './placement.js';
 import {mountListening} from './placement-audio.js';
+import {accountSymbols} from '../../js/components/action-label.js';
 import {RIWI3D} from './rig.js';
 import {stagePublicLevelHint,clearPublicLevelHint} from '../../js/public-level-hint.js';
 
@@ -50,6 +51,7 @@ let locale='uz',openPanel='',currentSlide=3,step=-1,example=0,revised=false,pend
 try{if(localStorage.getItem('la:lang:v12')==='en')locale='en'}catch{}
 const t=(uz,en)=>locale==='uz'?uz:en;
 const ico={
+ ...accountSymbols,
  tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',moon:'M21.4 14.6A10 10 0 0 1 9.2 2.5a10 10 0 1 0 12.2 12.1Z',
  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19',
  arrow:'M4 12h16m-7-7 7 7-7 7',external:'M5 19 19 5M5 5h14v14',less:'M19 12H5m7 7-7-7 7-7',down:'m6 9 6 6 6-6',up:'M12 20V4M5 11l7-7 7 7',
@@ -73,11 +75,16 @@ const label=(text)=>`<span class="caption"><b></b>${text}</span>`;
 const pages=()=>[['plan',t('Qanday ishlaydi?','How it works')],['days',t('30 kunlik reja','30-day plan')],['overview',t('Natija','Results')],['platform',t('Mashqlar','Practice')],['faq','FAQ']];
 const sections=()=>pages().map(([k,s])=>`<a class="tepa-havola" data-native href="#${k}">${s}</a>`).join('');
 let systemStill=motion.matches;const prefersStill=()=>systemStill;
+function accountLink(route,extra=''){
+ const login=route==='login';
+ const name=login?t('Kirish','Sign in'):t('Hisob yaratish','Create account');
+ const classes=login?'login':'prism signup';
+ return `<a href="${site}/${route}" class="${classes}${extra}" data-account="${route}"><span>${name}${i(route)}</span></a>`
+}
 function nav(){
  return `<header id="bar"><div class="wrap nav">${brand()}<nav aria-label="${t('Asosiy menyu','Main menu')}">${sections()}</nav>
  <div class="tools">${skyToggle()}<div class="locales"><button class="lang" data-cmd="language" aria-expanded="false" aria-controls="loc">${i('globe')} ${locale.toUpperCase()} ${i('down')}</button><div id="loc" hidden>${['uz','en'].map((lang,k)=>button('set:'+lang,(k?'English':'O‘zbekcha')+(lang===locale?i('tick'):''))).join('')}</div></div>
- <a href="${site}/login" class="login">${t('Kirish','Sign in')}</a>
- <a href="${site}/register" class="prism signup"><span>${t('Hisob yaratish','Create account')}${i('external')}</span></a>
+ ${accountLink('login')}${accountLink('register')}
  <button data-cmd="menu" class="mobileNav" aria-label="${t('Menyu','Menu')}" aria-expanded="false" aria-controls="drawer">${i('menu')}</button></div></div>
  <div id="drawer" hidden>${sections()}${shortcuts("menuLesson")}</div><div class="scrollLine"></div></header>`
 }
@@ -209,7 +216,7 @@ function activity(n){
  if(n===6)return `<small>Academic vocabulary</small><h3>${recall?t('dalil, isbot','proof or supporting facts'):'evidence'}</h3><p lang="en">${recall?'The study provides evidence of a link between sleep and memory.':'/ˈev.ɪ.dəns/ · noun'}</p>${button('flip',i('refresh')+(recall?t('So‘zga qaytish','Show word'):t('Ma’nosini ochish','Reveal meaning')),'textual')}`;
  if(n===9)return `<label>${t('Ingliz tilida bitta gap yozing.','Write a sentence in English.')}<textarea rows="3" maxlength="450" placeholder="I learn best when…" class="writingBox"></textarea></label><div class="wc"></div>${button('writing',t('Tahrir misollarini ko‘rish','See editing examples')+i('arrow'),'textual')}`;
  return `<small>IELTS Speaking · ${n===8?'Part 1':'Part 2'}</small><h3 lang="en">${n===8?'What is your favourite time of day to study? Why?':'Describe a place where you feel inspired. Where is it and what makes it special?'}</h3>
- <div class="speaking">${button('talk',i('clock')+(talkLeft?t('To‘xtatish','Stop'):t('Vaqtni boshlash','Start timer')),'textual')}<output>${pad(talkLeft|| (n===8?30:60))} s</output></div>`
+ <div class="speaking">${button('talk',i('clock')+(talkLeft?t('To‘xtatish','Stop'):t('Vaqtni boshlash','Start timer')),talkLeft?'textual talk-running':'textual')}<output>${pad(talkLeft|| (n===8?30:60))} s</output></div>`
 }
 // Each module has its own persistent textured plane. Selecting a new one
 // changes the camera-space poses without swapping the exposed screenshots.
@@ -274,7 +281,7 @@ function closing(){
  <section class="peak"><div class="summit">${body3d('win')}</div><div class="wrap reveal">
  <span class="awardLink">IELTS Academic · ${t('8.0 ball namunasi','Sample band 8.0')}</span>
  <h2>${t('Bugun nimani<br><em>mashq qilasiz?</em>','What will you<br><em>practise today?</em>')}</h2>
- <div class="actions">${testCta()}<a class="textual" href="${site}/register">${t('Hisob yaratish','Create account')}${i('external')}</a></div></div></section>
+ <div class="actions">${testCta()}${accountLink('register',' textual')}</div></div></section>
  <footer class="wrap">${brand()}<span>© 2026 Learners Area</span><div class="out"><a href="${site}/ielts">IELTS ${i('external')}</a><a target="_blank" rel="noopener" href="${telegram}">Telegram ${i('external')}</a></div><a data-native href="#top" aria-label="${t('Boshiga','Back to top')}" class="circle">${i('up')}</a></footer>`
 }
 function assemble(){
@@ -1938,7 +1945,7 @@ function atmosphere(c,t,desk,peak){
 // nested CTA labels and late-rendered test controls. The visual clone is CSS
 // generated to keep accessible names and copied text single-valued.
 function roll(button){
- if(!button||button.classList.contains('login')||!button.matches(edgeSelector)||button.dataset.phase||button.querySelector('.la-roll-clip')||!button.isConnected)return;
+ if(!button||!button.matches(edgeSelector)||button.dataset.phase||button.querySelector('.la-roll-clip')||!button.isConnected)return;
  const walk=document.createTreeWalker(button,NodeFilter.SHOW_TEXT),nodes=[];
  while(walk.nextNode()){
    const n=walk.currentNode;
@@ -2558,7 +2565,7 @@ function outcome(){
  <label>${t('Imtihon sanasi','Exam date')}<input type="date" id="examDate" value="${S.d}" min="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}"></label></div>
  <div class="planLaunch">${!hasEstimate()?button('unanswered',t('Savollarga qaytish','Answer skipped questions')+i('arrow'),'simple-btn'):prism('toPlan',t('Rejamni ochish','Open my plan'),'arrow','mini')}</div>
  </section></div>
- <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake'))}${button('download',i('download')+t('Yuklab olish','Download score'),'textual')}<a class="textual" href="${site}/login">${t('Kirish','Sign in')}</a><a class="simple-btn" href="${site}/register">${t('Hisob yaratish','Create account')}${i('external')}</a></div>`
+ <div class="testFoot outcome">${button('again',t('Qayta topshirish','Retake'))}${button('download',i('download')+t('Yuklab olish','Download score'),'textual')}${accountLink('login',' textual')}${accountLink('register',' simple-btn')}</div>`
 }
 function testAction(action,v){
  if(request)return;

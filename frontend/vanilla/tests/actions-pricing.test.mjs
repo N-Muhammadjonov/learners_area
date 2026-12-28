@@ -1,4 +1,7 @@
 import test from 'node:test';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
@@ -68,9 +71,17 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  <button data-level-play class="btn-secondary">Listen</button>
  <button class="riwi-send">AI</button>
  <button disabled class="btn-primary">Busy</button>
+ <button class="fn-button fn-primary">Save</button>
+ <button class="fn-button" aria-pressed="true">Expenses</button>
+ <button class="pc-chip" aria-pressed="true">Template</button>
+ <button class="coin-market-tab coin-market-tab--active">Rewards</button>
+ <a data-module-sidebar-link aria-current="page">Reading</a>
+ <button class="riwi-microphone is-recording" aria-pressed="true">Stop</button>
+ <button class="btn-secondary" data-delete-recording>Delete</button>
+ <div data-cd-exam><button class="btn-primary">Exam</button></div>
  <div class="choices"><button>Option</button></div>
  </main></div></div></body></html>`);
- for (const path of ['css/global.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
+ for (const path of ['css/global.css','css/riwi.css','modules/guardian/style.css','modules/study-plan/style.css','modules/staff-final30/finance.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
    await page.addStyleTag({content:readFileSync(new URL('../'+path,import.meta.url),'utf8')});
  const fill = selector => page.locator(selector).first().evaluate(n=>getComputedStyle(n).backgroundImage);
  assert.match(await fill('.btn-primary'),/125, 249, 238/);
@@ -78,6 +89,36 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  assert.match(await fill('[data-level-play]'),/232, 204, 255/);
  assert.match(await fill('.riwi-send'),/conic-gradient/);
  assert.doesNotMatch(await fill(':disabled'),/125, 249, 238/);
+ for(const theme of ['day','night']){
+  await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+  for(const sel of ['.fn-primary','.fn-button[aria-pressed]','.pc-chip','.coin-market-tab','[data-module-sidebar-link]'])
+    assert.match(await fill(sel),/125, 249, 238/,sel);
+  assert.match(await fill('.riwi-microphone'),/255, 153, 164/);
+  assert.doesNotMatch(await fill('[data-delete-recording]'),/213, 223, 239/);
+  assert.doesNotMatch(await fill('[data-cd-exam] button'),/125, 249, 238/);
+ }
+ // The book and writing views render in independent shadow roots.
+ for (const file of ['book-runtime.css','mastery-v62/runtime.css','writing-course/course.css','writing-v2-runtime.css','writing-v3-runtime.css']){
+  const style=readFileSync(new URL('../modules/grammar/'+file,import.meta.url),'utf8');
+  const fills=await page.evaluate(style=>{
+    const host=document.createElement('div');
+    document.querySelector('[data-ui-system]').append(host);
+    const root=host.attachShadow({mode:'open'});
+    root.innerHTML='<style>'+style+'</style><div class="grammar-book"><button class="btn primary">Check</button><button class="btn ghost">Record</button><button class="btn ghost aud-delete">Delete</button></div>';
+    const buttons=root.querySelectorAll('button');
+    const results=[...buttons].map(b=>getComputedStyle(b).backgroundImage);
+    buttons[1].classList.add('live');
+    results.push(getComputedStyle(buttons[1]).backgroundImage);
+    host.remove();
+    return results;
+  },style);
+  assert.match(fills[0],/125, 249, 238/,file);
+  if(!file.startsWith('writing')){
+    assert.match(fills[1],/232, 204, 255/,file);
+    assert.doesNotMatch(fills[2],/125, 249, 238/,file);
+    assert.match(fills[3],/255, 153, 164/,file);
+  }
+ }
  const next = page.locator('button').first();
  await next.hover();
  await page.waitForTimeout(380);
@@ -85,4 +126,10 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.waitForTimeout(350);
  assert.ok(['1','none'].includes(await next.evaluate(n=>getComputedStyle(n).scale)));
+});
+
+test('landing, account switches, rewards and dashboard in the real router',
+ {skip:!executablePath,timeout:180000},async()=>{
+ await promisify(execFile)(process.execPath,[fileURLToPath(new URL('./browser-ascent-actions.mjs',import.meta.url))],
+  {env:{...process.env,CHROMIUM_EXECUTABLE:executablePath},timeout:170000});
 });
