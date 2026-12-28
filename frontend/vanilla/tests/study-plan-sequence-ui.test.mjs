@@ -492,3 +492,22 @@ test('student month renders seven required slots, with one C2 recall and no medi
   assert.equal(host.querySelectorAll('[data-kind="video"],[data-kind="article"]').length,0);
   assert.deepEqual(calls,[SEQUENCE_API]);
 });
+
+test('Writing foundation opens a named, graded course lesson outside the plan',async()=>{
+ const data=activePlan();
+ const task=data.days[0].tasks[3];
+ task.href='/app/grammar?tab=writing&book=wc-G01';
+ task.exercises=[
+  {id:'typing',status:'ready',minutes:5,href:'/app/writing?tab=typing'},
+  {id:'assignment',book:'wc-G01',level:'B1',status:'ready',minutes:15,
+   href:task.href,instruction:'Separate complete sentences'},
+ ];
+ api.request=async()=>data;
+ mountSequenceAssignments(context('owner'),host);
+ await flush();
+ const row=host.querySelector('[data-writing-exercise="assignment"]');
+ assert.match(row.textContent,/Separate complete sentences/);
+ assert.match(row.textContent,/Grammar for Writing · B1/);
+ assert.equal(row.querySelector('textarea,summary'),null);
+ assert.equal(row.querySelector('a').getAttribute('href'),'/app/grammar/practice?book=wc-G01&track=writing&from=plan&kind=writing');
+});

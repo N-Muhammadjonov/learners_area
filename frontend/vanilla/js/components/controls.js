@@ -42,7 +42,72 @@ export function controls({dict,locale,signal,refresh,state},{showTheme=true}={})
   }
  },signal);
  sync();group.append(toggle,failure);
- const locales=el('div',{'data-locale-switcher':'',class:'flex flex-col items-start gap-1'});const lg=el('div',{role:'group','aria-label':dict.locale.switchLabel,class:'flex overflow-hidden rounded-sm border border-ink-100 text-xs font-medium'});const err=el('span',{role:'alert',class:'text-xs text-band-bad'});
- err.hidden=true;const localeStatus=el('span',{role:'status',class:'sr-only'},dict.loadingPage.label);
- for(const code of ['uz','en','ru']){const b=el('button',{type:'button',lang:code,'aria-label':dict.locale[code]??'Русский','aria-pressed':String(code===locale),class:'px-2.5 py-1 uppercase '+(code===locale?'bg-signal-600 text-signal-contrast':'bg-paper-raised text-ink-500 hover:bg-paper-sunken')},code);listen(b,'click',async()=>{if(signal.aborted||localePending||code===locale)return;localePending=true;const restoreFocus=document.activeElement===b,clickedPath=window.location.pathname+window.location.search;localeFocus=restoreFocus?{locale:code,path:clickedPath}:null;const bs=[...lg.querySelectorAll('button')];bs.forEach(b=>b.disabled=true);err.textContent='';err.hidden=true;locales.append(localeStatus);lg.setAttribute('aria-busy','true');try{await setPreference('locale',code,signal);await awaitAccountMutations(mutationState,signal);if(!signal.aborted){document.documentElement.lang=code;await refresh();if(restoreFocus&&document.documentElement.lang===code&&window.location.pathname+window.location.search===clickedPath&&[document.body,document.documentElement].includes(document.activeElement))document.querySelector('[data-locale-switcher] button[lang="'+code+'"]')?.focus({preventScroll:true});}}catch{if(!signal.aborted){err.textContent=dict.auth.errorNetwork;err.hidden=false;}}finally{localePending=false;localeFocus=null;localeStatus.remove();bs.forEach(b=>b.disabled=false);lg.removeAttribute('aria-busy');}},signal);lg.append(b);}locales.append(lg,err);header.append(...(showTheme?[group]:[]),locales);header.updateState=next=>mutationState=next;header.preferenceFocus=()=>localeFocus&&[document.body,document.documentElement].includes(document.activeElement)?localeFocus:null;return header;
+ const locales=el('div',{'data-locale-switcher':''});
+ const flag=code=>el('span',{'data-la-flag':code,'aria-hidden':'true'});
+ const trigger=el('button',{type:'button','data-locale-trigger':'','aria-expanded':'false',
+  'aria-label':dict.locale.switchLabel+' · '+locale.toUpperCase()},flag(locale),
+  el('span',{class:'locale-code'},locale.toUpperCase()),el('span',{class:'locale-caret','aria-hidden':'true'}));
+ const lg=el('div',{class:'locale-choices',role:'group','aria-label':dict.locale.switchLabel,hidden:true});
+ const err=el('span',{role:'alert',class:'text-xs text-band-bad',hidden:true});
+ const localeStatus=el('span',{role:'status',class:'sr-only'},dict.loadingPage.label);
+ const options=[];
+ function show(open){
+  lg.hidden=!open;
+  trigger.setAttribute('aria-expanded',String(open));
+ }
+ function close(){show(false);trigger.focus({preventScroll:true});}
+ listen(trigger,'click',()=>{if(!localePending)show(lg.hidden);},signal);
+ listen(locales,'keydown',event=>{
+  if(event.key==='Escape'&&!lg.hidden){event.preventDefault();event.stopPropagation();close();return;}
+  if(localePending||!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  show(true);
+  const i=options.indexOf(document.activeElement);
+  const forward=event.key==='ArrowDown';
+  const index=event.key==='Home'?0:event.key==='End'?options.length-1:
+   i<0?(forward?0:options.length-1):(i+(forward?1:-1)+options.length)%options.length;
+  options[index].focus({preventScroll:true});
+ },signal);
+ const dismiss=event=>{if(!lg.hidden&&!locales.contains(event.target))show(false);};
+ listen(document,'pointerdown',dismiss,signal);
+ listen(document,'focusin',dismiss,signal);
+ for(const [code,name] of Object.entries({uz:'O‘zbekcha',en:'English',ru:'Русский'})){
+  const b=el('button',{type:'button',lang:code,'aria-pressed':String(code===locale)},flag(code),name,
+   code===locale?el('span',{class:'locale-tick','aria-hidden':'true'}):null);
+  listen(b,'click',async()=>{
+   if(signal.aborted||localePending)return;
+   if(code===locale){close();return;}
+   localePending=true;
+   const restoreFocus=document.activeElement===b;
+   const clickedPath=window.location.pathname+window.location.search;
+   localeFocus=restoreFocus?{locale:code,path:clickedPath}:null;
+   show(false);
+   if(restoreFocus)trigger.focus({preventScroll:true});
+   err.hidden=true;
+   locales.append(localeStatus);
+   trigger.setAttribute('aria-busy','true');
+   try{
+    await setPreference('locale',code,signal);
+    await awaitAccountMutations(mutationState,signal);
+    if(!signal.aborted){
+     document.documentElement.lang=code;
+     await refresh();
+     if(restoreFocus&&document.documentElement.lang===code&&window.location.pathname+window.location.search===clickedPath&&
+         [document.body,document.documentElement].includes(document.activeElement))
+      document.querySelector('[data-locale-trigger]')?.focus({preventScroll:true});
+    }
+   }catch{
+    if(!signal.aborted){err.textContent=dict.auth.errorNetwork;err.hidden=false;}
+   }finally{
+    localePending=false;localeFocus=null;localeStatus.remove();
+    trigger.removeAttribute('aria-busy');
+   }
+  },signal);
+  options.push(b);lg.append(b);
+ }
+ locales.append(trigger,lg,err);
+ header.append(...(showTheme?[group]:[]),locales);
+ header.updateState=next=>mutationState=next;
+ header.preferenceFocus=()=>localeFocus;
+ return header;
 }

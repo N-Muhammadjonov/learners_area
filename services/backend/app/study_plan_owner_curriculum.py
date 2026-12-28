@@ -9,12 +9,40 @@ import re
 from dataclasses import replace
 
 from .study_plan_thirty import PlanTask, owner_total_minutes_step
+from .writing_course import topic_for
 
 OWNER_TYPING_MINUTES = 5
 OWNER_TYPING_SECONDS = OWNER_TYPING_MINUTES * 60
 OWNER_TYPING_KEY = f"typing:{OWNER_TYPING_SECONDS}"
 OWNER_TYPING_HREF = "/app/writing?tab=typing"
 
+# All nine grammar lessons in the published Writing course, by prerequisite.
+# Stable IDs keep the programme independent of the catalogue's display order.
+FOUNDATION_COURSE = (
+    ("G01", "Separate complete sentences"),
+    ("G08", "Match the verb to the subject"),
+    ("G07", "Keep lists parallel"),
+    ("G02", "Choose the right tense for a graph"),
+    ("G03", "Use active and passive verbs in a process"),
+    ("G05", "Qualify a claim with a conditional"),
+    ("G04", "Punctuate extra information"),
+    ("G06", "Identify the subject in a reduced clause"),
+    ("G09", "Find and fix a recurring grammar error"),
+)
+
+
+def foundation_lesson(day: int) -> dict | None:
+    if not 1 <= day <= len(FOUNDATION_COURSE):
+        return None
+    code, label = FOUNDATION_COURSE[day - 1]
+    book = "wc-" + code
+    topic = topic_for(book)
+    return {"book": book, "level": topic["level"], "title": label, "titleUz": topic["title"],
+            "href": "/app/grammar?tab=writing&book=" + book,
+            "source_key": f"skill-grammar:writing:{topic['group']}:{book}:0"}
+
+
+# Existing paragraph answers keep their original instructions for review.
 OWNER_FOUNDATION_WRITING = (
     "Paragraph development · explain one point and support it with a concrete example",
     "Subject–verb agreement · write a 60–80-word explanation and check the verb in each sentence",
@@ -64,8 +92,8 @@ def owner_writing_assignments(prompts: list[dict]) -> dict[int, tuple[str, str, 
         task_type = re.sub(r"[\s_-]", "", str(prompt.get("task_type", "")).lower())
         if task_type in by_type:
             by_type[task_type].append(prompt)
-    for day, focus in enumerate(OWNER_FOUNDATION_WRITING, 1):
-        assignments[day] = (f"Writing foundation · {focus}", OWNER_TYPING_HREF, OWNER_TYPING_KEY)
+    for day, (_, focus) in enumerate(FOUNDATION_COURSE, 1):
+        assignments[day] = (f"Grammar for Writing · {focus}", OWNER_TYPING_HREF, OWNER_TYPING_KEY)
     for day, (task_type, category, focus) in enumerate(OWNER_WRITING_PRACTICE, 10):
         if task_type == "full":
             if all(by_type.values()):

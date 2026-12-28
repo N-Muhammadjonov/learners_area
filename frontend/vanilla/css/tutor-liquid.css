@@ -566,9 +566,3 @@ html[data-theme] #root [data-ui-system] [data-support-page] [data-report-toggle]
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-admissions-page] button.admission-approve:not(:disabled){
  background:var(--la-graphite)!important;border-color:#ffffff40!important;color:#fff!important;
 }
-
-@media(max-width:520px){
- html[data-theme] #root [data-ui-system] [data-shell-topbar] [data-locale-switcher] button[lang]{
-  min-width:30px!important;width:32px!important;padding-inline:3px!important;font-size:12px!important
- }
-}

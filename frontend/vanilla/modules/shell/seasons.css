@@ -26,7 +26,7 @@ html[data-theme] #root [data-ui-system][data-season] :is(
  .la-skill-shortcut,[data-dashboard-content]>.card,[data-season-owner],
  [data-video-filters],[data-passage].card,[data-ui-card=module],[data-listening-academic-card],[data-academic-set],
  [data-global-search-field],[data-global-search-trigger],[data-theme-switch],[data-profile-menu-trigger],
- [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-switcher]>[role=group],
+ [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-trigger],
  [data-module-section],[data-writing-tab],[data-history-link],[data-season-choice],[data-video-status],
  [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary
 ):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *,.mw-menu *,.module-sidebar *)){
@@ -39,7 +39,7 @@ html[data-theme] #root [data-ui-system][data-season] :is(
 ):not(:where([hidden],[aria-busy=true],.absolute,.fixed,dialog *,[role=dialog] *,.mw-menu *,.module-sidebar *))::before,
 html[data-theme] #root [data-ui-system][data-season] :is(
  [data-global-search-field],[data-global-search-trigger],[data-theme-switch],[data-profile-menu-trigger],
- [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-switcher]>[role=group],
+ [data-campus-header-profile]>a[href="/app/notifications"],[data-locale-trigger],
  [data-module-section],[data-writing-tab],[data-history-link],[data-season-choice],[data-video-status],
  [data-shell-main] .btn-primary,[data-shell-main] .btn-secondary
 ):not(:where(:disabled,[aria-disabled=true],[aria-busy=true],[hidden],.absolute,.fixed,dialog *,[role=dialog] *,.mw-menu *,.module-sidebar *))::after{
@@ -50,7 +50,7 @@ html[data-theme] #root [data-ui-system][data-season] :is(
 }
 [data-season=winter] :is(.btn-primary,.btn-secondary,[data-history-link],[data-module-section],[data-writing-tab],[data-video-status],
  [data-theme-switch],[data-global-search-trigger],[data-profile-menu-trigger],[data-global-search-field],
- [data-campus-header-profile]>a,[data-locale-switcher]>[role=group]){
+ [data-campus-header-profile]>a,[data-locale-trigger]){
  --emblem-height:13px;--rim-top:-5px;
  --rim-corners:radial-gradient(ellipse 11px 14px at left top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) left 4px/11px 14px no-repeat,
   radial-gradient(ellipse 11px 14px at right top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) right 4px/11px 14px no-repeat;
@@ -85,7 +85,7 @@ html[data-theme] #root [data-ui-system][data-season] :is(
 [data-season=winter] :is(.la-skill-shortcut,.la-tutor-stat):nth-child(even)::before{
  scale:-1 1;--emblem-height:15px;
 }
-[data-season=winter] [data-locale-switcher]>[role=group]{
+[data-season=winter] [data-locale-trigger]{
  --emblem-height:9px;--rim-top:-3px;
  --rim-corners:radial-gradient(ellipse 7px 8px at left top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) left 4px/7px 8px no-repeat,
   radial-gradient(ellipse 7px 8px at right top,#f6fbff 49%,#daeeff 78%,#abcbea 91%,transparent 98%) right 4px/7px 8px no-repeat;

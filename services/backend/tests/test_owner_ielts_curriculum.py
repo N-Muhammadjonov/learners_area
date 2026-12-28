@@ -234,6 +234,9 @@ def test_owner_day_one_projects_distinct_writing_activities():
 
 @pytest.mark.parametrize(("answers", "qualifying_run", "completed"), [
     ({}, True, False),
+    ({"verifiedBook": "wc-G01"}, True, True),
+    ({"verifiedBook": "wc-G01"}, False, False),
+    ({"verifiedBook": "wc-G09"}, True, False),
     ({"sentences": "An answer."}, True, False),
     ({"note": "A paragraph."}, False, False),
     ({"note": "A paragraph."}, True, False),
@@ -273,3 +276,43 @@ def test_owner_foundation_requires_cumulative_typing_and_the_paragraph(answers, 
     asyncio.run(_sync(conn, cycle, now, owner=True))
     assert any("SET completed_at" in query for query in conn.writes) is completed
     assert any('"typingCompleted":true' in query for query in conn.writes) is (qualifying_run and not completed)
+
+
+def test_all_nine_writing_foundations_link_to_scored_lessons_by_difficulty():
+    from app.study_plan_owner_curriculum import foundation_lesson, OWNER_TYPING_KEY
+    from app.study_plan_thirty_port import _owner_writing_exercises, _score_skill_stage
+    from app.writing_course import topic_for
+
+    levels = []
+    books = set()
+    for day in range(1, 10):
+        task = {"day_number": day, "minutes": 40, "completed_at": None,
+                "source_key": OWNER_TYPING_KEY, "proof": {}}
+        typing, exercise, optional = _owner_writing_exercises(task, True)
+        assert [typing["id"], exercise["id"], optional["id"]] == ["typing", "assignment", "language-stealing"]
+        assert exercise["minutes"] == 35
+        lesson = foundation_lesson(day)
+        assert exercise["href"] == "/app/grammar?tab=writing&book=" + lesson["book"]
+        assert _owner_writing_exercises(task, False)[1]["href"] is None
+        topic = topic_for(lesson["book"])
+        assert topic["title"] == exercise["instructionUz"]
+        assert _score_skill_stage(lesson["source_key"], topic["answers"], writing_course=True)["passed"]
+        levels.append(topic["level"])
+        books.add(lesson["book"])
+        task["proof"] = {"answers": {"verifiedBook": lesson["book"]}}
+        typing, exercise, _ = _owner_writing_exercises(task, True)
+        assert exercise["status"] == "completed" and exercise["href"] is None
+        assert typing["status"] == "ready"
+    assert books == {f"wc-G0{n}" for n in range(1, 10)}
+    assert levels == sorted(levels)
+    assert foundation_lesson(10) is None
+
+
+def test_writing_progression_never_drops_a_level_between_report_and_essay():
+    from app.study_plan_thirty import writing_course_plan_task
+    from app.writing_course import topic_for
+    books = [writing_course_plan_task(day, 3, 20).source_key.split(":")[3] for day in range(1, 31)]
+    assert len(set(books)) == 30
+    levels = [topic_for(book)["level"] for book in books]
+    assert levels == sorted(levels)
+    assert books[-1] == "wc-E22"

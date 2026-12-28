@@ -249,10 +249,15 @@ def grammar_plan_task(unit: dict, day: int, slot: int, kind: str, minutes: int,
 
 @lru_cache(maxsize=1)
 def _writing_course_sequence() -> tuple[dict, ...]:
-    units = list(plan_units())
-    academic = [unit for unit in units if unit["group"] == "academic"]
-    essays = [unit for unit in units if unit["group"] == "task2"]
-    return tuple(academic[:19] + essays[:DAYS - 19])
+    # Task 1 starts with structure and comparisons before charts and processes.
+    # Task 2 builds from paragraph logic to a timed essay. Never use JSON order.
+    ids = (
+        "A19", "A01", "A02", "A20", "A21", "A05", "A06", "A07", "A03", "A04", "A22",
+        "A23", "A08", "A09", "A10", "A11", "A13", "A15", "A16",
+        "E03", "E07", "E08", "E24", "E26", "E30", "E11", "E12", "E19", "E20", "E22",
+    )
+    units = {unit["id"]: unit for unit in plan_units()}
+    return tuple(units["wc-" + code] for code in ids)
 
 
 def writing_course_plan_task(day: int, slot: int, minutes: int) -> PlanTask:
