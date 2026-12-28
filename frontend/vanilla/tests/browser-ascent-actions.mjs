@@ -57,9 +57,18 @@ try{
    assert.ok(metrics.content.trim()&&metrics.fit,sel+' '+JSON.stringify(metrics));
    assert.equal(metrics.shine,shine&&!reduce?'la-action-refraction':'none',sel);
    if(touch)await b.focus();else await b.hover();
-   await b.evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='transform').map(a=>a.finished.catch(()=>{})))});
-   const shift=await b.locator('.la-action-track').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m42);
-   assert.equal(shift<0,!reduce&&!touch,sel);
+   await b.evaluate(async el=>{await new Promise(r=>requestAnimationFrame(r));await Promise.all(el.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='transform').map(a=>a.finished.catch(()=>{})))});
+   const metricsAfter=await b.locator('.la-action-track').evaluate(el=>{
+    const window=el.parentElement.getBoundingClientRect();
+    const second=el.lastElementChild.getBoundingClientRect();
+    return {travel:new DOMMatrix(getComputedStyle(el).transform).m42,
+      height:el.offsetHeight,offset:Math.abs(second.top-window.top),
+      text:getComputedStyle(el.lastElementChild,'::after').content};
+   });
+   if(!reduce&&!touch){
+    assert.ok(Math.abs(metricsAfter.travel+metricsAfter.height)<1,sel+' '+JSON.stringify(metricsAfter));
+    assert.ok(metricsAfter.offset<1&&metricsAfter.text!=='none',sel+' '+JSON.stringify(metricsAfter));
+   }else assert.equal(metricsAfter.travel,0,sel);
   };
   if(!touch||width===320){
    await page.addInitScript(({locale,theme})=>{
@@ -89,6 +98,13 @@ try{
     assert.equal(travel < -6,!reduce,JSON.stringify({width,route,travel}));
    }
    if(width===1280){
+    for(const selector of ['#bar .lang','#bar .skySwitch']){
+     const target=page.locator(selector);
+     const box=await target.boundingBox();
+     await target.hover();await page.waitForTimeout(320);
+     const raised=await target.boundingBox();
+     assert.ok(Math.abs(raised.y-box.y)<.5&&Math.abs(raised.width-box.width)<.5,selector);
+    }
     await page.locator('#bar nav a[href="#plan"]').click();
     const row=page.locator('#stepList button').nth(1);
     await row.click();
@@ -101,7 +117,21 @@ try{
     });
     assert.equal(geometry.expanded,'true');
     assert.ok(geometry.left>=-0.5&&geometry.right>=-0.5,JSON.stringify(geometry));
+    const rim=el=>getComputedStyle(el).boxShadow;
+    assert.match(await row.evaluate(rim),/4px 0px/);
     await snap('open-step');
+    await page.locator('#bar nav a[href="#faq"]').click();
+    const answer=page.locator('.folds summary').first();
+    await answer.click();
+    await page.mouse.move(2,2);
+    assert.match(await answer.evaluate(rim),/4px 0px/);
+    await page.locator('#bar .lang').click();
+    await page.getByRole('button',{name:'Русский'}).click();
+    await page.locator('html[lang=ru] #bar .signup').waitFor();
+    assert.equal(await page.locator('#bar .signup').textContent(),'Создать аккаунт');
+    assert.match(await page.locator('.folds summary').first().textContent(),/без аккаунта/);
+    await page.locator('#bar .lang').click();
+    await page.getByRole('button',{name:'O‘zbekcha'}).click();
    }
    await page.mouse.move(1,1);
   }
@@ -129,6 +159,8 @@ try{
   assert.equal(await page.locator('.auth-switch-pill [data-symbol=register]').count(),1);
   await snap('login');
   await page.goto(origin+'/app');await page.locator('.daily-reward-claim').waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'daily-reward-title');
+  assert.equal(await page.locator('.daily-reward-claim:focus').count(),0);
   await snap('reward');await check('.daily-reward-claim',true);
   await check('.daily-reward-actions a:first-child',false);
   assert.equal(await page.locator('.daily-reward-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
@@ -144,6 +176,17 @@ try{
   assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1),true);
   if(theme==='night'){
    assert.equal(await page.locator('.la-dashboard-hero-actions a').first().evaluate(el=>getComputedStyle(el,'::after').position),'absolute');
+  }
+  if(width===1440){
+   await page.locator('[data-profile-menu-trigger]').click();
+   const entries=page.locator('[data-profile-menu] [role=menuitem]');
+   await entries.first().waitFor();
+   assert.ok(await entries.count()>=3);
+   assert.ok(await entries.evaluateAll(items=>items.every(el=>el.querySelector('svg')&&parseFloat(getComputedStyle(el).borderRadius)>=20)));
+   await page.keyboard.press('Escape');
+   await page.locator('[data-locale-switcher] button[lang=ru]').click();
+   await page.getByText('Открыть план',{exact:true}).first().waitFor();
+   assert.equal(await page.locator('html').getAttribute('lang'),'ru');
   }
   assert.deepEqual(errors,[]);console.log('passed',width,theme,locale,{reduce,touch});
   await context.close();

@@ -1492,7 +1492,8 @@ button[data-phase=fail] .liquid{animation:none;background:#8a3627}
 #bar .login{border:1px solid #cfecff47}
 #bar .lang,#bar .mobileNav{background:none;box-shadow:none}
 #bar button:hover>svg:only-child,.circle:hover>svg{rotate:none}
-#bar .skySwitch:hover>svg{rotate:-23deg}
+#bar :is(.skySwitch,.lang,#loc button):hover{transform:none;translate:none;scale:none}
+#bar .skySwitch:hover>svg{rotate:none}
 #bar .skySwitch:active>svg{scale:.85}
 .hero .directPlan{justify-self:end;align-items:center;justify-content:center;gap:9px;display:inline-flex;white-space:nowrap;border-radius:28px;color:#e5f4ff;background:#0b214587;backdrop-filter:blur(12px);padding:0 17px;min-height:45px;font:550 14px Geist}
 .dawn .hero .directPlan{background:#e9f7ffcb;color:#082247}
@@ -1843,4 +1844,25 @@ html:not(.still) .arrival .tickBox path{animation:checkedNow .48s .12s both}
  .test .testFoot.outcome [data-account]>span{gap:4px;white-space:normal}
  .test .testFoot.outcome [data-account] .la-roll-clip{flex:0 1 auto;white-space:normal}
  .peak .actions{flex-wrap:wrap;justify-content:center}
+}
+
+/* The display face only supplies Latin glyphs. Keep the Russian fallback on
+   the same baseline and leave the account symbols visible on narrow screens. */
+html:lang(ru) [data-native-landing]{font-family:Arial,sans-serif}
+html:lang(ru) #bar .nav [data-account]{font-family:Arial,sans-serif;font-size:14px}
+html:lang(ru) #bar .nav nav{gap:4px}
+html:lang(ru) #bar .nav nav a{padding-inline:6px}
+html:lang(ru) .copy h1 em{font-size:.82em;line-height:1.06}
+html:lang(ru) .copy .actions{flex-wrap:wrap}
+@media(max-width:760px){
+ html:lang(ru) .copy .actions{justify-content:center}
+ html:lang(ru) #bar .nav [data-account]{font-size:13px;padding-inline:7px}
+ html:lang(ru) .copy .actions>*{white-space:normal;min-height:44px;padding:9px 12px;font-size:13px}
+ html:lang(ru) .copy .trust{flex-wrap:wrap;gap:5px 9px}
+}
+@media(max-width:390px){
+ html:lang(ru) #bar .nav [data-account]{font-size:12px;padding-inline:5px}
+ html:lang(ru) #bar .nav [data-account]>span{gap:3px}
+ html:lang(ru) #bar .nav [data-account] .icon{width:14px;height:14px}
+ html:lang(ru) .hero .intro h1{font-size:clamp(34px,10vw,40px)}
 }

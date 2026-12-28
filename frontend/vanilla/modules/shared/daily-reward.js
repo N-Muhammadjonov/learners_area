@@ -27,27 +27,29 @@ export function dailyReward({session,signal,client,storage}){
  }
  function show(){
   if(signal.aborted||!eligible||!context||!state||state.claimed||alreadySeen(state.date)||dialog||document.visibilityState==='hidden'||document.querySelector('[data-riwi-scene],dialog[open],[aria-modal="true"]'))return;
-  const uz=context.locale==='uz',t=(a,b)=>uz?a:b,next=state.nextCoins;
+  const uz=context.locale==='uz',ru=(context.uiLocale??context.locale)==='ru',t=(a,b,c)=>ru?c:uz?a:b,next=state.nextCoins;
   const completedDays=state.streak===7?0:state.streak;
-  const close=el('button',{type:'button',class:'daily-reward-close','aria-label':t('Yopish','Close')},'×');
+  const close=el('button',{type:'button',class:'daily-reward-close','aria-label':t('Yopish','Close','Закрыть')},'×');
   const days=el('ol',{class:'daily-reward-days'},Array.from({length:7},(_,i)=>el('li',{
    class:'daily-reward-day'+(i<completedDays?' daily-reward-day--claimed':''),
    'aria-current':i+1===next?'step':null,
-  },el('span',{},t((i+1)+'-KUN','DAY '+(i+1))),goldCoin(),el('strong',{},'+'+(i+1)),
-   el('span',{class:'daily-reward-day-state'},i<completedDays?t('Olindi','Claimed'):i===completedDays?t('Olish mumkin','Available'):t('Kutilmoqda','Upcoming')))));
+  },el('span',{},t((i+1)+'-KUN','DAY '+(i+1),'ДЕНЬ '+(i+1))),goldCoin(),el('strong',{},'+'+(i+1)),
+   el('span',{class:'daily-reward-day-state'},i<completedDays?t('Olindi','Claimed','Получено'):i===completedDays?t('Olish mumkin','Available','Доступно'):t('Kutilmoqda','Upcoming','Впереди')))));
   const balance=el('p',{class:'daily-reward-balance',hidden:true});
-  const earned=el('p',{class:'daily-reward-earned',role:'status'},t('Bugun +'+next+' tanga olish mumkin.','Claim +'+next+(next===1?' coin':' coins')+' today.'));
+  const earned=el('p',{class:'daily-reward-earned',role:'status'},t('Bugun +'+next+' tanga olish mumkin.','Claim +'+next+(next===1?' coin':' coins')+' today.','Награда за сегодня — +'+next));
   const message=el('p',{role:'alert',class:'daily-reward-error',hidden:true});
-  const claimButton=el('button',{type:'button',class:'btn-primary daily-reward-claim','data-daily-reward-claim':''},actionLabel(t('Olish','Claim'),'spark'));
+  const claimButton=el('button',{type:'button',class:'btn-primary daily-reward-claim','data-daily-reward-claim':''},actionLabel(t('Olish','Claim','Получить'),'spark'));
   const link=(label,href,icon)=>{const a=el('a',{href,class:'btn-secondary'},actionLabel(label,icon));listen(a,'click',event=>{
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    event.preventDefault();seen.add(state.date);remove();void context.navigate(href);
   },signal);return a;};
+  // Announce the heading on open. Claim only receives focus by deliberate navigation.
+  const heading=el('h2',{id:'daily-reward-title',tabindex:'-1',autofocus:''},t('Kunlik mukofot','Daily reward','Ежедневная награда'));
   dialog=el('dialog',{class:'daily-reward-dialog','data-daily-reward':'','aria-labelledby':'daily-reward-title','aria-describedby':'daily-reward-description'},
-   close,goldCoin(),el('h2',{id:'daily-reward-title'},t('Kunlik mukofot','Daily reward')),
-   el('p',{id:'daily-reward-description'},t('Har kuni qayting. Ketma-ket 7 kunda +1 dan +7 gacha tanga oling.','Come back every day. Earn +1 to +7 coins through a seven-day streak.')),
+   close,goldCoin(),heading,
+   el('p',{id:'daily-reward-description'},t('Har kuni qayting. Ketma-ket 7 kunda +1 dan +7 gacha tanga oling.','Come back every day. Earn +1 to +7 coins through a seven-day streak.','Заходите каждый день и получайте от 1 до 7 монет в течение недели.')),
    days,earned,claimButton,message,
-   el('div',{class:'daily-reward-actions'},link(t('Tanga yig‘ish va tarix','Earn coins and history'),'/app/study-plan/rewards?view=earn','history'),link(t('Sovg‘alar','Gifts'),'/app/study-plan/rewards?view=gifts','gift')),balance);
+   el('div',{class:'daily-reward-actions'},link(t('Tanga yig‘ish va tarix','Earn coins and history','Монеты и история'),'/app/study-plan/rewards?view=earn','history'),link(t('Sovg‘alar','Gifts','Подарки'),'/app/study-plan/rewards?view=gifts','gift')),balance);
   async function claim() {
    if(!dialog||claimButton.disabled||signal.aborted||state.claimed)return;
    claimButton.disabled=true;message.hidden=true;
@@ -56,21 +58,21 @@ export function dailyReward({session,signal,client,storage}){
     if(signal.aborted||!dialog)return;
     if(!valid(result)||!result.claimed||result.date!==state.date)throw Error('invalid_daily_claim');
     state=result;markSeen(result.date);
-    earned.textContent=t('Bugun +'+result.todayCoins+' tanga olindi.','Earned +'+result.todayCoins+(result.todayCoins===1?' coin':' coins')+' today.');
-    claimButton.textContent=t('Olindi','Claimed');
+    earned.textContent=t('Bugun +'+result.todayCoins+' tanga olindi.','Earned +'+result.todayCoins+(result.todayCoins===1?' coin':' coins')+' today.','Сегодня получено — +'+result.todayCoins);
+    claimButton.textContent=t('Olindi','Claimed','Получено');
     days.querySelectorAll('li').forEach((item,index)=>{
      item.classList.toggle('daily-reward-day--claimed',index<result.streak);
-     item.querySelector('.daily-reward-day-state').textContent=index<result.streak?t('Olindi','Claimed'):t('Kutilmoqda','Upcoming');
+     item.querySelector('.daily-reward-day-state').textContent=index<result.streak?t('Olindi','Claimed','Получено'):t('Kutilmoqda','Upcoming','Впереди');
     });
     if(Number.isSafeInteger(result.wallet?.balance)&&result.wallet.balance>=0){
-     balance.hidden=false;balance.textContent=t('Balans: ','Balance: ')+result.wallet.balance.toLocaleString(uz?'uz-UZ':'en-GB');
+     balance.hidden=false;balance.textContent=t('Balans: ','Balance: ','Баланс — ')+result.wallet.balance.toLocaleString(uz?'uz-UZ':ru?'ru-RU':'en-GB');
     }
     // Server confirmation is authoritative: return to the current workspace.
     // The receipt remains in the rewards history, not in a blocking dialog.
     remove();
    }catch{
     if(!signal.aborted){claimButton.disabled=false;message.hidden=false;
-     message.textContent=t('Tangani olish amalga oshmadi. Qayta urinib ko‘ring.','Unable to claim. Please retry.');}
+     message.textContent=t('Tangani olish amalga oshmadi. Qayta urinib ko‘ring.','Unable to claim. Please retry.','Не удалось получить награду. Попробуйте ещё раз.');}
    }
   }
   listen(claimButton,'click',()=>void claim(),signal);
@@ -82,12 +84,12 @@ export function dailyReward({session,signal,client,storage}){
   document.body.append(dialog);
   try{
    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
-   claimButton.focus({preventScroll:true});
+   heading.focus({preventScroll:true});
   }catch{remove();return;}
   const node=dialog;
   void client.request('/api/coins/wallet',{signal}).then(wallet=>{
    if(signal.aborted||dialog!==node||!Number.isSafeInteger(wallet?.balance)||wallet.balance<0)return;
-   balance.hidden=false;balance.textContent=t('Balans: ','Balance: ')+wallet.balance.toLocaleString(uz?'uz-UZ':'en-GB');
+   balance.hidden=false;balance.textContent=t('Balans: ','Balance: ','Баланс — ')+wallet.balance.toLocaleString(uz?'uz-UZ':ru?'ru-RU':'en-GB');
   }).catch(()=>{});
  }
  async function check(){

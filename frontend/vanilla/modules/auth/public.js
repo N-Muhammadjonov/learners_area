@@ -31,7 +31,7 @@ export async function mount(context){
  const {root,url,signal,navigate}=context,{locale}=readPreferences(),dict=await dictionary(locale);if(signal.aborted)return;
  const path=url.pathname,register=path==='/register',reset=path.startsWith('/reset-password'),confirm=path.endsWith('/confirm');
  const title=register?dict.auth.registerTitle:reset?confirm?dict.auth.resetConfirmTitle:dict.auth.resetTitle:dict.auth.loginTitle;
- const footer=reset?undefined:[register?dict.auth.haveAccount:'',el('a',{href:register?'/login':'/register',class:'btn-secondary auth-switch-pill'},actionLabel(register?dict.auth.loginCta:(locale==='uz'?'Hisob yaratish':'Create account'),register?'login':'register'))];
+ const footer=reset?undefined:[register?dict.auth.haveAccount:'',el('a',{href:register?'/login':'/register',class:'btn-secondary auth-switch-pill'},actionLabel(register?dict.auth.loginCta:(locale==='uz'?'Hisob yaratish':locale==='ru'?'Создать аккаунт':'Create account'),register?'login':'register'))];
  const region=el('div',{'data-public-auth':''}),shell=authShell({...context,dict,locale},{title,children:region,footer});root.append(shell);let busy=false;
  // A bot-issued login proof is kept in the URL fragment, not a server-visible query.
  // Remove the fragment synchronously before exchanging it for an HttpOnly session.
@@ -83,17 +83,17 @@ export async function mount(context){
    if(reset&&!auth.passwordEnabled){void navigate('/login',{replace:true});return;}
    // In Telegram-only mode the notice is public, localised UI copy, not an auth decision.
    // Keep ordinary password-mode subtitles unchanged when password login is enabled.
-   const isUz=locale==='uz',telegramOnly=!reset&&auth.telegramOnly;
+   const isUz=locale==='uz',isRu=locale==='ru',telegramOnly=!reset&&auth.telegramOnly;
    const subtitle=reset?confirm?undefined:dict.auth.resetSubtitle:telegramOnly
     ?register
-     ?(isUz?"Maxfiylik sababli hozir faqatgina Telegram orqali ro'yxatdan o'tishingiz mumkin":"For privacy reasons, you can currently register only through Telegram.")
+     ?(isRu?"Сейчас зарегистрироваться можно только через Telegram.":isUz?"Maxfiylik sababli hozir faqatgina Telegram orqali ro'yxatdan o'tishingiz mumkin":"For privacy reasons, you can currently register only through Telegram.")
      :undefined
     :register?dict.auth.registerSubtitle:dict.auth.loginSubtitle;
    shell.querySelector('[data-auth-subtitle]')?.remove();
    const subtitleNode=telegramOnly&&!register
     ?el('p',{'data-auth-subtitle':'',class:'mt-1 text-sm text-ink-500'},
-      isUz?"Telegram orqali hisobingizga kiring. Yordam kerak bo‘lsa ":"Sign in to your account through Telegram. If you need help, contact ",
-      el('a',{href:'https://t.me/uzriw',target:'_blank',rel:'noopener noreferrer',class:'auth-contact-link','data-auth-support-link':'','aria-label':isUz?'Nurmuhammad bilan Telegram orqali bog\'lanish':'Contact Nurmuhammad on Telegram'},'Nurmuhammad'),
+      isRu?"Войдите через Telegram. Нужна помощь? Напишите ":isUz?"Telegram orqali hisobingizga kiring. Yordam kerak bo‘lsa ":"Sign in to your account through Telegram. If you need help, contact ",
+      el('a',{href:'https://t.me/uzriw',target:'_blank',rel:'noopener noreferrer',class:'auth-contact-link','data-auth-support-link':'','aria-label':isRu?'Связаться с администратором в Telegram':isUz?'Nurmuhammad bilan Telegram orqali bog\'lanish':'Contact Nurmuhammad on Telegram'},'Nurmuhammad'),
       isUz?' ga yozing.':'.')
     :subtitle?el('p',{'data-auth-subtitle':'',class:'mt-1 text-sm text-ink-500'},subtitle):null;
    if(subtitleNode)shell.querySelector('.card h1').after(subtitleNode);

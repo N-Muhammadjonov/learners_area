@@ -80,8 +80,18 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  <button class="btn-secondary" data-delete-recording>Delete</button>
  <div data-cd-exam><button class="btn-primary">Exam</button></div>
  <div class="choices"><button>Option</button></div>
+ <div class="mw-space" style="display:block;width:270px"><nav class="mw-menu" style="height:300px">
+ <div class="mw-menu-list">
+ <a class="mw-entry" href="#home" aria-current="page">Overview</a>
+ <a class="mw-entry" data-management-area href="#finance">Finance</a>
+ <details class="mw-group"><summary>Admissions</summary></details>
+ <a class="mw-entry" data-management-area href="#groups">Groups</a>
+ <div style="height:400px"></div>
+ <a class="mw-entry" href="#support">Support</a>
+ </div></nav></div>
+ <div data-module-layout><details open><summary>Lesson summary</summary></details></div>
  </main></div></div></body></html>`);
- for (const path of ['css/global.css','css/riwi.css','modules/guardian/style.css','modules/study-plan/style.css','modules/staff-final30/finance.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
+ for (const path of ['css/global.css','css/riwi.css','modules/guardian/style.css','modules/study-plan/style.css','modules/staff-final30/finance.css','modules/staff-final30/management-workspace.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
    await page.addStyleTag({content:readFileSync(new URL('../'+path,import.meta.url),'utf8')});
  const fill = selector => page.locator(selector).first().evaluate(n=>getComputedStyle(n).backgroundImage);
  assert.match(await fill('.btn-primary'),/125, 249, 238/);
@@ -96,7 +106,20 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
   assert.match(await fill('.riwi-microphone'),/255, 153, 164/);
   assert.doesNotMatch(await fill('[data-delete-recording]'),/213, 223, 239/);
   assert.doesNotMatch(await fill('[data-cd-exam] button'),/125, 249, 238/);
+  assert.equal(await fill('[href="#finance"]'),await fill('.mw-group>summary'));
+  assert.match(await fill('[href="#finance"]'),/51, 53, 58/);
+  assert.match(await page.locator('[data-module-layout] summary').evaluate(n=>getComputedStyle(n).boxShadow),/4px 0px/);
  }
+ const menu=page.locator('.mw-menu-list');
+ const end=menu.locator('a').last();
+ await end.hover();
+ await page.waitForTimeout(320);
+ const box=await menu.evaluate(m=>{
+   const b=m.lastElementChild,r=b.getBoundingClientRect(),p=m.getBoundingClientRect();
+   return {scrolled:m.scrollTop>0,left:r.left-p.left,right:p.left+m.clientWidth-r.right,raise:getComputedStyle(b).translate};
+ });
+ assert.ok(box.scrolled&&box.left>=4&&box.right>=10,JSON.stringify(box));
+ assert.match(box.raise,/-2px/);
  // The book and writing views render in independent shadow roots.
  for (const file of ['book-runtime.css','mastery-v62/runtime.css','writing-course/course.css','writing-v2-runtime.css','writing-v3-runtime.css']){
   const style=readFileSync(new URL('../modules/grammar/'+file,import.meta.url),'utf8');

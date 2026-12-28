@@ -3,8 +3,8 @@ import {compactSidebar} from '../shell/compact-sidebar.js';
 import {isFocusShortcut} from '../shell/study-focus.js';
 import {managementAreas} from './management-areas.js';
 import {icon,copy} from './finance-ui.js';
-import {IconDashboard,IconAdmissions,IconAssignments,IconPeople,IconMock,IconContent,
- IconSettings,IconProgress,IconTarget,IconArrowLeft,IconAlert,IconMenu,IconClose,IconSupport,IconChevronDown,IconReading,IconLive} from '../../js/generated/icons.js';
+import {IconDashboard,IconAdmissions,IconAttendance,IconPeople,IconMock,IconContent,
+ IconSettings,IconProgress,IconTarget,IconArrowLeft,IconAlert,IconMenu,IconClose,IconSupport,IconChevronDown,IconGroups,IconLive} from '../../js/generated/icons.js';
 
 const HUB='/app/management';
 const fold=text=>text.toLowerCase().replace(/['‘’ʻʼ`]/g,'').trim();
@@ -34,7 +34,8 @@ function sectionHref(url){
 
 /** Menus, search and shortcuts all start with the same permission-filtered set. */
 export function createManagementFrame(ctx,content){
- const {session,signal,dict}=ctx,t=copy(ctx);
+ const {session,signal,dict}=ctx;
+ const t=ctx.locale==='ru'?(uz,en)=>dict.managementMenu?.[en]??en:copy(ctx);
  for(const name of ['finance','management-workspace']){
   if(!document.querySelector('link[data-'+name+'-css]'))document.head.append(
    el('link',{rel:'stylesheet',href:'/modules/staff-final30/'+name+'.css',['data-'+name+'-css']:''}));
@@ -45,7 +46,7 @@ export function createManagementFrame(ctx,content){
  const take=(key,uz,en)=>{
   const item=pool.get(key);if(!item)return null;
   pool.delete(key);
-  const name=uz?t(uz,en):item.title;
+  const name=uz?t(uz,en):t(item.title,item.title);
   const a=el('a',{class:'mw-entry',href:item.href,'data-management-area':item.href},name);
   links.push({a,terms:fold(name+' '+item.title+' '+item.body)});
   return a;
@@ -73,11 +74,11 @@ export function createManagementFrame(ctx,content){
  group(t('Odamlar','People'),IconPeople,take('/admin/people','Foydalanuvchilar','Users'),
   take('/teacher/students','O‘quvchilarim','My students'),take('/management/guardians'),
   take('/admin/roster'),take('/management/directory-files','Import va eksport','Import and export'));
- single(take('/management/groups','Guruhlar','Groups'),IconReading);
+ single(take('/management/groups','Guruhlar','Groups'),IconGroups);
  if(areas.some(a=>a.href===HUB+'/groups')){
   const attendance=el('a',{class:'mw-entry',href:HUB+'/groups?view=attendance'},t('Davomat','Attendance'));
   links.push({a:attendance,terms:fold(attendance.textContent)});
-  single(attendance,IconAssignments);
+  single(attendance,IconAttendance);
  }
  single(take('/management/rescue'),IconAlert);
  const split=blocks.length;

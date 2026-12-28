@@ -90,10 +90,26 @@ export function IconSupport({ className, title }) {
         h("path", { d: "M4 5.5h16v10H9l-5 4z" }),
         h("path", { d: "M9 9.5h6M9 12.5h4" })));
 }
+export function IconGroups({ className, title }) {
+    return h(Icon,{className,title},
+        h("rect",{x:9,y:3,width:6,height:5,rx:1.3}),
+        h("rect",{x:2.5,y:15,width:7,height:6,rx:1.3}),
+        h("rect",{x:14.5,y:15,width:7,height:6,rx:1.3}),
+        h("path",{d:"M12 8v3.5M6 15v-3.5h12V15"}));
+}
+export function IconAttendance({ className, title }) {
+    return h(Icon,{className,title},
+        h("rect",{x:3,y:5,width:18,height:16,rx:3}),
+        h("path",{d:"M7.5 3v4m9-4v4M3 10h18M8.5 15l2.5 2.5 4.5-4.5"}));
+}
+export function IconEditName({ className, title }) {
+    return h(Icon, {className,title},
+        h("path", {d:"M4 16 16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Zm10-10 3 3M12 20h9"}));
+}
 export function IconSettings({ className, title }) {
-    return (h(Icon, { className: className, title: title },
-        h("circle", { cx: "12", cy: "12", r: "3" }),
-        h("path", { d: "M12 3.5v2.2M12 18.3v2.2M4.9 7.7l1.9 1.1M17.2 15.2l1.9 1.1M4.9 16.3l1.9-1.1M17.2 8.8l1.9-1.1" })));
+    return h(Icon, {className,title},
+        h("circle", {cx:"12",cy:"12",r:"3.2"}),
+        h("path", {d:"M10 2h4l.6 2.6 2 .9 2.4-1.3 2.3 3.6-1.9 1.9.1 2.5 2 1.7-1.8 3.8-2.7-.6-1.9 1.5-.3 2.9H9.2l-.3-2.9L7 17.1l-2.7.6-1.8-3.8 2-1.7.1-2.5-1.9-1.9L5 4.2l2.4 1.3 2-.9Z"}));
 }
 export function IconSearch({ className, title }) {
     return (h(Icon, { className: className, title: title },

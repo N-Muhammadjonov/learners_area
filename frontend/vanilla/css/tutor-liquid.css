@@ -468,22 +468,21 @@ html[data-theme=day] #root [data-dock-shell] .la-dashboard-hero-actions .btn-sec
  max-width:100%;min-width:0;vertical-align:middle;text-align:center;pointer-events:none;
 }
 .la-action-icon{flex:none;width:1.22em;height:1.22em;transition:transform .46s cubic-bezier(.22,.83,.27,1)}
-.la-action-window{display:block;position:relative;min-width:0;overflow:hidden;perspective:16em}
-.la-action-track,.la-action-track>span{
- display:block;line-height:1.36;transition:transform .47s cubic-bezier(.22,.81,.26,1)
-}
-.la-action-track{position:relative;transform-style:preserve-3d}
-.la-action-track>span:first-child{transform-origin:center top}
-.la-action-track>[data-face]{position:absolute;inset:100% 0 auto;transform:rotateX(-73deg);transform-origin:center bottom}
+/* The second face is one full line below the first. Only the track moves,
+   so wrapped labels and Safari font metrics cannot leave a half-turned face. */
+.la-action-window{display:block;position:relative;min-width:0;overflow:hidden}
+.la-action-track{display:block;position:relative;transition:transform .43s cubic-bezier(.25,.7,.22,1)}
+.la-action-track>span{display:block;line-height:1.36}
+.la-action-track>[data-face]{position:absolute;inset:100% 0 auto;pointer-events:none}
 .la-action-track>[data-face]::after{content:attr(data-face)}
 :is(#root,.daily-reward-dialog) :is(button,a):has(>.la-action-label){transition:scale .18s,translate .24s,box-shadow .25s,filter .24s,background-position .5s}
 @media(hover:hover) and (pointer:fine){
  :is(button,a):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true])>.la-action-label{
-  --la-roll:-100%;--la-front:73deg;--la-back:0deg;--la-travel:translate(3px,-2px);--la-twinkle:rotate(24deg) scale(1.15)
+  --la-travel:translate(3px,-2px);--la-twinkle:rotate(24deg) scale(1.15)
  }
- .la-action-track{transform:translateY(var(--la-roll,0%))}
- .la-action-track>span:first-child{transform:rotateX(var(--la-front,0deg))}
- .la-action-track>[data-face]{transform:rotateX(var(--la-back,-73deg))}
+ :is(button,a):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-busy=true])>.la-action-label .la-action-track{
+  transform:translate3d(0,-100%,0)
+ }
  [data-symbol]>.la-action-icon{transform:var(--la-travel,none)}
  [data-symbol=spark]>.la-action-icon,[data-symbol=gift]>.la-action-icon{transform:var(--la-twinkle,none)}
  :is(#root,.daily-reward-dialog) :is(button,a):has(>.la-action-label):hover:not(:disabled,[aria-disabled=true],[aria-busy=true]){
@@ -566,4 +565,10 @@ html[data-theme] #root [data-ui-system] [data-support-page] [data-report-toggle]
 #root [data-notification-content] [data-notification-continue]{min-height:38px;padding-inline:18px}
 html[data-theme] #root [data-ui-system][data-dock-shell] [data-admissions-page] button.admission-approve:not(:disabled){
  background:var(--la-graphite)!important;border-color:#ffffff40!important;color:#fff!important;
+}
+
+@media(max-width:520px){
+ html[data-theme] #root [data-ui-system] [data-shell-topbar] [data-locale-switcher] button[lang]{
+  min-width:30px!important;width:32px!important;padding-inline:3px!important;font-size:12px!important
+ }
 }
