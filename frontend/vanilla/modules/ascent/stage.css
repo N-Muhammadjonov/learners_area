@@ -226,13 +226,13 @@ input,select{border-radius:11px;border:1px solid var(--line);background:#0f213d;
 .prism.sleep:before,.sleep .glint,.has-modal .prism:not(dialog .prism):before,.has-modal .glint{animation-play-state:paused}
 html.still *,html.still *:after,html.still *:before{transition:none!important;animation:none!important}
 html.still{scroll-behavior:auto}
-html.still .glint{display:none}/* Reserve the optical rim for the main level check and the current practice action. */
+html.still .glint{display:none}/* Share one rim between visible entry and practice actions. */
 :where(button,a:not(.brand),summary,.frame>.circle){
  position:relative;border-radius:99px;isolation:isolate;
  --edge:1.2px;--lustre:.56;--delay:-.27s;--lap:6.4s;
  
 }
-:is(.prism.start,.prism.taskLaunch):not(#brand-mark)::before{
+:is(.prism.start,.prism.taskLaunch,[data-account]):not(#brand-mark)::before{
  position:absolute;content:"";inset:0;z-index:2;
  padding:var(--edge);border-radius:inherit;pointer-events:none;
  background:conic-gradient(from calc(var(--spin) + var(--edge-tap,0rad)),
@@ -243,12 +243,12 @@ html.still .glint{display:none}/* Reserve the optical rim for the main level che
  opacity:var(--lustre);transition:opacity .23s,filter .28s;
  animation:rim var(--lap) linear infinite;animation-delay:var(--delay);animation-play-state:paused
 }
-:is(.prism.start,.prism.taskLaunch).lit-edge:not(#brand-mark)::before{animation-play-state:running}
-:is(.prism.start,.prism.taskLaunch):nth-child(2n){--delay:-1.05s}
-:is(.prism.start,.prism.taskLaunch):nth-child(3n){--delay:-2.4s}
-:is(.prism.start,.prism.taskLaunch):nth-child(4n){--delay:-2.99s}
-:is(.prism.start,.prism.taskLaunch):is(:hover,:focus-visible,:active):not(#brand-mark)::before{opacity:1;filter:brightness(1.39) saturate(1.13)}
-:is(.prism.start,.prism.taskLaunch):is(:hover,:focus-visible):not(:disabled){
+:is(.prism.start,.prism.taskLaunch,[data-account]).lit-edge:not(#brand-mark)::before{animation-play-state:running}
+:is(.prism.start,.prism.taskLaunch,[data-account]):nth-child(2n){--delay:-1.05s}
+:is(.prism.start,.prism.taskLaunch,[data-account]):nth-child(3n){--delay:-2.4s}
+:is(.prism.start,.prism.taskLaunch,[data-account]):nth-child(4n){--delay:-2.99s}
+:is(.prism.start,.prism.taskLaunch,[data-account]):is(:hover,:focus-visible,:active):not(#brand-mark)::before{opacity:1;filter:brightness(1.39) saturate(1.13)}
+:is(.prism.start,.prism.taskLaunch,[data-account]):is(:hover,:focus-visible):not(:disabled){
  box-shadow:0 0 4px #fcfff636,0 0 19px #6390ff42,0 0 32px #5cd9ff15,inset 0 1px 12px #ffffff11
 }
 
@@ -448,7 +448,7 @@ button:active{transform:scale(.97)}
 }
 @media(max-width:380px){
  .brand{font-size:14px;gap:3px}.brand img{width:30px}
- .nav .lang,.nav .login{padding-inline:9px}.nav .login svg{display:none}
+ .nav .lang,.nav .login{padding-inline:9px}
  .nav .tools{gap:2px}.nav .lang{gap:4px}
  .dates{grid-template-columns:repeat(5,minmax(0,1fr))}
  .cal{padding:13px}
@@ -642,6 +642,8 @@ html.still .la-roll-track,html.still .la-roll-label{transform:none!important;tra
 }
 /* Keep scrolling text legible beneath the transparent tool area. */
 .journey:not(.simple) .how{
+ /* Extend the top fade beyond the grid so the focus ring and shadow fit too. */
+ mask-clip:no-clip;mask-repeat:no-repeat;mask-position:center top;mask-size:calc(100% + 40px) 100%;
  mask-image:linear-gradient(transparent calc(var(--lift,0px) + var(--nav) * .92),black calc(var(--lift,0px) + var(--nav) * 1.11))
 }
 #origami,#dustType{mask-image:linear-gradient(transparent 2%,black 11%)}
@@ -1776,38 +1778,57 @@ html:not(.still) .arrival .tickBox path{animation:checkedNow .48s .12s both}
 #bar .nav .login{background:#232322d9;border:1px solid #ffffff48;box-shadow:none}
 #bar.daybar .nav .login{background:#fffffff2;color:#252424;text-shadow:none;box-shadow:none;border-color:#1236752a}
 #bar .nav .signup,#bar.daybar .nav .signup{background:var(--commit);color:white;text-shadow:none;box-shadow:inset 0 1px 2px #fff4,0 4px 14px #053d3433}
-#bar .nav .signup>span{gap:7px;display:inline-flex;align-items:center}
-#bar .nav .signup svg{width:16px;height:16px}
+[data-account]>span{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-width:0}
+[data-account]>span>.icon{width:1.22em;height:1.22em;stroke-width:1.85;transition:transform .38s var(--trans)}
+[data-account] .la-roll-clip{flex:none;white-space:nowrap}
+[data-account] .la-roll-track,[data-account] .la-roll-label{transition-duration:.39s}
+[data-account].signup{--edge:1.5px;--lap:5.4s}
+[data-account].login{--edge:1.25px;--lap:6.4s;--lustre:.72}
+[data-account].textual,[data-account].simple-btn{font-size:15px;min-height:44px;padding:10px 18px}
+@media(hover:hover) and (pointer:fine){
+ html:not(.still) [data-account=login]:is(:hover,:focus-visible)>span>.icon{transform:translateX(2px) scale(1.08)}
+ html:not(.still) [data-account=register]:is(:hover,:focus-visible)>span>.icon{transform:translateY(-1px) rotate(-7deg) scale(1.09)}
+}
+@media(max-width:1380px){
+ #bar .nav{width:94%}
+ #bar .nav nav{gap:5px}
+ #bar .nav nav a{padding-inline:7px}
+ #bar .nav .tools{gap:6px}
+}
 @media(max-width:1280px){
  #bar .nav{width:94%}
  #bar .nav nav a{font-size:14px;padding-inline:7px}
  #bar .nav .tools{gap:5px}
  #bar .nav :is(.login,.signup){padding:10px 14px;font-size:14px}
 }
-@media(max-width:1140px){
+@media(max-width:1200px){
  #bar .nav nav{display:none}
  #bar .mobileNav{display:inline-flex}
 }
-@media(max-width:640px){
+@media(max-width:705px){
  #bar .nav>.brand{font-size:0;gap:0}
  #bar .nav>.brand img{width:43px}
- #bar .nav .tools{gap:5px}
- #bar .nav .lang{font-size:14px;padding-inline:6px}
- #bar .nav .lang .icon,#bar .nav .signup svg{display:none}
- #bar .nav :is(.login,.signup){font-size:14px;min-height:40px;padding:9px 13px}
+ #bar .nav .tools{gap:4px}
+ #bar .nav .lang{font-size:14px;padding-inline:5px}
+ #bar .nav [data-account]>span{gap:4px}
+ #bar .nav [data-account] .icon{width:16px;height:16px}
+ #bar .nav .lang .icon{display:none}
+ #bar .nav :is(.login,.signup){font-size:14px;min-height:40px;padding:9px 10px}
  #bar .nav .tools :is(.skySwitch,.mobileNav){width:40px;min-width:40px;height:40px;min-height:40px}
 }
-@media(max-width:405px){
+@media(max-width:415px){
  #bar .nav{width:96%;gap:2px}
  #bar .nav .tools{gap:3px}
  #bar .nav>.brand img{width:38px}
- #bar .nav :is(.login,.signup){font-size:13px;min-height:38px;padding:9px 11px}
+ #bar .nav :is(.login,.signup){font-size:13px;min-height:40px;padding:9px clamp(5px,calc(10vw - 30px),10px)}
  #bar .nav .tools :is(.skySwitch,.mobileNav){width:37px;min-width:37px;height:37px;min-height:37px}
 }
-@media(max-width:350px){
+@media(max-width:366px){
  #bar .nav .tools{gap:2px}
+ #bar .nav [data-account]>span{gap:3px}
+ #bar .nav [data-account] .icon{width:14px;height:14px}
  #bar .nav>.brand img{width:33px}
- #bar .nav :is(.login,.signup){font-size:12.5px;padding:9px 8px}
+ #bar .nav :is(.login,.signup){font-size:12px;padding:9px 5px}
  #bar .nav .lang{font-size:13px;padding-inline:4px}
  #bar .nav .tools :is(.skySwitch,.mobileNav){width:33px;min-width:33px}
 }
@@ -1818,5 +1839,8 @@ html:not(.still) .arrival .tickBox path{animation:checkedNow .48s .12s both}
 .test .testFoot.outcome>a{justify-content:center;white-space:nowrap}
 @media(max-width:760px){
  .test .testFoot.outcome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- .test .testFoot.outcome :is(a,button){min-height:39px;padding-block:8px;font-size:13px}
+ .test .testFoot.outcome :is(a,button){min-height:40px;padding:8px 5px;font-size:13px;gap:5px}
+ .test .testFoot.outcome [data-account]>span{gap:4px;white-space:normal}
+ .test .testFoot.outcome [data-account] .la-roll-clip{flex:0 1 auto;white-space:normal}
+ .peak .actions{flex-wrap:wrap;justify-content:center}
 }
