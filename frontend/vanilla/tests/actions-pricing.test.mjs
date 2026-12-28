@@ -130,6 +130,9 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  });
  assert.ok(spacing.gap>=6,JSON.stringify(spacing));
  assert.match(spacing.border,/255, 154, 80/);
+ // At 390px the study sidebar is a fixed drawer. Close it before
+ // interacting with the Management menu underneath as the app does.
+ await page.locator('[data-module-sidebar]').evaluate(el=>{el.hidden=true});
  const menu=page.locator('.mw-menu-list');
  const end=menu.locator('a').last();
  await end.hover();
