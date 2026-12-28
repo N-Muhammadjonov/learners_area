@@ -204,6 +204,9 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
  }
  /* Lesson shadow roots inherit custom properties, not document selectors. */
  html:not(.still){--action-rise:-2px;--action-time:180ms}
+ html:not(.still) [data-module-sidebar] .module-sidebar__links a:is(:hover,:focus-visible){
+  transform:none!important;scale:1!important
+ }
  html:not(.still) [data-dashboard-skills] .la-skill-shortcut{
   transition:border-color .22s ease,box-shadow .27s ease,translate .22s ease
  }
@@ -316,12 +319,17 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
  background:var(--flag-art) center/100% 100% no-repeat;box-shadow:0 0 0 1px #aec7ea66,0 2px 4px #0002
 }
 [data-locale-switcher]{position:relative;flex:none}
-[data-locale-switcher] .locale-caret,[data-locale-switcher] .locale-tick{
- display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;
- transform:translateY(-2px) rotate(45deg);margin-inline:2px
+[data-locale-switcher] .locale-caret{
+ display:inline-block;width:11px;height:7px;background:currentColor;
+ clip-path:polygon(0 18%,12% 0,50% 64%,88% 0,100% 18%,50% 100%)
 }
-[data-locale-switcher] .locale-tick{margin-left:auto;width:6px;height:11px}
-[data-locale-switcher] [aria-expanded=true] .locale-caret{transform:translateY(2px) rotate(225deg)}
+[data-locale-switcher] [aria-expanded=true] .locale-caret{
+ clip-path:polygon(0 82%,12% 100%,50% 36%,88% 100%,100% 82%,50% 0)
+}
+[data-locale-switcher] .locale-tick{
+ display:inline-block;margin-left:auto;width:15px;height:12px;background:currentColor;
+ clip-path:polygon(0 54%,10% 42%,36% 72%,90% 0,100% 11%,36% 96%)
+}
 [data-locale-switcher]>[role=alert]:not([hidden]){
  position:absolute;right:0;top:100%;width:min(200px,60vw);z-index:20;border-radius:12px;
  padding:10px;color:#fff;background:#82303a

@@ -316,3 +316,42 @@ def test_writing_progression_never_drops_a_level_between_report_and_essay():
     levels = [topic_for(book)["level"] for book in books]
     assert levels == sorted(levels)
     assert books[-1] == "wc-E22"
+
+
+def test_foundation_verification_binds_the_current_book_and_keeps_typing(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app import study_plan_thirty_port as port
+    from app.writing_course import topic_for
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 28, 8, tzinfo=timezone.utc)
+
+    row = {"status": "active", "id": "cycle", "current_day": 2, "timezone": "Asia/Tashkent"}
+    task = {"source_key": "typing:300", "completed_at": None,
+            "proof": {"typingCompleted": True, "answers": {"draft": "Partial draft"}}}
+
+    async def fetchrow(query, *args):
+        return task if "study_plan_30_tasks" in query else row
+
+    con = SimpleNamespace(transaction=lambda: nullcontext(), fetchrow=fetchrow, execute=AsyncMock())
+    pool = SimpleNamespace(acquire=lambda: nullcontext(con))
+    monkeypatch.setattr(port, "datetime", Clock)
+    monkeypatch.setattr(port, "plan_participant", AsyncMock(return_value=({"id": "learner", "role": "owner"}, None)))
+    monkeypatch.setattr(port.core, "pool", AsyncMock(return_value=pool))
+    monkeypatch.setattr(port, "_current", AsyncMock(return_value={"days": []}))
+    body = {"kind": "writing", "course": "writing-course", "book": "wc-G01", "day": 2,
+            "answers": topic_for("wc-G08")["answers"]}
+    monkeypatch.setattr(port.core, "payload", AsyncMock(return_value=body))
+    assert asyncio.run(port.verify_skill_grammar(None)).status_code == 409
+    body.update(book="wc-G08", answers=[["incorrect"]] * 3)
+    assert asyncio.run(port.verify_skill_grammar(None)).status_code == 422
+    con.execute.assert_not_awaited()
+    body["answers"] = topic_for("wc-G08")["answers"]
+    assert asyncio.run(port.verify_skill_grammar(None)).status_code == 200
+    con.execute.assert_awaited_once()
+    assert con.execute.await_args.args[-1] == {
+        "typingCompleted": True, "answers": {"draft": "Partial draft", "verifiedBook": "wc-G08"}}

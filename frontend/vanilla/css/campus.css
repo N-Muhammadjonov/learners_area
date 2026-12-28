@@ -581,6 +581,19 @@ html[data-theme] #root :is([data-mock-runner],[data-mock-create-workspace],[data
 .flashcard-batch-button strong{max-width:100%;overflow-wrap:anywhere;line-height:1.4}
 @media(max-width:1099px){#root [data-dedicated-game=cards] .flashcard-layout,#root [data-dedicated-game=cards] .flashcard-completion-layout{grid-template-columns:minmax(0,1fr)}.flashcard-batches{max-height:none}.flashcard-batch-list{display:flex;overflow-x:auto;padding-bottom:4px}.flashcard-batch-list>li{flex:0 0 clamp(8rem,42vw,12rem);min-width:0}.flashcard-study-stage{order:1}.flashcard-queue{order:2}}
 
+/* When the folders and the queue sit side by side, use one viewport
+   budget for both. Neither the word count nor the study card sets it. */
+@media(min-width:1100px){
+ #root [data-dedicated-game=cards] [data-flashcard-layout]:has(>[data-flashcard-batches])>
+ :is([data-flashcard-batches],[data-flashcard-queue]){
+  box-sizing:border-box;height:75vh;height:min(75dvh,max(50dvh,100dvh - 12rem));
+  min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-gutter:stable;
+  scroll-padding-block:16px
+ }
+}
+[data-flashcard-queue]:focus-visible{outline:2px solid #479cf5;outline-offset:3px}
+
 /* Both faces share a grid cell so the larger one sets the card height. */
 [data-dedicated-game=cards] :is(.flashcard-scene,.flashcard-3d-card,.flashcard-3d-inner){height:auto}
 [data-dedicated-game=cards] .flashcard-3d-inner{display:grid;min-height:460px}
