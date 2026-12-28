@@ -48,6 +48,7 @@ const art={"banks":{"hero":["/modules/ascent/assets/bank/hero0.webp","/modules/a
 const $=s=>host.querySelector(s),all=s=>Array.from(host.querySelectorAll(s)),page=$('#page'),modal=$('#modal');
 const site=location.origin,telegram='https://t.me/Learnersareaaccessbot',motion=matchMedia('(prefers-reduced-motion: reduce)');
 let locale='uz',openPanel='',currentSlide=3,step=-1,example=0,revised=false,pending=false;
+const flag=code=>'<span aria-hidden="true" data-la-flag="'+code+'"></span>';
 const languageNames={uz:'O‘zbekcha',en:'English',ru:'Русский'};
 try{
  const saved=localStorage.getItem('la:lang:v12');
@@ -87,7 +88,7 @@ function accountLink(route,extra=''){
 }
 function nav(){
  return `<header id="bar"><div class="wrap nav">${brand()}<nav aria-label="${t('Asosiy menyu','Main menu',"Главное меню")}">${sections()}</nav>
- <div class="tools">${skyToggle()}<div class="locales"><button class="lang" data-cmd="language" aria-expanded="false" aria-controls="loc">${i('globe')} ${locale.toUpperCase()} ${i('down')}</button><div id="loc" hidden>${Object.entries(languageNames).map(([lang,name])=>button('set:'+lang,name+(lang===locale?i('tick'):''))).join('')}</div></div>
+ <div class="tools">${skyToggle()}<div class="locales"><button class="lang" data-cmd="language" aria-expanded="false" aria-controls="loc">${flag(locale)}<span class="locale-code">${locale.toUpperCase()}</span>${i('down')}</button><div id="loc" hidden>${Object.entries(languageNames).map(([lang,name])=>button('set:'+lang,flag(lang)+name+(lang===locale?i('tick'):''))).join('')}</div></div>
  ${accountLink('login')}${accountLink('register')}
  <button data-cmd="menu" class="mobileNav" aria-label="${t('Menyu','Menu',"Меню")}" aria-expanded="false" aria-controls="drawer">${i('menu')}</button></div></div>
  <div id="drawer" hidden>${sections()}${shortcuts("menuLesson")}</div><div class="scrollLine"></div></header>`

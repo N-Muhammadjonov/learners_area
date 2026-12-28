@@ -129,7 +129,9 @@ try{
     await page.mouse.move(2,2);
     assert.match(await answer.evaluate(rim),/4px 0px/);
     await page.locator('#bar .lang').click();
+    assert.equal(await page.locator('#loc [data-la-flag]').count(),3);
     await page.getByRole('button',{name:'Русский'}).click();
+    await page.locator('#bar .lang [data-la-flag=ru]').waitFor();
     await page.locator('html[lang=ru] #bar .signup').waitFor();
     assert.equal(await page.locator('#bar .signup').textContent(),'Создать аккаунт');
     assert.match(await page.locator('.folds summary').first().textContent(),/без аккаунта/);
@@ -180,13 +182,30 @@ try{
   if(theme==='night'){
    assert.equal(await page.locator('.la-dashboard-hero-actions a').first().evaluate(el=>getComputedStyle(el,'::after').position),'absolute');
   }
+  const trigger=page.locator('[data-locale-trigger]');
+  await press(trigger);
+  const options=page.locator('.locale-choices');
+  await options.waitFor();
+  assert.equal(await options.locator('[data-la-flag]').count(),3);
+  const menuBox=await options.evaluate(el=>{
+   const box=el.getBoundingClientRect(),row=el.firstElementChild.getBoundingClientRect();
+   return {left:box.left,right:innerWidth-box.right,row:row.width,visible:el.contains(document.elementFromPoint(row.x+12,row.y+15))};
+  });
+  assert.ok(menuBox.left>=0&&menuBox.right>=0&&menuBox.row>140&&menuBox.visible,JSON.stringify({width,menuBox}));
+  await page.keyboard.press('Escape');
+  await options.waitFor({state:'hidden'});
   if(width===1440){
+   const card=page.locator('[data-dashboard-skills] [data-skill=writing]');
+   await card.hover();
+   await card.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>a.transitionProperty==='box-shadow').map(a=>a.finished))});
+   assert.match(await card.evaluate(el=>getComputedStyle(el).boxShadow),/182, 238, 106/);
    await page.locator('[data-profile-menu-trigger]').click();
    const entries=page.locator('[data-profile-menu] [role=menuitem]');
    await entries.first().waitFor();
    assert.ok(await entries.count()>=3);
    assert.ok(await entries.evaluateAll(items=>items.every(el=>el.querySelector('svg')&&parseFloat(getComputedStyle(el).borderRadius)>=20)));
    await page.keyboard.press('Escape');
+   await trigger.click();
    await page.locator('[data-locale-switcher] button[lang=ru]').click();
    await page.getByText('Открыть план',{exact:true}).first().waitFor();
    assert.equal(await page.locator('html').getAttribute('lang'),'ru');

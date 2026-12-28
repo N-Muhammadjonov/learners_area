@@ -75,7 +75,10 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
  <button class="fn-button" aria-pressed="true">Expenses</button>
  <button class="pc-chip" aria-pressed="true">Template</button>
  <button class="coin-market-tab coin-market-tab--active">Rewards</button>
- <a data-module-sidebar-link aria-current="page">Reading</a>
+ <aside data-module-sidebar class="module-sidebar"><nav class="module-sidebar__links">
+  <a data-module-sidebar-link aria-current="page">Reading</a>
+  <a data-module-sidebar-link href="#writing">Writing</a>
+ </nav></aside>
  <button class="riwi-microphone is-recording" aria-pressed="true">Stop</button>
  <button class="btn-secondary" data-delete-recording>Delete</button>
  <div data-cd-exam><button class="btn-primary">Exam</button></div>
@@ -94,7 +97,7 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
   <details data-reading-filter="topic"><summary>All topics</summary></details>
  </div>
  </main></div></div></body></html>`);
- for (const path of ['css/global.css','css/riwi.css','modules/guardian/style.css','modules/study-plan/style.css','modules/staff-final30/finance.css','modules/staff-final30/management-workspace.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
+ for (const path of ['css/global.css','css/dock.css','css/riwi.css','modules/guardian/style.css','modules/study-plan/style.css','modules/staff-final30/finance.css','modules/staff-final30/management-workspace.css','modules/shared/design-system.css','css/tutor-liquid.css','modules/shared/actions.css'])
    await page.addStyleTag({content:readFileSync(new URL('../'+path,import.meta.url),'utf8')});
  const fill = selector => page.locator(selector).first().evaluate(n=>getComputedStyle(n).backgroundImage);
  assert.match(await fill('.btn-primary'),/125, 249, 238/);
@@ -119,6 +122,17 @@ test('shared action colors, hover, compact screens and reduced motion in Chromiu
   assert.match(edge,/4px 0px/);
   assert.equal(await page.locator('[data-reading-filter]>summary').evaluate(n=>getComputedStyle(n).borderRadius),'999px');
  }
+ const spacing=await page.locator('.module-sidebar__links').evaluate(async el=>{
+   const a=el.firstElementChild,b=el.lastElementChild;
+   await Promise.all(b.getAnimations().filter(a=>a.transitionProperty==='box-shadow').map(a=>a.finished));
+   return {gap:b.getBoundingClientRect().top-a.getBoundingClientRect().bottom,
+    border:getComputedStyle(b).boxShadow};
+ });
+ assert.ok(spacing.gap>=6,JSON.stringify(spacing));
+ assert.match(spacing.border,/255, 154, 80/);
+ // At 390px the study sidebar is a fixed drawer. Close it before
+ // interacting with the Management menu underneath as the app does.
+ await page.locator('[data-module-sidebar]').evaluate(el=>{el.hidden=true});
  const menu=page.locator('.mw-menu-list');
  const end=menu.locator('a').last();
  await end.hover();
@@ -164,4 +178,35 @@ test('landing, account switches, rewards and dashboard in the real router',
  {skip:!executablePath,timeout:180000},async()=>{
  await promisify(execFile)(process.execPath,[fileURLToPath(new URL('./browser-ascent-actions.mjs',import.meta.url))],
   {env:{...process.env,CHROMIUM_EXECUTABLE:executablePath},timeout:170000});
+});
+
+test('flashcard folders and the 14-word queue share both edges and scroll separately',
+ {skip:!executablePath,timeout:45000},async t=>{
+ const {chromium}=await import('playwright-core');
+ const browser=await chromium.launch({executablePath,headless:true});
+ t.after(()=>browser.close());
+ const page=await browser.newPage();
+ await page.setContent('<html data-theme="night"><body><div id="root"><div data-dedicated-game="cards">'+
+  '<div class="flashcard-layout grid" data-flashcard-layout>'+
+  '<aside class="flashcard-batches" data-flashcard-batches><ol class="flashcard-batch-list">'+
+  '<li><button class="flashcard-batch-button">Bank Accounts and Transfers</button></li>'.repeat(12)+'</ol></aside>'+
+  '<aside class="flashcard-queue" tabindex="0" data-flashcard-queue><ol class="flashcard-queue-list">'+
+  Array.from({length:14},(_,i)=>'<li class="flashcard-queue-item">Card '+(i+1)+' of 14<p>A local office of a bank.</p></li>').join('')+
+  '</ol></aside><section class="flashcard-study-stage"></section></div></div></div></body></html>');
+ for(const file of ['css/global.css','css/campus.css','modules/shared/actions.css'])
+  await page.addStyleTag({content:readFileSync(new URL('../'+file,import.meta.url),'utf8')});
+ for(const [width,height] of [[1100,560],[1366,768],[1440,960]]){
+  await page.setViewportSize({width,height});
+  const sizes=await page.locator('[data-flashcard-layout]').evaluate(el=>{
+   const [folders,words]=el.children;
+   words.scrollTop=words.scrollHeight;
+   const a=folders.getBoundingClientRect(),b=words.getBoundingClientRect();
+   const last=words.querySelector('li:last-child').getBoundingClientRect();
+   return {top:a.top-b.top,bottom:a.bottom-b.bottom,inView:b.bottom<=innerHeight,
+     reached:words.scrollTop>0&&last.bottom<=b.bottom&&last.top>=b.top,folders:folders.scrollTop};
+  });
+  assert.deepEqual(sizes,{top:0,bottom:0,inView:true,reached:true,folders:0});
+ }
+ await page.setViewportSize({width:390,height:760});
+ assert.equal(await page.locator('[data-flashcard-batches]').evaluate(el=>getComputedStyle(el).maxHeight),'none');
 });

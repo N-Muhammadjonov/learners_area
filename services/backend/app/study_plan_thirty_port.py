@@ -26,7 +26,7 @@ from .study_plan_materials import (assign_materials, load_material_pools,
     assign_intro_vocabulary, assign_owner_vocabulary, listening_plan_materials, owner_listening_sequence, load_owner_pack_pool)
 from .study_plan_owner_curriculum import (OWNER_FOUNDATION_WRITING, OWNER_TYPING_HREF,
     OWNER_TYPING_KEY, OWNER_TYPING_MINUTES, OWNER_TYPING_SECONDS, OWNER_WRITING_PRACTICE,
-    enrich_owner_plan, foundation_answer_in_range, load_owner_video_pool,
+    enrich_owner_plan, foundation_answer_in_range, foundation_lesson, load_owner_video_pool,
     owner_foundation_exercises, owner_retention_target, owner_writing_assignments)
 from .video_evidence import VIDEO_COMPLETION
 from .writing_course import topic_for
@@ -348,8 +348,13 @@ async def _sync(con, cycle: dict, now: datetime, *, owner: bool = False, preview
                 proof = writing_task.get("proof") or {}
                 answers = proof.get("answers", {})
                 exercises = owner_foundation_exercises(day, writing_task["minutes"]) if owner else []
-                if finished_at and all(foundation_answer_in_range(item, answers.get(item["id"], ""))
-                                       for item in exercises):
+                # Typed time and a graded lesson can arrive in either order.
+                # Credits from answers already submitted before the switch still count.
+                lesson = foundation_lesson(day) if exercises else None
+                lesson_done = lesson and answers.get("verifiedBook") == lesson["book"]
+                legacy_done = all(foundation_answer_in_range(item, answers.get(item["id"], ""))
+                                  for item in exercises)
+                if finished_at and (lesson_done or legacy_done):
                     verified["writing"] = (now if exercises else finished_at, OWNER_TYPING_KEY)
                 elif finished_at and not proof.get("typingCompleted"):
                     if preview:
@@ -523,9 +528,25 @@ def _owner_writing_exercises(task, can_open: bool) -> list[dict]:
                               done=bool(foundation) and (completed or proof.get("typingCompleted")),
                               minutes=OWNER_TYPING_MINUTES, optional=not foundation,
                               instruction=typing_instruction, instructionUz=typing_instruction_uz)]
-        for item in foundation:
-            answer = answers.get(item["id"])
-            exercises.append(exercise(**item, done=completed and bool(answer), answer=answer))
+        if foundation:
+            lesson = foundation_lesson(task["day_number"])
+            previous = foundation[0]
+            answer = answers.get(previous["id"])
+            # Continue an existing paragraph edit or display past work. A fresh
+            # Start always goes to the assigned lesson, never an inline editor.
+            if (completed and not answers.get("verifiedBook")) or (
+                    task["day_number"] == 1 and ("sentences" in answers or "note" in answers)):
+                exercises.append(exercise(**previous, done=completed, answer=answer))
+            else:
+                done = completed or answers.get("verifiedBook") == lesson["book"]
+                if answer and foundation_answer_in_range(previous, answer):
+                    exercises.append(exercise(**previous, done=True, answer=answer))
+                else:
+                    exercises.append(exercise(
+                        "assignment", href=lesson["href"], done=done,
+                        minutes=minutes - OWNER_TYPING_MINUTES, book=lesson["book"],
+                        level=lesson["level"], instruction=lesson["title"],
+                        instructionUz=lesson["titleUz"], **({"answer": answer} if answer else {})))
         if not foundation:
             exercises.append(exercise("assignment", href=_practice_href(task["href"]), done=completed,
                                       minutes=minutes - OWNER_TYPING_MINUTES, instruction=task["title"]))
@@ -575,10 +596,13 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
                     and number in pending_days
                     and not (owner and now.astimezone(_timezone(cycle["timezone"])).weekday() == 6))
         exercises = _owner_writing_exercises(task, can_open) if owner and task["kind"] == "writing" else []
+        lesson = next((item for item in exercises if item.get("book")), None)
         groups[number].append({
-            "slot": task["slot"], "kind": task["kind"], "title": task["title"],
+            "slot": task["slot"], "kind": task["kind"],
+            "title": "Grammar for Writing · " + lesson["instruction"] if lesson else task["title"],
             "minutes": task["minutes"], "stage": task["stage_index"],
-            "href": _practice_href(task["href"]) if can_open and not completed else None,
+            "href": (lesson["href"] if lesson and lesson["href"] else _practice_href(task["href"]))
+                    if can_open and not completed else None,
             "status": "completed" if completed else "ready" if can_open else "locked",
             **({"exercises": exercises} if exercises else {}),
         })
@@ -1192,6 +1216,9 @@ async def save_foundation_answer(req: Request) -> JSONResponse:
             return failure("invalid_answer", 400)
         proof = task.get("proof") or {}
         answers = proof.get("answers", {})
+        if not task["completed_at"] and not (day == 1 and ("sentences" in answers or "note" in answers)):
+            # A stale plan tab must not substitute arbitrary text for a graded course.
+            return failure("writing_answer_completed", 409)
         answer = answer.strip()
         if answers.get(exercise) != answer:
             if task["completed_at"]:
@@ -1209,7 +1236,7 @@ async def verify_skill_grammar(req: Request) -> JSONResponse:
         return error
     body = await core.payload(req)
     if (not isinstance(body, dict) or not {"day", "answers"} <= set(body)
-            or set(body) - {"day", "answers", "kind", "course"}
+            or set(body) - {"day", "answers", "kind", "course", "book"}
             or body.get("course") not in (None, "writing-course")):
         return failure("invalid_evidence", 400)
     day, answers = body.get("day"), body.get("answers")
@@ -1226,22 +1253,39 @@ async def verify_skill_grammar(req: Request) -> JSONResponse:
         if (not row or row["status"] != "active" or row["current_day"] != day
                 or (owner and now.astimezone(_timezone(row["timezone"])).weekday() == 6)):
             return failure("day_locked", 409)
-        task = await con.fetchrow("""SELECT source_key,completed_at
+        task = await con.fetchrow("""SELECT source_key,completed_at,proof
           FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=$2
             AND kind=$3 FOR UPDATE""", row["id"], day, kind)
-        if (not task or not task["source_key"].startswith("skill-grammar:")
-                or (kind != "grammar" and not task["source_key"].startswith(
-                    "skill-grammar:" + kind + ":"))):
+        if not task:
+            return failure("invalid_evidence", 409)
+        source = task["source_key"]
+        lesson = foundation_lesson(day) if owner and kind == "writing" and source == OWNER_TYPING_KEY else None
+        if lesson:
+            if body.get("course") != "writing-course" or body.get("book") != lesson["book"]:
+                return failure("invalid_evidence", 409)
+            source = lesson["source_key"]
+        if (not source.startswith("skill-grammar:") or
+                (kind != "grammar" and not source.startswith("skill-grammar:" + kind + ":"))):
             return failure("invalid_evidence", 409)
         if task["completed_at"]:
             return response(await _current(con, user["id"], now, owner=owner))
-        result = _score_skill_stage(task["source_key"], answers,
+        result = _score_skill_stage(source, answers,
                                     writing_course=body.get("course") == "writing-course")
         if result is None:
             return failure("invalid_evidence", 400)
         if not result["passed"]:
             return response({"state": "retry", "correct": result["correct"],
                              "total": result["total"]}, 422)
+        if lesson:
+            # Retain the typing record and any older answers. Only this server
+            # verification path may put a graded book ID in the evidence.
+            proof = task.get("proof") or {}
+            saved = proof.get("answers", {})
+            if saved.get("verifiedBook") != lesson["book"]:
+                await con.execute("""UPDATE study_plan_30_tasks SET proof=$3
+                    WHERE cycle_id=$1 AND day_number=$2 AND kind='writing' AND completed_at IS NULL""",
+                    row["id"], day, {**proof, "answers": {**saved, "verifiedBook": lesson["book"]}})
+            return response(await _current(con, user["id"], now, owner=True))
         await con.execute("""UPDATE study_plan_30_tasks SET completed_at=$3,proof=$4
             WHERE cycle_id=$1 AND day_number=$2 AND kind=$5
             AND completed_at IS NULL""",

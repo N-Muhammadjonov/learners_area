@@ -75,7 +75,7 @@ async function verifyWritingPlan(context,ruleId,answers){
   const kind=context.url.searchParams.get('kind');
   const task=data?.days?.[data.currentDay-1]?.tasks?.find(t=>(kind!=='writing'||t.kind===kind)&&isWritingPlanTask(t,ruleId));
   if(data?.state!=='active'||!task)return tr(context,'Mashqlar brauzerda saqlandi. Joriy rejada bu qoida belgilanmagan.','Exercises saved in this browser; this rule is not assigned in the current plan.');
-  const result=await api.request(SEQUENCE_API+'/grammar/verify',{method:'POST',signal:context.signal,body:{day:data.currentDay,answers,kind:task.kind,course:"writing-course"}});
+  const result=await api.request(SEQUENCE_API+'/grammar/verify',{method:'POST',signal:context.signal,body:{day:data.currentDay,answers,kind:task.kind,course:"writing-course",book:ruleId}});
   if(context.signal?.aborted)return '';
   if(!result?.days)throw Error('invalid_plan_response');
   return tr(context,'Rejadagi dars serverda tasdiqlandi.','Plan lesson verified by the server.');

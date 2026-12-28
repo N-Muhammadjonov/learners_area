@@ -67,8 +67,14 @@ export function flashcards(ctx,host,{words,source,marks:initial={},answer,batche
   const active=host.querySelector('.flashcard-batch-list [aria-current=step]');
   if(!active)return;
   const list=active.closest('.flashcard-batch-list');
+  const rail=list.closest('[data-flashcard-batches]');
+  const item=active.getBoundingClientRect();
+  if(rail && rail.scrollHeight>rail.clientHeight){
+   const viewport=rail.getBoundingClientRect();
+   rail.scrollTop+=item.top<viewport.top?item.top-viewport.top:Math.max(0,item.bottom-viewport.bottom);
+  }
   if(list.scrollWidth<=list.clientWidth)return;
-  const bounds=list.getBoundingClientRect(),item=active.getBoundingClientRect();
+  const bounds=list.getBoundingClientRect();
   list.scrollLeft+=item.left<bounds.left?item.left-bounds.left:Math.max(0,item.right-bounds.right);
  }
  function start(review){
@@ -118,7 +124,7 @@ export function flashcards(ctx,host,{words,source,marks:initial={},answer,batche
  }
  function paint(){if(ctx.signal.aborted)return;const position=activePosition(),w=deck[position];
   if(!w){host.replaceChildren(completeView());revealActiveGroup();return;}
-  const queue=h('aside',{class:'flashcard-queue','aria-label':g.queue,'data-flashcard-queue':''},h('div',{class:'flashcard-queue-heading'},h('strong',{},g.queue),h('span',{},g.queueHint)),h('ol',{class:'flashcard-queue-list'},[...remainingPositions()].map((cardPosition,offset)=>{
+  const queue=h('aside',{class:'flashcard-queue',tabIndex:0,'aria-label':g.queue,'data-flashcard-queue':''},h('div',{class:'flashcard-queue-heading'},h('strong',{},g.queue),h('span',{},g.queueHint)),h('ol',{class:'flashcard-queue-list'},[...remainingPositions()].map((cardPosition,offset)=>{
    const word=deck[cardPosition];
    return h('li',{class:'flashcard-queue-item '+(offset===0?'is-current':''),'data-card-queue-item':word.id},h('div',{class:'flashcard-queue-meta'},h('span',{},`${g.progress} ${cardPosition+1} ${g.of} ${deck.length}`),h('span',{},offset===0?g.current:g.remaining)),h('p',{},word.definitionEn));
   })));

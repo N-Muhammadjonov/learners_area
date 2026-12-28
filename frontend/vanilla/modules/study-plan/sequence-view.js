@@ -219,14 +219,16 @@ function vocabularySrs(ctx, day) {
 function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
   return h('ul',{class:'sequence-writing-exercises','aria-label':text(ctx,'Yozma mashqlar','Writing exercises')},
     task.exercises.map(item=>{
-      const courseLesson=item.id==='assignment'&&item.href?.startsWith('/app/grammar');
-      const label=courseLesson?'Grammar for Writing':text(ctx,...WRITING_EXERCISES[item.id]);
+      const courseLesson=item.id==='assignment'&&(item.book||item.href?.startsWith('/app/grammar'));
+      const topic=ctx.locale==='uz' && item.instructionUz ? item.instructionUz : item.instruction;
+      const label=courseLesson?(item.book?topic:'Grammar for Writing'):text(ctx,...WRITING_EXERCISES[item.id]);
       const duration=[
+        item.book ? 'Grammar for Writing · '+item.level : null,
         item.minutes ? (item.id==='typing' ? text(ctx,'Kamida ','At least ') : '') +
           item.minutes+' '+text(ctx,'daqiqa','min') : null,
         item.optional ? text(ctx,'Ixtiyoriy','Optional') : null,
       ].filter(Boolean).join(' · ');
-      const instruction=ctx.locale==='uz' && item.instructionUz ? item.instructionUz : item.instruction;
+      const instruction=item.book?null:topic;
       const actionLabel=statusLabel(ctx,'ready')+' — '+label;
       const meta=h('span',{},h('strong',{},label),h('span',{class:'sequence-subtitle'},duration));
       const row=h('li',{'data-writing-exercise':item.id,'data-writing-exercise-status':item.status});
@@ -288,6 +290,9 @@ function writingExerciseList(ctx, day, task, saveWritingAnswer, drafts) {
         h('span',{class:'sequence-task-status'},statusLabel(ctx,item.status));
       row.append(h('div',{class:'sequence-writing-exercise-header'},meta,action));
       if (instruction) row.append(h('p',{class:'sequence-subtitle'},instruction));
+      if(item.book && savedAnswer) row.append(h('details',{},
+        h('summary',{},text(ctx,'Avvalgi javobingiz','Your previous answer')),
+        h('p',{class:'sequence-writing-answer'},item.answer)));
       return row;
     }));
 }
