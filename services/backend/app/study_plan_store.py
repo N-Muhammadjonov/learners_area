@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from .browser_coach import coach
 from .coin_rewards import legacy_cutoff
 from .study_plan_evidence import ASSIGNMENTS, EVENTS, assessed_history, candidates, reading_weaknesses, vocabulary
-from .study_plan_rules import SKILLS, Candidate, allocate, band_value, estimate, saved_speaking_practice_href, study_streak, SPEAKING_TOPIC_KEY_SQL
+from .study_plan_rules import SKILLS, Candidate, allocate, band_value, estimate, saved_practice_href, study_streak, SPEAKING_TOPIC_KEY_SQL
 from .study_plan_speaking import TOPIC_SCOPE
 
 PREFERENCES = """
@@ -99,8 +99,8 @@ def goal_payload(row: dict, configured: bool) -> dict:
 def task_payload(row: dict, today) -> dict:
     completed = row["completed_at"]
     href = row["href"] if not completed and not row["retired_at"] else None
-    if href and row["skill"] == "speaking":
-        href = saved_speaking_practice_href(href)
+    if href:
+        href = saved_practice_href(href)
     return {"key": row["task_key"], "title": row["title"], "skill": row["skill"],
             "href": href, "reason": row["reason"],
             "minutes": row["minutes"], "date": row["planned_on"], "originalDate": row["original_on"],

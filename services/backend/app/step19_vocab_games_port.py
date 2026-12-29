@@ -241,7 +241,10 @@ async def answer_game(req:Request):
                 revision=await record_due_review(con,locked_entry,user['id'],'correct',now,source='game')
             await con.execute('''INSERT INTO activity_events(user_id,type,payload)
                  VALUES($1,'VOCAB_GAME_PRACTICED',jsonb_build_object('entryId',$2::text,'kind',$3::text,
-                 'correct',$4::boolean,'verified',$5::boolean))''',user['id'],b['entryId'],kind,correct,verified)
+                 'correct',$4::boolean,'verified',$5::boolean,'folder',$6::text,'pack',$7::text))''',
+                 user['id'],b['entryId'],kind,correct,verified,
+                 b.get('folderId') if b['set']=='folder' else None,
+                 b.get('topicPack') if b['set']=='topic' else None)
             if correct and verified:
                 day=(now+timedelta(hours=5)).strftime('%Y-%m-%d')
                 award=await con.fetchval('''INSERT INTO vocab_point_events(user_id,kind,points,dedupe_key,ref_type,ref_id)

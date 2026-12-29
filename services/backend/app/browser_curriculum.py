@@ -132,9 +132,7 @@ async def roadmap(con, user):
 async def course(req, user, path, q):
     db = await core.pool()
     async with db.acquire() as con:
-        if path == '/app/courses/ielts':
-            return {'roadmap': await roadmap(con,user)}
-        match = __import__('re').fullmatch(r'/app/courses/ielts/lessons/([^/]+)', path)
+        match = __import__('re').fullmatch(r'/app/assignments/lessons/([^/]+)', path)
         if not match:
             raise HTTPException(404, 'not_found')
         lesson_id = identifier(match[1])

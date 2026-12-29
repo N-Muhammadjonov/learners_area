@@ -139,7 +139,7 @@ async def category(con,kind,like,user_id,role):
         WHERE {pub('t')} AND t.title ILIKE $1 AND
           (({product})='general_section' OR (p.test_id IS NOT NULL AND ({product})<>'unclassified') OR t.program_ordinal IS NOT NULL)
         ORDER BY t.title,t.id LIMIT 5''',like)
-        return [hit('listening',r['title'],None,f"/app/listening/mcq/day/{r['day']}" if r['day'] else f"/app/listening/general/{r['id']}" if r['product']=='general_section' else f"/app/listening/tests/{r['id']}") for r in rows]
+        return [hit('listening',r['title'],None,f"/app/listening/mcq/day/{r['day']}" if r['day'] else f"/app/listening/tests/{r['id']}" if r['product']=='general_section' else f"/app/listening/tests/{r['id']}") for r in rows]
     if kind==3:
         rows=await con.fetch('''SELECT l.term,l.definition_en FROM user_vocabulary v JOIN lexemes l ON l.id=v.lexeme_id
         WHERE v.user_id=$1 AND (l.term ILIKE $2 OR l.translation_uz ILIKE $2) ORDER BY l.term,v.id LIMIT 5''',user_id,like)
@@ -148,7 +148,7 @@ async def category(con,kind,like,user_id,role):
         rows=await con.fetch(f'''SELECT l.id,l.title,l.learning_area FROM lessons l
         WHERE {DELETED.format(alias='l')} AND {published_lesson_access('l','$2','$3')} AND l.title ILIKE $1
         ORDER BY l.title,l.id LIMIT 5''',like,user_id,role)
-        return [hit('lesson',r['title'],r['learning_area'],f"/app/{r['learning_area']}/lessons/{r['id']}" if r['learning_area'] in ('reading','listening','grammar') else f"/app/courses/ielts/lessons/{r['id']}") for r in rows]
+        return [hit('lesson',r['title'],r['learning_area'],f"/app/{r['learning_area']}/lessons/{r['id']}" if r['learning_area'] in ('reading','listening','grammar') else f"/app/assignments/lessons/{r['id']}") for r in rows]
     if kind==5:
         rows=await con.fetch(f"SELECT t.id,t.title FROM grammar_topics t WHERE t.publication_state='published' AND {DELETED.format(alias='t')} AND t.title ILIKE $1 ORDER BY t.title,t.id LIMIT 5",like)
         return [hit('grammar',r['title'],None,f"/app/grammar/{r['id']}") for r in rows]

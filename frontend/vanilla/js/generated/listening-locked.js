@@ -6,5 +6,5 @@ export function ListeningSequenceLocked({ dict, mcq = false }) {
             "\uD83D\uDD12 ",
             t.locked),
         h("p", null, mcq ? dict.listening.mcqProgram.lockedHint : t.lockedHint),
-        h(Link, { className: "btn-secondary", href: mcq ? '/app/listening/mcq' : '/app/listening/academic' }, mcq ? dict.listening.mcqProgram.title : t.title));
+        h(Link, { className: "btn-secondary", href: mcq ? '/app/listening/mcq' : '/app/listening/tests' }, mcq ? dict.listening.mcqProgram.title : t.title));
 }

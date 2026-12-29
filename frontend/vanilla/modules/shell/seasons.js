@@ -13,11 +13,11 @@ let version=0;
 // individual articles, recording sessions and unrecognised routes stay clean.
 const catalogues=new Set([
  'dashboard','branch','payments','progress','profile','notifications','settings','assignments','mocks','live-classes',
- 'reports','support','coach','reading/question-types',
+ 'reports','support','coach',
  'study-plan','study-plan/leaderboard','study-plan/rewards','leaderboard','management','owner',
- 'admin','teacher','guardian','courses/ielts','video-lessons','speaking','speaking/lessons',
+ 'admin','teacher','guardian','video-lessons','speaking','speaking/lessons',
  'speaking/history','writing/history','listening','listening/lessons','listening/tests',
- 'listening/academic','listening/general','listening/mcq','listening/history','reading',
+ 'listening/mcq','listening/history','reading',
  'reading/lessons','reading/academic','reading/general','reading/articles','reading/history',
  'reading/retention','grammar/lessons','vocabulary/games'
 ]);

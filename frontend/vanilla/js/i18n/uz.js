@@ -254,10 +254,6 @@ export default {
                 "title": "General Reading",
                 "hint": "1-, 2-, 3-matn yoki to'liq to'plam bilan o'rganing."
             },
-            "question-types": {
-                "title": "Savol turlari",
-                "hint": "Savol turiga mos haqiqiy matnlarni toping."
-            },
             "retention": {
                 "title": "Retention",
                 "hint": "O'qiganingizni eslab qolishni mashq qiling."

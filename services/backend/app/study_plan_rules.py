@@ -30,6 +30,17 @@ def speaking_topic_source_key(part: str, topic: str) -> str:
     return f"speaking-topic:{part}:{md5(topic.encode('utf-8'), usedforsecurity=False).hexdigest()}"
 
 
+def saved_practice_href(href: str) -> str:
+    """Translate persisted task links without registering retired browser pages."""
+    path = href.partition("?")[0]
+    for old, active in (("/app/listening/general", "/app/listening/tests"),
+                        ("/app/listening/academic", "/app/listening/tests"),
+                        ("/app/courses/ielts/lessons", "/app/assignments/lessons")):
+        if path == old or path.startswith(old + "/"):
+            return active + href[len(old):]
+    return saved_speaking_practice_href(href)
+
+
 def saved_speaking_practice_href(href: str) -> str:
     """Route a saved single-question task to its original prompt in solo practice."""
     path = href.split("?", 1)[0]

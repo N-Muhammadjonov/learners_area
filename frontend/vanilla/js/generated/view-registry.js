@@ -28,27 +28,6 @@ export default [
     "fn": "GrammarLibraryResults"
   },
   {
-    "name": "listening-academic",
-    "path": "/app/listening/academic",
-    "fields": [
-      "cards",
-      "total"
-    ],
-    "source": "src/app/app/(shell)/listening/academic/page.tsx",
-    "fn": "AcademicCatalogueRegion"
-  },
-  {
-    "name": "listening-general",
-    "path": "/app/listening/general",
-    "fields": [
-      "cards",
-      "hasMore",
-      "total"
-    ],
-    "source": "src/app/app/(shell)/listening/general/page.tsx",
-    "fn": "GeneralCatalogueRegion"
-  },
-  {
     "name": "listening-mcq",
     "path": "/app/listening/mcq",
     "fields": [

@@ -2235,6 +2235,11 @@
     "name": "shared_plan"
   },
   {
+    "method": "GET",
+    "path": "/api/study-time/today",
+    "name": "today_time"
+  },
+  {
     "method": "POST",
     "path": "/api/study-time",
     "name": "post"
@@ -2733,6 +2738,11 @@
     "method": "PUT",
     "path": "/api/workspace/season",
     "name": "change_season"
+  },
+  {
+    "method": "GET",
+    "path": "/api/learning/history-summary",
+    "name": "history_summary"
   },
   {
     "method": "GET",

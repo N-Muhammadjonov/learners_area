@@ -8,9 +8,9 @@ for(const theme of ['day','night'])for(const focus of ['on','off'])test(`${theme
 });
 const policy=(path,previous)=>returnPolicy(new URL(path,'https://fixture.invalid'),{previous});
 test('return policy keeps Main on visible learning tabs and gives staff/Speaking details a hierarchical Back',()=>{
- for(const path of ['/app/listening/academic','/app/reading/general','/app/writing?tab=typing','/app/grammar/lessons/example','/app/vocabulary?tab=dictionary'])assert.deepEqual(policy(path),{mode:'main',href:'/app'});
+ for(const path of ['/app/listening/tests','/app/reading/general','/app/writing?tab=typing','/app/grammar/lessons/example','/app/vocabulary?tab=dictionary'])assert.deepEqual(policy(path),{mode:'main',href:'/app'});
  for(const [path,parent]of [['/app/admin/statistics','/app/management'],['/app/admin/people/example','/app/admin/people'],['/app/admin/reading/retention/staged','/app/admin/reading/retention'],['/app/owner','/app/management'],['/app/speaking/ai','/app/speaking'],['/app/speaking/practice?part=part2&topic=work','/app/speaking/practice?part=part2'],['/app/speaking/practice?part=part2','/app/speaking/practice']])assert.deepEqual(policy(path),{mode:'back',href:parent},path);
- assert.deepEqual(policy('/app/courses/ielts'),{mode:'main',href:'/app'});assert.deepEqual(policy('/app/support','/app/management'),{mode:'back',href:'/app/management'});
+ assert.deepEqual(policy('/app/assignments'),{mode:'main',href:'/app'});assert.deepEqual(policy('/app/support','/app/management'),{mode:'back',href:'/app/management'});
 });
 test('header offers an accessible responsive Back on staff and Speaking pages and delegates Back',()=>{
  const h=setup({path:'/app/admin/statistics'}),calls=[];try{const head=document.createElement('header');h.ctx.root.append(head);const chrome=campusHeader(head,{...h.ctx,back:path=>calls.push(path)});chrome.update(h.ctx.url);const back=h.q('[data-campus-back-link]');assert.equal(back.textContent,'←Back');assert(!back.hasAttribute('data-back-to-campus'));

@@ -7,7 +7,7 @@ import {uuid} from '../../js/adapters/listening-v7.js';
 import {readingAcademicCatalogueDTO,readingAcademicSetDTO} from '../../js/adapters/reading-v44.js';
 import {RegionFailureNotice,Button} from '../shared/presentation.js';
 import {EmptyState} from '../../js/generated/ui.js';
-import {missing} from '../listening/catalogue-v9.js';
+import {missing} from '../listening/missing.js';
 import {failure} from '../../js/request-errors.js';
 /** Original src/app/app/(shell)/reading/academic/page.tsx: the Academic catalogue, one card per set. */
 export function mountAcademicCatalogue(context){

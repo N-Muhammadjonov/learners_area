@@ -28,7 +28,7 @@ export function sectionIdentity(url,dict){
   return key?{module,key,title:dict.writingWorkspace.tabs[key],index:path==='/app/writing'}:null;
  }
  if(module==='grammar'&&path==='/app/grammar'){const key=tab==='speaking'?'speaking':'writing';return {module,key,title:key==='speaking'?dict.grammar.forSpeaking:dict.grammar.forWriting,index:true};}
- const normalized=path==='/app/listening/academic'?'/app/listening/tests':path;
+ const normalized=path;
  const links=sectionLinks(module,dict),link=links.find(item=>normalized===item.href||normalized.startsWith(item.href+'/'));
  return link?{module,key:link.key,title:module==='listening'&&link.key==='mcq'?'🎯 '+link.label:link.label,index:normalized===link.href}:null;
 }

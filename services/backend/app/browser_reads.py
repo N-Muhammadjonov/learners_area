@@ -38,7 +38,7 @@ async def read_view(req, user, path, search, region):
     if path in ('/app/grammar',) or re.fullmatch(r'/app/grammar/[^/]+', path):
         from .browser_curriculum import grammar
         return await grammar(req, user, path, q)
-    if path.startswith('/app/courses/'):
+    if path.startswith('/app/assignments/lessons/'):
         from .browser_curriculum import course
         return await course(req, user, path, q)
     if path in ('/app', '/app/dashboard', '/app/progress', '/app/mocks', '/app/coach', '/app/assignments', '/app/reports', '/app/live-classes') or re.fullmatch(r'/app/live-classes/[^/]+', path):

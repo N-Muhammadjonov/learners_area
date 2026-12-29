@@ -239,7 +239,6 @@ const en = {
             lessons: { title: "Lessons", hint: "Reading lessons and your private notes." },
             academic: { title: "Academic Reading", hint: "One assessment over three authored passages." },
             general: { title: "General Reading", hint: "Learn with Passage 1, 2, 3 or the full set." },
-            "question-types": { title: "Question Types", hint: "Find real passages by their question type." },
             retention: { title: "Retention", hint: "Practise remembering what you read." },
         },
     },

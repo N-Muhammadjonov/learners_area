@@ -1,6 +1,5 @@
 import { APP_HOME } from "../private-modules.js";
 const ROUTE_PREFIXES = [
-    ["/app/courses/ielts", "course-roadmap"],
     ["/app/coach", "coach"],
     ["/app/notifications", "notifications"],
     ["/app/live-classes", "live-classes"],

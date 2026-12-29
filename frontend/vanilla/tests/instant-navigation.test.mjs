@@ -70,7 +70,7 @@ test('eight passive routes survive 59 seconds, evict the least recent view, and 
  const h=setup({role:'student'}),scope=createPrivateScope();scope.setScope('A');let time=0;
  // The enlarged budget is still supported, but it is not the shipped default: it was
  // A/B measured and regressed warm navigation, so the device profile stays smaller.
- const pool=createRouteReuse({scope,clock:()=>time,limit:8,maxNodes:16000,ttl:60000}),paths=['/app/dashboard','/app/progress','/app/reading/lessons','/app/reading/academic','/app/reading/general','/app/listening/lessons','/app/listening/academic','/app/grammar/lessons'];
+ const pool=createRouteReuse({scope,clock:()=>time,limit:8,maxNodes:16000,ttl:60000}),paths=['/app/dashboard','/app/progress','/app/reading/lessons','/app/reading/academic','/app/reading/general','/app/listening/lessons','/app/listening/tests','/app/grammar/lessons'];
  const entry=path=>{const staging=document.createElement('div');staging.innerHTML='<section><button>Catalogue</button></section>';return {context:{url:new URL(path,'https://fixture.invalid'),session:{},route:{protected:true}},nodes:[...staging.children],staging,controller:new AbortController(),...pool.stamp()};};
  try{
   const views=paths.map(path=>entry(path));paths.forEach((path,i)=>assert(pool.put(path,views[i])));assert.equal(pool.size,8);
@@ -90,7 +90,7 @@ test('the enlarged DOM budget accepts a 9001-node catalogue but still bounds tot
  const entry=(path,count)=>{const staging=document.createElement('div');staging.innerHTML='<section>'+('<i></i>'.repeat(count))+'</section>';return {context:{url:new URL(path,'https://fixture.invalid'),session:{},route:{protected:true}},nodes:[...staging.children],staging,controller:new AbortController(),...pool.stamp()};};
  try{
   const large=entry('/app/reading/academic',9000);assert(pool.put('large',large));assert.equal(pool.nodeCount,9001);
-  assert(pool.put('next',entry('/app/listening/academic',8000)));assert(large.controller.signal.aborted);assert.equal(pool.size,1);assert.equal(pool.nodeCount,8001);
+  assert(pool.put('next',entry('/app/listening/tests',8000)));assert(large.controller.signal.aborted);assert.equal(pool.size,1);assert.equal(pool.nodeCount,8001);
   assert.equal(pool.put('oversize',entry('/app/grammar/lessons',16000)),false);assert.equal(pool.nodeCount,8001);
   // The shipped desktop budget refuses a 9001-node catalogue instead of retaining it.
   const shipped=createRouteReuse({scope});

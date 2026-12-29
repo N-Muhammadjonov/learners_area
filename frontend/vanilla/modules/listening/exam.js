@@ -260,7 +260,7 @@ export function listeningExam(context,input,composition={}){
      ...(typeof writer.hash==='string'?{expectedDraftHash:writer.hash}:{})},signal});
    if(signal.aborted)return true;
    submitted=true;clearListeningAttemptLocalState(p.attemptId);
-   await context.navigate(p.sectionMode?`/app/listening/general/${p.testId}`:`/app/listening/tests/${p.testId}/2`);
+   await context.navigate(p.sectionMode?`/app/listening/tests/${p.testId}`:`/app/listening/tests/${p.testId}/2`);
    return true;
   }catch(e){
    if(signal.aborted)return false;

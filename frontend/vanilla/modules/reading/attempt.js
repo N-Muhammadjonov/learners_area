@@ -5,7 +5,7 @@ import {readingAttemptDTO} from '../../js/adapters/reading-v44.js';
 import {publicReadingConstraint,readingQuestionType} from '../../js/generated/reading-lib/question-model.js';
 import {questionTypeLabel} from '../../js/generated/reading-lib/reading-labels.js';
 import {RegionFailureNotice} from '../shared/presentation.js';
-import {missing} from '../listening/catalogue-v9.js';
+import {missing} from '../listening/missing.js';
 import {mountExam} from './exam.js';
 import {cdReview as mountAnalysis} from './cd-review.js';
 /** Original src/app/app/(focus)/reading/attempts/[id]/page.tsx. An open attempt is the exam; a finished one is the

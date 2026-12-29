@@ -48,7 +48,7 @@ SELECT * FROM events
 """
 
 STUDENT_LINKS = {
-    'group_joined': '/app/courses/ielts',
+    'group_joined': '/app/assignments',
     'attendance': '/app/progress',
     'reading_completed': '/app/reading/attempts/{id}',
     'listening_completed': '/app/listening/attempts/{id}',

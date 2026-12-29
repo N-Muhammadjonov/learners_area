@@ -72,10 +72,9 @@ export function mount(ctx) {
   }
   async function load(){const current=++ticket;if(signal.aborted||pending)return;pending=true;loading();
     try{
-      // Source uses academicListeningCards for both /listening/tests and /listening/academic.
       // Reuse the established Arena projection and validate its exact DTO.
       const page=url.searchParams.get('page');
-      const data=catalogueModel(await viewData('/app/listening/academic'+(page?'?page='+encodeURIComponent(page):''),signal));
+      const data=catalogueModel(await viewData('/app/listening/tests'+(page?'?page='+encodeURIComponent(page):''),signal));
       if(signal.aborted||ticket!==current)return;
       render(data);
       // Catalogue navigation does not download complete private recordings.

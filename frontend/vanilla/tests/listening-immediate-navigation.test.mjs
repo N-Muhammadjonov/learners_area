@@ -43,9 +43,9 @@ test('Review navigation stays gated until a matching focus acknowledgement',asyn
   assert.equal(sent.at(-1).navigationFocused,true);
  }finally{dom.window.close();}
 });
-test('Academic, General, Full Test and Review dispatch use the correct registered paths',async()=>{
+test('Listening Tests, History and Review dispatch use the correct registered paths',async()=>{
  const {default:routes}=await import('../js/routes.js');
- for(const path of ['/app/listening/academic','/app/listening/general','/app/listening/tests','/app/listening/tests/:id','/app/listening/tests/:id/:activity','/app/listening/attempts/:id','/app/listening/history']){
+ for(const path of ['/app/listening/tests','/app/listening/tests/:id','/app/listening/tests/:id/:activity','/app/listening/attempts/:id','/app/listening/history']){
   const route=routes.find(r=>r.pattern===path);assert(route?.protected, 'Protected Listening route missing: '+path);
  }
 });

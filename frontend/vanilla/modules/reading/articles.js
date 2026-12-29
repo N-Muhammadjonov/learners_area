@@ -3,7 +3,7 @@ import {el} from '../../js/dom.js';
 import {rewardBadge} from '../shared/coin-reward.js';
 import {api} from '../../js/api-client.js';
 import {privateScope} from '../../js/private-scope.js';
-import {missing} from '../listening/catalogue-v9.js';
+import {missing} from '../listening/missing.js';
 // Keep licensed content behind the authenticated, private static route in both builds.
 const {articles}=await import(new URL('./articles-data.js',import.meta.url).href);
 

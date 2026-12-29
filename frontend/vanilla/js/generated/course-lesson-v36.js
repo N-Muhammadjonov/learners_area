@@ -3,7 +3,7 @@ import {h,fragment} from '../native.js';import {Card} from './ui.js';import {Sta
 export function render({ dict, lesson, unitTitle, state, notes, completedAt, openable, video, videoNotice, OwnerMaterialBlocks, LessonWorkspace }) {
     return (h("div", { className: "mx-auto flex max-w-3xl flex-col gap-4" },
         h("div", null,
-            h(BackLink, { fallbackHref: "/app/courses/ielts", label: dict.courseRoadmap.back, "data-lesson-back": true }),
+            h(BackLink, { fallbackHref: "/app/assignments", label: dict.common.back, "data-lesson-back": true }),
             h("div", { className: "mt-2 flex flex-wrap items-center justify-between gap-2" },
                 h("h1", { className: "font-display text-2xl text-ink-900" }, lesson.title),
                 h("span", { "data-lesson-state": state },

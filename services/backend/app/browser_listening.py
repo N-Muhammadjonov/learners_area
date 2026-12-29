@@ -209,32 +209,29 @@ async def read(req, user, path, q):
                     'startedAt':r['started_at'].isoformat() if r['started_at'] else None,
                     'submittedAt':r['submitted_at'].isoformat() if r['submitted_at'] else None,
                     'score':r['score'] if r['status']=='completed' else None,'totalQuestions':r['total_questions'] if r['status']=='completed' else None},'test':{'title':r['title']}} for r in rows]}
-        if path in ('/app/listening/academic','/app/listening/tests','/app/listening/general'):
-            return await catalogue(con,user,'general_section' if path.endswith('/general') else 'academic_full_test',q)
+        if path == '/app/listening/tests':
+            return await catalogue(con,user,'academic_full_test',q)
         if path == '/app/listening/mcq': return await days(con,user,q)
         if re.fullmatch('/app/listening/mcq/day/[0-9]+',path): return {'day':await days(con,user,q,int(path.rsplit('/',1)[1]))}
         if path.startswith('/app/listening/attempts/'):
             from .browser_listening_exercise import attempt_view
             parts = path.split('/')
             return await attempt_view(con,user,identifier(parts[4]),len(parts)>5 and parts[5]=='revision')
-        if re.fullmatch(r'/app/listening/(tests|academic|general)/[^/]+(?:/[^/]+)?',path):
+        if re.fullmatch(r'/app/listening/tests/[^/]+(?:/[^/]+)?',path):
             parts = path.split('/'); id = identifier(parts[4]); segment = parts[5] if len(parts)>5 else None
             t,p = await content(con,user,id)
             from .browser_listening_exercise import exercise, section_view
-            if parts[3]=='general':
-                if t['product']!='general_section': raise HTTPException(404,'not_found')
+            if t['product']=='general_section':
+                if segment: raise HTTPException(404,'not_found')
                 return await section_view(con,user,t,p)
             original = runtime_source(str(id),t['source_id']) or p.get('authoredRuntime')
             if original:
                 if segment == '1' and runtime_source(str(id), t['source_id']):
                     return {'kind':'exam-start','title':t['title']}
-                return {'kind':'original','testId':str(id)} if parts[3]=='academic' else {'kind':'authored'}
+                return {'kind':'authored'}
             if segment: return await exercise(con,user,t,p,segment)
             activities,exam = await facts(con,user['id'],id,p)
             minutes = math.floor(p['audio']['durationSec']/60+.5) if p.get('audio',{}).get('durationSec') else None
-            if parts[3]=='academic':
-                if t['product']!='academic_full_test': raise HTTPException(404,'not_found')
-                return {'kind':'academic','test':{'testId':str(id),'title':t['title'],'parts':len(p.get('sections',[])),'questions':len(p.get('questions',[])),'minutes':minutes,'draft':not is_live(t),'transcriptAvailable':any(s.get('transcript','').strip() for s in p.get('sections',[])),'activities':activities,'progress':{'completed':sum(a['complete'] for a in activities),'total':len(activities),'exam':{'score':exam['score'],'total':exam['total_questions']} if exam else None}}}
             return {'kind':'hub','test':{'title':t['title'],'publicationState':'published' if is_live(t) else 'draft'},'meta':{'parts':len(p.get('sections',[])),'questions':len(p.get('questions',[])),'min':minutes or 0},'cards':[{'path':a['path'],'activity':int(a['path']) if a['path'].isdigit() else None,'name':a['id'],'tag':a['practice'] or 'study','complete':a['complete'],'latest':a['latest']} for a in activities]}
         if path == '/app/listening': return {}
     raise HTTPException(404,'not_found')

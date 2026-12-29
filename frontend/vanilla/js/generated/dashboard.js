@@ -68,7 +68,7 @@ export function render(scope) {
                     dict.dashboard.fullRoadmap,
                     " \u2192")),
             openLessons.length === 0 ? (h("p", { className: "mt-1 text-sm text-ink-500", "data-open-lessons-empty": true }, dict.dashboard.nothingOpenYet)) : (h("ul", { className: "mt-2 flex flex-col divide-y divide-ink-100" }, openLessons.map((lesson) => (h("li", { key: lesson.id, className: "py-2", "data-open-lesson": lesson.id },
-                h(Link, { href: `/app/courses/ielts/lessons/${lesson.id}`, className: "flex items-center justify-between gap-3" },
+                h(Link, { href: `/app/assignments/lessons/${lesson.id}`, className: "flex items-center justify-between gap-3" },
                     h("span", { className: "min-w-0" },
                         h("span", { className: "block text-sm text-ink-900" }, lesson.title),
                         h("span", { className: "block text-xs text-ink-300" },

@@ -27,16 +27,13 @@
     "/app/admin/listening/import",
     "/app/grammar/lessons/author",
     "/app/reading/lessons/author",
-    "/app/reading/question-types",
     "/app/admin/writing-prompts",
     "/app/speaking/live-partner",
     "/app/admin/reading/import",
     "/app/teacher/live-classes",
     "/app/admin/video-lessons",
-    "/app/listening/academic",
     "/app/owner/integrations",
     "/reset-password/confirm",
-    "/app/listening/general",
     "/app/listening/history",
     "/app/listening/lessons",
     "/app/reading/retention",
@@ -66,7 +63,6 @@
     "/app/admin/grammar",
     "/app/admin/reading",
     "/app/admin/writing",
-    "/app/courses/ielts",
     "/app/listening/mcq",
     "/app/notifications",
     "/app/video-lessons",
@@ -105,11 +101,9 @@
     "/",
     "/app/reading/retention/results/[^/]+",
     "/app/listening/attempts/[^/]+/revision",
-    "/app/courses/ielts/lessons/[^/]+",
+    "/app/assignments/lessons/[^/]+",
     "/app/writing/language-stealing/[^/]+",
-    "/app/listening/general/[^/]+",
     "/app/listening/lessons/[^/]+",
-    "/app/listening/academic/[^/]+",
     "/app/listening/tests/[^/]+/study",
     "/app/grammar/lessons/[^/]+",
     "/app/reading/lessons/[^/]+",
@@ -167,16 +161,6 @@
     {
       "source": "/dashboard/:path*",
       "destination": "/app/dashboard/:path*",
-      "permanent": false
-    },
-    {
-      "source": "/courses",
-      "destination": "/app/courses",
-      "permanent": false
-    },
-    {
-      "source": "/courses/:path*",
-      "destination": "/app/courses/:path*",
       "permanent": false
     },
     {
@@ -388,10 +372,6 @@
       "source": "/app/teacher/support",
       "destination": "/app/support",
       "permanent": false
-    },
-    {
-      "source": "/app/courses",
-      "destination": "/app/courses/ielts"
     }
   ]
 }

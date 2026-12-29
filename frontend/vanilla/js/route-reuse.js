@@ -1,6 +1,6 @@
 import {privateScope} from './private-scope.js';
 /** Only settled, passive views may survive navigation. Never retain exams or players. */
-const PASSIVE=new Set(['/app/dashboard','/app/progress','/app/reading/lessons','/app/reading/academic','/app/reading/general','/app/listening/lessons','/app/listening/academic','/app/listening/tests','/app/listening/general','/app/listening/mcq','/app/grammar/lessons','/app/video-lessons']);
+const PASSIVE=new Set(['/app/dashboard','/app/progress','/app/reading/lessons','/app/reading/academic','/app/reading/general','/app/listening/lessons','/app/listening/tests','/app/listening/mcq','/app/grammar/lessons','/app/video-lessons']);
 const ACTIVE='audio,video,iframe,canvas,dialog[open],[data-retention-session-region],[data-reading-full-focus],[data-async-loading],[aria-busy="true"],.animate-pulse,[role="status"],[role="alert"],input:not([type="search"]),textarea,[contenteditable="true"]';
 /** Retention budget by device capability. The eligibility rules stay identical;
  * only how many settled passive views are kept, for how long, and how many DOM

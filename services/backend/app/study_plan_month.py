@@ -9,7 +9,7 @@ from .study_plan_diagnostic import SKILLS
 
 MONTH_DAYS = 30
 PRACTICE_LINKS = {
-    "listening": "/app/listening/general",
+    "listening": "/app/listening/tests",
     "reading": "/app/reading/general",
     "writing": "/app/writing?tab=exam",
     "grammar": "/app/grammar",
