@@ -120,7 +120,7 @@
 }
 .la-daily-quote figcaption{
  margin:7px 0 0;padding-left:25px;position:relative;color:var(--daily-gold);
- font:650 clamp(12px,.89vw,14px)/1.45 'Sora',system-ui,sans-serif;letter-spacing:.025em
+ font:650 clamp(12px,.89vw,14px)/1.45 var(--font-heading,LA-Sora),system-ui,sans-serif;letter-spacing:.025em
 }
 .la-daily-quote figcaption::before{
  content:'';position:absolute;left:0;top:.7em;width:17px;height:1px;background:currentColor
