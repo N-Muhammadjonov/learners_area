@@ -256,7 +256,6 @@ const uz = {
         tabsLabel: "Reading bo'limlari",
         tabAcademic: "Academic Reading",
         tabPractice: "General Reading",
-        tabTypes: "Savol turlari",
         tabRetention: "Retention",
         library: "Kutubxona",
         libraryHint: "Passa'ni mavzu, qism yoki savol turi bo'yicha tanlang.",
@@ -286,11 +285,6 @@ const uz = {
         actionRetry: "Qayta ishlash",
         questionsShort: "{n} savol",
         scoreShort: "Natija: {score}/{total}",
-        typesTitle: "Savol turlari bo'yicha mashq",
-        typesHint: "Bir turdagi savollarni ketma-ket mashq qilish uchun turni tanlang.",
-        typesCount: "{n} ta savol",
-        typesPractice: "Shu turdagi passa'larni ko'rish",
-        typesEmpty: "Hozircha savol turlari bo'yicha ma'lumot yo'q.",
         retentionTitle: "Retention — o'qib eslab qolish",
         retentionBody: "Bir matnni 2 daqiqa o'qing, keyin eslab qolganingizni 5 daqiqada yozing va 100 ballik xotira natijasini oling.",
         retentionAction: "Retention rejimini boshlash",
@@ -947,16 +941,12 @@ const uz = {
         openLink: "Havolani ochish",
     },
     listening: {
-        /**
-         * Listening → Academic Listening: markazning e'lon qilingan kanonik katalogi va
-         * har bir test uchun faoliyat markazi. Matnlar ikki sahifada umumiy.
-         */
         academic: {
             locked: "Qulflangan",
             lockedHint: "Bu testni ochish uchun oldingi testning barcha mashqlarini tugating.",
             title: "Listening Tests",
-            subtitle: "Markazning e'lon qilingan Listening Tests testlari. Testni ochib, u haqiqatan qo'llab-quvvatlaydigan faoliyatlarni ko'ring.",
-            emptyTitle: "Hozircha birorta Listening Tests testi chop etilmagan.",
+            subtitle: "Markazning e'lon qilingan Listening testlari. Testni ochib, u haqiqatan qo'llab-quvvatlaydigan faoliyatlarni ko'ring.",
+            emptyTitle: "Hozircha birorta Listening testi chop etilmagan.",
             emptyHint: "Markaz kanonik Listening testini tayyorlab, e'lon qilmaguncha bu sahifada hech narsa ko'rinmaydi — bu yerda namunaviy testlar yo'q.",
             catalogueCount: "{n} ta e'lon qilingan test",
             openTest: "Testni ochish",
@@ -1009,35 +999,13 @@ const uz = {
             latestScore: "Oxirgi: {score} / {total}",
             open: "Ochish",
         },
-        /**
-         * Listening → General Listening: alohida BO'LIMLAR. Bitta bo'lim to'g'ridan-to'g'ri
-         * Listening urinish interfeysida ochiladi — bu yerda faoliyat markazi ham, to'rt qismli
-         * imtihon ham, alohida faoliyat kartalari ham yo'q (mahsulot dizayni shunday).
-         */
         general: {
-            title: "General Listening",
-            subtitle: "Bir vaqtda bitta e'lon qilingan bo'lim. Bo'limni oching va bitta mashg'ulotda javob bering — audio, savollar, izohlar, belgilash va lug'at.",
-            emptyTitle: "Hozircha birorta General Listening bo'limi chop etilmagan.",
-            emptyHint: "Markaz alohida Listening bo'limini yozib, chop etmaguncha bu yerda hech narsa ko'rinmaydi — bu sahifada namuna bo'limlar yo'q.",
-            catalogueCount: "{n} ta chop etilgan bo'lim",
-            sectionLabel: "{n}-bo'lim",
-            minutes: "daq",
-            questions: "{n} savol",
-            openSection: "▶ Bo'limni ochish",
-            continueSection: "▶ Davom etish",
-            notStarted: "Boshlanmagan",
-            inProgress: "Davom etmoqda",
-            lastResult: "Oxirgi natija: {score} / {total}",
-            previousPage: "Oldingi bo'limlar",
-            nextPage: "Keyingi bo'limlar",
-            pageLabel: "{page}-sahifa",
-            paginationLabel: "General Listening sahifalari",
             questionInstruction: "Savolga javob bering",
             highlight: "Belgilash",
             clearHighlight: "Belgini olib tashlash",
             retake: "Bu bo'limni qaytadan topshirish",
             reviewSection: "Bu bo'limni ko'rib chiqish",
-            backToCatalogue: "General Listening ro'yxatiga qaytish",
+            backToCatalogue: "Listening Tests ro‘yxatiga qaytish",
         },
         /** Listening markazi — to'rt yo'nalish va ular aralashtirilmasligi haqidagi izoh. */
         hub: {

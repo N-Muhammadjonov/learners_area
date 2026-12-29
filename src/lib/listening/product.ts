@@ -7,7 +7,7 @@ import type { ListeningPackage } from "./package";
  * The owner separated three products that used to be mixed together:
  *
  *   • an **Academic Listening full test** — a real IELTS-style full test, offered at
- *     `/app/listening/academic/<testId>` with its activity hub;
+ *     `/app/listening/tests/<testId>` with its activity hub;
  *   • a **General Listening section** — one standalone recording with its own questions,
  *     opened directly as ONE listening exercise, never behind an activity hub;
  *   • a **dedicated practice package** — MCQ training (`mcq`) or question-type practice

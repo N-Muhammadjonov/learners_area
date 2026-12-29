@@ -231,7 +231,7 @@ const uz: Dictionary = {
       lessons: { title: "Darslar", hint: "Reading darslari va shaxsiy qaydlaringiz." },
       academic: { title: "Academic Reading", hint: "Uchta matndan iborat yagona sinov." },
       general: { title: "General Reading", hint: "1-, 2-, 3-matn yoki to'liq to'plam bilan o'rganing." },
-      "question-types": { title: "Savol turlari", hint: "Savol turiga mos haqiqiy matnlarni toping." },
+      articles: { title: "Articles", hint: "" },
       retention: { title: "Retention", hint: "O'qiganingizni eslab qolishni mashq qiling." },
     },
   },
@@ -247,7 +247,6 @@ const uz: Dictionary = {
     tabsLabel: "Reading bo'limlari",
     tabAcademic: "Academic Reading",
     tabPractice: "General Reading",
-    tabTypes: "Savol turlari",
     tabRetention: "Retention",
     library: "Kutubxona",
     libraryHint: "Passa'ni mavzu, qism yoki savol turi bo'yicha tanlang.",
@@ -277,11 +276,6 @@ const uz: Dictionary = {
     actionRetry: "Qayta ishlash",
     questionsShort: "{n} savol",
     scoreShort: "Natija: {score}/{total}",
-    typesTitle: "Savol turlari bo'yicha mashq",
-    typesHint: "Bir turdagi savollarni ketma-ket mashq qilish uchun turni tanlang.",
-    typesCount: "{n} ta savol",
-    typesPractice: "Shu turdagi passa'larni ko'rish",
-    typesEmpty: "Hozircha savol turlari bo'yicha ma'lumot yo'q.",
     retentionTitle: "Retention — o'qib eslab qolish",
     retentionBody: "Bir matnni 2 daqiqa o'qing, keyin eslab qolganingizni 3 daqiqada yozing va 100 ballik xotira natijasini oling.",
     retentionAction: "Retention rejimini boshlash",
@@ -936,14 +930,10 @@ const uz: Dictionary = {
     openLink: "Havolani ochish",
   },
   listening: {
-    /**
-     * Listening → Academic Listening: markazning e'lon qilingan kanonik katalogi va
-     * har bir test uchun faoliyat markazi. Matnlar ikki sahifada umumiy.
-     */
     academic: {
-      title: "Academic Listening",
-      subtitle: "Markazning e'lon qilingan Academic Listening testlari. Testni ochib, u haqiqatan qo'llab-quvvatlaydigan faoliyatlarni ko'ring.",
-      emptyTitle: "Hozircha birorta Academic Listening testi chop etilmagan.",
+      title: "Listening Tests",
+      subtitle: "Markazning e'lon qilingan Listening testlari. Testni ochib, u haqiqatan qo'llab-quvvatlaydigan faoliyatlarni ko'ring.",
+      emptyTitle: "Hozircha birorta Listening testi chop etilmagan.",
       emptyHint: "Markaz kanonik Listening testini tayyorlab, e'lon qilmaguncha bu sahifada hech narsa ko'rinmaydi — bu yerda namunaviy testlar yo'q.",
       catalogueCount: "{n} ta e'lon qilingan test",
       openTest: "Testni ochish",
@@ -953,13 +943,13 @@ const uz: Dictionary = {
       activitiesLabel: "{done} / {total} faoliyat bajarildi",
       noProgress: "Boshlanmagan",
       examResult: "Oxirgi imtihon: {score} / {total}",
-      hubBack: "Barcha Academic Listening testlari",
+      hubBack: "Barcha Listening testlari",
       hubSubtitle: "Quyidan faoliyatni tanlang. Bu yerda faqat shu test haqiqatan qo'llab-quvvatlaydiganlari ko'rinadi.",
       progressLabel: "Bajarilgan faoliyatlar: {done} / {total}",
       examScore: "Imtihon natijasi: {score} / {total}",
       draftNotice: "Bu test qoralama: uni faqat xodimlar ko'radi, o'quvchilar hozircha ocholmaydi.",
       notFoundTitle: "Bu test mavjud emas.",
-      notFoundHint: "U e'lon qilinmagan yoki olib tashlangan bo'lishi mumkin. Academic Listening katalogiga qayting.",
+      notFoundHint: "U e'lon qilinmagan yoki olib tashlangan bo'lishi mumkin. Listening Tests katalogiga qayting.",
       transcriptYes: "To'liq transkript mavjud",
       transcriptNo: "Bu yozuv uchun transkript yo'q",
       activity: {
@@ -991,41 +981,19 @@ const uz: Dictionary = {
       previousPage: "Oldingi testlar",
       nextPage: "Keyingi testlar",
       pageLabel: "{page}-sahifa",
-      paginationLabel: "Academic Listening sahifalari",
+      paginationLabel: "Listening Tests sahifalari",
       complete: "Bajarildi",
       latestScore: "Oxirgi: {score} / {total}",
       open: "Ochish",
     },
 
-    /**
-     * Listening → General Listening: alohida BO'LIMLAR. Bitta bo'lim to'g'ridan-to'g'ri
-     * Listening urinish interfeysida ochiladi — bu yerda faoliyat markazi ham, to'rt qismli
-     * imtihon ham, alohida faoliyat kartalari ham yo'q (mahsulot dizayni shunday).
-     */
     general: {
-      title: "General Listening",
-      subtitle: "Bir vaqtda bitta e'lon qilingan bo'lim. Bo'limni oching va bitta mashg'ulotda javob bering — audio, savollar, izohlar, belgilash va lug'at.",
-      emptyTitle: "Hozircha birorta General Listening bo'limi chop etilmagan.",
-      emptyHint: "Markaz alohida Listening bo'limini yozib, chop etmaguncha bu yerda hech narsa ko'rinmaydi — bu sahifada namuna bo'limlar yo'q.",
-      catalogueCount: "{n} ta chop etilgan bo'lim",
-      sectionLabel: "{n}-bo'lim",
-      minutes: "daq",
-      questions: "{n} savol",
-      openSection: "▶ Bo'limni ochish",
-      continueSection: "▶ Davom etish",
-      notStarted: "Boshlanmagan",
-      inProgress: "Davom etmoqda",
-      lastResult: "Oxirgi natija: {score} / {total}",
-      previousPage: "Oldingi bo'limlar",
-      nextPage: "Keyingi bo'limlar",
-      pageLabel: "{page}-sahifa",
-      paginationLabel: "General Listening sahifalari",
       questionInstruction: "Savolga javob bering",
       highlight: "Belgilash",
       clearHighlight: "Belgini olib tashlash",
     retake: "Bu bo'limni qaytadan topshirish",
     reviewSection: "Bu bo'limni ko'rib chiqish",
-    backToCatalogue: "General Listening ro'yxatiga qaytish",
+    backToCatalogue: "Listening Tests ro‘yxatiga qaytish",
     },
 
     /** Listening markazi — to'rt yo'nalish va ular aralashtirilmasligi haqidagi izoh. */
@@ -3297,7 +3265,7 @@ const uz: Dictionary = {
     library: {
       collections: "Listening to'plamlari",
       essential: "▶ Asosiy yozuvlar",
-      academic: "🎧 Academic Listening",
+      academic: "🎧 Listening Tests",
       general: "🎙️ General Listening",
       question_types: "📚 Savol turlari",
       mcq: "🔑 MCQ Mastery",

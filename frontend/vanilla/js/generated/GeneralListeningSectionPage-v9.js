@@ -3,7 +3,7 @@ export function render(scope) {
     const { dict, view, SectionListeningActivity, SectionRetakeButton } = scope;
     const t = dict.listening.general;
     return (h("div", { className: "mx-auto flex max-w-3xl flex-col gap-4", "data-listening-section-page": view.testId, "data-listening-section-mode": view.kind },
-        h(BackLink, { fallbackHref: "/app/listening/tests", label: t.title, "data-listening-section-back": true }),
+        h(BackLink, { fallbackHref: "/app/listening/tests", label: dict.listening.academic.title, "data-listening-section-back": true }),
         view.kind === "exercise" ? (
         /* The ONE activity: audio, questions, navigation, notes, highlight, vocabulary, submit. */
         h(SectionListeningActivity, { dict: dict, attemptId: view.attemptId, testId: view.testId, title: view.title, lexicalAssistance: view.lexicalAssistance, audioUrl: view.audioUrl, mapDiagram: view.mapDiagram, imageUrl: view.imageUrl, duration: view.duration, initial: view.initial, audioPosition: view.audioPosition, audioStartedAt: view.audioStartedAt, questions: view.questions })) : (h("div", { className: "flex flex-col gap-4", "data-listening-section-result": true },

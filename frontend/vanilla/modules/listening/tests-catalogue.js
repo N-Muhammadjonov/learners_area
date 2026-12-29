@@ -1,9 +1,5 @@
 import {actionLabel} from '../../js/components/action-label.js';
-/** V63: Original Next.js /app/listening/tests/page.tsx.
- * Academic full-test catalogue uses exactly the same source service as the Academic listing,
- * but keeps the /tests/:id destination rather than substituting /academic/:id.
- * The existing Arena read adapter is proposed: no fake test or learner state on failure.
- */
+/** Published full tests use the canonical Listening test player. */
 import {answerProgress} from '../shared/progress.js';
 import {el} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
