@@ -22,6 +22,18 @@ async function compareState(theme,width,preference){
   serviceWorkers:'block'});
  try{
   await context.addCookies([{name:'la_locale',value:'uz',url:origin},{name:'la_theme',value:theme,url:origin}]);
+  // Observe short-lived phases from initial mount, rather than relying on the
+  // automation process to catch the author's brief typing window in real time.
+  await context.addInitScript(()=>{
+   const seen=window.__quoteObservation={phases:[],wordLengths:[],authorLengths:[]};
+   new MutationObserver(()=>{
+    const card=document.querySelector('[data-daily-quote]');if(!card)return;
+    const phase=card.dataset.reveal;if(phase&&!seen.phases.includes(phase))seen.phases.push(phase);
+    for(const [selector,visited] of [['blockquote .daily-written',seen.wordLengths],['figcaption .daily-written',seen.authorLengths]]){
+     const length=card.querySelector(selector)?.textContent.length;if(length!=null&&!visited.includes(length))visited.push(length);
+    }
+   }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-reveal'],characterData:true});
+  });
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url()),p=url.pathname;
    if(url.origin!==origin)return route.abort();
@@ -53,15 +65,27 @@ async function compareState(theme,width,preference){
   assert.equal(await hero.locator('h1').textContent(),'Xush kelibsiz, Nurmuhammad');
   assert.equal(await hero.locator('.la-dashboard-hero-actions a').count(),2);
   const img=hero.locator('.la-dashboard-companion img');
-  await img.evaluate(node=>node.decode());
+  // Infinite animated images may keep decode() pending in headless Chromium.
+  // Verify a loaded real image and the selected source instead of timing out on
+  // the decoder promise, then compare rendered frames below.
+  await page.waitForFunction(()=>{const node=document.querySelector('.la-dashboard-companion img');return node?.complete&&node.naturalWidth>0;});
   const initial=await quote.textContent();
   if(preference==='no-preference'){
-   await page.waitForFunction(()=>document.querySelector('[data-reveal=words] .daily-written')?.textContent.length>0);
-   await page.waitForSelector('[data-reveal=author]');
+   await page.waitForFunction(()=>window.__quoteObservation?.wordLengths.some(n=>n>0));
    assert.match(await img.evaluate(i=>i.currentSrc),/idle-motion\.(avif|webp)/);
   }
-  await page.waitForSelector('[data-reveal=done]');
+  await page.waitForSelector('[data-reveal=done]',{timeout:45000});
   assert.equal(await quote.textContent(),initial);
+  if(preference==='no-preference'){
+   const observation=await page.evaluate(()=>window.__quoteObservation);
+   assert.deepEqual(observation.phases,['words','author','done']);
+   assert.ok(observation.wordLengths.filter(n=>n>0).length>1&&observation.authorLengths.filter(n=>n>0).length>1,JSON.stringify(observation));
+   await page.locator('#root[data-riwi-entry-pending]').waitFor({state:'detached'});
+   const first=await img.screenshot();
+   await page.waitForTimeout(560);
+   const second=await img.screenshot();
+   assert.notDeepEqual(first,second,'RIWI must display changing animation frames, not a still');
+  }else assert.match(await img.evaluate(i=>i.currentSrc),/\/idle\.webp$/);
   await page.reload();
   await quote.waitFor({state:'attached'});
   assert.equal(await quote.getAttribute('data-reveal'),'done');
@@ -101,6 +125,19 @@ async function compareState(theme,width,preference){
    if(process.env.QUOTE_SHOTS)await hero.screenshot({path:path.join(process.env.QUOTE_SHOTS,'quote'+size+'.png')});
    assert.equal(result.count,60);
    assert.deepEqual(result.failures,[]);
+  }
+  if(preference==='no-preference'){
+   // The existing real-router regression failed after hovering in a narrow
+   // desktop viewport; test the actual scaled button, not just resting bounds.
+   for(const size of [320,390,430,650]){
+    await page.setViewportSize({width:size,height:900});
+    for(const action of await hero.locator('.la-dashboard-hero-actions a').all()){
+     await action.hover();await page.waitForTimeout(280);
+     const fit=await action.evaluate(a=>{const row=a.parentElement;return row.scrollWidth<=row.clientWidth+1&&a.scrollWidth<=a.clientWidth+2;});
+     assert.equal(fit,true,'dashboard action overflow at '+size);
+    }
+    console.log('dashboard hovered actions',size,'fit');
+   }
   }
  }finally{await context.close();}
 }

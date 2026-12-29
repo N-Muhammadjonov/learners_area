@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 import {ID,setup} from './staff-final30/harness.mjs';
 import {quotes,quoteFor,quoteCard,mountQuote} from '../modules/dashboard-quotes.js';
 
@@ -125,4 +129,13 @@ test('when storage is unavailable, the fallback only skips typing for the same a
   assert.equal(render(200).dataset.reveal,'done');
   assert.equal(render(201).dataset.reveal,'words');
  }finally{h.dispose();}
+});
+
+
+const executablePath=[process.env.CHROMIUM_EXECUTABLE,'/usr/bin/google-chrome','/usr/bin/chromium']
+ .find(bin=>bin&&existsSync(bin)&&(!bin.endsWith('/chromium')||existsSync('/usr/lib/chromium/chromium')));
+test('all 60 quotes and real RIWI movement fit the dashboard at desktop and mobile breakpoints',
+ {skip:!executablePath,timeout:300000},async()=>{
+ await promisify(execFile)(process.execPath,[fileURLToPath(new URL('./browser-dashboard-quotes.mjs',import.meta.url))],
+  {env:{...process.env,CHROMIUM_EXECUTABLE:executablePath},timeout:290000});
 });

@@ -30,15 +30,16 @@ export function examHistory(ctx,rows,skill){
 export function learningHistory(ctx,rows,{request,skill}={}){
  const {signal}=ctx,t=translate(ctx),packs=skill==='vocabulary',stats=insights(ctx,skill);
  const title=packs?t('To‘plamlar','Collections','Подборки'):t('Urinishlar','Attempts','Попытки');
+ const resultTitle=['writing','speaking'].includes(skill)?t('Taxminiy band','Estimated band','Оценочный балл'):t('Natija','Result','Результат');
  const dates=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tashkent',day:'2-digit',month:'2-digit',year:'numeric'});
  const controls=el('div',{class:'la-history-filters',role:'group','aria-label':t('Davr','Period','Период')});
  const count=el('span',{class:'meta-text','aria-live':'polite'});
  const body=el('div',{class:'la-history-list'});
  const paging=el('div',{class:'la-history-pages'});
- const host=el('section',{class:'la-history','data-learning-history':'','aria-label':title},
+ const host=el('section',{class:'la-history','data-learning-history':'','data-skill':skill,'aria-label':title},
   controls,stats.host,el('div',{class:'panel la-history-panel'},
    el('header',{},el('h2',{class:'card-title'},title),count),
-   el('div',{class:'la-history-line la-history-labels'},[packs?t('To‘plam','Collection','Подборка'):t('Mashq','Exercise','Задание'),packs?t('So‘nggi sana','Last used','Последний раз'):t('Sana','Date','Дата'),t('Natija','Result','Результат'),packs?t('Javoblar','Answers','Ответы'):t('Holat','Status','Статус')].map(s=>el('span',{},s))),
+   el('div',{class:'la-history-line la-history-labels'},[packs?t('To‘plam','Collection','Подборка'):t('Mashq','Exercise','Задание'),packs?t('So‘nggi sana','Last used','Последний раз'):t('Sana','Date','Дата'),resultTitle,packs?t('Javoblar','Answers','Ответы'):t('Holat','Status','Статус')].map(s=>el('span',{},s))),
    body,paging));
  let selected='all',page=1,requestLife;
  const buttons=new Map();

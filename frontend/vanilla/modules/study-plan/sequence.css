@@ -89,7 +89,8 @@
 .la-dashboard-top-grid>.la-dashboard-hero{min-width:0;height:100%;display:flex;flex-direction:column;align-items:flex-start}
 .la-dashboard-top-grid>.sequence-dashboard-card{height:100%;min-width:0}
 .la-dashboard-hero>div:first-child{min-width:0;width:100%}
-.la-dashboard-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+/* Reserve space for the existing hover scale without widening the action row. */
+.la-dashboard-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem;min-width:0;max-width:100%;box-sizing:border-box;padding-inline:3px}
 .la-dashboard-hero-actions>a{min-height:44px;white-space:normal;max-width:100%;text-align:center}
 .la-dashboard-companion-link{display:grid;place-items:center;flex:0 0 auto;width:120px;height:120px;border-radius:18px;margin-top:.6rem;align-self:flex-start}
 .la-dashboard-companion-link:focus-visible{outline:2px solid rgb(var(--workspace-accent-strong));outline-offset:3px}
@@ -138,7 +139,7 @@
  }
  .la-dashboard-hero h1,.la-daily-quote{grid-column:1/-1}
  .la-dashboard-hero .la-dashboard-companion{grid-area:2/2;position:static;transform:none;width:100%;max-width:148px;justify-self:end}
- .la-dashboard-hero .la-dashboard-hero-actions{grid-area:2/1;display:grid;justify-items:stretch;gap:9px;margin:0;max-width:220px}
+ .la-dashboard-hero .la-dashboard-hero-actions{grid-area:2/1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:9px;margin:0;width:100%;max-width:220px}
  .la-daily-quote{padding:12px 13px 12px 36px;margin:0;max-width:none}
  .la-daily-quote .daily-mark{left:8px;top:11px;font-size:40px}
  .la-daily-quote blockquote{font-size:17px}

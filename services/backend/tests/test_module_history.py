@@ -31,6 +31,18 @@ async def test_pack_summary_scope_and_timer(journey):
     assert stats['vocabulary'] == {'earned':1,'possible':2,'samples':2}
     assert stats['grammar']['earned'] == 1
     assert stats['writing']['samples'] == 0
+    focused=await request(client, learner, 'GET', path+'?period=week&skill=vocabulary')
+    assert focused['skill']=='vocabulary' and focused['unit']=='day'
+    assert focused['summary']==stats['vocabulary']
+    assert set(focused)=={'skill','summary','series','unit'}
+    assert focused['series'][0]['earned']==1 and focused['series'][0]['possible']==2
+    assert 'travel' not in str(focused) and 'never expose' not in str(focused)
+    other_focus=await request(client, other, 'GET', path+'?period=week&skill=vocabulary')
+    assert other_focus['summary']=={'earned':1,'possible':1,'samples':1}
+    assert other_focus['series'][0]['possible']==1
+    empty=await request(client, learner, 'GET', path+'?skill=writing')
+    assert empty['summary']=={'earned':0,'possible':0,'samples':0} and empty['series']==[]
+    await request(client, learner, 'GET', path+'?skill=invalid', 400)
     await request(client, learner, 'GET', path+'?period=invalid', 400)
     timer = await request(client, learner, 'GET', '/api/study-time/today')
     assert timer == {'studentId':str(learner['id']), 'seconds':0}
@@ -60,11 +72,26 @@ async def test_six_history_metrics_and_periods(journey):
     await db.execute("""INSERT INTO activity_events(user_id,type,payload)
         VALUES($1,'VOCAB_GAME_PRACTICED',jsonb_build_object('folder',$2::text,'verified',true,'correct',true)),
               ($1,'VOCAB_GAME_PRACTICED',jsonb_build_object('folder',$2::text,'verified',true,'correct',false)),
+              ($1,'VOCAB_GAME_PRACTICED','{"pack":"travel","verified":true,"correct":true,"term":"not a history row"}'),
               ($1,'GRAMMAR_PRACTICE_SUBMITTED','{"activity":"edit","verdict":"needs_correction"}')""",uid,str(folder))
     path='/api/learning/history-summary'
     report=(await request(client,me,'GET',path+'?period=month'))['skills']
-    for skill, earned, possible in [('reading',7,10),('listening',25,40),('writing',6.5,9),('speaking',8,9),('vocabulary',1,2),('grammar',0,1)]:
+    for skill, earned, possible in [('reading',7,10),('listening',25,40),('writing',6.5,9),('speaking',8,9),('vocabulary',2,3),('grammar',0,1)]:
         assert (report[skill]['earned'],report[skill]['possible']) == (earned,possible)
+        focused=await request(client,me,'GET',path+f'?period=month&skill={skill}')
+        assert focused['skill']==skill and focused['unit']=='day'
+        assert focused['summary']==report[skill]
+        assert set(focused)=={'skill','summary','series','unit'}
+        assert len(focused['series'])==1
+        assert {key:focused['series'][0][key] for key in ('earned','possible','samples')}==report[skill]
     assert (await request(client,me,'GET',path))['skills']['reading']==dict(earned=9,possible=15,samples=2)
+    full=await request(client,me,'GET',path+'?skill=reading')
+    assert full['unit']=='month' and full['summary']==dict(earned=9,possible=15,samples=2)
+    assert [(x['earned'],x['possible'],x['samples']) for x in full['series']]==[(2,5,1),(7,10,1)]
+    assert full['series'][0]['date']<full['series'][1]['date']
     groups=(await request(client,me,'GET','/api/learning/history/vocabulary'))['rows']
-    assert len(groups)==1 and groups[0]['title']=='class-list.xlsx' and groups[0]['count']==2
+    assert len(groups)==2 and {g['kind'] for g in groups}=={'folder','pack'}
+    assert next(g for g in groups if g['kind']=='folder')['title']=='class-list.xlsx'
+    assert next(g for g in groups if g['kind']=='folder')['count']==2
+    assert next(g for g in groups if g['kind']=='pack')['count']==1
+    assert 'not a history row' not in str(groups)

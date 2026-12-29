@@ -1,4 +1,5 @@
 import {learningHistory} from '../shared/learning-history.js';
+import {percentage} from '../shared/history-insights.js';
 import {writeDraft} from '../../js/draft-writes.js';
 import {el,button,card,navBack,link,viewRegion,post,state,safeArray,txt,label,words,uuid,missing,errMessage} from './shared.js';
 import {resourceBlocks} from '../live-classes/resources.js';
@@ -16,8 +17,10 @@ function renderHistory(ctx,host,data){
  if(!rows.length)head.push(card(el('p',{},ctx.dict.dashboard.noAttemptsYet),link('/app/writing',ctx.dict.dashboard.startWriting,'btn-primary')));
  const attempts=rows.map(x=>{
   const sub=x.submission??x,p=x.prompt??{},ev=x.evaluation;
+  const rate=percentage(ev?.overallEstimate,9);
   return {title:[p.taskType==='task1'?t.task1:t.task2,p.category].filter(Boolean).join(' · '),
-   date:sub.submittedAt??sub.updatedAt,result:(sub.wordCount??0)+' '+ctx.dict.common.words,
+   group:Number.isFinite(sub.wordCount)?sub.wordCount+' '+ctx.dict.common.words:null,
+   date:sub.submittedAt??sub.updatedAt,result:rate===null?'—':ev.overallEstimate.toFixed(1)+' / 9',rate,
    status:(t.status?.[sub.status]??sub.status)+(ev?' · '+ctx.dict.coach.checkedBy+' RIWI':''),
    href:'/app/writing/submissions/'+encodeURIComponent(sub.id)};
  });
