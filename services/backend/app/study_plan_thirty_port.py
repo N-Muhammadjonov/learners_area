@@ -1088,26 +1088,25 @@ async def _available(con, uid, owner):
             "targetBand": OWNER_TARGET_BAND} if owner else payload
 
 
-@router.get("")
-async def read_plan(req: Request) -> JSONResponse:
+async def _sequence_state(req: Request, *, preview: bool) -> JSONResponse:
     user, error = await plan_participant(req)
     if error is not None:
         return error
-    now = datetime.now(timezone.utc)
     pool = await core.pool()
-    async with pool.acquire() as con, con.transaction(isolation='repeatable_read', readonly=True):
-        return response(await _current(con, user["id"], now, owner=user["role"] == "owner", preview=True))
+    options = {"isolation": "repeatable_read", "readonly": True} if preview else {}
+    async with pool.acquire() as con, con.transaction(**options):
+        return response(await _current(con, user["id"], datetime.now(timezone.utc),
+                                       owner=user["role"] == "owner", preview=preview))
+
+
+@router.get("")
+async def read_plan(req: Request) -> JSONResponse:
+    return await _sequence_state(req, preview=True)
 
 
 @router.post("/sync")
 async def sync_plan(req: Request) -> JSONResponse:
-    user, error = await plan_participant(req)
-    if error is not None:
-        return error
-    pool = await core.pool()
-    async with pool.acquire() as con, con.transaction():
-        return response(await _current(con, user["id"], datetime.now(timezone.utc),
-                                       owner=user["role"] == "owner"))
+    return await _sequence_state(req, preview=False)
 
 
 @router.post("/start")
