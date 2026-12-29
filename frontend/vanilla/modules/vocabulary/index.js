@@ -40,7 +40,7 @@ export function mount(ctx){const {root,url,dict,navigate,signal}=ctx;const path=
      if(current.getAttribute('aria-expanded')!=='true')current.click();
      const live=heading();
      live?.focus({preventScroll:true});
-     live?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});
+     live?.scrollIntoView?.({behavior:'instant',block:'nearest'});
      return;
     }
     // A search spans the learner's whole library. Never append an off-page
