@@ -41,7 +41,9 @@ test('the fresh-install path reaches the tuition finance and academy schemas', a
   const report = await applyTestMigrations(db, root, { mode: 'fresh' });
   assert.equal(report.mode, 'fresh');
   assert.ok(report.applied > 90, `expected the schema chain to run, applied ${report.applied}`);
-  assert.ok(report.deferred.length > 0, 'content migrations should be reported as deferred');
+  assert.deepEqual(report.deferred.map(row=>row.file),migrationContract(root).contentMigrations);
+  assert.equal(report.applied+report.deferred.length,report.total);
+  console.log('Fresh install deferred content',report.deferred.map(row=>row.file));
   // Deferral is reported, never silent.
   for (const entry of report.deferred) {
     assert.ok(entry.file && entry.reason, `deferred entry is not explained: ${JSON.stringify(entry)}`);
@@ -113,4 +115,35 @@ test('release migration inventory, original bytes and derived content contract a
     return tables.some(table=>sql.includes(table))&&!ddl.test(sql);
   });
   assert.deepEqual(contract.contentMigrations,derived,'content migration classification drift');
+});
+
+test('release inventory matches the full fresh and upgrade contracts and rejects history drift',async()=>{
+  const {releaseInventory,verifyHistory}=await import('../release-migrations.mjs');
+  const plan=releaseInventory(root);
+  const deferred=migrationContract(root).contentMigrations;
+  assert.equal(deferred.length,23);
+  assert.deepEqual(plan.backend.filter(row=>row.content).map(row=>row.name),deferred);
+  assert.equal(plan.backend.length,142);
+  assert.equal(plan.platform.length,7);
+  assert.equal(plan.academy.length,6);
+  assert.deepEqual(plan.legacy.unjournaled,['0086_study_plan_30_sequence.sql','0087_study_plan_duration.sql']);
+  const prefix=plan.backend.slice(0,3);
+  assert.equal(verifyHistory(plan.backend,prefix),3);
+  assert.throws(()=>verifyHistory(plan.backend,[prefix[1]]),/history/);
+  assert.throws(()=>verifyHistory(plan.backend,[{...prefix[0],sha256:'mismatch'}]),/history/);
+  assert.throws(()=>verifyHistory(plan.backend,[]),/history/);
+});
+
+test('retired Drizzle commands refuse writes before reading database settings',async()=>{
+  const {spawnSync}=await import('node:child_process');
+  const {readFileSync}=await import('node:fs');
+  const {scripts}=JSON.parse(readFileSync(join(root,'package.json'),'utf8'));
+  for(const command of ['db:migrate','db:push']){
+    assert.equal(scripts[command],'node scripts/release-migrations.mjs --legacy');
+  }
+  for(const args of [['scripts/release-migrations.mjs','--legacy'],['scripts/migrate-production.mjs','--apply','--yes']]){
+    const result=spawnSync(process.execPath,args,{cwd:root,env:{},encoding:'utf8'});
+    assert.equal(result.status,1);
+    assert.match(result.stderr,/retired.*db:check/i);
+  }
 });

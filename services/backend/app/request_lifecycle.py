@@ -5,6 +5,7 @@ import math
 import os
 import time
 import weakref
+from collections import deque
 from dataclasses import dataclass, field
 
 from starlette.responses import JSONResponse
@@ -56,7 +57,6 @@ def unavailable(reason='busy'):
 @dataclass
 class WorkerState:
     active: int = 0
-    ordinary_waiters: int = 0
     bulk: int = 0
     streams: int = 0
     media: int = 0
@@ -66,8 +66,22 @@ class WorkerState:
     work_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(2))
     hash_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(hash_concurrency()))
     io_slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(4))
-    ordinary_slot_released: asyncio.Event = field(default_factory=asyncio.Event)
+    queue: deque[asyncio.Future] = field(default_factory=deque)
     jobs: set = field(default_factory=set)
+
+    @property
+    def ordinary_waiters(self):
+        return len(self.queue)
+
+    def release_slot(self):
+        # Transfer the slot before yielding. Waking every waiter allowed a new
+        # arrival to claim it before any of the waiting tasks could run.
+        while self.queue and not self.draining:
+            waiter = self.queue.popleft()
+            if not waiter.done():
+                waiter.set_result(True)
+                return
+        self.active -= 1
 
 
 class WorkerControl:
@@ -130,8 +144,10 @@ class WorkerControl:
     async def drain(self, timeout=5, *, state=None):
         state = state or self.state()
         state.draining = True
-        state.ordinary_slot_released.set()
-        state.ordinary_slot_released = asyncio.Event()
+        while state.queue:
+            waiter = state.queue.popleft()
+            if not waiter.done():
+                waiter.set_result(False)
         if state.jobs:
             _, pending = await asyncio.wait(tuple(state.jobs), timeout=timeout)
             if pending:
@@ -158,16 +174,22 @@ class RequestBudget:
         self.probe_timeout = probe_timeout
 
     async def _wait_for_ordinary_slot(self, state):
-        state.ordinary_waiters += 1
+        waiter = asyncio.get_running_loop().create_future()
+        state.queue.append(waiter)
+        admitted = False
         try:
             async with asyncio.timeout(self.ordinary_wait):
-                while state.active >= self.ordinary and not state.draining:
-                    await state.ordinary_slot_released.wait()
+                admitted = await waiter and not state.draining
+                return admitted
         except TimeoutError:
             return False
         finally:
-            state.ordinary_waiters -= 1
-        return not state.draining
+            if waiter.cancelled():
+                if waiter in state.queue:
+                    state.queue.remove(waiter)
+            elif not admitted and waiter.done() and waiter.result():
+                # Cancellation or shutdown after transfer, before dispatch.
+                state.release_slot()
 
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http':
@@ -210,7 +232,8 @@ class RequestBudget:
         elif media:
             state.media += 1
         else:
-            state.active += 1
+            if not wait_for_slot:
+                state.active += 1
             state.bulk += int(bulk)
             state.exports += int(export)
         started = False
@@ -306,9 +329,6 @@ class RequestBudget:
             elif media:
                 state.media -= 1
             else:
-                state.active -= 1
+                state.release_slot()
                 state.bulk -= int(bulk)
                 state.exports -= int(export)
-                if state.ordinary_waiters:
-                    state.ordinary_slot_released.set()
-                    state.ordinary_slot_released = asyncio.Event()

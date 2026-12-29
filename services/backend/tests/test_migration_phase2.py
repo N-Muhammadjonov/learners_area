@@ -157,7 +157,9 @@ def test_vocabulary_search_ranking(monkeypatch):
     result=r.json()['results']
     assert [x['match'] for x in result]==['term_exact','word_prefix','definition','translation']
     assert all(x['nextReviewAt']=='2026-10-22T10:30:00.000Z' for x in result)
-    assert conn.calls[0][2]==(UID,)
+    assert conn.calls[0][2]==(UID,'pragmatic')
+    assert "v.user_id=$1" in conn.calls[0][1]
+    assert set(result[0]) == {'id','term','definitionEn','translationUz','mastery','srsStage','nextReviewAt','match'}
 
 
 def test_folders_get_user_scoped(monkeypatch):

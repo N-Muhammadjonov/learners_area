@@ -435,3 +435,64 @@ def test_oversize_json_returns_413_before_route_validation():
             assert (await client.post('/api/settings', json={'value': 'small'})).status_code == 200
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('cancel_first', [False, True])
+def test_returned_slot_is_reserved_for_oldest_live_waiter(cancel_first):
+    async def run():
+        control = WorkerControl()
+        state = control.state()
+        gate = asyncio.Event()
+        order = []
+
+        async def endpoint(scope, receive, send):
+            if scope['path'] == '/active':
+                await gate.wait()
+            else:
+                order.append(scope['path'])
+            await ok(scope, receive, send)
+
+        app = RequestBudget(endpoint, controller=control, ordinary=2, ordinary_wait=.5)
+
+        async def finish_then_arrive():
+            await request(app, '/active')
+            # A new arrival in the same event-loop turn must not jump the queue.
+            return await request(app, '/new')
+
+        first = asyncio.create_task(finish_then_arrive())
+        other = asyncio.create_task(request(app, '/active'))
+        await asyncio.sleep(0)
+        queued = asyncio.create_task(request(app, '/oldest'))
+        next_one = asyncio.create_task(request(app, '/next'))
+        await asyncio.sleep(0)
+        assert state.ordinary_waiters == 2
+        if cancel_first:
+            queued.cancel()
+        gate.set()
+        results = await asyncio.gather(first, other, queued, next_one, return_exceptions=True)
+        assert order == (['/next', '/new'] if cancel_first else ['/oldest', '/next', '/new'])
+        assert status(results[0]) == status(results[1]) == status(results[3]) == 200
+        assert state.active == state.ordinary_waiters == 0
+    asyncio.run(run())
+
+
+def test_cancel_after_slot_transfer_and_drain_do_not_leak_capacity():
+    async def run():
+        control = WorkerControl()
+        state = control.state()
+        app = RequestBudget(ok, controller=control, ordinary=1, ordinary_wait=.5)
+        for drain in (False, True):
+            state.active = 1
+            waiting = asyncio.create_task(request(app))
+            await asyncio.sleep(0)
+            assert state.ordinary_waiters == 1
+            state.release_slot()
+            if drain:
+                await control.drain(state=state)
+                assert status(await waiting) == 503
+            else:
+                waiting.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await waiting
+            assert state.active == state.ordinary_waiters == 0
+    asyncio.run(run())

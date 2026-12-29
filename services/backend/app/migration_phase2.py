@@ -9,6 +9,7 @@ import asyncio
 from .admin_validation import parse as parse_admin
 
 import math
+from heapq import nsmallest
 import re
 import unicodedata
 import uuid
@@ -317,33 +318,53 @@ def _search_rank(row, normal):
     return 0, ''
 
 
+async def _search_candidates(conn, user_id, normalized):
+    # Every match contains its longest ASCII run. A literal substring is safe
+    # for ASCII and the common apostrophe variants. Keep other Unicode rows
+    # for the NFKC oracle (e.g. fullwidth letters and locale-sensitive case).
+    # No pre-ranking LIMIT: an exact hit can be the last membership.
+    anchor = max(re.findall(r'[a-z0-9]+', normalized), key=len, default='')
+    return await conn.fetch("""
+        SELECT v.id,l.term,l.definition_en,l.translation_uz,
+               v.mastery,v.srs_stage,v.next_review_at
+          FROM user_vocabulary v JOIN lexemes l ON l.id=v.lexeme_id
+          CROSS JOIN LATERAL (
+            SELECT concat_ws(' ',l.term,l.definition_en,l.translation_uz) AS searchable
+          ) AS text_fields
+         WHERE v.user_id=$1 AND (
+            $2::text='' OR strpos(lower(searchable COLLATE "C"),$2)>0
+            OR octet_length(translate(searchable,'‘’ʻʼ′','')) <>
+               char_length(translate(searchable,'‘’ʻʼ′',''))
+         )
+    """, user_id, anchor)
+
+
+def _ranked_hits(rows, normalized):
+    def matches():
+        for row in rows:
+            score, match = _search_rank(row, normalized)
+            if score:
+                yield score, row['term'], match, row
+    return nsmallest(12, matches(), key=lambda x: (-x[0], _normalize_lexical(x[1]), x[1]))
+
+
 @router.get('/api/vocabulary/search')
 async def vocabulary_search(req: Request):
     user = await core.current_user(req, active=True)
     if not user: return core.auth_error()
     query = req.query_params.get('q', '')[:80]
     if not query.strip():return core.j({'ok':True,'results':[]})
+    normalized = _normalize_lexical(query)
     db = await core.pool()
     async with db.acquire() as conn:
-        rows = await conn.fetch('''SELECT v.id,l.term,l.definition_en,l.translation_uz,
-          v.mastery,v.srs_stage,v.next_review_at FROM user_vocabulary v
-          JOIN lexemes l ON l.id=v.lexeme_id WHERE v.user_id=$1''', user['id'])
-    normalized = _normalize_lexical(query)
-    results = []
-    for r in rows:
-        data = dict(r)
-        score, match = _search_rank(data, normalized)
-        if score:
-            results.append((score,data['term'],match,data))
-    # JS localeCompare on ties is ICU-based; common English and Uzbek strings
-    # compare identically when case/accent are normalized. Exotic ICU ties need DB QA.
-    results.sort(key=lambda x:(-x[0], _normalize_lexical(x[1]), x[1]))
+        rows = await _search_candidates(conn, user['id'], normalized)
+    results = _ranked_hits(rows, normalized)
     return core.j({'ok':True,'query':query,'results':[
       {'id':str(x[3]['id']),'term':x[3]['term'],'definitionEn':x[3]['definition_en'],
        'translationUz':x[3]['translation_uz'],'mastery':x[3]['mastery'],
        'srsStage':x[3]['srs_stage'],
        'nextReviewAt':row_to_dict({'next_review_at':x[3]['next_review_at']})['next_review_at'],
-       'match':x[2]} for x in results[:12]]})
+       'match':x[2]} for x in results]})
 
 
 @router.get('/api/vocabulary/folders')
