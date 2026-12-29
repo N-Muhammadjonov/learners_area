@@ -19,7 +19,6 @@
  */
 export const PRIVATE_MODULES = [
   { segment: "dashboard", destination: "/app/dashboard" },
-  { segment: "courses", destination: "/app/courses" },
   { segment: "writing", destination: "/app/writing" },
   { segment: "vocabulary", destination: "/app/vocabulary" },
   { segment: "listening", destination: "/app/listening" },

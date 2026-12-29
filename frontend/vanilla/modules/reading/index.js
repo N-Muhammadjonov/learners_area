@@ -40,15 +40,6 @@ export async function mount(context){
  if(path==='/app/reading/lessons')return (await import('./lessons.js')).mountLessons(ctx);
  if(/^\/app\/reading\/lessons\/[^/]+$/.test(path))return (await import('./lessons.js')).mountLesson(ctx);
      if(path==='/app/reading/history')return (await import('./history.js')).mountHistory(ctx);
-  if(path==='/app/reading/question-types'){
-   // Original question-types page: a legacy redirect into General Reading; unknown types are not found.
-   const {readingQuestionType}=await import('../../js/generated/reading-lib/question-model.js');
-   const {readingLegacyDestination}=await import('../../js/generated/reading-destinations.js');
-   const params=Object.fromEntries(url.searchParams);
-   if(params.type&&!readingQuestionType(params.type)){const {missing}=await import('../listening/catalogue-v9.js');ctx.root.append(missing(dict));return;}
-   void navigate(readingLegacyDestination({...params,tab:'types',type:params.type?readingQuestionType(params.type).id:undefined})??'/app/reading/general',{replace:true});
-   return;
-  }
   if(/^\/app\/reading\/retention\/results\/[^/]+$/.test(path))return (await import('./retention.js')).mountRetentionResult(ctx);
  if(path==='/app/reading/retention/session')return (await import('./retention.js')).mountRetentionSession(ctx);
  if(path==='/app/reading/retention')return (await import('./retention.js')).mountRetention(ctx);

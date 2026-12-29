@@ -5,9 +5,9 @@ import {setup,ID} from './staff-final30/harness.mjs';
 import {readCatalogue} from '../js/catalogue-cache.js';
 import {privateScope} from '../js/private-scope.js';
 
-test('Stage 1 preserves the browser route inventory',()=>{
- assert.equal(routes.length,146);
- assert.equal(routes.filter(route=>route.protected).length,138);
+test('Active browser routes stay protected after redundant catalogues retire',()=>{
+ assert.equal(routes.length,140);
+ assert.equal(routes.filter(route=>route.protected).length,132);
  assert.equal(new Set(routes.map(route=>route.pattern)).size,routes.length);
 });
 

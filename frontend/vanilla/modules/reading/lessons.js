@@ -7,7 +7,7 @@ import {render as body} from '../../js/generated/ListeningLessonBody-v10.js';
 import {lessonQuiz} from '../listening/lesson-quiz.js';
 import {lessonWorkspace} from '../courses/workspace.js';
 import {lessonNotes} from '../notes/lesson-notes.js';
-import {missing} from '../listening/catalogue-v9.js';
+import {missing} from '../listening/missing.js';
 import {RegionFailureNotice,BackLink} from '../shared/presentation.js';
 import {readingLessonText} from './lesson-text.js';
 

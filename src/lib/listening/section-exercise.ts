@@ -26,7 +26,7 @@ export type ListeningExamQuestion = {
  * ONE standalone General Listening section, resolved for a learner.
  *
  * This is the single server-side loader behind BOTH URLs that can show a section: the section's
- * own stable address (`/app/listening/general/<sectionId>`) and the internal attempt address
+ * own stable address (`/app/listening/tests/<sectionId>`) and the internal attempt address
  * (`/app/listening/attempts/<attemptId>`, which the learner reaches from their history and is
  * never linked from the catalogue). Two renderers reading one loader is what keeps the promise
  * that a section is ONE exercise in ONE place — the presentation cannot drift, because the

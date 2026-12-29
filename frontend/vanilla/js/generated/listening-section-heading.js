@@ -2,8 +2,6 @@
 import {h,fragment} from '../native.js';
 const SECTIONS = {
     "/app/listening/lessons": "lessons",
-    "/app/listening/academic": "academic",
-    "/app/listening/general": "general",
     "/app/listening/mcq": "mcq",
 };
 export function render({ titles, pathname }) {

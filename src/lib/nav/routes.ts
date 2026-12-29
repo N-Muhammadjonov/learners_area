@@ -36,14 +36,6 @@ const ENTRIES: Entry[] = [
   { prefix: "/app/reading/attempts", build: (d) => [{ label: d.nav.reading, href: "/app/reading" }, { label: d.reading.analysisTitle, href: "/app/reading" }] },
   { prefix: "/app/reading", exact: true, build: (d) => [{ label: d.nav.reading, href: "/app/reading" }] },
 
-  // Academic Listening: the catalogue, then one test's hub. The hub's last crumb names
-  // the catalogue, so a reader who arrived from a link always has a way back up.
-  { prefix: "/app/listening/academic/", build: (d) => [{ label: d.nav.listening, href: "/app/listening" }, { label: d.listening.academic.title, href: "/app/listening/academic" }] },
-  { prefix: "/app/listening/academic", build: (d) => [{ label: d.nav.listening, href: "/app/listening" }, { label: d.listening.academic.title, href: "/app/listening/academic" }] },
-  // General Listening is a catalogue of SECTIONS, one level deep: the section opens directly
-  // as an attempt, so the last crumb names the catalogue the learner came from.
-  { prefix: "/app/listening/general/", build: (d) => [{ label: d.nav.listening, href: "/app/listening" }, { label: d.listening.general.title, href: "/app/listening/general" }] },
-  { prefix: "/app/listening/general", build: (d) => [{ label: d.nav.listening, href: "/app/listening" }, { label: d.listening.general.title, href: "/app/listening/general" }] },
   { prefix: "/app/listening/history", build: (d) => [{ label: d.nav.listening, href: "/app/listening" }, { label: d.listening.historyTitle, href: "/app/listening/history" }] },
   { prefix: "/app/listening/attempts", build: (d) => [{ label: d.nav.listening, href: "/app/listening" }, { label: d.listening.analysisTitle, href: "/app/listening" }] },
   { prefix: "/app/listening", exact: true, build: (d) => [{ label: d.nav.listening, href: "/app/listening" }] },
@@ -68,7 +60,6 @@ const ENTRIES: Entry[] = [
   { prefix: "/app/video-lessons", exact: true, build: (d) => [{ label: d.nav.videoLessons, href: "/app/video-lessons" }] },
   { prefix: "/app/video-lessons/", build: (d) => [{ label: d.nav.videoLessons, href: "/app/video-lessons" }, { label: d.videoLesson.playbackNote, href: "/app/video-lessons" }] },
 
-  { prefix: "/app/courses", build: (d) => [{ label: d.nav.courseModules, href: "/app/courses/ielts" }, { label: d.nav.course, href: "/app/courses/ielts" }] },
 
   { prefix: "/app/assignments", exact: true, build: (d) => [{ label: d.nav.assignments, href: "/app/assignments" }] },
   { prefix: "/app/assignments/", build: (d) => [{ label: d.nav.assignments, href: "/app/assignments" }, { label: d.assignments.title, href: "/app/assignments" }] },

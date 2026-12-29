@@ -1,9 +1,5 @@
 import {actionLabel} from '../../js/components/action-label.js';
-/** V63: Original Next.js /app/listening/tests/page.tsx.
- * Academic full-test catalogue uses exactly the same source service as the Academic listing,
- * but keeps the /tests/:id destination rather than substituting /academic/:id.
- * The existing Arena read adapter is proposed: no fake test or learner state on failure.
- */
+/** Published full tests use the canonical Listening test player. */
 import {answerProgress} from '../shared/progress.js';
 import {el} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
@@ -72,10 +68,9 @@ export function mount(ctx) {
   }
   async function load(){const current=++ticket;if(signal.aborted||pending)return;pending=true;loading();
     try{
-      // Source uses academicListeningCards for both /listening/tests and /listening/academic.
       // Reuse the established Arena projection and validate its exact DTO.
       const page=url.searchParams.get('page');
-      const data=catalogueModel(await viewData('/app/listening/academic'+(page?'?page='+encodeURIComponent(page):''),signal));
+      const data=catalogueModel(await viewData('/app/listening/tests'+(page?'?page='+encodeURIComponent(page):''),signal));
       if(signal.aborted||ticket!==current)return;
       render(data);
       // Catalogue navigation does not download complete private recordings.

@@ -188,3 +188,40 @@ test('winter flakes start outside the active rail and follow width changes',asyn
   assert.equal(h.q('.la-weather').style.left,'193px');
  }finally{h.dispose();}
 });
+
+test('two daily time sources remain distinct and only the ring is capped',async()=>{
+ const {dailyMeter}=await import('../modules/study-plan/sequence-view.js');
+ const h=setup({role:'student',path:'/app'});
+ try{
+  const day={minutes:120,tasks:[{status:'completed',minutes:45},{status:'ready',minutes:75}]};
+  const timed=dailyMeter(h.ctx,day,2100);
+  assert.equal(timed.dataset.timeSource,'timer');
+  assert.equal(timed.querySelector('strong').textContent,'29%');
+  assert.match(timed.title,/35 \/ 120 min .*85 min/);
+  assert.equal(dailyMeter(h.ctx,day,0).querySelector('strong').textContent,'0%');
+  assert.equal(dailyMeter(h.ctx,day,7500).querySelector('strong').textContent,'100%');
+  assert.match(dailyMeter(h.ctx,day,7500).title,/125 \/ 120 min/);
+  assert.match(dailyMeter(h.ctx,day).title,/Planned .*45 \/ 120 min/);
+ }finally{h.dispose();}
+});
+
+test('all six skills keep the chosen period, ungraded work is distinct from a zero',async()=>{
+ const h=setup({role:'student',path:'/app/reading/history'});
+ try{
+  const keys=['listening','reading','writing','speaking','grammar','vocabulary'];
+  const skills=Object.fromEntries(keys.map(k=>[k,{earned:0,possible:0,samples:0}]));
+  skills.reading={earned:6,possible:8,samples:1};
+  skills.listening={earned:0,possible:5,samples:1};
+  let settle;
+  h.stub({'/api/learning/history-summary?period=all':()=>new Promise(resolve=>settle=resolve),
+   '/api/learning/history-summary?period=week':{skills}});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'reading'}));
+  h.click(h.q('[data-period=week]'));await tick();
+  settle({skills:{...skills,reading:{earned:1,possible:8,samples:1}}});await tick();
+  assert.equal(h.q('.la-history-dial strong').textContent,'75%');
+  assert.equal(h.qa('.la-history-skills a').length,6);
+  assert.equal(h.q('a[data-skill=listening] strong').textContent,'0%');
+  assert.equal(h.q('a[data-skill=speaking] strong').textContent,'—');
+  assert.equal(h.q('a[data-skill=vocabulary]').getAttribute('href'),'/app/vocabulary?tab=history&period=week');
+ }finally{h.dispose();}
+});

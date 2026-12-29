@@ -1,4 +1,4 @@
-import {listeningSection} from './section.js';import {missing} from './catalogue-v9.js';
+import {listeningSection} from './section.js';import {missing} from './missing.js';
 import {legacyListeningExam,listeningReview} from './legacy.js';import {listeningRevision} from './revision.js';
 import {testMcq} from './test-mcq.js';
 import {fullListeningActivity} from './full-activity.js';import {fullListeningStudy} from './study.js';import {mcqMastery} from './mcq.js';
@@ -30,7 +30,7 @@ export function mount(context){const {root,url,dict,signal}=context,parts=url.pa
   main.closest('[data-focus-workspace]')?.querySelector('[data-campus-back-link]')?.setAttribute('href',parent);
  }
  else if(data.kind==='exam-locked')host.replaceChildren(el('div',{class:'listening-workspace'},el('a',{class:'btn-secondary',href:'/app/listening/tests/'+id},'← Listening'),el('p',{role:'status'},dict.fullListeningHub.research.examLocked)));
- else if(data.kind==='redirect'&&typeof data.href==='string'&&new RegExp('^/app/listening/(?:tests/[0-9a-f-]+/2|general/[0-9a-f-]+)$','i').test(data.href))await context.navigate(data.href,{replace:true});
+ else if(data.kind==='redirect'&&typeof data.href==='string'&&new RegExp('^/app/listening/tests/[0-9a-f-]+(?:/2)?$','i').test(data.href))await context.navigate(data.href,{replace:true});
  else throw Error('Source mode not yet implemented');
  }catch(e){if(!signal.aborted&&e.status===404){host.replaceChildren(missing(dict));return;}if(!signal.aborted)host.replaceChildren(RegionFailureNotice({region:'listening',message:dict.common.error,retryLabel:dict.globalDictionary.retry,refresh:load}));}finally{pending=false;if(!signal.aborted)host.setAttribute('aria-busy','false');}}
  void load();}

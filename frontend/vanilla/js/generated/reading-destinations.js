@@ -1,5 +1,5 @@
 import policy from "../../js/generated/reading-legacy-map.json" with { type: "json" };
-/** Four learner sections. Question-type practice belongs to General Reading. */
+/** Five learner sections. Question-type practice belongs to General Reading. */
 export const READING_DESTINATIONS = ["lessons", "academic", "general", "articles", "retention"];
 /** Legacy Reading links open a live product and keep unrelated query parameters. */
 export function readingLegacyDestination(params) {

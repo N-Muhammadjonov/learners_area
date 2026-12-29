@@ -64,6 +64,21 @@ async def weekly(con,user,q):
     days=[{'date':r['day'].isoformat(),'seconds':int(r['seconds'])} for r in rows]
     return {'studentId':str(sid),'timezone':'Asia/Tashkent','week':start.isoformat(),'currentWeek':current.isoformat(),'days':days,'totalSeconds':sum(x['seconds'] for x in days)}
 
+@router.get('/api/study-time/today')
+async def today_time(req: Request):
+    user = await core.current_user(req, active=True)
+    if not user:
+        return core.auth_error()
+    if user['role'] != 'student':
+        raise HTTPException(403, 'forbidden')
+    db = await core.pool()
+    async with db.acquire() as con:
+        report = await weekly(con, user, {})
+    today = datetime.now(ZoneInfo('Asia/Tashkent')).date().isoformat()
+    seconds = next((row['seconds'] for row in report['days'] if row['date'] == today), None)
+    return core.j({'studentId': report['studentId'], 'seconds': seconds}, headers=core.PRIVATE)
+
+
 @router.post('/api/study-time')
 async def post(req:Request):
     user=await core.current_user(req,active=True)

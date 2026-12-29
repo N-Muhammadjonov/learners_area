@@ -7,6 +7,6 @@ for(const [name,resources]of Object.entries({saveData:{connection:{saveData:true
 });
 test('catalogue opening does not speculatively download every unlocked private recording',async()=>{
  const h=setup({path:'/app/listening/tests'}),old=globalThis.fetch;let mediaRequests=0;
- try{privateScope.setScope('phase2-synthetic');listeningAudio.clear();globalThis.location={origin:'https://fixture.invalid'};globalThis.fetch=async()=>{mediaRequests++;return new Response('{}',{status:503});};h.stub({'/api/frontend/view':{version:1,route:'/app/listening/academic',data:projection('/app/listening/tests')}});mount(h.ctx);await tick(5);assert(h.q('[data-listening-academic-grid]'));assert.equal(mediaRequests,0);
+ try{privateScope.setScope('phase2-synthetic');listeningAudio.clear();globalThis.location={origin:'https://fixture.invalid'};globalThis.fetch=async()=>{mediaRequests++;return new Response('{}',{status:503});};h.stub({'/api/frontend/view':{version:1,route:'/app/listening/tests',data:projection('/app/listening/tests')}});mount(h.ctx);await tick(5);assert(h.q('[data-listening-academic-grid]'));assert.equal(mediaRequests,0);
  }finally{listeningAudio.clear();privateScope.setScope(null);h.dispose();globalThis.fetch=old;delete globalThis.location;}
 });

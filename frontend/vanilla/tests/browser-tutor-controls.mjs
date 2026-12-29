@@ -23,7 +23,7 @@ async function fixture(theme,width){
   if(p==='/api/frontend/public')return reply(publicPolicy);
   if(p==='/api/frontend/session')return reply(fixtureSession('owner'));
   if(p==='/api/frontend/view'){
-   const key=url.searchParams.get('route');const params=new URL(key,origin).searchParams;let data=key.startsWith('/app/listening/academic')?listening:key.startsWith('/app/reading/general')?{...library,filter:{...library.filter,status:params.get('status')||''}}:viewFixture(key.split('?')[0]);
+   const key=url.searchParams.get('route');const params=new URL(key,origin).searchParams;let data=key.startsWith('/app/listening/tests')?listening:key.startsWith('/app/reading/general')?{...library,filter:{...library.filter,status:params.get('status')||''}}:viewFixture(key.split('?')[0]);
    return reply({version:1,route:key,data});
   }
   if(p==='/api/writing/typing/prepare')return reply({token:'fixture',text:{id:'fixture',words:['One','two','three','four','five']}});

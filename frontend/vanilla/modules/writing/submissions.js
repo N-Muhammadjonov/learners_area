@@ -4,7 +4,7 @@ import {el,button,card,navBack,link,viewRegion,post,state,safeArray,txt,label,wo
 import {resourceBlocks} from '../live-classes/resources.js';
 function practiceMaterials(ctx,p){const nodes=[],blocks=resourceBlocks(ctx,p.materials);if(blocks)nodes.push(blocks);if(p.practice?.title)nodes.push(el('section',{class:'card flex flex-col gap-3 p-5','data-writing-practice-guide':''},el('h2',{class:'font-display text-lg'},p.practice.title),el('ul',{class:'flex flex-col gap-2'},safeArray(p.practice.instructions).map(text=>el('li',{class:'whitespace-pre-line break-words'},text)))));return nodes;}
 /** Original history, prompt, submission editor and teacher feedback pages. */
-export function mount(ctx){const host=el('main',{'data-writing-native':'',class:'mx-auto max-w-3xl flex flex-col gap-4'});ctx.root.append(host);const parts=ctx.url.pathname.split('/'),mode=parts[3],id=parts[4];if(mode!=='history'&&!uuid(id)){host.append(missing(ctx));return;}
+export function mount(ctx){const host=el('main',{'data-writing-native':'',class:ctx.url.pathname==='/app/writing/history'?'mx-auto w-full min-w-0 max-w-6xl flex flex-col gap-4':'mx-auto max-w-3xl flex flex-col gap-4'});ctx.root.append(host);const parts=ctx.url.pathname.split('/'),mode=parts[3],id=parts[4];if(mode!=='history'&&!uuid(id)){host.append(missing(ctx));return;}
  viewRegion(ctx,host,'writing-'+mode,async data=>{
   if(mode==='history')return renderHistory(ctx,host,data);
   if(mode==='prompts')return renderPrompt(ctx,host,data,id);
@@ -21,7 +21,7 @@ function renderHistory(ctx,host,data){
    status:(t.status?.[sub.status]??sub.status)+(ev?' · '+ctx.dict.coach.checkedBy+' RIWI':''),
    href:'/app/writing/submissions/'+encodeURIComponent(sub.id)};
  });
- host.replaceChildren(...head,learningHistory(ctx,attempts));
+ host.replaceChildren(...head,learningHistory(ctx,attempts,{skill:'writing'}));
 }
 const fromPlan=ctx=>ctx.url.searchParams.get('fromPlan')==='1';
 const writingPracticeCopy=ctx=>ctx.locale==='uz'?{

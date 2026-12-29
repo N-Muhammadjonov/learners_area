@@ -2,7 +2,7 @@
 export function watchStudyTime({signal,session}){
  if(session?.user.role!=='student'||signal.aborted)return;
  const modules=new Set(['reading','listening','writing','speaking','vocabulary','grammar','video','mocks','courses']);
- const moduleFor=()=>{let part=location.pathname.split('/')[2];if(part==='video-lessons')part='video';return modules.has(part)&&!/(?:history|author|admin)(?:\/|$)/.test(location.pathname)?part:null;};
+ const moduleFor=()=>{let part=location.pathname.split('/')[2];if(location.pathname.startsWith('/app/assignments/lessons/'))part='courses';if(part==='video-lessons')part='video';return modules.has(part)&&!/(?:history|author|admin)(?:\/|$)/.test(location.pathname)?part:null;};
  let module=moduleFor(),id=null,sequence=0,busy=null,lastInput=0,wasActive=false,stopped=false,idleTimer;
  // A failed signal must not let every key press retry the same request.
  // The regular tick still recovers while an active student is watching media.

@@ -51,7 +51,7 @@ function transcriptForm(context,attemptId,refresh){
  host.append(label,input,hint,status,save);return host;
 }
 export function mount(context){
- const {root,dict,signal,url}=context,t=dict.speakingPractice,host=el('div',{class:'mx-auto flex max-w-3xl flex-col gap-4','data-route-usable':'speaking-history'});
+ const {root,dict,signal,url}=context,t=dict.speakingPractice,host=el('div',{class:'mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4','data-route-usable':'speaking-history'});
  root.append(host);let busy=false;
  async function load(){if(busy||signal.aborted)return;busy=true;
   for(const audio of host.querySelectorAll('audio'))audio.pause();
@@ -78,7 +78,7 @@ export function mount(context){
      date:attempt.submittedAt??attempt.startedAt??attempt.createdAt,result:attempt.recordingDurationMs?fmt(attempt.recordingDurationMs):'—',
      status:t.attemptStatus[attempt.status]??attempt.status,detail:card});
    }
-   list.append(learningHistory(context,rows));
+   list.append(learningHistory(context,rows,{skill:'speaking'}));
    host.lastElementChild.replaceWith(list);
   }catch{if(!signal.aborted)host.lastElementChild.replaceWith(RegionFailureNotice({region:'speaking-history',message:dict.errors.unknown,retryLabel:dict.errorPage.retry,refresh:load}));}
   finally{busy=false;}

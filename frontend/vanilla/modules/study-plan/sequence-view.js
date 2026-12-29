@@ -519,7 +519,7 @@ export function mountSequenceAssignments(ctx, root) {
         h('p',{class:'sequence-subtitle'},text(ctx,
           'Katalogda mos mock bo‘lmasa, bo‘limlarni alohida ishlang. Writing vazifasini quyidagi bosqich bo‘yicha bajaring.',
           'If the catalogue has no suitable mock, take the sections separately. Use the Writing stage below.'),' ',
-          h('a',{href:'/app/listening/academic',class:'underline'},'Listening'),' · ',
+          h('a',{href:'/app/listening/tests',class:'underline'},'Listening'),' · ',
           h('a',{href:'/app/reading/academic',class:'underline'},'Academic Reading')),
         h('ul',{class:'sequence-task-list'},sunday.tasks.map(task=>
           h('li',{class:'sequence-task sequence-sunday-task'},h('div',{class:'sequence-task-description'},
@@ -660,6 +660,32 @@ function dashboardMeter(ctx,data) {
       h('small',{},' / '+data.totalDays,h('span',{'aria-hidden':'true'},text(ctx,' kun',' days')))));
 }
 
+/** Active time is server-owned. Owner cycles do not collect a study timer.
+ * A clearly labelled allocation is also useful if the timer is unavailable. */
+export function dailyMeter(ctx,day,seconds) {
+  const tracked=Number.isFinite(seconds)&&seconds>=0;
+  const minutes=tracked?Math.floor(seconds/60):
+    day.tasks.reduce((n,t)=>n+(t.status==='completed'?t.minutes:0),0);
+  const max=day.minutes;
+  const pct=Math.min(100,Math.floor(minutes*100/max));
+  const ru=ctx.uiLocale==='ru';
+  const unit=ru?'мин':text(ctx,'daq','min');
+  const label=tracked?(ru?'Сегодня':text(ctx,'Bugun','Today')):
+    (ru?'По плану':text(ctx,'Reja bo‘yicha','Planned'));
+  const left=ru?'Осталось':text(ctx,'Qoldi','Left');
+  const summary=label+' · '+minutes+' / '+max+' '+unit+' · '+left+' '+Math.max(0,max-minutes)+' '+unit;
+  return h('div',{class:'sequence-time','data-time-source':tracked?'timer':'tasks',title:summary},
+    h('div',{class:'sequence-meter'},
+      h('progress',{class:'sr-only',max,value:Math.min(max,minutes),'aria-label':summary}),
+      h('svg',{viewBox:'0 0 124 124','aria-hidden':'true'},
+        h('circle',{cx:62,cy:62,r:52,fill:'none',stroke:'currentColor','stroke-width':10,opacity:.13}),
+        h('circle',{cx:62,cy:62,r:52,fill:'none',stroke:'var(--daily-time-ink)','stroke-width':10,
+          'stroke-linecap':pct?'round':'butt',pathLength:100,'stroke-dasharray':pct+' 100',transform:'rotate(-90 62 62)'})),
+      h('div',{},h('strong',{},pct+'%'),h('small',{},minutes+' '+unit))),
+    h('span',{class:'sequence-time-caption'},label+' · '+max+' '+unit));
+}
+
+
 function dashboardWeek(ctx,data) {
   const active=data.days[data.currentDay-1];
   const monday=new Date(active.date+'T00:00:00Z');
@@ -741,7 +767,18 @@ export function mountSequenceDashboard(ctx, root, dailyHost=null) {
           h('svg',{width:18,height:18,viewBox:'0 0 24 24','aria-hidden':'true'},
           h('path',{d:'M5 12h14m-6-6 6 6-6 6',stroke:'currentColor',fill:'none',
             'stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'})))),
-      dashboardMeter(ctx,data));
+      h('div',{class:'sequence-dials'},dashboardMeter(ctx,data)));
+    const day=data.days[data.currentDay-1];
+    const dials=panel.querySelector('.sequence-dials');
+    const time=dailyMeter(ctx,day);
+    dials.append(time);
+    if(ctx.session.user.role==='student'){
+      const ticket=generation;
+      api.request('/api/study-time/today',{signal:ctx.signal,fresh:true}).then(value=>{
+        if(ctx.signal.aborted||generation!==ticket||value?.studentId!==String(ctx.session.user.id))return;
+        if(Number.isFinite(value.seconds)&&value.seconds>=0)time.replaceWith(dailyMeter(ctx,day,value.seconds));
+      }).catch(()=>{/* Keep labelled plan time if the independent timer is offline. */});
+    }
     const week=dashboardWeek(ctx,data);
     if(week)panel.append(week);
     if(!dailyHost&&tasks)panel.append(tasks);

@@ -454,7 +454,7 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
             pools["listening_section"] = [
                 {"source_key": "listening:" + str(card["testId"]),
                  "title": "Listening section — " + str(card["title"]),
-                 "href": "/app/listening/general/" + str(card["testId"]),
+                 "href": "/app/listening/tests/" + str(card["testId"]),
                  "section_no": card.get("sectionNo")}
                 for card in listening.get("cards", []) if card.get("testId") and card.get("title")
                 and (card.get("questionCount") or 0) > 0 and 0 < (card.get("durationSec") or 0) <= 600

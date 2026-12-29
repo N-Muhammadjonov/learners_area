@@ -302,7 +302,7 @@ async def candidates(con, user: dict, now: datetime, zone: ZoneInfo, focus: list
     lesson = next((row for row in lessons if row["state"] in ("available", "assigned", "in_progress")), None)
     if lesson:
         result.append(Candidate("lesson:"+lesson["id"], "course", lesson["title"],
-            "/app/courses/ielts/lessons/"+lesson["id"], "foundation", 15, 60,
+            "/app/assignments/lessons/"+lesson["id"], "foundation", 15, 60,
             "in_progress" if lesson["state"] == "in_progress" else "planned"))
 
     slot = current_weekly_slot(now)

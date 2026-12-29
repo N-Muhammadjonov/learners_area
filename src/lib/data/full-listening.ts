@@ -249,9 +249,7 @@ export async function missedForAttempt(attemptId: string, testId: string, databa
 /**
  * WHAT IS TRUE ABOUT THIS LEARNER, for the activity registry.
  *
- * Both hubs (`/app/listening/tests/:id` and `/app/listening/academic/:id`) ask this one
- * function, so they can never disagree about whether there is a result to review or real
- * weakness to retry — and neither of them has to remember to pass it.
+ * The test hub uses these results for review and retry availability.
  */
 export async function listeningLearnerFacts(userId: string, testId: string, database: typeof db = db) {
   const progress = await fullListeningProgress(userId, testId, database);

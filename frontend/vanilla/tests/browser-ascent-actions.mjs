@@ -106,6 +106,15 @@ try{
      assert.ok(Math.abs(raised.y-box.y)<.5&&Math.abs(raised.width-box.width)<.5,selector);
     }
     await page.locator('#bar nav a[href="#plan"]').click();
+    // The sticky plan can accept a click partway through smooth scrolling.
+    // Let the scroll settle before testing the expanded row's hover geometry.
+    await page.waitForFunction(()=>{
+     const plan=document.querySelector('.how');
+     if(!plan||plan.inert||getComputedStyle(plan).opacity!=='1')return false;
+     const y=window.scrollY;
+     return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>
+      resolve(window.scrollY===y&&!plan.inert&&getComputedStyle(plan).visibility==='visible'))));
+    });
     const row=page.locator('#stepList button').nth(1);
     await row.click();
     await page.waitForTimeout(450);

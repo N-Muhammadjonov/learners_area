@@ -5,7 +5,6 @@ export type InteractionCategory = "local" | "navigation" | "data-view" | "mutati
 export type NavigationTarget = { href: string; routeKey: string };
 
 const ROUTE_PREFIXES: Array<[string, string]> = [
-  ["/app/courses/ielts", "course-roadmap"],
   ["/app/coach", "coach"],
   ["/app/notifications", "notifications"],
   ["/app/live-classes", "live-classes"],

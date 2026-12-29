@@ -14,7 +14,7 @@ import {readingHighlighted} from './lesson-text.js';
 import {createWorkspace} from './workspace.js';
 import {failure} from '../../js/request-errors.js';
 import {bindEvidence,evidenceRanges,inlineReview} from './inline-review.js';
-import {missing} from '../listening/catalogue-v9.js';
+import {missing} from '../listening/missing.js';
 import {RegionFailureNotice} from '../shared/presentation.js';
 /** Original (focus)/reading/general/[setId]/page.tsx + GeneralReadingSession.tsx (LEARNING mode). One passage per
  * session. Vocabulary help is on from the first second. Progress saves per passage (700 ms debounce, one request

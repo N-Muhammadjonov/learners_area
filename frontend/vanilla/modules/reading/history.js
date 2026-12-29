@@ -11,7 +11,7 @@ export function mountHistory(context){
   try{
    const raw=await viewData(url.pathname+url.search,signal);if(signal.aborted)return;
    const {rows}=readingHistoryDTO(raw);
-   host.replaceChildren(el('div',{class:'mx-auto flex max-w-3xl flex-col gap-4'},
+   host.replaceChildren(el('div',{class:'mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4'},
     BackLink({fallbackHref:'/app/reading',label:dict.common.back}),
     el('h1',{class:'font-display text-2xl text-ink-900'},dict.reading.historyTitle),
     rows.length===0?el('div',{class:'flex flex-col items-center gap-2 py-10 text-center'},el('p',{class:'font-display text-ink-900'},dict.dashboard.noAttemptsYet),el('a',{class:'btn-primary',href:'/app/reading'},dict.reading.pickPassage)):null,

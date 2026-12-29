@@ -707,6 +707,13 @@ def test_typing_minimum_queries_all_signed_runs_in_the_open_day():
         Connection(), uid, opened, now, "Asia/Tashkent")) == now
 
 
+def test_saved_tasks_open_existing_players_without_losing_the_exercise():
+    from app.study_plan_thirty_port import _practice_href
+    assert _practice_href("/app/listening/general/abc?part=2") == "/app/listening/tests/abc?part=2"
+    assert _practice_href("/app/courses/ielts/lessons/unit") == "/app/assignments/lessons/unit"
+    assert _practice_href("/app/reading/general/abc") == "/app/reading/general/abc"
+
+
 def test_assigned_speaking_links_preserve_exact_prompt_and_plan_accounting():
     from app.study_plan_rules import speaking_practice_href
     from app.study_plan_store import task_payload

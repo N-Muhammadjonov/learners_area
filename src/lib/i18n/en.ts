@@ -229,7 +229,7 @@ const en = {
       lessons: { title: "Lessons", hint: "Reading lessons and your private notes." },
       academic: { title: "Academic Reading", hint: "One assessment over three authored passages." },
       general: { title: "General Reading", hint: "Learn with Passage 1, 2, 3 or the full set." },
-      "question-types": { title: "Question Types", hint: "Find real passages by their question type." },
+      articles: { title: "Articles", hint: "" },
       retention: { title: "Retention", hint: "Practise remembering what you read." },
     },
   },
@@ -245,7 +245,6 @@ const en = {
     tabsLabel: "Reading sections",
     tabAcademic: "Academic Reading",
     tabPractice: "General Reading",
-    tabTypes: "Question Types",
     tabRetention: "Retention",
     library: "Library",
     libraryHint: "Pick a passage by topic, part or question type.",
@@ -275,11 +274,6 @@ const en = {
     actionRetry: "Try again",
     questionsShort: "{n} questions",
     scoreShort: "Score: {score}/{total}",
-    typesTitle: "Practice by question type",
-    typesHint: "Choose a type to practise that kind of question in a row.",
-    typesCount: "{n} questions",
-    typesPractice: "Show passages with this type",
-    typesEmpty: "No question-type data yet.",
     retentionTitle: "Retention — read and remember",
     retentionBody: "Read one text for 2 minutes, then write what you remember in 3 minutes and get a memory score out of 100.",
     retentionAction: "Start Retention mode",
@@ -934,14 +928,10 @@ const en = {
     openLink: "Open link",
   },
   listening: {
-    /**
-     * Listening → Academic Listening: the published canonical catalogue and the per-test
-     * hub. Every string here is shared by the catalogue page and the hub page.
-     */
     academic: {
-      title: "Academic Listening",
-      subtitle: "The centre's published Academic Listening tests. Open a test to see the activities it genuinely supports.",
-      emptyTitle: "No Academic Listening test has been published yet.",
+      title: "Listening Tests",
+      subtitle: "The centre's published Listening tests. Open a test to see the activities it genuinely supports.",
+      emptyTitle: "No Listening test has been published yet.",
       emptyHint: "Nothing is shown here until the centre authors and publishes a canonical Listening test — there are no sample tests on this page.",
       catalogueCount: "{n} published tests",
       openTest: "Open the test",
@@ -951,13 +941,13 @@ const en = {
       activitiesLabel: "{done} / {total} activities completed",
       noProgress: "Not started",
       examResult: "Last exam: {score} / {total}",
-      hubBack: "All Academic Listening tests",
+      hubBack: "All Listening tests",
       hubSubtitle: "Choose an activity below. Only what this test genuinely supports appears here.",
       progressLabel: "Activities completed: {done} / {total}",
       examScore: "Exam result: {score} / {total}",
       draftNotice: "This test is a draft: only staff can see it, and learners cannot open it yet.",
       notFoundTitle: "This test is not available.",
-      notFoundHint: "It may be unpublished or removed. Return to the Academic Listening catalogue.",
+      notFoundHint: "It may be unpublished or removed. Return to the Listening Tests catalogue.",
       transcriptYes: "Full transcript available",
       transcriptNo: "No transcript for this recording",
       activity: {
@@ -989,41 +979,19 @@ const en = {
       previousPage: "Previous tests",
       nextPage: "Next tests",
       pageLabel: "Page {page}",
-      paginationLabel: "Academic Listening pages",
+      paginationLabel: "Listening Tests pages",
       complete: "Completed",
       latestScore: "Last: {score} / {total}",
       open: "Open",
     },
 
-    /**
-     * Listening → General Listening: standalone SECTIONS. One section opens directly into
-     * the Listening attempt interface — there is no activity hub, no four-part exam and no
-     * per-activity cards here, by the owner's product design.
-     */
     general: {
-      title: "General Listening",
-      subtitle: "One published section at a time. Open a section and answer it in one activity — audio, questions, notes, highlights and vocabulary.",
-      emptyTitle: "No General Listening section has been published yet.",
-      emptyHint: "Nothing is shown here until the centre authors and publishes a standalone Listening section — there are no sample sections on this page.",
-      catalogueCount: "{n} published sections",
-      sectionLabel: "Section {n}",
-      minutes: "min",
-      questions: "{n} questions",
-      openSection: "▶ Open Section",
-      continueSection: "▶ Continue",
-      notStarted: "Not started",
-      inProgress: "In progress",
-      lastResult: "Last result: {score} / {total}",
-      previousPage: "Previous sections",
-      nextPage: "More sections",
-      pageLabel: "Page {page}",
-      paginationLabel: "General Listening pages",
       questionInstruction: "Answer the question",
       highlight: "Highlight",
       clearHighlight: "Remove highlight",
     retake: "Retake this section",
     reviewSection: "Review this section",
-    backToCatalogue: "Back to General Listening",
+    backToCatalogue: "Back to Listening Tests",
     },
 
     /**
@@ -3317,7 +3285,7 @@ const en = {
     library: {
       collections: "Listening collections",
       essential: "▶ Essential Recordings",
-      academic: "🎧 Academic Listening",
+      academic: "🎧 Listening Tests",
       general: "🎙️ General Listening",
       question_types: "📚 Question types",
       mcq: "🔑 MCQ Mastery",

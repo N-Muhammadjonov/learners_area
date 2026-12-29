@@ -7,7 +7,7 @@ import {createVideoStudio} from '../modules/video/studio.js';
 import {createVideoVocabulary} from '../modules/video/vocabulary.js';
 import {progressRatio,videoProgressText} from '../modules/shared/progress.js';
 import {videoLibraryDTO,videoStudioDTO} from '../js/adapters/video-v47.js';
-import {render as listeningCatalogue} from '../js/generated/views/listening-academic.js';
+import {mount as listeningCatalogue} from '../modules/listening/tests-catalogue.js';
 
 const fixture=()=>({videoLesson:{id:ID(2),provider:'youtube',videoId:'abcdefghijk',title:'A TED talk',beforeYouWatch:'Description',durationSeconds:600,transcript:[],transcriptText:'A useful word.',notes:'Teacher notes'},questions:[],progress:{state:'in_progress',watchedSeconds:120,summaryText:'Saved summary'},vocabulary:{ready:true,items:[]},embedOrigin:'http://fixture.invalid'});
 
@@ -17,11 +17,12 @@ test('video progress never changes course availability or hides a completed vide
  assert.equal(data.course[0].state,'available');assert.equal(data.course[0].progressState,'completed');
 });
 
-test('Listening Tests show saved answer percentage without a contradictory Not started label',()=>{
- const h=setup({role:'student'});
+test('Listening Tests show saved answer percentage without a contradictory Not started label',async()=>{
+ const h=setup({role:'student',path:'/app/listening/tests'});
  try{
   const cards=[{testId:ID(2),title:'Listening test',parts:4,questions:40,minutes:30,completed:0,activityCount:5,started:true,locked:false,exam:null,answerProgress:{state:'in_progress',answeredCount:9,totalQuestions:40}}];
-  h.ctx.root.append(listeningCatalogue({context:h.ctx,dict:h.ctx.dict,user:h.ctx.session.user,cards,total:1}));
+  h.stub({'/api/frontend/view':{version:1,route:h.ctx.url.pathname,data:{cards,total:1}}});
+  listeningCatalogue(h.ctx);await tick();
   assert.equal(h.q('[data-listening-answer-progress]').textContent,'9/40 · 23%');
   assert(!h.ctx.root.textContent.includes(h.ctx.dict.listening.academic.noProgress));
  }finally{h.dispose();}
