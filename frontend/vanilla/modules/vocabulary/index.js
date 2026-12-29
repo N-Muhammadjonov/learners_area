@@ -1,6 +1,7 @@
 import {practiceHistory,historyLabel} from '../shared/learning-history.js';
 import {h,TABS,GAMES,chip,notice} from './shared.js';
 import {mountWords} from './words.js';
+import {vocabularyCopy} from './copy.js';
 import {mountPublicPack} from './public-pack.js';
 import {mountRevision} from './revision.js';
 import {mountUse} from './use.js';
@@ -28,7 +29,34 @@ export function mount(ctx){const {root,url,dict,navigate,signal}=ctx;const path=
   if(badge)badge.hidden=tab==='history';
   if(tab==='history'){top.replaceChildren();main.append(practiceHistory(own,'vocabulary'));return;}
   top.replaceChildren(h('div',{class:'flex flex-col gap-2'},h('h1',{class:'font-display text-2xl text-ink-900','data-vocabulary-title':''},t.title),tab==='dictionary'?null:h('p',{class:'mt-1 text-sm text-ink-500'},tab==='board'?t.board.hint:t.search.hint)));
-  if(tab!=='dictionary'&&tab!=='board')top.append(searchBox(own,hit=>{if(tab==='words'){const node=[...workspace.querySelectorAll('[data-vocab-entry]')].find(n=>n.dataset.vocabEntry===hit.id),button=node?.querySelector('button');if(button?.getAttribute('aria-expanded')!=='true')button?.click();node?.scrollIntoView?.({behavior:'smooth',block:'nearest'});}else void navigate('/app/vocabulary');}));
+  if(tab!=='dictionary'&&tab!=='board'){
+   const detail=h('div',{hidden:true});
+   const search=searchBox(own,hit=>{
+    if(own.signal.aborted)return;
+    detail.replaceChildren();detail.hidden=true;
+    const heading=()=>[...main.querySelectorAll('[data-word-heading]')].find(n=>n.dataset.wordHeading===hit.id);
+    const current=heading();
+    if(current){
+     if(current.getAttribute('aria-expanded')!=='true')current.click();
+     const live=heading();
+     live?.focus({preventScroll:true});
+     live?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});
+     return;
+    }
+    // A search spans the learner's whole library. Never append an off-page
+    // result to a filtered page or make it a target for bulk operations.
+    const title=h('h2',{class:'font-medium text-ink-900',tabIndex:-1},hit.term);
+    const dismiss=h('button',{type:'button',class:'btn-secondary',onClick:()=>{
+     detail.replaceChildren();detail.hidden=true;search.querySelector('input').focus();
+    }},dict.common.close??vocabularyCopy(own).cancel);
+    detail.append(h('section',{class:'card flex flex-col gap-2 p-4','data-search-detail':hit.id},
+     title,h('p',{},hit.definitionEn),hit.translationUz?h('p',{},hit.translationUz):null,
+     hit.mastery?h('p',{},t.mastery[hit.mastery]??hit.mastery):null,dismiss));
+    detail.hidden=false;title.focus();
+   });
+   search.addEventListener('input',()=>{detail.replaceChildren();detail.hidden=true;},{signal:own.signal});
+   top.append(search,detail);
+  }
   if(tab==='dictionary')mountDictionary(own,main);
   else if(tab==='board')mountBoard(own,main,{compact:true});
   else{
