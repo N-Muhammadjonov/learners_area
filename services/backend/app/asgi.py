@@ -48,5 +48,5 @@ async def dispatch(scope, receive, send):
 
 
 application = IndexingPolicy(OriginBoundary(RequestBudget(
-    dispatch, ordinary_wait=bounded_setting('REQUEST_ORDINARY_WAIT_SECONDS', 0.75, 0, 2),
+    dispatch, ordinary_wait=bounded_setting('REQUEST_ORDINARY_WAIT_SECONDS', 2, 0, 2),
 )))
