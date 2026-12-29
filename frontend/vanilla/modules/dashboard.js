@@ -6,6 +6,7 @@ import {dashboardDTO,openLessonsDTO,mockDTO} from '../js/adapters/dashboard.js';
 import {RegionFailureNotice} from './shared/presentation.js';
 import {mountSequenceDashboard} from './study-plan/sequence-view.js';
 import {companion} from './riwi/companion.js';
+import {mountQuote} from './dashboard-quotes.js';
 /** Three independent reads/DOM lifetimes. Nested lessons may arrive before summary.
  * No settled private cache or fabricated fallback data; route signal owns all work. */
 export async function mount(context){
@@ -50,6 +51,7 @@ export async function mount(context){
    mascot.after(el('div',{class:'la-dashboard-hero-actions'},
      el('a',{class:'btn-primary',href:'/app/assignments#study-plan-30'},actionLabel(uz?'Rejani ochish':ru?'Открыть план':'Open plan','forward')),
      el('a',{class:'btn-secondary',href:'/app/riwi','data-action-tone':'ai'},actionLabel(uz?'RIWI bilan mashq':ru?'Практика с RIWI':'Practise with RIWI','spark'))));
+   mountQuote(context,heading.parentElement);
   }
   // Keep the compact goal summary adjacent to the greeting; the full daily
   // schedule belongs in a readable full-width card after learning shortcuts.

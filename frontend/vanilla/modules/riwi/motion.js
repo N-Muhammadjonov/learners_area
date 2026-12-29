@@ -1,7 +1,7 @@
 import {snowWelcome} from './welcome.js';
 import {companion} from './companion.js';
 
-const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+export const prefersReducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const palette=['#ffb32c','#ffeb85','#fff6c5','#ff774f','#00e1dd','#658bff','#ffcf37'];
 function confetti(parent,x,y,snow=false){
  const canvas=document.createElement('canvas');
@@ -36,7 +36,7 @@ function confetti(parent,x,y,snow=false){
 }
 
 function scene(kind,signal,onWelcomeEnd){
- const intro=kind==='welcome',quiet=reduced();
+ const intro=kind==='welcome',quiet=prefersReducedMotion();
  if(signal.aborted||document.hidden||(intro&&quiet))return;
  if(intro){snowWelcome(signal,confetti,onWelcomeEnd);return true;}
  const layer=document.createElement('div');
