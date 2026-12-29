@@ -1,7 +1,6 @@
 import {test,beforeEach,afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {LANDING_MARKUP} from '../modules/landing-markup.js';
 import {markLandingPlanIntent,consumeLandingPlanIntent,clearLandingPlanIntent,
   LANDING_PLAN_DESTINATION} from '../js/plan-entry-intent.js';
 
@@ -20,10 +19,10 @@ afterEach(()=>{delete globalThis.sessionStorage;});
 test('current public landing no longer depends on the deleted premium entry',()=>{
   const source=readFileSync(new URL('../modules/landing-page.js',import.meta.url),'utf8');
   const publicAuth=readFileSync(new URL('../modules/auth/public.js',import.meta.url),'utf8');
-  assert(source.includes('LANDING_MARKUP'));
+  assert(source.includes("import('./ascent/runtime.js')"));
   assert(publicAuth.includes("await import('../landing-page.js')"));
   assert(!/^import .*landing-inline/m.test(publicAuth));
-  assert(LANDING_MARKUP.includes('href="/register"'));
+  // The actual links and placement handoff are exercised in ascent-listening.test.mjs.
   assert.equal(LANDING_PLAN_DESTINATION,'/app/assignments#study-plan-30');
 });
 

@@ -46,6 +46,22 @@ test('Ascent guest test plays, pauses, resumes and reviews without a script', {
  const draft=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('la:arctic-preview:v1')));
  const exam=page.locator('dialog.test');
  await page.goto('http://localhost/');
+ // Exercise the live, same-origin Ascent links. Prevent only navigation so this
+ // browser retains the draft for the following assertions.
+ async function followAccount(scope,route){
+  const link=scope.locator('a[data-account="'+route+'"]').first();
+  await link.waitFor({state:'attached'});
+  return link.evaluate(a=>{
+   a.addEventListener('click',event=>event.preventDefault(),{once:true});
+   a.click();
+   return {url:a.href,hint:JSON.parse(sessionStorage.getItem('la:level-check:v1'))};
+  });
+ }
+ for(const route of ['login','register']){
+  const before=await followAccount(page.locator('#bar'),route);
+  assert.equal(before.url,'http://localhost/'+route);
+  assert.equal(before.hint,null);
+ }
  await click('test');
  await exam.locator('.choices').waitFor();
  const {order}=await draft();
@@ -86,6 +102,13 @@ test('Ascent guest test plays, pauses, resumes and reviews without a script', {
  }
  assert.ok(checked);
  assert.match(await exam.locator('.testTop strong').textContent(),/17 \/ 17/);
+ for(const route of ['login','register']){
+  const after=await followAccount(exam,route);
+  assert.equal(after.url,'http://localhost/'+route);
+  assert.equal(after.hint.source,'public-level-check');
+  assert.equal(after.hint.raw_answers.length,17);
+  assert.equal(after.hint.correct_answers,17);
+ }
  await click('review');
  for(let n=0;n<17;n++){
   assert.equal(await exam.locator('#script,details').count(),0);
