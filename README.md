@@ -16,7 +16,7 @@ without ever routing them through the app server. It is not a finished product
 HTML5 / CSS3 / Vanilla JavaScript in `frontend/vanilla` for pages and UI;
 Python 3.14 / FastAPI / asyncpg for static serving, browser read contracts,
 authentication, lifecycle writes and PostgreSQL connections.
-PostgreSQL schema and migration tooling remain Drizzle. Upload signing and AI
+Backend SQL is the release source. Drizzle remains available for typed tooling. Upload signing and AI
 provider integrations run in the Python service.
 
 This branch uses `app.asgi:application` from `services/backend`. The production
@@ -42,12 +42,8 @@ services/backend/.venv/bin/python scripts/serve.py --check
 services/backend/.venv/bin/python scripts/serve.py --reload
 ```
 
-Use the authoritative `services/backend/migrations` chain. The current inventory
-contains 131 SQL files: 110 schema migrations and 21 content repairs. A fresh
-test database defers and names the 21 repairs; an existing content database must
-validate them on upgrade. Migration and seed
-commands remain available for explicitly chosen development databases; startup
-never runs them.
+Use the [backend release procedure](#migrating-the-production-database).
+Run `npm run db:check` for the current inventory. Startup never applies SQL or seeds.
 `npm start` launches Python on port 8000. After the asset build, you can run
 `services/backend/.venv/bin/python scripts/serve.py` directly without Node.
 `compose.preview.yml` exposes the same Python application on port 3000.
@@ -68,21 +64,13 @@ The activation procedure has one maintained source:
 
 ## Demo accounts
 
-Created by `npm run db:seed`, passwords are dev-only:
-
-| Role    | Email                          | Password        | Notes                      |
-|---------|--------------------------------|------------------|-----------------------------|
-| Owner   | owner@learnersarea.uz          | Owner12345!      | `role`='owner' — the only role that may manage ownership |
-| Admin   | admin@learnersarea.uz          | Admin12345!      | `role`='admin' — admission, content, users |
-| Teacher | teacher@learnersarea.uz        | Teacher12345!    |                              |
-| Teacher | teacher2@learnersarea.uz       | Teacher12345!    | second teacher, used when testing an ownership transfer |
-| Student | demo.student@learnersarea.uz   | Student12345!    | onboarded, has real history |
-| Student | new.student@learnersarea.uz    | Student12345!    | fresh account, empty states |
-| Student | pending.student@learnersarea.uz| Student12345!    | status `pending` — the admission screen has something to decide |
+Use demo accounts only in disposable development databases. Local seed fixtures
+cover owner, administrator, two teachers, and onboarded, new and pending students.
+Treat all seeded credentials as public. Never reuse them on a deployed service.
 
 Authorization reads `users.role` (`owner` > `admin` > `teacher` > `student`).
 `users.is_owner` is a historical column kept for the migration only: it is never
-the authority, and no account above relies on it. The first owner of a real
+the authority. The first owner of a real
 deployment is created with `node scripts/bootstrap-owner.mjs --email <addr>`
 (refuses to run while an active owner exists), and ownership moves only through
 the audited, re-authenticated transfer in the owner area.
@@ -653,9 +641,9 @@ pressable again and an error must be visible. (That instance is started with
 `DATABASE_URL` set to an empty database and `PORT=3001`.)
 
 ```bash
-# the production migration tooling, tested against throwaway local databases
-MIGRATION_TEST_ADMIN_URL="postgres://postgres@127.0.0.1:5433/postgres" \
-  node scripts/verify-migration-tooling.mjs   # 24 checks: all five database states
+# Offline inventory, then disposable PostgreSQL fresh and upgrade checks
+npm run db:check
+npm run test:migrations
 ```
 
 ```bash
@@ -727,17 +715,12 @@ Not attempted from this environment. In outline:
 2. Set a real `AUTH_SECRET` (`openssl rand -base64 48`). Set
    `STORAGE_PROVIDER=r2` and the `R2_*` variables. **Leave the bucket
    private** and set the CORS policy to the real production origin.
-3. Migrate the cloud database — see [Migrating the production
-   database](#migrating-the-production-database) below. The repository ships
-   ordered SQL migrations (`drizzle/0000…0016`) applied through
-   `drizzle-kit migrate`, which is the production path. `npm run db:push` still
-   exists for a throwaway database, but it is not how a real deployment is
-   brought up.
+3. Follow the [backend release procedure](#migrating-the-production-database).
 4. Register a Telegram bot and set its login-widget domain to the real domain.
-5. `npm run db:seed` only if you actually want the demo accounts in
-   production — you probably don't.
+5. Keep demo seeds out of production.
 6. Create the first owner once, from the machine that has the database:
-   `DATABASE_URL=... OWNER_EMAIL=you@example.com OWNER_PASSWORD='...' node scripts/bootstrap-owner.mjs --email you@example.com`.
+   Provide credentials through the server secret store, then run
+   `node scripts/bootstrap-owner.mjs --email <address>`.
    It refuses to run when an active owner already exists, so it cannot be used to
    hijack a live deployment. Afterwards, unset `OWNER_PASSWORD` from the
    environment; there is no owner email or password in the code.
@@ -765,50 +748,37 @@ Not attempted from this environment. In outline:
 
 ### Migrating the production database
 
-`npm run db:migrate` is the migration command; `scripts/migrate-production.mjs`
-is the wrapper that makes running it against a *cloud* database safe, by looking
-before it writes. Three commands, in order:
+The release owner pins one commit and uses `services/backend/migrations` in
+filename order. Run `npm run db:check` offline. At the Stage 1 baseline there
+are 142 files, including 23 content repairs. The command checks the reviewed
+backend hashes and the ordered platform manifests. It prints the deferred names
+and the retired Drizzle discrepancy (84 files, 82 journal entries, missing 0086
+and 0087). Never edit applied history to make the counts agree. The old
+`db:migrate`, `db:push` and Drizzle wrapper write paths are disabled.
 
-```bash
-# 1. Inspect — read-only. Prints the chain, the current schema, and a verdict.
-DATABASE_URL="postgres://…" node scripts/migrate-production.mjs
-
-# 2. Apply — only for an "empty" or "resume" verdict. Asks you to type the
-#    database name unless you pass --yes.
-DATABASE_URL="postgres://…" node scripts/migrate-production.mjs --apply
-
-# 3. Verify — read-only. 42 checks against the real database.
-DATABASE_URL="postgres://…" node scripts/verify-production-schema.mjs
-```
-
-What the inspector decides, and why it is not simply "run the migrations":
-
-| State found | Verdict | What happens |
-| --- | --- | --- |
-| no tables, no history | `empty` | the 17 migrations are applied from `0000` |
-| history matches this journal, fewer than 17 rows | `resume` | the remaining migrations run |
-| all 17 recorded | `up-to-date` | nothing to do, exit 0 (safe in a deploy script) |
-| tables exist but no history | `partial` | **refused** — re-running would record migrations as applied without executing them |
-| history does not match this journal | `divergent` | **refused** — the schema came from somewhere else |
-
-Which connection string to use matters, on Supabase specifically:
-
-| Endpoint | Port | For migrations |
-| --- | --- | --- |
-| `db.<ref>.supabase.co` (direct) | 5432 | works, but IPv6-only on newer projects |
-| `<region>.pooler.supabase.com` (session pooler) | 5432 | **this is the one to use** |
-| `<region>.pooler.supabase.com` (transaction pooler) | 6543 | refused — statements do not share a session |
-
-The application can keep using whatever the deployment already uses; this is about
-the migration command only. If the direct host fails with `ENETUNREACH`, that is
-the IPv6 situation, not a wrong password — switch to the session pooler.
-
-Nothing in the tooling drops, truncates or resets anything. It refuses to run
-against `localhost` unless `ALLOW_LOCAL_MIGRATION=1` is set (that switch exists so
-the tooling itself can be tested), it never prints the connection string, and it
-passes `DATABASE_URL` to `drizzle-kit` through the environment rather than through
-`argv`. `scripts/verify-migration-tooling.mjs` exercises all five states above
-against throwaway databases on a local server.
+1. Run `npm run test:migrations` on disposable fixtures. A fresh database gets
+   119 schema files, then the seven explicit platform files. Academy integration
+   adds the six entries in its own manifest, in listed order. Never glob all of
+   Supabase. Record all 23 deferrals on fresh installs. The upgrade fixture
+   deliberately fails the listening assertion without imported content.
+2. For an existing installation, the database owner reconciles actual journals,
+   schema and checksums with the pinned release. Use
+   `npm run db:check -- --history /private/backend-history.json` to compare
+   an independently exported, ordered full-chain prefix of
+   `[{"name":"…sql","sha256":"…"}]`. This checks bytes and order only.
+   Never infer that a missing journal is an empty database. Stop on missing
+   evidence, partial schema, mismatches, gaps or unverified platform history.
+3. Review the pending SQL and content prerequisites. Require a verified backup
+   and a separately approved rehearsal against an isolated restored copy with
+   imported content. Preserve every content assertion and reconcile grades,
+   attempts, membership and permissions before and after. No automatic replay
+   of earlier SQL or fresh-install skips on upgrades.
+4. Apply only the approved delta under the database owner's release procedure.
+   For Academy, prepaid and payments use their scoped backend inspectors and
+   journals as documented in [MA-03](docs/SALE_READY_MANUAL_ACTIONS.md).
+   These cover specific ranges. The test harness is for isolated databases.
+   Record commit, hashes, checks and owner sign-off. Stop on failure and revert
+   the app or restore from the verified backup under the recovery procedure.
 
 Afterwards, if the database has no owner yet, create exactly one with
 `node scripts/bootstrap-owner.mjs --email <real address>` — the verify step says
@@ -912,8 +882,7 @@ procedure this schema and storage layout were designed for.
 1. **Database.** Take a nightly logical backup and keep at least 14 days:
    `pg_dump --format=custom --no-owner "$DATABASE_URL" > learners-area-$(date +%F).dump`.
    Restore with `pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" <file>`.
-   Migrations are numbered files in `drizzle/` and are applied with
-   `npm run db:migrate`, so a restored older dump can be brought forward.
+   Reconcile the restored history using the [backend release procedure](#migrating-the-production-database).
 2. **Object storage.** Enable versioning (or a lifecycle rule) on the bucket. R2
    is the object store of record; the database only stores keys. A restore that
    brings back rows pointing at deleted objects is reported by the app as a

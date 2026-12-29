@@ -1,33 +1,6 @@
 #!/usr/bin/env node
-/**
- * Production database migration — inspect first, then apply.
- *
- *   node scripts/migrate-production.mjs                # inspect only (read-only)
- *   node scripts/migrate-production.mjs --apply        # inspect, then migrate
- *   node scripts/migrate-production.mjs --apply --yes  # same, without the prompt
- *
- * Why this exists instead of just running `npm run db:migrate`:
- *
- *   * the cloud database must be *looked at* before it is written to. The failure
- *     this repository actually hit in production was `relation "users" does not
- *     exist` — a database that had never been migrated. A blind migrate cannot
- *     tell "empty" apart from "someone else's database", and getting that wrong
- *     is not recoverable;
- *   * `drizzle` records what it applied in `drizzle.__drizzle_migrations`. If that
- *     table is missing while tables *do* exist, the schema was created by some
- *     other path and re-running the chain would record migrations as applied
- *     without executing them. This script stops in that case and says so;
- *   * nothing here drops, truncates, resets or recreates anything. The migration
- *     files themselves contain no destructive statement (`verifyChain` checks
- *     that on every run, so a future migration cannot quietly introduce one);
- *   * the connection string is never printed, never passed as an argument and
- *     never written to disk step by step — only a masked form reaches the log.
- *
- * Exit codes: 0 = inspection/report fine, 1 = refused or failed, 2 = applied.
- */
-
+/** Historical Drizzle inspector. Release writes are disabled before any connection. */
 import { readFileSync, readdirSync } from "node:fs";
-import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -44,7 +17,6 @@ const DRIZZLE_DIR = join(ROOT, "drizzle");
 
 const args = new Set(process.argv.slice(2));
 const APPLY = args.has("--apply");
-const ASSUME_YES = args.has("--yes") || args.has("--apply-now");
 
 const red = (s) => `\u001b[31m${s}\u001b[0m`;
 const green = (s) => `\u001b[32m${s}\u001b[0m`;
@@ -297,38 +269,10 @@ function decide(info, entries) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 3. Running the documented migration command
-// ---------------------------------------------------------------------------
-
-function runMigrations(url) {
-  return new Promise((resolve) => {
-    // The repository's documented command is `npm run db:migrate` (drizzle-kit
-    // migrate). The URL is passed through the environment, never argv: process
-    // arguments are visible to every other process on the host and land in logs.
-    const child = spawn(process.execPath, [join(ROOT, "node_modules", "drizzle-kit", "bin.cjs"), "migrate"], {
-      cwd: ROOT,
-      env: { ...process.env, DATABASE_URL: url, NODE_ENV: "production" },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    const redact = (chunk) => chunk.toString().split(url).join(mask(url));
-    let output = "";
-    child.stdout.on("data", (c) => {
-      output += redact(c);
-      process.stdout.write(redact(c));
-    });
-    child.stderr.on("data", (c) => {
-      output += redact(c);
-      process.stderr.write(redact(c));
-    });
-    child.on("close", (code) => resolve({ code, output }));
-  });
-}
-
-// ---------------------------------------------------------------------------
-
 async function main() {
+  if (APPLY || args.has("--apply-now")) {
+    fail("Drizzle writes are retired. Run npm run db:check and follow the README release procedure.");
+  }
   const url = process.env.DATABASE_URL;
   if (!url) {
     fail("DATABASE_URL is not set. Export the production connection string in this shell (never in a file that is committed).");
@@ -454,91 +398,9 @@ async function main() {
       break;
   }
 
-  const applicable = decision.verdict === "empty" || decision.verdict === "resume";
-
-  if (!APPLY) {
-    if (decision.verdict === "up-to-date") {
-      console.log(`\n${bold("Nothing to do.")} This database is already at the head of the chain.\n`);
-      await pool.end();
-      process.exit(0);
-    }
-    console.log(
-      `\n${bold("Nothing was written.")} Re-run with ${bold("--apply")} to ${
-        applicable ? "execute the migrations" : "see the refusal again"
-      }.\n`
-    );
-    await pool.end();
-    process.exit(applicable ? 0 : 1);
-  }
-
-  if (decision.verdict === "up-to-date") {
-    // Re-running a migration command in a deploy script must be a no-op, not a
-    // failure: the second deploy of an already-migrated database is normal.
-    console.log(`\n${bold("Nothing to do.")} This database is already at the head of the chain.\n`);
-    await pool.end();
-    process.exit(0);
-  }
-
-  if (!applicable) {
-    await pool.end();
-    fail(`the database is in a "${decision.verdict}" state — not migrating.`);
-  }
-
-  if (!ASSUME_YES) {
-    const confirmation = await prompt(
-      `About to run ${decision.verdict === "empty" ? `all ${entries.length}` : `the remaining ${entries.length - (decision.from ?? 0)}`} migration(s) against ${info.db} on ${info.host}.\nType the database name to continue: `
-    );
-    if (confirmation.trim() !== info.db) {
-      await pool.end();
-      fail("confirmation did not match — nothing was written.");
-    }
-  }
-
-  console.log(bold("\nApplying"));
-  const result = await runMigrations(url);
-  if (result.code !== 0) {
-    console.error(red(`\ndrizzle-kit migrate exited with ${result.code}. Nothing further was attempted.`));
-    console.error("The schema may be partially migrated; re-run the inspection to see exactly where it stopped.\n");
-    await pool.end();
-    process.exit(1);
-  }
-
-  console.log(bold("\nAfter"));
-  const afterClient = await pool.connect();
-  let after;
-  try {
-    after = await inspect(afterClient, entries);
-  } finally {
-    afterClient.release();
-  }
   await pool.end();
-
-  console.log(`  history       ${after.historyRows}/${entries.length} recorded`);
-  console.log(`  tables        ${after.tables.length}`);
-  console.log(
-    `  users table   ${
-      after.hasUsers
-        ? `present, ${after.userRows} row(s), ${after.ownerRows} owner(s)`
-        : red("absent")
-    }`
-  );
-
-  if (after.historyRows !== entries.length || !after.hasUsers) {
-    console.error(red("\nThe migration ran but the result is not what it should be. Verify before using the application.\n"));
-    process.exit(1);
-  }
-  console.log(green(`\nApplied. ${after.unknown.length === 0 ? "No unexpected tables." : `Unexpected tables: ${after.unknown.join(", ")}`}`));
-  console.log("No application data was inserted: migrations create structure only, and the owner account is created by scripts/bootstrap-owner.mjs.\n");
-  process.exit(2);
-}
-
-async function prompt(question) {
-  process.stdout.write(`\n${question}`);
-  return new Promise((resolve) => {
-    process.stdin.setEncoding("utf8");
-    process.stdin.once("data", (data) => resolve(String(data)));
-    process.stdin.resume();
-  });
+  console.log("Read-only historical inspection. See npm run db:check for the backend release inventory.");
+  if (decision.verdict !== "up-to-date") process.exitCode = 1;
 }
 
 main().catch((error) => {
