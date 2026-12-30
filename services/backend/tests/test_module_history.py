@@ -350,3 +350,27 @@ async def test_type_accuracy_uses_graded_answers_across_attempts_and_passages(jo
         dict(type='true_false_not_given', correct=1, total=1),
         dict(type='matching_headings', correct=1, total=2)]
     assert await types('reading','week') == []
+
+
+@pytest.mark.asyncio
+async def test_original_listening_formats_survive_coarse_legacy_codes(journey):
+    from app.step17_listening_course_port import ORIGINAL1
+    db, client = journey
+    me = await create_actor(db, 'Original formats', 'student')
+    await db.execute("""INSERT INTO listening_tests(id,created_by_user_id,title,audio_type,audio_url)
+        VALUES($1,$2,'Original','audio','/fixture')""", ORIGINAL1, me['id'])
+    await db.execute("""INSERT INTO listening_packages(test_id,source_id,payload,audio_object_key,source_hash)
+        VALUES($1,'listening-test-1','{}','fixture','hash')""", ORIGINAL1)
+    aid = await db.fetchval("""INSERT INTO listening_attempts(user_id,test_id,status,score,total_questions,submitted_at)
+        VALUES($1,$2,'completed',27,40,now()) RETURNING id""",me['id'],ORIGINAL1)
+    await db.execute("""WITH rows AS (
+        INSERT INTO listening_questions(test_id,"order",type,question_text,correct_answer,explanation)
+        SELECT $1,n,'short_answer','hidden prompt','hidden key','hidden explanation'
+          FROM generate_series(1,40) n RETURNING id,"order")
+        INSERT INTO listening_answers(attempt_id,question_id,is_correct)
+        SELECT $2,id,"order" <= 27 FROM rows""",ORIGINAL1,aid)
+    report = await request(client,me,'GET','/api/learning/history-summary?period=all&skill=listening')
+    assert {r['type']:(r['correct'],r['total']) for r in report['questionTypes']} == {
+        'sentence_completion':(17,17), 'map_labeling':(3,3), 'mcq_single':(4,4),
+        'mcq_multi':(3,6), 'note_completion':(0,10)}
+    assert 'hidden' not in str(report) and ORIGINAL1 not in str(report)

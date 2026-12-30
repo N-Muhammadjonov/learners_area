@@ -32,7 +32,8 @@ _READING = """
           AND v.module='reading' AND v.content_type='attempt_snapshot'
         CROSS JOIN LATERAL jsonb_path_query(v.content_snapshot, '$.sections[*].questions[*]') item
     )
-    SELECT a.id, f.code AS pinned, q.type_code AS code, g.type_code AS family,
+    SELECT a.id, NULL::text AS original, NULL::int AS position,
+           f.code AS pinned, q.type_code AS code, g.type_code AS family,
            q.type::text AS fallback, r.question_id, r.is_correct
       FROM scored a JOIN reading_answers r ON r.attempt_id=a.id
       JOIN reading_questions q ON q.id=r.question_id
@@ -54,10 +55,14 @@ _LISTENING = """
         LEFT JOIN listening_packages p ON p.test_id=s.test_id AND s.content_version_id IS NULL
         CROSS JOIN LATERAL jsonb_path_query(coalesce(v.content_snapshot,p.payload),'$.questions[*]') item
     )
-    SELECT a.id, s.code AS pinned, q.type_code AS code, s.kind AS family,
+    SELECT a.id, original.source_id AS original,
+           CASE WHEN original.source_id IS NOT NULL THEN q."order" END AS position,
+           s.code AS pinned, q.type_code AS code, s.kind AS family,
            q.type::text AS fallback, r.question_id, r.is_correct
       FROM scored a JOIN listening_answers r ON r.attempt_id=a.id
       JOIN listening_questions q ON q.id=r.question_id AND q.test_id=a.test_id
+      LEFT JOIN listening_packages original ON original.test_id=a.test_id
+         AND original.source_id ~ '^listening-test-[0-9]{1,2}$'
       LEFT JOIN source s ON s.test_id=a.test_id AND s.number=q."order"::text
          AND s.content_version_id IS NOT DISTINCT FROM a.content_version_id
      WHERE r.is_correct IS NOT NULL
@@ -72,16 +77,36 @@ def question_totals_sql(skill):
     # contradictory duplicate cannot establish a score. Only counts leave SQL.
     return f"""
         , (SELECT coalesce(jsonb_agg(t), '[]'::jsonb)::text FROM (
-            SELECT pinned, code, family, fallback, count(*) AS total,
+            SELECT original, position, pinned, code, family, fallback, count(*) AS total,
                    count(*) FILTER (WHERE correct) AS correct
             FROM (
-                SELECT id, question_id, pinned, code, family, fallback, bool_and(is_correct) AS correct
+                SELECT id, question_id, original, position, pinned, code, family, fallback, bool_and(is_correct) AS correct
                   FROM ({evidence}) answers
-                 GROUP BY id, question_id, pinned, code, family, fallback
+                 GROUP BY id, question_id, original, position, pinned, code, family, fallback
                 HAVING bool_and(is_correct)=bool_or(is_correct)
-            ) graded GROUP BY pinned, code, family, fallback
+            ) graded GROUP BY original, position, pinned, code, family, fallback
         ) t) AS question_totals
     """
+
+
+def _original_format(source, position):
+    # The native exam distinguishes maps and grouped choices even on older
+    # imports that stored both as "matching". Consult the same review metadata.
+    from .listening_order import _ORIGINAL_NUMBERS
+    from .listening_runtime import practice_data
+    number = _ORIGINAL_NUMBERS.get(source)
+    if not number:
+        return None
+    try:
+        question = practice_data(number)['questions'].get(str(position), {})
+    except (OSError, KeyError, ValueError):
+        return None
+    if question.get('mapQuestion'):
+        return 'map_labeling'
+    if question.get('reviewGroup'):
+        return 'mcq_multi'
+    label = (question.get('type') or '').lower().replace(' ', '_')
+    return ALIASES['listening'].get(label)
 
 
 def question_types(skill, raw):
@@ -95,6 +120,8 @@ def question_types(skill, raw):
         else:
             continue
         name = aliases[code]
+        if skill == 'listening' and row['original'] and name in ('matching', 'mcq_single', 'short_answer'):
+            name = _original_format(row['original'], row['position']) or name
         group = totals.setdefault(name, {'type': name, 'correct': 0, 'total': 0})
         group['correct'] += row['correct']
         group['total'] += row['total']
