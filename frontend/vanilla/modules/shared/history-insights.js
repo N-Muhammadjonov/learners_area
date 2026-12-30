@@ -1,5 +1,6 @@
 import {el} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
+import {enableTypeView,typeBreakdown} from './history-question-types.js';
 
 export const translate=ctx=>(uz,en,ru)=>ctx.uiLocale==='ru'||ctx.locale==='ru'?ru:ctx.locale==='uz'?uz:en;
 const skills=['listening','reading','writing','speaking','grammar','vocabulary'];
@@ -181,6 +182,13 @@ export function historyChart(ctx,key,data,signal=ctx.signal){
  }else trend.append(el('div',{class:'la-history-empty-chart'},
   el('strong',{},t('Bu davrda baholangan natija yo‘q','No scored results in this period','Нет оценённых результатов за этот период')),
   el('p',{},t('Birinchi baholangan mashqdan keyin diagramma chiqadi.','The trend appears after a scored activity.','График появится после оценённого задания.'))));
+ if(last&&(key==='listening'||key==='reading')){
+  const breakdown=typeBreakdown(t,data.questionTypes,score);
+  if(breakdown)enableTypeView(t,trend,breakdown);
+  else if(Array.isArray(data.questionTypes)&&!data.questionTypes.length)
+   trend.append(el('small',{class:'la-types-note'},t('Bu natijalarda savol turlari saqlanmagan.',
+    'Question types are unavailable for these results.','Типы заданий для этих результатов недоступны.')));
+ }
  return el('div',{class:'la-history-grid','data-history-skill':key},focus,trend);
 }
 

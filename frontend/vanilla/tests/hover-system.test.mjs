@@ -172,7 +172,15 @@ test('gallery, login and Campus respect their motion settings',()=>{
    // The ambient wallpaper and action accents respect reduced motion.
    const parsed=postcss.parse(source);
    const branches=parsed.nodes.filter(n=>n.type==='atrule'&&n.name==='media'&&n.params.includes('prefers-reduced-motion'));
-   assert.equal(branches.length,3);
+   assert.equal(branches.length,4);
+   // Question bars show their final width unless the learner opts into motion.
+   const bars=branches[3];
+   assert.equal(bars.params,'(prefers-reduced-motion:no-preference)');
+   assert.equal(bars.nodes.length,2);
+   assert.equal(bars.nodes[0].selector,'.la-types-track i');
+   assert(has(bars.nodes[0],'animation','la-types-grow'));
+   assert.equal(bars.nodes[1].name,'keyframes');
+   assert.equal(bars.nodes[1].params,'la-types-grow');
    assert.equal(branches[2].params,'(prefers-reduced-motion:reduce)');
    assert.equal(branches[2].nodes[0].selector,'.la-entry-track span');
    assert.equal(branches[2].nodes[0].nodes[0].prop,'animation');
