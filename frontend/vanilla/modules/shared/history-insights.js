@@ -1,6 +1,5 @@
 import {el} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
-import {weekDelay} from '../progress/weekly.js';
 
 export const translate=ctx=>(uz,en,ru)=>ctx.uiLocale==='ru'||ctx.locale==='ru'?ru:ctx.locale==='uz'?uz:en;
 const skills=['listening','reading','writing','speaking','grammar','vocabulary'];
@@ -31,18 +30,28 @@ function validScore(s){
  return s&&Number.isSafeInteger(s.samples)&&s.samples>=0&&Number.isFinite(s.earned)&&Number.isFinite(s.possible)&&
   (s.samples===0?s.earned===0&&s.possible===0:percentage(s.earned,s.possible)!==null);
 }
+function validRange({period,start,end}){
+ if(period==='all')return start===null&&end===null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isFinite(Date.parse(start)))return false;
+ const date=new Date(start);
+ if(date.toISOString().slice(0,10)!==start)return false;
+ if(period==='week'&&date.getUTCDay()===1)date.setUTCDate(date.getUTCDate()+6);
+ else if(period==='month'&&date.getUTCDate()===1)date.setUTCMonth(date.getUTCMonth()+1,0);
+ else return false;
+ return date.toISOString().slice(0,10)===end;
+}
 function validate(data,key,period){
  if(!data||data.skill!==key||!validScore(data.summary)||data.unit!==(period==='all'?'month':'day')||
     !Array.isArray(data.series)||data.series.length>({week:7,month:31,all:12})[period])throw Error('invalid_history');
- const week=data.weekly;
- if(!week||week.unit!==(['grammar','vocabulary'].includes(key)?'practice9':'band')||
-    !Number.isSafeInteger(week.count)||week.count<0||!/^\d{4}-\d{2}-\d{2}$/.test(week.weekStart)||
-    new Date(week.weekStart).getUTCDay()!==1||
-    (week.count===0?week.value!==null:percentage(week.value,9)===null))throw Error('invalid_history_week');
+ const avg=data.average;
+ if(!avg||avg.period!==period||!validRange(avg)||avg.unit!==(['grammar','vocabulary'].includes(key)?'practice9':'band')||
+    !Number.isSafeInteger(avg.count)||avg.count<0||
+    (avg.count===0?avg.value!==null:percentage(avg.value,9)===null))throw Error('invalid_history_average');
  let previous='',count=0;
  for(const item of data.series){
   if(!validScore(item)||!item.samples||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||
      !Number.isFinite(Date.parse(item.date))||new Date(item.date).toISOString().slice(0,10)!==item.date||
+     (period!=='all'&&(item.date<avg.start||item.date>avg.end))||
      (data.unit==='month'&&!item.date.endsWith('-01'))||item.date<=previous)throw Error('invalid_history_series');
   previous=item.date;count+=item.samples;
  }
@@ -60,23 +69,27 @@ function dateLabel(ctx,date,unit,compact=false){
 }
 const stat=(title,value,detail)=>el('div',{class:'la-history-kpi'},el('span',{},title),el('strong',{},value),detail?el('small',{},detail):null);
 
-function weeklyFocus(ctx,key,week){
- const t=translate(ctx),practice=week.unit==='practice9',objective=['reading','listening'].includes(key);
- const start=week.weekStart,end=new Date(Date.parse(start)+6*86400000).toISOString().slice(0,10);
- const dates=dateLabel(ctx,start,'day')+' – '+dateLabel(ctx,end,'day');
- const value=week.value;
+function averageFocus(ctx,key,{period,start,end,value,count,unit}){
+ const t=translate(ctx),objective=['reading','listening'].includes(key);
+ const title={
+  week:t('Haftalik o‘rtacha','Weekly average','За неделю'),
+  month:t('Oylik o‘rtacha','Monthly average','За месяц'),
+  all:t('Umumiy o‘rtacha','Overall average','Средний балл')
+ }[period];
+ const dates=period==='all'?t('Barcha davrlar','All time','За всё время'):
+  dateLabel(ctx,start,'day')+' – '+dateLabel(ctx,end,'day');
  const display=value==null?'—':value.toFixed(Number.isInteger(value*10)?1:2);
- const unit=practice?t('Mashq bahosi','Practice score','Балл за практику'):'IELTS Band';
- const count=objective?t('40 savollik testlar','40-question tests','Тесты из 40 вопросов'):sampleLabel(t,key);
+ const scale=unit==='practice9'?t('Mashq bahosi','Practice score','Балл за практику'):'IELTS Band';
+ const samples=objective?t('40 savollik testlar','40-question tests','Тесты из 40 вопросов'):sampleLabel(t,key);
  const detail=value==null?(objective?
-  t('Bu hafta 40 savollik test natijasi yo‘q','No eligible 40-question test this week','За неделю нет тестов на 40 вопросов'):
-  t('Bu hafta baholangan natija yo‘q','No graded work this week','За неделю нет оценок')):count+' · '+week.count;
- return el('div',{class:'la-history-focus','data-skill':key,'data-week-start':start,'data-week-unit':week.unit},
-  el('div',{class:'la-history-section-label'},t('Haftalik o‘rtacha','Weekly average','За неделю')),
+  t('40 savollik test natijasi yo‘q','No eligible 40-question tests','Нет результатов тестов из 40 вопросов'):
+  t('Baholangan natija yo‘q','No graded results','Нет оценённых результатов')):samples+' · '+count;
+ return el('div',{class:'la-history-focus','data-skill':key,'data-average-period':period,'data-average-unit':unit},
+  el('div',{class:'la-history-section-label'},title),
   el('h2',{},label(ctx,key)),
   el('div',{class:'la-history-dial',style:{background:'conic-gradient(var(--skill) '+((value??0)*40)+'deg,var(--history-track) 0deg)'}},
-   el('div',{},el('strong',{},display),el('small',{},unit))),
-  el('span',{class:'la-history-week-range'},dates),
+   el('div',{},el('strong',{},display),el('small',{},scale))),
+  el('span',{class:'la-history-range'},dates),
   el('small',{},detail));
 }
 
@@ -127,7 +140,7 @@ export function historyChart(ctx,key,data,signal=ctx.signal){
  const month=data.unit==='month',comparison=changes(data),last=data.series.at(-1);
  const dateOf=point=>dateLabel(ctx,point.date,data.unit);
  const rateOf=point=>percentText(percentage(point.earned,point.possible));
- const focus=weeklyFocus(ctx,key,data.weekly);
+ const focus=averageFocus(ctx,key,data.average);
  const title=t('Natijalar dinamikasi','Performance trend','Динамика результатов');
  const sub=last?(comparison?dateOf(data.series[0])+' – ':'')+dateOf(last):'';
  const buttons=el('div',{class:'la-history-browse',hidden:true},
@@ -174,14 +187,13 @@ export function historyChart(ctx,key,data,signal=ctx.signal){
 /** A failed summary must never hide a recording, a revision link or past results. */
 export function insights(ctx,key){
  const host=el('div',{class:'la-insights'}),t=translate(ctx);
- let current,rollover;
- const stop=()=>{current?.abort();window.clearTimeout(rollover);};
+ let current;
+ const stop=()=>current?.abort();
  ctx.signal.addEventListener('abort',stop,{once:true});
  async function load(period){
   if(ctx.signal.aborted||!skills.includes(key))return;
   stop();
   const flight=current=new window.AbortController();
-  rollover=window.setTimeout(()=>load(period),weekDelay());
   host.setAttribute('aria-busy','true');
   host.replaceChildren(el('div',{class:'la-history-pending',role:'status'},ctx.dict.common.loading));
   try{

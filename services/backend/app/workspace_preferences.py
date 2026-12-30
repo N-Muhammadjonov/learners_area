@@ -192,7 +192,9 @@ SCOPED_HISTORY['vocabulary'] = f"""
 def scoped_history_sql(skill):
     # The interpolated SQL comes only from the static allowlist above.
     return f"""
-        WITH scored AS ({SCOPED_HISTORY[skill]}), buckets AS (
+        WITH scored AS (
+            SELECT * FROM ({SCOPED_HISTORY[skill]}) evidence WHERE scored_at < $5
+        ), buckets AS (
             SELECT date_trunc($3::text,scored_at AT TIME ZONE 'Asia/Tashkent')::date AS bucket,
                    sum(earned)::float8 AS earned,sum(possible) AS possible,count(*) AS samples
               FROM scored GROUP BY 1 ORDER BY 1 DESC LIMIT $4
@@ -212,19 +214,23 @@ def history_start(period):
             'month': today.replace(day=1), 'all': datetime(1970, 1, 1, tzinfo=TASHKENT)}.get(period)
 
 
-async def weekly_history(con, uid, skill, today):
-    from .browser_trends import current_week_band, monday, rounded
+def history_end(period, start):
+    """Exclusive upper bound in the same local calendar as history_start."""
+    if period == 'week':
+        return start + timedelta(days=7)
+    if period == 'month':
+        return (start + timedelta(days=31)).replace(day=1)
+    return datetime.max.replace(tzinfo=timezone.utc)
+
+
+async def history_average(con, uid, skill, start, end, row):
+    from .browser_trends import history_band, rounded
     if skill not in ('grammar', 'vocabulary'):
-        return await current_week_band(con, uid, skill, today)
+        return await history_band(con, uid, skill, start, end)
     # These two modules do not award IELTS bands. Normalize the graded
     # exercises on a nine-point practice scale and label the unit separately.
-    start = datetime.combine(monday(today), datetime.min.time(), TASHKENT)
-    row = await con.fetchrow(f"""
-        SELECT sum(earned)::float8 AS earned, sum(possible) AS possible,count(*) AS samples
-        FROM ({SCOPED_HISTORY[skill]}) scores WHERE scored_at < $3
-    """, uid, start, start + timedelta(days=7))
     value = rounded(9 * row['earned'] / row['possible'], 1) if row['possible'] else None
-    return {'weekStart': start.date().isoformat(), 'count': row['samples'], 'unit': 'practice9', 'value': value}
+    return {'count': row['samples'], 'unit': 'practice9', 'value': value}
 
 
 @router.get('/api/learning/history-summary')
@@ -242,9 +248,12 @@ async def history_summary(req: Request, period: str = 'all', skill: str | None =
             # A filtered chart covers the same days as the summary, including
             # the beginning of a busy month. Only the multi-year view rolls.
             limit = {'all': 12, 'month': 31, 'week': 7}[period]
-            row = await con.fetchrow(scoped_history_sql(skill), user['id'], since, unit, limit)
-            weekly = await weekly_history(con, user['id'], skill, datetime.now(TASHKENT).date())
-            return core.j({'skill': skill, 'weekly': weekly, 'summary': {
+            end = history_end(period, since)
+            row = await con.fetchrow(scoped_history_sql(skill), user['id'], since, unit, limit, end)
+            average = await history_average(con, user['id'], skill, since, end, row)
+            average.update(period=period, start=since.date().isoformat() if period != 'all' else None,
+                           end=(end.date() - timedelta(days=1)).isoformat() if period != 'all' else None)
+            return core.j({'skill': skill, 'average': average, 'summary': {
                 'earned': row['earned'], 'possible': row['possible'], 'samples': row['samples']
             }, 'series': json.loads(row['series']), 'unit': unit}, headers=core.PRIVATE)
         rows = await con.fetch(HISTORY_SUMMARY, user['id'], since)
