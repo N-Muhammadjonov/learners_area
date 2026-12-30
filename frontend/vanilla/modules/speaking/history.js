@@ -5,7 +5,7 @@ import {el,listen} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
 import {api} from '../../js/api-client.js';
 import {evaluationView} from './evaluation.js';
-import {BackLink,RegionFailureNotice} from '../shared/presentation.js';
+import {BackLink} from '../shared/presentation.js';
 /** Original SpeakingHistoryPage + ManualTranscriptForm.
  * All data are scoped by the server to the active user. This view never invents
  * evaluations, machine transcripts or private-resource URLs. */
@@ -53,13 +53,14 @@ function transcriptForm(context,attemptId,refresh){
 }
 export function mount(context){
  const {root,dict,signal,url}=context,t=dict.speakingPractice,host=el('div',{class:'mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4','data-route-usable':'speaking-history'});
- root.append(host);let busy=false;
- async function load(){if(busy||signal.aborted)return;busy=true;
-  for(const audio of host.querySelectorAll('audio'))audio.pause();
-  host.replaceChildren(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),el('h1',{class:'font-display text-2xl text-ink-900'},t.historyTitle),el('p',{role:'status'},dict.common.loading));
-  try{const d=await viewData(url.pathname+url.search,signal,undefined,{fresh:true});if(signal.aborted)return;if(d.kind!=='speaking_history'||!Array.isArray(d.attempts))throw Error('invalid_history');
-   const list=el('div',{class:'flex flex-col gap-3'});
-   if(d.attempts.length===0)list.append(el('section',{class:'card flex flex-col gap-2 p-5'},el('p',{},'🎙'),el('p',{},t.historyEmpty),el('a',{href:'/app/speaking/practice',class:'btn-primary mt-2'},actionLabel(t.openStudio,'forward'))));
+ root.append(host);
+ host.append(BackLink({fallbackHref:'/app/speaking',label:dict.common.back}),
+  el('h1',{class:'font-display text-2xl text-ink-900'},t.historyTitle));
+ async function request(period,page,pageSignal,refresh){
+   const route=url.pathname+'?period='+period+'&page='+page;
+   const d=await viewData(route,pageSignal,undefined,{fresh:true});
+   if(d.kind!=='speaking_history'||!Array.isArray(d.attempts))throw Error('invalid_history');
+   const pageContext={...context,signal:pageSignal};
    const evaluations=d.evaluations??{},rows=[];
    for(const attempt of d.attempts){
     const evaluation=evaluations[attempt.id]??null,card=el('article',{class:'card flex flex-col gap-2'},el('div',{class:'flex flex-wrap items-center justify-between gap-2'},
@@ -71,10 +72,10 @@ export function mount(context){
      card.append(el('p',{class:'flex flex-wrap gap-3 text-xs text-ink-300'},attempt.recordingOriginalName??'recording',attempt.recordingDurationMs?fmt(attempt.recordingDurationMs):'',attempt.recordingSize?bytes(attempt.recordingSize):''));
     }else card.append(el('p',{class:'text-xs text-ink-300'},t.attemptStatus.recording));
     if(attempt.transcript){card.append(el('div',{class:'flex flex-col gap-1'},el('p',{class:'text-xs text-ink-300'},attempt.transcriptOrigin==='manual'?dict.coach.transcriptManual:dict.coach.transcriptFromStt),el('p',{class:'whitespace-pre-line rounded-sm bg-paper-sunken p-3 text-sm text-ink-700'},attempt.transcript)));}
-    else {card.append(el('p',{class:'text-xs text-ink-400'},`${t.noTranscript} — ${t.noTranscriptBody}`));if(attempt.recordingObjectKey&&attempt.status!=='recording')card.append(transcriptForm(context,attempt.id,load));}
+    else {card.append(el('p',{class:'text-xs text-ink-400'},`${t.noTranscript} — ${t.noTranscriptBody}`));if(attempt.recordingObjectKey&&attempt.status!=='recording')card.append(transcriptForm(pageContext,attempt.id,refresh));}
     if(evaluation){card.append(evaluationView(dict,evaluation));}
     else if(attempt.status!=='recording'&&(attempt.transcript||attempt.recordingObjectKey))
-     card.append(evaluationRecovery(context,attempt,load));
+     card.append(evaluationRecovery(pageContext,attempt,refresh));
     const rate=percentage(evaluation?.overallEstimate,9);
     rows.push({title:[t.part[attempt.part]??attempt.part,attempt.prompt?.topic].filter(Boolean).join(' · '),
      group:attempt.recordingDurationMs?fmt(attempt.recordingDurationMs):null,
@@ -82,10 +83,11 @@ export function mount(context){
      result:rate===null?'—':evaluation.overallEstimate.toFixed(1)+' / 9',rate,
      status:t.attemptStatus[attempt.status]??attempt.status,detail:card});
    }
-   list.append(learningHistory(context,rows,{skill:'speaking'}));
-   host.lastElementChild.replaceWith(list);
-  }catch{if(!signal.aborted)host.lastElementChild.replaceWith(RegionFailureNotice({region:'speaking-history',message:dict.errors.unknown,retryLabel:dict.errorPage.retry,refresh:load}));}
-  finally{busy=false;}
+   const empty=!rows.length&&period==='all'&&page===1?
+    el('section',{class:'card flex flex-col gap-2 p-5'},el('p',{},t.historyEmpty),
+     el('a',{href:'/app/speaking/practice',class:'btn-primary mt-2'},actionLabel(t.openStudio,'forward'))):null;
+   return {rows,more:d.more===true,empty};
  }
- signal.addEventListener('abort',()=>{for(const audio of host.querySelectorAll('audio'))audio.pause();},{once:true});void load();
+ host.append(learningHistory(context,[],{skill:'speaking',request}));
+ signal.addEventListener('abort',()=>{for(const audio of host.querySelectorAll('audio'))audio.pause();},{once:true});
 }

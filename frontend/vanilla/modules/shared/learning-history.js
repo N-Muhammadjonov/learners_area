@@ -18,7 +18,7 @@ export function examHistory(ctx,rows,skill){
  const t=translate(ctx);
  return learningHistory(ctx,rows.map(({attempt:a,test,passage})=>({
   title:(skill==='listening'?test:passage).title,date:a.submittedAt??a.startedAt,
-  result:a.score!=null&&a.totalQuestions!=null?a.score+' / '+a.totalQuestions:'—',
+  result:a.status==='completed'&&percentage(a.score,a.totalQuestions)!==null?a.score+' / '+a.totalQuestions:'—',
   status:a.status==='completed'?t('Tugallangan','Completed','Завершено'):t('Davom etmoqda','In progress','В процессе'),
   rate:a.status==='completed'?percentage(a.score,a.totalQuestions):null,
   href:'/app/'+skill+'/attempts/'+encodeURIComponent(a.id)
@@ -52,28 +52,30 @@ export function learningHistory(ctx,rows,{request,skill}={}){
   if(row.detail)return el('details',{},el('summary',attrs,content),row.detail);
   return row.href?el('a',{...attrs,href:row.href},content):el('div',attrs,content);
  }
- async function show(period,next=1){
+ async function show(period,next=1,refresh=false){
   if(signal.aborted)return;
-  if(page===1&&next===1||period!==selected)void stats.load(period);
+  if(refresh||(page===1&&next===1)||period!==selected)void stats.load(period);
   selected=period;page=next;
   for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key===selected));
   for(const player of body.querySelectorAll('audio'))if(!player.paused)player.pause();
   paging.replaceChildren();
-  let items,more;
+  let items,more,empty;
   if(request){
    requestLife?.abort();
    const life=requestLife=new window.AbortController();
    body.replaceChildren(el('p',{role:'status'},ctx.dict.common.loading));count.textContent='';
    try{
-    const result=await request(selected,page,life.signal);
+    const result=await request(selected,page,life.signal,()=>{
+     if(!life.signal.aborted)void show(period,next,true);
+    });
     if(life.signal.aborted)return;
-    items=result.rows;more=result.more;
+    items=result.rows;more=result.more;empty=result.empty;
    }catch{
     if(life.signal.aborted)return;
     body.replaceChildren(el('p',{role:'alert'},ctx.dict.auth.errorServer),
      action(ctx.dict.globalDictionary.retry,()=>show(period,next)));return;
    }
-   count.textContent=t('Sahifa ','Page ','Страница ')+page;
+   count.textContent=page>1||more?t('Sahifa ','Page ','Страница ')+page:String(items.length);
   }else{
    const start=periodStart(period);
    const filtered=period==='all'?rows:rows.filter(r=>Date.parse(r.date)>=start);
@@ -81,7 +83,7 @@ export function learningHistory(ctx,rows,{request,skill}={}){
    count.textContent=String(filtered.length);
   }
   body.replaceChildren(...items.map(line));
-  if(!items.length)body.append(el('p',{class:'meta-text'},t('Bu davrda urinishlar yo‘q.','No attempts in this period.','Нет попыток за этот период.')));
+  if(!items.length)body.append(empty??el('p',{class:'meta-text'},t('Bu davrda urinishlar yo‘q.','No attempts in this period.','Нет попыток за этот период.')));
   if(page>1)paging.append(action(t('Oldingi','Previous','Назад'),()=>show(selected,page-1)));
   if(more)paging.append(action(t('Keyingi','Next','Далее'),()=>show(selected,page+1)));
  }
@@ -102,6 +104,7 @@ export function practiceHistory(ctx,skill){
   needs_correction:t('Tuzatish kerak','Needs correction','Нужны исправления')};
  return learningHistory(ctx,[],{skill,async request(period,page,signal){
   const result=await api.request('/api/learning/history/'+skill+'?period='+period+'&page='+page,{signal,fresh:true});
+  if(result.skill!==skill||!Array.isArray(result.rows)||typeof result.more!=='boolean')throw Error('invalid_history_page');
   if(skill==='vocabulary'){
    const labels={pack:t('Mavzuli to‘plam','Topic pack','Тематический набор'),
     folder:t('Papka yoki fayl','Folder or file','Папка или файл'),other:t('Boshqa','Other','Другое')};
@@ -111,15 +114,20 @@ export function practiceHistory(ctx,skill){
     result:row.graded?row.correct+' / '+row.graded:'—',rate:percentage(row.correct,row.graded)
    }))};
   }
+  const grammar=ctx.dict.grammar;
+  const names=new Map([['correct_it',grammar.correctIt],['translate_it',grammar.translateTitle],
+   ['activate_it',grammar.activateTitle],['production',t('Gap tuzish','Sentence writing','Составление предложений')]]);
   let titles;
   if(result.rows.some(r=>r.title?.startsWith('GM-T'))){
    const {masteryIndex}=await import('../grammar/mastery-v62/index.js');
    titles=new Map(masteryIndex.map(unit=>[unit.id,unit.title]));
   }
   return {more:result.more,rows:result.rows.map(row=>({
-   title:(titles?.get(row.title)??row.title??ctx.dict.nav[skill])+(row.stage!=null?' · '+(row.stage+1)+'.'+(row.exercise+1):''),
-   date:row.date,result:row.count!=null?row.count+t(' ta javob',' answers',' ответов'):outcomes[row.result]??'—',
-   status:outcomes.completed
+   title:(titles?.get(row.title)??names.get(row.title)??row.title??ctx.dict.nav[skill])+(row.stage!=null?' · '+(row.stage+1)+'.'+(row.exercise+1):''),
+   date:row.date,result:row.result==='topic'?row.earned+' / '+row.possible:
+    row.count!=null?row.count+t(' ta javob',' answers',' ответов'):'—',
+   rate:row.result==='topic'?percentage(row.earned,row.possible):null,
+   status:outcomes[row.result]??'—'
   }))};
  }});
 }

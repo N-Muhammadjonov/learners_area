@@ -50,14 +50,27 @@ async def change_season(req: Request):
     return core.j(data, headers=core.PRIVATE)
 
 
+# Topic events carry a correct/total pair, while book and practice events
+# represent individual exercises. Do not count their raw answer rows again.
 GRAMMAR = """
     SELECT created_at, event_key AS ref, unit_id AS title, stage, exercise,
-           answer_count AS count, 'completed' AS result
+           answer_count AS count, 'completed' AS result, 1 AS earned, 1 AS possible
       FROM grammar_book_evidence WHERE user_id=$1 AND created_at >= $2
     UNION ALL
-    SELECT created_at,id::text,payload->>'activity',NULL,NULL,NULL,payload->>'verdict'
+    SELECT created_at,id::text,coalesce(payload->>'activity','production'),NULL,NULL,NULL,payload->>'verdict',
+           CASE WHEN payload->>'verdict'='correct' THEN 1 ELSE 0 END,
+           CASE WHEN payload->>'verdict' IN ('correct','incorrect','partial','mostly_correct','needs_correction') THEN 1 END
       FROM activity_events
-     WHERE user_id=$1 AND type='GRAMMAR_PRACTICE_SUBMITTED' AND created_at >= $2
+     WHERE user_id=$1 AND type IN ('GRAMMAR_PRACTICE_SUBMITTED','GRAMMAR_PRODUCTION_SUBMITTED') AND created_at >= $2
+    UNION ALL
+    SELECT e.created_at,e.id::text,t.title,NULL,NULL,NULL,'topic',q.good,q.total
+      FROM activity_events e
+      LEFT JOIN grammar_topics t ON t.id::text=e.payload->>'topicId' AND t.publication_state='published'
+      CROSS JOIN LATERAL (SELECT
+         CASE WHEN e.payload->>'correct' ~ '^[0-9]{1,8}$' THEN (e.payload->>'correct')::int END AS good,
+         CASE WHEN e.payload->>'total' ~ '^[0-9]{1,8}$' THEN (e.payload->>'total')::int END AS total) q
+     WHERE e.user_id=$1 AND e.type='GRAMMAR_TOPIC_ATTEMPTED' AND e.created_at >= $2
+       AND q.total>0 AND q.good BETWEEN 0 AND q.total
 """
 # Never expose a lexeme as a history row. Prefer the explicit game scope.
 # For older events take a single owned folder or an unambiguous membership.
@@ -134,8 +147,8 @@ HISTORY_SUMMARY = f"""
       FROM speaking_attempts a JOIN assessed e ON e.source_type='speaking_attempt' AND e.source_id=a.id
      WHERE a.user_id=$1 AND coalesce(a.submitted_at,a.started_at)>=$2
     UNION ALL
-    SELECT 'grammar',count(*) FILTER (WHERE result IN ('completed','correct')),count(*),count(*)
-      FROM grammar WHERE result IS NOT NULL
+    SELECT 'grammar',sum(earned),sum(possible),count(*)
+      FROM grammar WHERE possible IS NOT NULL
     UNION ALL
     SELECT 'vocabulary',count(*) FILTER (WHERE result='correct'),count(*),count(*)
       FROM vocab WHERE result IN ('correct','incorrect')
@@ -168,9 +181,7 @@ for skill, table, source, date in (
          WHERE a.user_id=$1 AND {date}>=$2
     """
 SCOPED_HISTORY['grammar'] = f"""
-    SELECT created_at AS scored_at,
-           CASE WHEN result IN ('completed','correct') THEN 1.0 ELSE 0.0 END AS earned,
-           1 AS possible FROM ({GRAMMAR}) g WHERE result IS NOT NULL
+    SELECT created_at AS scored_at,earned,possible FROM ({GRAMMAR}) g WHERE possible IS NOT NULL
 """
 SCOPED_HISTORY['vocabulary'] = f"""
     SELECT created_at AS scored_at,CASE WHEN result='correct' THEN 1.0 ELSE 0.0 END AS earned,
@@ -184,7 +195,7 @@ def scoped_history_sql(skill):
         WITH scored AS ({SCOPED_HISTORY[skill]}), buckets AS (
             SELECT date_trunc($3::text,scored_at AT TIME ZONE 'Asia/Tashkent')::date AS bucket,
                    sum(earned)::float8 AS earned,sum(possible) AS possible,count(*) AS samples
-              FROM scored GROUP BY 1 ORDER BY 1 DESC LIMIT 12
+              FROM scored GROUP BY 1 ORDER BY 1 DESC LIMIT $4
         )
         SELECT coalesce(sum(earned),0)::float8 AS earned,coalesce(sum(possible),0) AS possible,
                count(*) AS samples,
@@ -201,6 +212,21 @@ def history_start(period):
             'month': today.replace(day=1), 'all': datetime(1970, 1, 1, tzinfo=TASHKENT)}.get(period)
 
 
+async def weekly_history(con, uid, skill, today):
+    from .browser_trends import current_week_band, monday, rounded
+    if skill not in ('grammar', 'vocabulary'):
+        return await current_week_band(con, uid, skill, today)
+    # These two modules do not award IELTS bands. Normalize the graded
+    # exercises on a nine-point practice scale and label the unit separately.
+    start = datetime.combine(monday(today), datetime.min.time(), TASHKENT)
+    row = await con.fetchrow(f"""
+        SELECT sum(earned)::float8 AS earned, sum(possible) AS possible,count(*) AS samples
+        FROM ({SCOPED_HISTORY[skill]}) scores WHERE scored_at < $3
+    """, uid, start, start + timedelta(days=7))
+    value = rounded(9 * row['earned'] / row['possible'], 1) if row['possible'] else None
+    return {'weekStart': start.date().isoformat(), 'count': row['samples'], 'unit': 'practice9', 'value': value}
+
+
 @router.get('/api/learning/history-summary')
 async def history_summary(req: Request, period: str = 'all', skill: str | None = None):
     user = await core.current_user(req, active=True)
@@ -213,8 +239,12 @@ async def history_summary(req: Request, period: str = 'all', skill: str | None =
     async with db.acquire() as con:
         if skill is not None:
             unit = 'month' if period == 'all' else 'day'
-            row = await con.fetchrow(scoped_history_sql(skill), user['id'], since, unit)
-            return core.j({'skill': skill, 'summary': {
+            # A filtered chart covers the same days as the summary, including
+            # the beginning of a busy month. Only the multi-year view rolls.
+            limit = {'all': 12, 'month': 31, 'week': 7}[period]
+            row = await con.fetchrow(scoped_history_sql(skill), user['id'], since, unit, limit)
+            weekly = await weekly_history(con, user['id'], skill, datetime.now(TASHKENT).date())
+            return core.j({'skill': skill, 'weekly': weekly, 'summary': {
                 'earned': row['earned'], 'possible': row['possible'], 'samples': row['samples']
             }, 'series': json.loads(row['series']), 'unit': unit}, headers=core.PRIVATE)
         rows = await con.fetch(HISTORY_SUMMARY, user['id'], since)
@@ -237,7 +267,7 @@ async def learning_history(req: Request, skill: str, period: str = 'all', page: 
     async with db.acquire() as con:
         rows = await con.fetch(sql + ' ORDER BY ' + order + ' LIMIT $3 OFFSET $4',
                                user['id'], since, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE)
-    keys = ('result','stage','exercise','count') if skill == 'grammar' else ('kind','count','correct','graded')
+    keys = ('result','stage','exercise','count','earned','possible') if skill == 'grammar' else ('kind','count','correct','graded')
     items = [{'date': row['created_at'].isoformat(), 'title': row['title'],
               **{k: row[k] for k in keys}} for row in rows[:PAGE_SIZE]]
-    return core.j({'rows': items, 'more': len(rows) > PAGE_SIZE}, headers=core.PRIVATE)
+    return core.j({'skill': skill, 'rows': items, 'more': len(rows) > PAGE_SIZE}, headers=core.PRIVATE)
