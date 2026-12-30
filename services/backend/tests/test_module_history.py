@@ -34,7 +34,7 @@ async def test_pack_summary_scope_and_timer(journey):
     focused=await request(client, learner, 'GET', path+'?period=week&skill=vocabulary')
     assert focused['skill']=='vocabulary' and focused['unit']=='day'
     assert focused['summary']==stats['vocabulary']
-    assert set(focused)=={'skill','summary','series','unit','weekly'}
+    assert set(focused)=={'skill','summary','series','unit','average'}
     assert focused['series'][0]['earned']==1 and focused['series'][0]['possible']==2
     assert 'travel' not in str(focused) and 'never expose' not in str(focused)
     other_focus=await request(client, other, 'GET', path+'?period=week&skill=vocabulary')
@@ -81,7 +81,11 @@ async def test_six_history_metrics_and_periods(journey):
         focused=await request(client,me,'GET',path+f'?period=month&skill={skill}')
         assert focused['skill']==skill and focused['unit']=='day'
         assert focused['summary']==report[skill]
-        assert set(focused)=={'skill','summary','series','unit','weekly'}
+        assert set(focused)=={'skill','summary','series','unit','average'}
+        average = focused['average']
+        assert average['period'] == 'month' and average['start'].endswith('-01')
+        assert average['value'] == {'reading': None, 'listening': 6, 'writing': 6.5,
+                                    'speaking': None, 'grammar': 0, 'vocabulary': 6}[skill]
         assert len(focused['series'])==1
         assert {key:focused['series'][0][key] for key in ('earned','possible','samples')}==report[skill]
     assert (await request(client,me,'GET',path))['skills']['reading']==dict(earned=9,possible=15,samples=2)
@@ -169,11 +173,12 @@ async def test_current_week_uses_exact_my_progress_sources_and_only_own_module(j
     today = datetime.now(TASHKENT).date()
     start = monday(today).isoformat()
 
-    async def card(skill, period='all'):
+    async def card(skill, period='week'):
         report = await request(client,me,'GET',f'/api/learning/history-summary?skill={skill}&period={period}')
         assert report['skill']==skill and 'skills' not in report
-        assert report['weekly']['weekStart']==start
-        return report['weekly']
+        average = report['average']
+        assert average['period'] == period and average['start'] == start
+        return {k: average[k] for k in ('unit', 'value', 'count')}
 
     # One first attempt this week. Retakes, other people's scores, short tests
     # and a previous week's result must not change this week's band.
@@ -184,8 +189,9 @@ async def test_current_week_uses_exact_my_progress_sources_and_only_own_module(j
                ($1,$3,'completed',0,40,now()-interval '7 days'), ($1,$4,'completed',3,5,now()),
                ($5,$2,'completed',40,40,now())""",uid,*tests,other['id'])
     score=await card('listening')
-    assert score=={'unit':'band','value':6.5,'count':1,'weekStart':start}
-    assert await card('listening','month')==score==await card('listening','week')
+    assert score=={'unit':'band','value':6.5,'count':1}
+    all_time = await request(client,me,'GET','/api/learning/history-summary?skill=listening&period=all')
+    assert all_time['average']['value'] == 3.25 and all_time['average']['count'] == 2
     assert (await card('reading'))['value'] is None
     for n in (32,35):
         passage=await db.fetchval("""INSERT INTO reading_passages(title,body_text,publication_state)
@@ -195,6 +201,7 @@ async def test_current_week_uses_exact_my_progress_sources_and_only_own_module(j
     assert (await card('reading'))['value']==7.5
     for skill in ('reading','listening'):
         point=(await attempt_band_summary(db,uid,skill,today=today))['weeklyBand'][-1]
+        assert point.pop('weekStart') == start
         assert await card(skill)=={**point,'unit':'band'}
 
     prompt=await db.fetchval("""INSERT INTO writing_prompts(task_type,category,prompt,target_word_count)
@@ -211,7 +218,7 @@ async def test_current_week_uses_exact_my_progress_sources_and_only_own_module(j
         VALUES($1,$2,'teacher',7)""",essay,teacher['id'])
     practice=await weekly_practice(db,uid,today)
     for skill,expected in [('writing',7),('speaking',8)]:
-        assert await card(skill)=={**practice[skill],'weekStart':start}
+        assert await card(skill)==practice[skill]
         assert practice[skill]['value']==expected and practice[skill]['count']==1
 
     await db.execute("""INSERT INTO activity_events(user_id,type,payload) VALUES
@@ -220,10 +227,57 @@ async def test_current_week_uses_exact_my_progress_sources_and_only_own_module(j
         ($1,'VOCAB_REVIEWED','{"outcome":"correct"}'),
         ($1,'VOCAB_REVIEWED','{"outcome":"incorrect"}'),
         ($1,'VOCAB_REVIEWED','{"outcome":"correct","source":"game"}')""",uid)
-    assert await card('grammar')==dict(unit='practice9',value=7.2,count=2,weekStart=start)
-    assert await card('vocabulary')==dict(unit='practice9',value=4.5,count=2,weekStart=start)
+    assert await card('grammar')==dict(unit='practice9',value=7.2,count=2)
+    assert await card('vocabulary')==dict(unit='practice9',value=4.5,count=2)
     for skill in ('grammar','vocabulary'):
         page=await request(client,me,'GET','/api/learning/history/'+skill)
         assert page['skill']==skill
     assert await card('listening')==score
 
+
+
+@pytest.mark.asyncio
+async def test_history_month_includes_december_11_when_current_week_is_empty(journey, monkeypatch):
+    from datetime import datetime
+    from app import workspace_preferences as history
+
+    class December30(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 30, 11, tzinfo=history.TASHKENT).astimezone(tz)
+
+    monkeypatch.setattr(history, 'datetime', December30)
+    db, client = journey
+    learner = await create_actor(db, 'December learner', 'student')
+    uid = learner['id']
+    tests = [await db.fetchval("""INSERT INTO listening_tests(created_by_user_id,title,audio_type,audio_url)
+        VALUES($1,'Monthly','audio','/fixture') RETURNING id""", uid) for _ in range(5)]
+
+    async def report(period):
+        path = '/api/learning/history-summary?skill=listening&period=' + period
+        return await request(client, learner, 'GET', path)
+
+    await db.execute("""INSERT INTO listening_attempts(user_id,test_id,status,score,total_questions,submitted_at)
+        VALUES ($1,$2,'completed',27,40,'2026-12-11 11:00+05'),
+               ($1,$3,'completed',40,40,'2026-11-30 18:59:59Z')""", uid, *tests[:2])
+    week = await report('week')
+    assert week['average'] == dict(period='week', start='2026-12-28', end='2027-01-03',
+                                   unit='band', count=0, value=None)
+    month = await report('month')
+    assert month['average'] == dict(period='month', start='2026-12-01', end='2026-12-31',
+                                    unit='band', count=1, value=6.5)
+    assert month['summary'] == dict(earned=27, possible=40, samples=1)
+    assert month['series'][0]['date'] == '2026-12-11'
+    all_time = await report('all')
+    assert all_time['average'] == dict(period='all', start=None, end=None, unit='band', count=2, value=7.75)
+
+    # Local midnight, two scores in the same week and an excluded January score.
+    # Average the three individual bands (6.5, 8, 0), never the weekly averages.
+    await db.execute("""INSERT INTO listening_attempts(user_id,test_id,status,score,total_questions,submitted_at)
+        VALUES ($1,$2,'completed',35,40,'2026-11-30 19:00Z'),
+               ($1,$3,'completed',0,40,'2026-12-02 00:00+05'),
+               ($1,$4,'completed',40,40,'2026-12-31 19:00Z')""", uid, *tests[2:])
+    month = await report('month')
+    assert month['average']['value'] == 4.83 and month['average']['count'] == 3
+    assert month['summary']['samples'] == 3
+    assert (await report('week'))['average']['value'] == 9

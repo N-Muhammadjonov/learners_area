@@ -4,7 +4,7 @@ import {setup,tick,ID} from './staff-final30/harness.mjs';
 import {mountSequenceDashboard,mountSequenceAssignments,SEQUENCE_API,ASSIGNMENTS_PATH} from '../modules/study-plan/sequence-view.js';
 import {moduleLayout} from '../modules/shell/module-layout.js';
 import {mountGeneral} from '../modules/reading/general.js';
-import {learningHistory,periodStart} from '../modules/shared/learning-history.js';
+import {learningHistory,periodStart,periodEnd} from '../modules/shared/learning-history.js';
 import {bindSeasons,seasonPanel,seasonSurface} from '../modules/shell/seasons.js';
 
 const url=path=>new URL('/app/'+path,'https://fixture.invalid');
@@ -103,6 +103,9 @@ test('reward badges distinguish tests from drills and stay off history pages',()
 test('Tashkent calendar boundaries and links remain available after filtering',()=>{
  assert.equal(periodStart('week',Date.parse('2026-12-20T19:01Z')),Date.parse('2026-12-20T19:00Z'));
  assert.equal(periodStart('month',Date.parse('2026-12-01T01:00Z')),Date.parse('2026-11-30T19:00Z'));
+ assert.equal(periodEnd('month',Date.parse('2026-11-30T19:00Z')),Date.parse('2026-12-31T19:00Z'));
+ assert.equal(periodEnd('month',Date.parse('2028-01-31T19:00Z')),Date.parse('2028-02-29T19:00Z'));
+ assert.equal(periodEnd('week',Date.parse('2026-12-27T19:00Z')),Date.parse('2027-01-03T19:00Z'));
  const h=setup({role:'student'});
  try{
   h.ctx.root.append(learningHistory(h.ctx,[{title:'A',href:'/app/reading',date:new Date().toISOString()},{title:'B',date:'2000-02-03'}]));
@@ -206,11 +209,83 @@ test('two daily time sources remain distinct and only the ring is capped',async(
 });
 
 const historyPath=(skill,period='all')=>'/api/learning/history-summary?period='+period+'&skill='+skill;
+const ranges={
+ all:{start:null,end:null},
+ week:{start:'2026-12-28',end:'2027-01-03'},
+ month:{start:'2026-12-01',end:'2026-12-31'}
+};
 const historyResponse=(skill,earned,possible,samples,period='all')=>({skill,summary:{earned,possible,samples},
- weekly:{weekStart:'2026-12-28',unit:['grammar','vocabulary'].includes(skill)?'practice9':'band',
+ average:{period,...ranges[period],unit:['grammar','vocabulary'].includes(skill)?'practice9':'band',
   value:!samples||skill==='reading'?null:skill==='listening'?5.0:skill==='grammar'?earned*9/possible:earned/samples,
   count:skill==='reading'?0:samples},
- unit:period==='all'?'month':'day',series:samples?[{date:'2026-12-01',earned,possible,samples}]:[]});
+ unit:period==='all'?'month':'day',series:samples?[{date:ranges[period].start??'2026-12-01',earned,possible,samples}]:[]});
+
+test('December Listening score remains visible on This month even with an empty current week',async()=>{
+ const h=setup({role:'student',path:'/app/listening/history?period=week'});
+ try{
+  const month=historyResponse('listening',27,40,1,'month');
+  month.series[0].date='2026-12-11';month.average.value=6.5;
+  const all=historyResponse('listening',67,80,2);
+  all.average.value=7.75;
+  h.stub({[historyPath('listening','week')]:historyResponse('listening',0,0,0,'week'),
+   [historyPath('listening','month')]:month,[historyPath('listening')]:all});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'listening'}));await tick();
+  for(const [period,title,range,score] of [
+   ['week','Weekly average','Dec 28 – Jan 3','—'],
+   ['month','Monthly average','Dec 1 – Dec 31','6.5'],
+   ['all','Overall average','All time','7.75'],
+   ['week','Weekly average','Dec 28 – Jan 3','—']
+  ]){
+   h.click(h.q('[data-period='+period+']'));await tick();
+   assert.equal(h.q('.la-history-section-label').textContent,title);
+   assert.equal(h.q('.la-history-range').textContent,range);
+   assert.equal(h.q('.la-history-dial strong').textContent,score);
+   if(period==='month'){
+    assert.doesNotMatch(h.q('.la-history-focus').textContent,/week|No eligible/i);
+    assert.equal(h.q('.la-history-chart-item time').dateTime,'2026-12-11');
+   }
+  }
+ }finally{h.dispose();}
+});
+
+test('a weekly payload cannot populate a monthly card even though both have daily charts',async()=>{
+ const h=setup({role:'student',path:'/app/listening/history?period=month'});
+ try{
+  h.stub({[historyPath('listening','month')]:historyResponse('listening',17,40,1,'week')});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'listening'}));await tick();
+  assert.ok(h.q('.la-history-unavailable'));
+  assert.equal(h.q('.la-history-focus'),null);
+ }finally{h.dispose();}
+});
+
+test('an open monthly history resets its list, trend and average at Tashkent New Year',async()=>{
+ const h=setup({role:'student',path:'/app/listening/history?period=month'});
+ const realNow=Date.now;
+ try{
+  let now=Date.parse('2026-12-31T18:59:59Z'),timer;
+  Date.now=()=>now;
+  window.setTimeout=(fn,delay)=>{timer={fn,delay};return 1;};
+  window.clearTimeout=()=>{timer=null;};
+  const december=historyResponse('listening',17,40,1,'month');
+  const january=historyResponse('listening',0,0,0,'month');
+  Object.assign(january.average,{start:'2027-01-01',end:'2027-01-31'});
+  const reports=[december,january];
+  h.stub({[historyPath('listening','month')]:()=>reports.shift()});
+  h.ctx.root.append(learningHistory(h.ctx,[{date:'2026-12-11',title:'Listening test'}],{skill:'listening'}));
+  await tick();
+  assert.equal(h.q('.la-history-dial strong').textContent,'5.0');
+  assert.equal(h.qa('.la-history-list .la-history-line').length,1);
+  assert.equal(timer.delay,2000);
+  now+=timer.delay;timer.fn();await tick();
+  assert.equal(h.q('.la-history-range').textContent,'Jan 1 – Jan 31');
+  assert.equal(h.q('.la-history-dial strong').textContent,'—');
+  assert.ok(h.q('.la-history-empty-chart'));
+  assert.equal(h.qa('.la-history-list .la-history-line').length,0);
+  assert.ok(timer.delay>0&&timer.delay<=2147483647);
+  h.controller.abort();
+  assert.equal(timer,null);
+ }finally{Date.now=realNow;h.dispose();}
+});
 
 test('history scopes the request and ignores an older period response',async()=>{
  const h=setup({role:'student',path:'/app/reading/history'});
@@ -287,7 +362,7 @@ test('a busy month shows every scored day and calculates change before rounding'
   const series=Array.from({length:31},(_,i)=>({
    date:'2026-12-'+String(i+1).padStart(2,'0'),earned:i===30?2:1,possible:3,samples:1
   }));
-  h.stub({[historyPath('listening','month')]:{skill:'listening',unit:'day',series,weekly:{weekStart:'2026-12-28',unit:'band',value:6.25,count:2},summary:{earned:32,possible:93,samples:31}}});
+  h.stub({[historyPath('listening','month')]:{skill:'listening',unit:'day',series,average:{period:'month',...ranges.month,unit:'band',value:6.25,count:2},summary:{earned:32,possible:93,samples:31}}});
   h.ctx.root.append(learningHistory(h.ctx,[],{skill:'listening'}));await tick();
   assert.equal(h.qa('.la-history-chart-item').length,31);
   assert.equal(h.q('.la-history-chart-item time').dateTime,'2026-12-01');

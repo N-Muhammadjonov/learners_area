@@ -11,7 +11,7 @@ const routeOf=kind=>'/app/'+kind+(['grammar','vocabulary'].includes(kind)?'?tab=
 const bands={listening:6.5,reading:null,writing:6.5,speaking:8,grammar:0,vocabulary:7.9};
 const values={listening:[27,40,1],reading:[7,10,1],writing:[6.5,9,1],speaking:[8,9,1],grammar:[0,4,4],vocabulary:[7,8,8]};
 const names={listening:'Listening test fixture',reading:'Reading passage fixture',writing:'Writing task fixture',speaking:'Speaking topic fixture',grammar:'Sentence boundaries fixture',vocabulary:'Travel topic pack fixture'};
-const date='2026-12-29T06:00:00Z';
+const date='2026-12-11T06:00:00Z';
 const attempt=(score,totalQuestions)=>({id:testId,status:'completed',score,totalQuestions,submittedAt:date});
 function historyView(kind){
  if(kind==='listening')return {rows:[{attempt:attempt(27,40),test:{title:names[kind]}}]};
@@ -23,14 +23,15 @@ function historyView(kind){
 function summary(kind,period){
  const [earned,possible,samples]=values[kind];
  // Make the selected period visibly different without introducing other module data.
- const count=period==='all'?12:1,unit=period==='all'?'month':'day';
+ const count=period==='all'?12:period==='month'?1:0,unit=period==='all'?'month':'day';
  const variation=[-.7,-.45,-.55,-.2,-.25,.1,-.1,.15,.2,.08,.3,0];
  const series=Array.from({length:count},(_,i)=>({
-  date:count===1?'2026-12-29':'2026-'+String(i+1).padStart(2,'0')+'-01',
+  date:count===1?'2026-12-11':'2026-'+String(i+1).padStart(2,'0')+'-01',
   earned:count===1?earned:Math.min(possible,Math.max(0,Math.round((earned+(earned||1)*variation[i])*(['writing','speaking'].includes(kind)?2:1))/(['writing','speaking'].includes(kind)?2:1))),possible,samples}));
- const weekly={weekStart:'2026-12-28',unit:['grammar','vocabulary'].includes(kind)?'practice9':'band',
-  value:bands[kind],count:bands[kind]==null?0:samples};
- return {skill:kind,unit,weekly,summary:{earned:series.reduce((sum,row)=>sum+row.earned,0),possible:possible*count,samples:samples*count},series};
+ const [start,end]={week:['2026-12-28','2027-01-03'],month:['2026-12-01','2026-12-31'],all:[null,null]}[period];
+ const average={period,start,end,unit:['grammar','vocabulary'].includes(kind)?'practice9':'band',
+  value:count?bands[kind]:null,count:bands[kind]==null?0:samples*count};
+ return {skill:kind,unit,average,summary:{earned:series.reduce((sum,row)=>sum+row.earned,0),possible:possible*count,samples:samples*count},series};
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
 try{
@@ -62,6 +63,7 @@ try{
    return route.fulfill({path:file});
   });
   const page=await context.newPage();page.setDefaultTimeout(20000);
+  await page.clock.setFixedTime(new Date('2026-12-30T06:00:00Z'));
   try{
    for(const kind of kinds){
     await page.goto(origin+routeOf(kind));
@@ -72,8 +74,8 @@ try{
     assert.equal(await chart.getAttribute('data-history-skill'),kind);
     assert.equal(await chart.locator('.la-history-dial strong').textContent(),rating);
     assert.doesNotMatch(await chart.locator('.la-history-focus').textContent(),/%/);
-    assert.equal(await chart.locator('.la-history-focus').getAttribute('data-week-start'),'2026-12-28');
-    assert.equal(await chart.locator('.la-history-focus').getAttribute('data-week-unit'),['grammar','vocabulary'].includes(kind)?'practice9':'band');
+    assert.equal(await chart.locator('.la-history-focus').getAttribute('data-average-period'),'all');
+    assert.equal(await chart.locator('.la-history-focus').getAttribute('data-average-unit'),['grammar','vocabulary'].includes(kind)?'practice9':'band');
     assert.deepEqual(await chart.locator('[data-skill]').evaluateAll(e=>e.map(n=>n.dataset.skill)),[kind,kind]);
     assert.equal(await chart.locator('.la-history-chart-item').count(),12);
     assert.equal(await chart.locator('.la-history-kpi').count(),4);
@@ -85,7 +87,7 @@ try{
     if(kind==='speaking')assert.match(await host.locator('.la-history-list').textContent(),/8\.0 \/ 9/);
     const geometry=await host.evaluate(el=>{
      const dial=el.querySelector('.la-history-dial>div');
-     if(dial.scrollWidth>dial.clientWidth+1||dial.scrollHeight>dial.clientHeight+1)throw Error('weekly score overflow');
+     if(dial.scrollWidth>dial.clientWidth+1||dial.scrollHeight>dial.clientHeight+1)throw Error('average score overflow');
      const b=el.getBoundingClientRect(),inner=el.querySelector('.la-history-chart'),cont=inner.getBoundingClientRect(),card=el.querySelector('.la-history-trend').getBoundingClientRect();
      return {hostFit:b.left>=-1&&b.right<=innerWidth+1,chartFits:cont.left>=card.left&&cont.right<=card.right+1,
       noCardOverflow:[...el.querySelectorAll('.la-history-focus,.la-history-trend,.la-history-kpi,.la-history-panel')].every(x=>x.scrollWidth<=x.clientWidth+1),
@@ -111,8 +113,17 @@ try{
     });
     assert.equal(reachable,true,kind+' final history row must be reachable above the dock');
     await host.locator('[data-period=week]').click();
-    await page.waitForFunction(()=>document.querySelectorAll('.la-history-chart-item').length===1);
+    await chart.locator('[data-average-period=week]').waitFor();
     assert.deepEqual(calls.at(-1),{kind,period:'week'});
+    assert.equal(await chart.locator('.la-history-dial strong').textContent(),'—');
+    assert.equal(await chart.locator('.la-history-section-label').textContent(),locale==='uz'?'Haftalik o‘rtacha':'Weekly average');
+    assert.equal(await chart.locator('.la-history-empty-chart').count(),1);
+    await host.locator('[data-period=month]').click();
+    await chart.locator('[data-average-period=month]').waitFor();
+    assert.deepEqual(calls.at(-1),{kind,period:'month'});
+    assert.equal(await chart.locator('.la-history-section-label').textContent(),locale==='uz'?'Oylik o‘rtacha':'Monthly average');
+    assert.equal(await chart.locator('.la-history-range').textContent(),locale==='uz'?'1 Dek – 31 Dek':'Dec 1 – Dec 31');
+    assert.equal(await chart.locator('.la-history-chart-item time').getAttribute('datetime'),'2026-12-11');
     assert.equal(await chart.locator('.la-history-single').count(),1);
     assert.equal(await chart.locator('.la-history-kpi').count(),2);
     assert.ok(await chart.locator('.la-history-chart-value').evaluate(el=>{
@@ -120,9 +131,9 @@ try{
      return text.height<=parent.height+1&&text.top>=parent.top-1&&text.bottom<=parent.bottom+1&&text.right<=parent.right+1&&el.scrollWidth<=el.clientWidth+1;
     }),kind+' must fit single score on one line');
     if(process.env.HISTORY_SHOTS&&kind==='listening')await chart.screenshot({path:path.join(process.env.HISTORY_SHOTS,'single-'+width+'.png')});
-    const weekly=summary(kind,'week').summary;
+    const monthly=summary(kind,'month').summary;
     assert.equal(await chart.locator('.la-history-dial strong').textContent(),rating);
-    assert.equal(await chart.locator('.la-history-chart-value').textContent(),Math.round(100*weekly.earned/weekly.possible)+'%');
+    assert.equal(await chart.locator('.la-history-chart-value').textContent(),Math.round(100*monthly.earned/monthly.possible)+'%');
     console.log('module history',kind,width,theme,rating,'passed');
    }
   }finally{await context.close();}

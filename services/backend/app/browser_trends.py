@@ -34,21 +34,20 @@ def series(rows, today, band=False):
     return [{'weekStart': k, 'count': b[2], 'value': rounded(b[0]/b[1] * (1 if band else 100), 1 if band else 0) if b[1] else None} for k,b in buckets.items()]
 
 
-async def attempt_band_summary(con, uid, skill: str, *, today: date) -> dict:
+def attempt_band_ctes(skill: str) -> str:
+    """Shared eligibility rules for My Progress and the module history card."""
     source = f'{ATTEMPT_TABLES[skill]} a'
     content_key = 'a.test_id'
     if skill == 'reading':
         source += ' LEFT JOIN reading_assessments assessment ON assessment.attempt_id=a.id'
         content_key = '(assessment.set_id IS NOT NULL), coalesce(assessment.set_id, a.passage_id)'
-    week_starts = weeks(today, 8)
-    first_week = datetime.combine(date.fromisoformat(week_starts[0]), time.min, TASHKENT)
     # Practice tests use the existing score policy; mock sections already have an
     # authoritative band (which may use a different Reading track or policy).
     band_cases = ' '.join(
         f"WHEN {score} THEN {convert_raw_to_band(skill, score)['band']}"
         for score in range(41)
     )
-    row = await con.fetchrow(f"""
+    return f"""
         WITH practice_scored AS (
             SELECT DISTINCT ON ({content_key}) a.id, a.score, a.total_questions, a.submitted_at
             FROM {source}
@@ -74,7 +73,14 @@ async def attempt_band_summary(con, uid, skill: str, *, today: date) -> dict:
             SELECT id, score, total_questions, submitted_at, band FROM mock_scored
         ), full_tests AS (
             SELECT id, band, submitted_at FROM scored WHERE total_questions=40 AND band IS NOT NULL
-        ), recent AS (
+        )
+    """
+
+
+async def attempt_band_summary(con, uid, skill: str, *, today: date) -> dict:
+    week_starts = weeks(today, 8)
+    first_week = datetime.combine(date.fromisoformat(week_starts[0]), time.min, TASHKENT)
+    row = await con.fetchrow(attempt_band_ctes(skill) + """, recent AS (
             SELECT band, submitted_at, id FROM full_tests
             ORDER BY submitted_at DESC, id DESC LIMIT $2
         ), weekly AS (
@@ -183,16 +189,23 @@ def practice_average(values):
     return rounded(sum(values)/len(values), 1) if values else None
 
 
-async def current_week_band(con, uid, skill, today):
-    """The current point from My Progress, restricted to one skill."""
+async def history_band(con, uid, skill, start, end):
+    """Average individual My Progress bands in the selected [start, end) period."""
     if skill in ATTEMPT_TABLES:
-        data = await attempt_band_summary(con, uid, skill, today=today)
-        return {**data['weeklyBand'][-1], 'unit': 'band'}
-    start = datetime.combine(monday(today), time.min, TASHKENT)
-    rows = await con.fetch(graded_reviews_sql(skill), uid, start, start + timedelta(days=7))
-    values = [row['band'] for row in rows]
-    return {'weekStart': start.date().isoformat(), 'value': practice_average(values),
-            'count': len(values), 'unit': 'band'}
+        # Select first attempts before filtering so retakes never become new scores.
+        sql = attempt_band_ctes(skill) + """
+            SELECT band FROM full_tests WHERE submitted_at >= $2 AND submitted_at < $3
+        """
+        digits = 2
+    else:
+        sql = graded_reviews_sql(skill)
+        digits = 1
+    row = await con.fetchrow(f"""
+        SELECT count(*) AS samples, sum(band) AS total FROM ({sql}) eligible
+    """, uid, start, end)
+    count = row['samples']
+    return {'value': rounded(row['total'] / count, digits) if count else None,
+            'count': count, 'unit': 'band'}
 
 
 async def weekly_practice(con, uid, today: date) -> dict:

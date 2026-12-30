@@ -2,14 +2,19 @@ import {el} from '../../js/dom.js';
 import {insights,percentage,translate} from './history-insights.js';
 import {api} from '../../js/api-client.js';
 
-const day=86400000;
+const day=86400000,offset=5*3600000;
 export function periodStart(period,now=Date.now()){
  // The academy uses Tashkent time, including for students abroad.
- const offset=5*3600000,d=new Date(now+offset);
+ const d=new Date(now+offset);
  const midnight=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-offset;
  if(period==='week')return midnight-((d.getUTCDay()+6)%7)*day;
  if(period==='month')return midnight-(d.getUTCDate()-1)*day;
  return -Infinity;
+}
+export function periodEnd(period,start){
+ if(period==='week')return start+7*day;
+ if(period==='month')return periodStart('month',start+31*day);
+ return Infinity;
 }
 
 export function historyLabel(ctx){return ctx.dict.common.history;}
@@ -41,7 +46,16 @@ export function learningHistory(ctx,rows,{request,skill}={}){
    el('header',{},el('h2',{class:'card-title'},title),count),
    el('div',{class:'la-history-line la-history-labels'},[packs?t('To‘plam','Collection','Подборка'):t('Mashq','Exercise','Задание'),packs?t('So‘nggi sana','Last used','Последний раз'):t('Sana','Date','Дата'),resultTitle,packs?t('Javoblar','Answers','Ответы'):t('Holat','Status','Статус')].map(s=>el('span',{},s))),
    body,paging));
- let selected='all',page=1,requestLife;
+ let selected='all',page=1,requestLife,rollover;
+ // Refresh the list and both cards together. Browser timers cap out before a full month.
+ function schedule(end){
+  window.clearTimeout(rollover);
+  if(!Number.isFinite(end)||signal.aborted)return;
+  rollover=window.setTimeout(()=>{
+   if(Date.now()<end)schedule(end);
+   else void show(selected,1,true);
+  },Math.min(end-Date.now()+1000,2147483647));
+ }
  const buttons=new Map();
  const action=(text,onClick)=>{const b=el('button',{type:'button',class:'btn-secondary'},text);b.addEventListener('click',onClick);return b;};
  function line(row){
@@ -56,6 +70,8 @@ export function learningHistory(ctx,rows,{request,skill}={}){
   if(signal.aborted)return;
   if(refresh||(page===1&&next===1)||period!==selected)void stats.load(period);
   selected=period;page=next;
+  const start=periodStart(period),end=periodEnd(period,start);
+  schedule(end);
   for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key===selected));
   for(const player of body.querySelectorAll('audio'))if(!player.paused)player.pause();
   paging.replaceChildren();
@@ -77,8 +93,10 @@ export function learningHistory(ctx,rows,{request,skill}={}){
    }
    count.textContent=page>1||more?t('Sahifa ','Page ','Страница ')+page:String(items.length);
   }else{
-   const start=periodStart(period);
-   const filtered=period==='all'?rows:rows.filter(r=>Date.parse(r.date)>=start);
+   const filtered=period==='all'?rows:rows.filter(r=>{
+    const when=Date.parse(r.date);
+    return when>=start&&when<end;
+   });
    items=filtered.slice((page-1)*50,page*50);more=page*50<filtered.length;
    count.textContent=String(filtered.length);
   }
@@ -91,7 +109,7 @@ export function learningHistory(ctx,rows,{request,skill}={}){
   const b=action(label,()=>{if(selected!==key)void show(key);});
   b.dataset.period=key;buttons.set(key,b);controls.append(b);
  }
- signal.addEventListener('abort',()=>requestLife?.abort(),{once:true});
+ signal.addEventListener('abort',()=>{requestLife?.abort();window.clearTimeout(rollover);},{once:true});
  const start=ctx.url?.searchParams.get('period');
  void show(buttons.has(start)?start:'all');return host;
 }
