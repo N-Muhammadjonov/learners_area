@@ -19,7 +19,7 @@ const catalogues=new Set([
  'speaking/history','writing/history','listening','listening/lessons','listening/tests',
  'listening/mcq','listening/history','reading',
  'reading/lessons','reading/academic','reading/general','reading/articles','reading/history',
- 'reading/retention','grammar/lessons','vocabulary/games'
+ 'reading/question-types','reading/retention','grammar/lessons','vocabulary/games'
 ]);
 export function seasonSurface(url){
  if(url.pathname!=='/app'&&!url.pathname.startsWith('/app/'))return false;
@@ -66,11 +66,65 @@ function decorate(host,season){
  host.append(layer);
 }
 
+// The workspace season is global. The switch only controls this account on this device.
+const pictures={
+ winter:'M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1',
+ spring:'M10 9C4 1 20 1 14 9C22 3 24 18 15 13C24 19 10 26 12 15C14 26 0 19 9 13C0 18 2 3 10 9ZM14.6 12a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 1 1 5.2 0',
+ summer:'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+ autumn:'M20 3C16 7 8 3 5 10C1 20 15 23 19 14Q21 10 20 3ZM3 21 15 10M9 15v-4M12 13h4'
+};
+function seasonIcon(season,on){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ for(const [attr,val] of Object.entries({viewBox:'0 0 24 24',width:21,height:21,'aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(attr,val);
+ const symbol=document.createElementNS(ns,'path');symbol.setAttribute('d',pictures[season]||pictures.winter);svg.append(symbol);
+ if(!on){
+  symbol.setAttribute('opacity','.52');
+  const slash=document.createElementNS(ns,'path');
+  slash.setAttribute('d','M2 2L22 22');slash.setAttribute('stroke-width','2.6');svg.append(slash);
+ }
+ return svg;
+}
+function visibilityControl(ctx,host,paint){
+ const {signal}=ctx,locale=ctx.uiLocale??ctx.locale,uid=ctx.session?.user?.id;
+ const key=uid?'la:season-visible:v1:'+uid:null;
+ const toggle=el('button',{class:'theme-btn theme-btn-active',type:'button',role:'switch','data-season-switch':''});
+ host.querySelector('[data-theme-switch]')?.after(toggle);
+ const labels={
+  uz:['Fasl effektlari','Qish','Bahor','Yoz','Kuz','Yoqish','O‘chirish','Fasl tanlanmagan'],
+  en:['Seasonal effects','Winter','Spring','Summer','Autumn','Enable','Disable','No active season'],
+  ru:['Сезонные эффекты','Зима','Весна','Лето','Осень','Включить','Выключить','Сезон не выбран']
+ }[locale]||['Seasonal effects','Winter','Spring','Summer','Autumn','Enable','Disable','No active season'];
+ let visible=true,previous;
+ try{if(key)visible=window.localStorage.getItem(key)!=='0';}catch{}
+ toggle.addEventListener('click',()=>{
+  if(toggle.disabled)return;
+  visible=!visible;
+  try{if(key)window.localStorage.setItem(key,visible?'1':'0');}catch{}
+  paint();
+ },{signal});
+ window.addEventListener('storage',e=>{
+  if(key&&(e.key===key||e.key===null)){visible=e.newValue!=='0';paint();}
+ },{signal});
+ return season=>{
+  const on=visible&&season!=='off',next=season+on;
+  if(previous!==next){
+   previous=next;toggle.dataset.seasonSwitch=season;
+   toggle.disabled=season==='off';
+   const name=labels[choices.findIndex(([s])=>s===season)];
+   toggle.title=toggle.disabled?labels[7]:name+' · '+labels[on?6:5];
+   toggle.setAttribute('aria-label',labels[0]+(toggle.disabled?'':' · '+name));
+   toggle.setAttribute('aria-checked',String(on));toggle.replaceChildren(seasonIcon(season,on));
+  }
+  return on;
+ };
+}
+
 export function bindSeasons(ctx,host){
  const {signal}=ctx;
  let enabled=false,value='off',checked=0,busy=false;
  const root=document.documentElement;
- const activeWork='[data-exam-editor],[data-exam-timer],[data-exam-submit],[data-article-exercise],[data-question-recorder],[data-writing-source-practice],[data-grammar-book-exercise],[data-grammar-skill-exercise],[data-lesson-quiz],[data-active-quiz],[data-retention-session-region],[data-reading-full-focus],[data-listening-cd-exam]';
+ const personal=visibilityControl(ctx,host,paint);
+ const activeWork='[data-question-practice],[data-exam-editor],[data-exam-timer],[data-exam-submit],[data-article-exercise],[data-question-recorder],[data-writing-source-practice],[data-grammar-book-exercise],[data-grammar-skill-exercise],[data-lesson-quiz],[data-active-quiz],[data-retention-session-region],[data-reading-full-focus],[data-listening-cd-exam]';
  // Keep snowfall outside the actual rail, including the icon-only transition
  // and centered wide layouts. Read geometry on size changes, never per flake.
  const study=host.querySelector('[data-module-sidebar]');
@@ -86,7 +140,7 @@ export function bindSeasons(ctx,host){
  window.addEventListener('resize',clearRail,{signal});
  signal.addEventListener('abort',()=>sizes?.disconnect(),{once:true});
  function paint(){
-  const browsing=enabled&&value!=='off'&&root.dataset.studyFocus!=='on'&&root.dataset.retentionFocus!=='on'&&!host.querySelector(activeWork);
+  const browsing=personal(value)&&enabled&&!host.hasAttribute('data-focus-workspace')&&root.dataset.studyFocus!=='on'&&root.dataset.retentionFocus!=='on'&&!host.querySelector(activeWork);
   decorate(host,browsing?value:'off');
   const next=host.querySelector('.mw-rail');
   if(next!==rail){
@@ -104,11 +158,11 @@ export function bindSeasons(ctx,host){
  });
  watcher.observe(root,{attributes:true,attributeFilter:['data-study-focus','data-retention-focus']});
  const main=host.querySelector('[data-shell-main]');
- if(main)watcher.observe(main,{childList:true,subtree:true});
+ if(main)watcher.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['data-question-practice']});
  signal.addEventListener('abort',()=>watcher.disconnect(),{once:true});
  function receive(next){if(valid(next)){value=next;checked=Date.now();paint();}}
  async function refresh(scheduled=false){
-  if(busy||signal.aborted||!enabled||document.hidden||(!scheduled&&Date.now()-checked<60000))return;
+  if(busy||signal.aborted||(!enabled&&checked!==0)||document.hidden||(!scheduled&&Date.now()-checked<60000))return;
   const ticket=version;busy=true;checked=Date.now();
   try{
    const data=await api.request(endpoint,{signal,timeoutMs:4000});

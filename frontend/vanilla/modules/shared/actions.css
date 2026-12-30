@@ -198,7 +198,7 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
    On compact rows movement stays small so adjacent hit targets do not overlap. */
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
  /* Do not move the settings hit targets when their icon or label changes. */
- html :is([data-theme-switch],[data-locale-switcher] button,[data-native-landing] .skySwitch,
+ html :is([data-theme-switch],[data-season-switch],[data-locale-switcher] button,[data-native-landing] .skySwitch,
    [data-native-landing] .lang,[data-native-landing] #loc button):is(:hover,:focus-visible){
   translate:none!important;scale:none!important;transform:none!important;filter:none!important
  }
@@ -347,7 +347,7 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   --control-ink:var(--tutor-ink,#11294b);--control-rim:#4584bb91;--control-halo:#3a87dd1f;
   --picker-bg:#f6fbff;--picker-over:#e2eeff
  }
- #root *:is([data-shell-topbar],[data-auth-controls]) *:is([data-theme-switch],[data-profile-menu-trigger],
+ #root *:is([data-shell-topbar],[data-auth-controls]) *:is([data-theme-switch],[data-season-switch],[data-profile-menu-trigger],
  [data-global-search-trigger],[data-global-search-field],[data-notification-bell],[data-campus-header-profile]>a[href="/app/notifications"]),
  #root [data-locale-switcher]>[data-locale-trigger],#bar .nav :is(.skySwitch,.lang){
   color:var(--control-ink)!important;background:var(--control-base) padding-box,
@@ -356,6 +356,12 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   box-shadow:inset 0 1px #ffffff25,0 5px 15px -6px var(--control-halo),0 2px 6px #050a1817!important
  }
  [data-shell-topbar] *:is([data-notification-bell],[data-campus-header-profile]>a[href="/app/notifications"]),
+ [data-shell-topbar] [data-season-switch]{
+  --control-rim:#51cfffcc;--control-halo:#36c1ff42;display:inline-grid!important;place-items:center;
+  padding:0!important;aspect-ratio:1;transform:none!important
+ }
+ html[data-theme=night] [data-shell-topbar] [data-season-switch]{--control-ink:#91eaff}
+ [data-shell-topbar] [data-season-switch]:disabled{opacity:.67;cursor:default}
  [data-theme-switch],#bar .nav .skySwitch{--control-rim:#ffcf7cc7;--control-halo:#eca2435c}
  html[data-theme=night] [data-shell-topbar] *:is([data-notification-bell],[data-campus-header-profile]>a[href="/app/notifications"]),
  html[data-theme=night] [data-theme-switch],#bar:not(.daybar) .nav .skySwitch{--control-ink:#ffdf9f}

@@ -7,7 +7,9 @@ export function sectionLinks(module,dict){
  const byTab=module==='grammar'||module==='vocabulary';
  const history={key:'history',label,href:'/app/'+module+(byTab?'?tab=history':'/history')};
  if(byTab)history.queryValue='history';
- return [...navigationLinks({module,dict}),history];
+ const links=navigationLinks({module,dict});
+ if(module==='reading')links.splice(3,0,{key:'question-types',href:'/app/reading/question-types',label:'Question Types'});
+ return [...links,history];
 }
 const WRITING=['lessons','exam','translation','typing','grade','activation','language-stealing'];
 /** The same section identity as Main, resolved directly into native DOM. */
