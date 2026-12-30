@@ -202,11 +202,11 @@ async def read(req, user, path, q, region):
             join = HISTORY_JOIN.format(submission='s')
             task = HISTORY_TASK.format(submission='s',task='p.task_type::text')
             category = HISTORY_CATEGORY.format(submission='s')
-            rows = await con.fetch(f"""SELECT s.id,s.prompt_id,s.status,s.word_count,s.submitted_at,{task} AS task_type,
+            rows = await con.fetch(f"""SELECT s.id,s.prompt_id,s.status,s.word_count,s.submitted_at,s.updated_at,{task} AS task_type,
                 {category} AS category FROM writing_submissions s JOIN writing_prompts p ON p.id=s.prompt_id {join}
-                WHERE s.user_id=$1 ORDER BY s.updated_at DESC""",uid)
+                WHERE s.user_id=$1 ORDER BY coalesce(s.submitted_at,s.updated_at) DESC,s.id DESC""",uid)
             checked=await evaluations(con,uid,'writing_submission',[r['id'] for r in rows])
-            return {'rows':[{'submission':camel({k:r[k] for k in ('id','status','word_count','submitted_at')}),'prompt':camel({k:r[k] for k in ('task_type','category')}),'evaluation':checked.get(str(r['id']))} for r in rows]}
+            return {'rows':[{'submission':camel({k:r[k] for k in ('id','status','word_count','submitted_at','updated_at')}),'prompt':camel({k:r[k] for k in ('task_type','category')}),'evaluation':checked.get(str(r['id']))} for r in rows]}
         if kind is not None: raise HTTPException(404,'not_found')
         tab = q.get('tab','lessons')
         if tab == 'lessons':

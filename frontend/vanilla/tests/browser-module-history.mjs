@@ -8,12 +8,13 @@ import {fixtureSession,publicPolicy,testId,viewFixture} from './fixtures.mjs';
 const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),origin='http://la-history-fixture.local';
 const kinds=['listening','reading','writing','speaking','grammar','vocabulary'];
 const routeOf=kind=>'/app/'+kind+(['grammar','vocabulary'].includes(kind)?'?tab=history':'/history');
-const values={listening:[17,40,1],reading:[7,10,1],writing:[6.5,9,1],speaking:[8,9,1],grammar:[0,4,4],vocabulary:[7,8,8]};
+const bands={listening:6.5,reading:null,writing:6.5,speaking:8,grammar:0,vocabulary:7.9};
+const values={listening:[27,40,1],reading:[7,10,1],writing:[6.5,9,1],speaking:[8,9,1],grammar:[0,4,4],vocabulary:[7,8,8]};
 const names={listening:'Listening test fixture',reading:'Reading passage fixture',writing:'Writing task fixture',speaking:'Speaking topic fixture',grammar:'Sentence boundaries fixture',vocabulary:'Travel topic pack fixture'};
 const date='2026-12-29T06:00:00Z';
 const attempt=(score,totalQuestions)=>({id:testId,status:'completed',score,totalQuestions,submittedAt:date});
 function historyView(kind){
- if(kind==='listening')return {rows:[{attempt:attempt(17,40),test:{title:names[kind]}}]};
+ if(kind==='listening')return {rows:[{attempt:attempt(27,40),test:{title:names[kind]}}]};
  if(kind==='reading')return {rows:[{attempt:attempt(7,10),passage:{title:names[kind]}}]};
  if(kind==='writing')return {rows:[{submission:{id:testId,status:'evaluated',wordCount:270,submittedAt:date},prompt:{taskType:'task2',category:names[kind]},evaluation:{overallEstimate:6.5}}]};
  if(kind==='speaking')return {kind:'speaking_history',attempts:[{id:testId,part:'part1',status:'submitted',submittedAt:date,prompt:{topic:names[kind]},recordingDurationMs:90000}],evaluations:{[testId]:{overallEstimate:8,confidence:.7,criteria:[],processedInMs:12}}};
@@ -27,7 +28,9 @@ function summary(kind,period){
  const series=Array.from({length:count},(_,i)=>({
   date:count===1?'2026-12-29':'2026-'+String(i+1).padStart(2,'0')+'-01',
   earned:count===1?earned:Math.min(possible,Math.max(0,Math.round((earned+(earned||1)*variation[i])*(['writing','speaking'].includes(kind)?2:1))/(['writing','speaking'].includes(kind)?2:1))),possible,samples}));
- return {skill:kind,unit,summary:{earned:series.reduce((sum,row)=>sum+row.earned,0),possible:possible*count,samples:samples*count},series};
+ const weekly={weekStart:'2026-12-28',unit:['grammar','vocabulary'].includes(kind)?'practice9':'band',
+  value:bands[kind],count:bands[kind]==null?0:samples};
+ return {skill:kind,unit,weekly,summary:{earned:series.reduce((sum,row)=>sum+row.earned,0),possible:possible*count,samples:samples*count},series};
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
 try{
@@ -48,8 +51,8 @@ try{
     const kind=u.searchParams.get('skill'),period=u.searchParams.get('period');
     calls.push({kind,period});assert.ok(kinds.includes(kind));return send(summary(kind,period));
    }
-   if(p==='/api/learning/history/grammar')return send({rows:[{title:names.grammar,date,result:'incorrect',count:null,stage:null,exercise:null}],more:false});
-   if(p==='/api/learning/history/vocabulary')return send({rows:[{kind:'pack',title:names.vocabulary,date,count:8,graded:8,correct:7},{kind:'folder',title:'Class list.xlsx',date,count:4,graded:0,correct:0}],more:false});
+   if(p==='/api/learning/history/grammar')return send({skill:'grammar',rows:[{title:names.grammar,date,result:'incorrect',count:null,stage:null,exercise:null}],more:false});
+   if(p==='/api/learning/history/vocabulary')return send({skill:'vocabulary',rows:[{kind:'pack',title:names.vocabulary,date,count:8,graded:8,correct:7},{kind:'folder',title:'Class list.xlsx',date,count:4,graded:0,correct:0}],more:false});
    if(p==='/api/workspace/season')return send({season:'off'});
    if(p==='/api/auth/state')return send({ok:true,role:'student',accountStatus:'active',expiresAt:Math.floor(Date.now()/1000)+3600});
    if(p==='/api/notifications')return send({notifications:[],unread:0});
@@ -65,17 +68,24 @@ try{
     const host=page.locator('.la-history');await host.waitFor();
     const chart=host.locator('[data-history-skill]');await chart.waitFor();
     await page.evaluate(()=>document.fonts.ready);
-    const {earned,possible}=summary(kind,'all').summary;const rate=Math.round(100*earned/possible)+'%';
+    const rating=bands[kind]===null?'—':bands[kind].toFixed(1);
     assert.equal(await chart.getAttribute('data-history-skill'),kind);
-    assert.equal(await chart.locator('.la-history-dial strong').textContent(),rate);
+    assert.equal(await chart.locator('.la-history-dial strong').textContent(),rating);
+    assert.doesNotMatch(await chart.locator('.la-history-focus').textContent(),/%/);
+    assert.equal(await chart.locator('.la-history-focus').getAttribute('data-week-start'),'2026-12-28');
+    assert.equal(await chart.locator('.la-history-focus').getAttribute('data-week-unit'),['grammar','vocabulary'].includes(kind)?'practice9':'band');
     assert.deepEqual(await chart.locator('[data-skill]').evaluateAll(e=>e.map(n=>n.dataset.skill)),[kind,kind]);
     assert.equal(await chart.locator('.la-history-chart-item').count(),12);
+    assert.equal(await chart.locator('.la-history-kpi').count(),4);
+    assert.equal(await chart.locator('.la-history-chart-fill').last().evaluate(n=>n.getBoundingClientRect().height>0),kind!=='grammar');
     assert.equal(await chart.locator('.la-history-skills').count(),0);
     assert.match(await host.locator('.la-history-list').textContent(),new RegExp(names[kind]));
     if(kind==='vocabulary')assert.match(await host.locator('.la-history-list').textContent(),/Class list\.xlsx/);
     if(kind==='writing')assert.match(await host.locator('.la-history-list').textContent(),/6\.5 \/ 9/);
     if(kind==='speaking')assert.match(await host.locator('.la-history-list').textContent(),/8\.0 \/ 9/);
     const geometry=await host.evaluate(el=>{
+     const dial=el.querySelector('.la-history-dial>div');
+     if(dial.scrollWidth>dial.clientWidth+1||dial.scrollHeight>dial.clientHeight+1)throw Error('weekly score overflow');
      const b=el.getBoundingClientRect(),inner=el.querySelector('.la-history-chart'),cont=inner.getBoundingClientRect(),card=el.querySelector('.la-history-trend').getBoundingClientRect();
      return {hostFit:b.left>=-1&&b.right<=innerWidth+1,chartFits:cont.left>=card.left&&cont.right<=card.right+1,
       noCardOverflow:[...el.querySelectorAll('.la-history-focus,.la-history-trend,.la-history-kpi,.la-history-panel')].every(x=>x.scrollWidth<=x.clientWidth+1),
@@ -84,7 +94,14 @@ try{
     });
     if(process.env.HISTORY_SHOTS)await host.screenshot({path:path.join(process.env.HISTORY_SHOTS,kind+'-'+width+'.png')});
     assert.ok(geometry.hostFit&&geometry.chartFits&&geometry.noCardOverflow&&geometry.noPageOverflow,JSON.stringify({width,kind,geometry}));
-    if(width===320)assert.equal(geometry.scroll,true);
+    if(width===320){
+     assert.equal(geometry.scroll,true);
+     const barList=chart.locator('.la-history-chart');
+     await page.waitForFunction(()=>{const el=document.querySelector('.la-history-chart');return el.scrollWidth-el.scrollLeft-el.clientWidth<=1;});
+     const older=chart.locator('.la-history-browse button').first();
+     await older.click();
+     assert.ok(await barList.evaluate(el=>el.scrollLeft+el.clientWidth<el.scrollWidth));
+    }
     if(width===1440)assert.equal(geometry.scroll,false);
     const lastRow=host.locator('.la-history-list .la-history-line').last();
     await lastRow.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
@@ -96,9 +113,17 @@ try{
     await host.locator('[data-period=week]').click();
     await page.waitForFunction(()=>document.querySelectorAll('.la-history-chart-item').length===1);
     assert.deepEqual(calls.at(-1),{kind,period:'week'});
+    assert.equal(await chart.locator('.la-history-single').count(),1);
+    assert.equal(await chart.locator('.la-history-kpi').count(),2);
+    assert.ok(await chart.locator('.la-history-chart-value').evaluate(el=>{
+     const text=el.getBoundingClientRect(),parent=el.closest('.la-history-chart').getBoundingClientRect();
+     return text.height<=parent.height+1&&text.top>=parent.top-1&&text.bottom<=parent.bottom+1&&text.right<=parent.right+1&&el.scrollWidth<=el.clientWidth+1;
+    }),kind+' must fit single score on one line');
+    if(process.env.HISTORY_SHOTS&&kind==='listening')await chart.screenshot({path:path.join(process.env.HISTORY_SHOTS,'single-'+width+'.png')});
     const weekly=summary(kind,'week').summary;
-    assert.equal(await chart.locator('.la-history-dial strong').textContent(),Math.round(100*weekly.earned/weekly.possible)+'%');
-    console.log('module history',kind,width,theme,rate,'passed');
+    assert.equal(await chart.locator('.la-history-dial strong').textContent(),rating);
+    assert.equal(await chart.locator('.la-history-chart-value').textContent(),Math.round(100*weekly.earned/weekly.possible)+'%');
+    console.log('module history',kind,width,theme,rating,'passed');
    }
   }finally{await context.close();}
  }

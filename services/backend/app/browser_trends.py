@@ -145,11 +145,10 @@ async def general_reading_summary(con, uid):
     return dict(row)
 
 
-async def weekly_practice(con, uid, today: date) -> dict:
-    """Actual graded tasks: each score counts once in its Tashkent submission week. No mocks."""
-    start = datetime.combine(monday(today), time.min, TASHKENT)
-    rows = await con.fetch("""
-        WITH reviews AS (
+# Both My Progress and the individual history card use these sources.
+# A teacher review takes priority over an automated grade for the same essay.
+_REVIEW_SOURCES = {
+    'writing': """
             SELECT 'writing' AS skill, w.id, e.overall_estimate AS band, e.created_at, 0 AS priority
             FROM writing_submissions w JOIN evaluations e ON e.source_id=w.id AND e.user_id=w.user_id
             WHERE w.user_id=$1 AND w.submitted_at >= $2 AND w.submitted_at < $3
@@ -158,16 +157,48 @@ async def weekly_practice(con, uid, today: date) -> dict:
             SELECT 'writing', w.id, f.overall_band, f.created_at, 1
             FROM writing_submissions w JOIN writing_feedback f ON f.submission_id=w.id
             WHERE w.user_id=$1 AND w.submitted_at >= $2 AND w.submitted_at < $3 AND f.teacher_id IS NOT NULL
-            UNION ALL
-            SELECT 'speaking', s.id, e.overall_estimate, e.created_at, 0
+    """,
+    'speaking': """
+            SELECT 'speaking' AS skill, s.id, e.overall_estimate AS band, e.created_at, 0 AS priority
             FROM speaking_attempts s JOIN evaluations e ON e.source_id=s.id AND e.user_id=s.user_id
             WHERE s.user_id=$1 AND s.status='reviewed' AND s.submitted_at >= $2 AND s.submitted_at < $3
               AND e.source_type='speaking_attempt' AND e.evaluation_type='speaking'
+    """,
+}
+
+
+def graded_reviews_sql(skill=None):
+    reviews = _REVIEW_SOURCES[skill] if skill else ' UNION ALL '.join(_REVIEW_SOURCES.values())
+    return f"""
+        WITH reviews AS ({reviews}
         ), graded AS (
             SELECT DISTINCT ON (skill,id) skill, id, band FROM reviews
             WHERE band BETWEEN 0 AND 9 ORDER BY skill, id, priority DESC, created_at DESC
         )
         SELECT skill, NULL::int AS raw, NULL::int AS total, band::float8 AS band FROM graded
+    """
+
+
+def practice_average(values):
+    return rounded(sum(values)/len(values), 1) if values else None
+
+
+async def current_week_band(con, uid, skill, today):
+    """The current point from My Progress, restricted to one skill."""
+    if skill in ATTEMPT_TABLES:
+        data = await attempt_band_summary(con, uid, skill, today=today)
+        return {**data['weeklyBand'][-1], 'unit': 'band'}
+    start = datetime.combine(monday(today), time.min, TASHKENT)
+    rows = await con.fetch(graded_reviews_sql(skill), uid, start, start + timedelta(days=7))
+    values = [row['band'] for row in rows]
+    return {'weekStart': start.date().isoformat(), 'value': practice_average(values),
+            'count': len(values), 'unit': 'band'}
+
+
+async def weekly_practice(con, uid, today: date) -> dict:
+    """Actual graded tasks: each score counts once in its Tashkent submission week. No mocks."""
+    start = datetime.combine(monday(today), time.min, TASHKENT)
+    rows = await con.fetch(graded_reviews_sql() + """
         UNION ALL
         SELECT 'reading', score, total_questions, NULL FROM reading_attempts
         WHERE user_id=$1 AND submitted_at >= $2 AND submitted_at < $3 AND status='completed'
@@ -196,7 +227,7 @@ async def weekly_practice(con, uid, today: date) -> dict:
             scores[skill].append(float(result))
     return {
         'weekStart': start.date().isoformat(),
-        **{key: {'count': len(values), 'value': rounded(sum(values)/len(values), 1) if values else None,
+        **{key: {'count': len(values), 'value': practice_average(values),
                  'unit': 'percent' if key in ('reading', 'listening') else 'band'}
            for key, values in scores.items()},
     }

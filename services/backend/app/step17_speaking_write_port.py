@@ -1,11 +1,7 @@
 """Speaking prompt authoring and guarded topic group writes from source TS."""
 from __future__ import annotations
 import re,json
-import bleach
-try:
-    from bleach.css_sanitizer import CSSSanitizer
-except ImportError:
-    CSSSanitizer = None
+import nh3
 from fastapi import APIRouter,Request
 from . import main as core
 from .db import row_to_dict
@@ -13,12 +9,20 @@ router=APIRouter()
 TAGS=['p','div','span','br','b','strong','i','em','u','s','mark','font','ul','ol','li','blockquote','h2','h3','h4','table','tbody','tr','th','td','sub','sup']
 PARTS=('part1','part2','part3'); CHANNELS=('practice_alone','live_partner','ai')
 
+# Only teacher-authored formatting is allowed. No links, embedded media or scripts.
+_SUPPORT_HTML = nh3.Cleaner(
+    tags=set(TAGS),
+    attributes={'*': {'style'}, 'font': {'face', 'color', 'size'},
+                'td': {'colspan', 'rowspan'}, 'th': {'colspan', 'rowspan'}},
+    filter_style_properties={'font-family', 'font-size', 'font-weight', 'font-style',
+                             'text-decoration', 'text-align', 'color', 'background-color'},
+    url_schemes=set(),
+)
+
+
 def clean_html(text):
-    # The source's sanitize-html allowlist: no hrefs, media, scripts, or arbitrary attributes.
-    # Bleach's HTML parser may serialize malformed HTML differently from sanitize-html.
-    styles=['font-family','font-size','font-weight','font-style','text-decoration','text-align','color','background-color']
-    kwargs=({'css_sanitizer':CSSSanitizer(allowed_css_properties=styles)} if CSSSanitizer else {'styles':styles})
-    return bleach.clean(text,tags=TAGS,attributes=lambda tag,name,value: name=='style' or tag=='font' and name in ('face','color','size') or tag in ('td','th') and name in ('colspan','rowspan'),strip=True,**kwargs)
+    return _SUPPORT_HTML.clean(text)
+
 
 def draft(item):
     if not isinstance(item,dict):return None

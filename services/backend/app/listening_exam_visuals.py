@@ -5,12 +5,11 @@ the server. The authored JavaScript and answer-bearing objects stay server-side.
 """
 import ast,json,re
 from html import escape
+from html.parser import HTMLParser
 from functools import lru_cache
 from xml.etree import ElementTree as ET
 
-from bleach import Cleaner
-from bleach.css_sanitizer import CSSSanitizer
-from bleach.html5lib_shim import Filter
+import nh3
 
 ATTRS={'x','y','x1','x2','y1','y2','cx','cy','r','rx','ry','width','height','d','points','fill','stroke','stroke-width','stroke-dasharray','font-size','text-anchor','transform','opacity'}
 NAMES={'stroke-width':'strokeWidth','stroke-dasharray':'strokeDasharray','font-size':'fontSize','text-anchor':'textAnchor'}
@@ -89,14 +88,44 @@ def part_attribute(tag: str, name: str, value: str) -> bool:
     return name in PART_ATTRIBUTES and (name != 'style' or not re.search(r'url\s*\(|expression\s*\(',value,re.I))
 
 
-class EmptyTextInputs(Filter):
-    def __iter__(self):
-        for token in super().__iter__():
-            if token.get('name') == 'input' and token['type'] in ('StartTag', 'EmptyTag'):
-                attrs = token['data']
-                if attrs.get((None, 'type')) not in ('radio', 'checkbox'):
-                    attrs.pop((None, 'value'), None)
-            yield token
+# The sanitizer checks each attribute. A second pass over the serialized tags
+# enforces the cross-attribute rule: only choice inputs may carry values.
+_PAPER_HTML = nh3.Cleaner(
+    tags=set(PART_TAGS),
+    attributes={'*': set(PART_ATTRIBUTES) | ATTRS |
+                {'viewBox', 'font-weight', 'xmlns', 'value', 'src', 'href'}},
+    attribute_filter=lambda tag, name, value: value if part_attribute(tag, name, value) else None,
+    url_schemes={'https'}, link_rel=None, filter_style_properties=set(PART_STYLES),
+)
+
+
+class _BlankInputs(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.replacements = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'input':
+            return
+        fields = dict(attrs)
+        if 'value' not in fields or fields.get('type') in ('radio', 'checkbox'):
+            return
+        # Values have already been restricted to short alphanumeric codes.
+        raw = self.get_starttag_text()
+        field = ' value="' + fields['value'] + '"'
+        if field not in raw:
+            raise ValueError('unexpected input serialization')
+        self.replacements[raw] = raw.replace(field, '')
+
+
+def clean_paper(text):
+    html = _PAPER_HTML.clean(text)
+    parser = _BlankInputs()
+    parser.feed(html)
+    parser.close()
+    for original, empty in parser.replacements.items():
+        html = html.replace(original, empty)
+    return html
 
 
 def normalized_choice(text: str, code: str) -> str:
@@ -135,9 +164,7 @@ def original_entry_layout(source: str) -> dict | None:
         return None
     # Only original static presentation leaves the server. No embedded HTML audio,
     # authored scripts, answer keys or replacement for the existing Cloudflare audio.
-    cleaner = Cleaner(tags=PART_TAGS, attributes=part_attribute,
-                      css_sanitizer=CSSSanitizer(allowed_css_properties=PART_STYLES), strip=True)
-    return {'shell': cleaner.clean(hub[0]), 'style': style[1],
+    return {'shell': clean_paper(hub[0]), 'style': style[1],
             'activities': [dict(zip(('id', 'number', 'title', 'description'), row)) for row in rows]}
 
 
@@ -169,15 +196,12 @@ def pinned_exam_parts(source: str) -> tuple[tuple, dict, dict[int, tuple[tuple[s
             q['q']: tuple((o['code'], normalized_choice(o['text'], o['code'])) for o in q['options'])
             for q in rows if q.get('options')
         }
-        cleaner=Cleaner(tags=PART_TAGS,attributes=part_attribute,
-                        css_sanitizer=CSSSanitizer(allowed_css_properties=PART_STYLES),
-                        filters=[EmptyTextInputs],strip=True)
         sections = original['sections']
         if len(sections) != 4 or any(not isinstance(label, str) for label in sections):
             return None
         markup = shell[0].replace('${DATA.sections[0]}', escape(sections[0]))
-        exam = {'shell': cleaner.clean(markup), 'style': style[1],
-                'parts': tuple(cleaner.clean(bodies[str(n)]) for n in range(1, 5)),
+        exam = {'shell': clean_paper(markup), 'style': style[1],
+                'parts': tuple(clean_paper(bodies[str(n)]) for n in range(1, 5)),
                 'sections': sections}
         if source == 'listening-test-18':
             exam['parts'] = tuple(part.replace(MAP_18, bibliostack_map()) for part in exam['parts'])

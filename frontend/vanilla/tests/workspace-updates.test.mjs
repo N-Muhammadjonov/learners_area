@@ -207,6 +207,9 @@ test('two daily time sources remain distinct and only the ring is capped',async(
 
 const historyPath=(skill,period='all')=>'/api/learning/history-summary?period='+period+'&skill='+skill;
 const historyResponse=(skill,earned,possible,samples,period='all')=>({skill,summary:{earned,possible,samples},
+ weekly:{weekStart:'2026-12-28',unit:['grammar','vocabulary'].includes(skill)?'practice9':'band',
+  value:!samples||skill==='reading'?null:skill==='listening'?5.0:skill==='grammar'?earned*9/possible:earned/samples,
+  count:skill==='reading'?0:samples},
  unit:period==='all'?'month':'day',series:samples?[{date:'2026-12-01',earned,possible,samples}]:[]});
 
 test('history scopes the request and ignores an older period response',async()=>{
@@ -218,7 +221,7 @@ test('history scopes the request and ignores an older period response',async()=>
   h.ctx.root.append(learningHistory(h.ctx,[],{skill:'reading'}));
   h.click(h.q('[data-period=week]'));await tick();
   settle(historyResponse('reading',1,8,1));await tick();
-  assert.equal(h.q('.la-history-dial strong').textContent,'75%');
+  assert.equal(h.q('.la-history-dial strong').textContent,'—');
   assert.equal(h.q('.la-history-grid').dataset.historySkill,'reading');
   assert.equal(h.qa('.la-history-chart-item').length,1);
   assert.equal(h.q('.la-history-chart-value').textContent,'75%');
@@ -237,11 +240,17 @@ for(const [skill,earned,possible,samples,expected,metric] of [
  try{
   h.stub({[historyPath(skill)]:historyResponse(skill,earned,possible,samples)});
   h.ctx.root.append(learningHistory(h.ctx,[],{skill}));await tick();
-  assert.equal(h.q('.la-history-dial strong').textContent,expected);
-  assert.equal(h.q('.la-history-dial small').textContent,metric);
+  assert.equal(h.q('.la-history-dial strong').textContent,
+   {listening:'5.0',reading:'—',writing:'6.5',speaking:'7.5',grammar:'0.0',vocabulary:'—'}[skill]);
+  assert.doesNotMatch(h.q('.la-history-focus').textContent,/%/);
+  assert.equal(h.q('.la-history-dial small').textContent,['grammar','vocabulary'].includes(skill)?'Practice score':'IELTS Band');
+  if(samples){
+   assert.equal(h.q('.la-history-chart-value').textContent,expected);
+   assert.equal(h.q('.la-history-chart-item small').textContent,metric);
+  }
   assert.equal(h.q('.la-history-grid').dataset.historySkill,skill);
   assert.deepEqual([...h.qa('.la-insights [data-skill]')].map(n=>n.dataset.skill),[skill,skill]);
-  assert.equal(h.qa('.la-history-kpi').length,4);
+  assert.equal(h.qa('.la-history-kpi').length,samples?2:0);
   assert.equal(h.qa('.la-history-chart-item').length,samples?1:0);
   assert.equal(Boolean(h.q('.la-history-empty-chart')),!samples);
   assert.equal(h.q('.la-history-skills'),null);
@@ -269,5 +278,58 @@ test('scoped history keeps Russian labels and avoids fabricated empty scores',as
   assert.match(h.q('.la-history-trend').textContent,/Динамика результатов/);
   assert.match(h.q('.la-history-empty-chart').textContent,/Нет оценённых результатов/);
   assert.equal(h.q('.la-history-dial strong').textContent,'—');
+ }finally{h.dispose();}
+});
+
+test('a busy month shows every scored day and calculates change before rounding',async()=>{
+ const h=setup({role:'student',path:'/app/listening/history?period=month'});
+ try{
+  const series=Array.from({length:31},(_,i)=>({
+   date:'2026-12-'+String(i+1).padStart(2,'0'),earned:i===30?2:1,possible:3,samples:1
+  }));
+  h.stub({[historyPath('listening','month')]:{skill:'listening',unit:'day',series,weekly:{weekStart:'2026-12-28',unit:'band',value:6.25,count:2},summary:{earned:32,possible:93,samples:31}}});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'listening'}));await tick();
+  assert.equal(h.qa('.la-history-chart-item').length,31);
+  assert.equal(h.q('.la-history-chart-item time').dateTime,'2026-12-01');
+  assert.equal(h.q('[data-direction=up] strong').textContent,'+33.3 pp');
+  assert.equal(h.q('.la-history-dial strong').textContent,'6.25');
+  assert.equal(h.qa('.la-history-kpi').length,4);
+ }finally{h.dispose();}
+});
+
+test('practice rows from a different module cannot replace a scoped result',async()=>{
+ const {practiceHistory}=await import('../modules/shared/learning-history.js');
+ const h=setup({role:'student',path:'/app/grammar?tab=history'});
+ try{
+  h.stub({[historyPath('grammar')]:historyResponse('grammar',1,2,2),
+   '/api/learning/history/grammar?period=all&page=1':{skill:'vocabulary',more:false,rows:[{title:'Wrong topic pack'}]}});
+  h.ctx.root.append(practiceHistory(h.ctx,'grammar'));await tick();
+  assert.ok(h.q('.la-history-list [role=alert]'));
+  assert.doesNotMatch(h.ctx.root.textContent,/Wrong topic pack/);
+  assert.equal(h.q('.la-history-dial strong').textContent,'4.5');
+ }finally{h.dispose();}
+});
+
+test('speaking keeps the selected period across pages and reloads recordings for that page',async()=>{
+ const {mount}=await import('../modules/speaking/history.js');
+ const h=setup({role:'student',path:'/app/speaking/history?period=week'});
+ try{
+  const page=n=>{
+   const route='/app/speaking/history?period=week&page='+n;
+   return {['/api/frontend/view?route='+encodeURIComponent(route)]:{version:1,route,data:{
+    kind:'speaking_history',more:n===1,attempts:[{id:ID(n+10),part:'part1',status:'submitted',submittedAt:'2026-12-29T06:00:00Z',
+     recordingObjectKey:'archive/sample'+n+'.webm',prompt:{topic:'Speaking #'+n}}],evaluations:{}
+   }}};
+  };
+  h.stub({...page(1),...page(2),[historyPath('speaking','week')]:historyResponse('speaking',7,9,1,'week')});
+  mount(h.ctx);await tick();
+  assert.match(h.q('.la-history-list').textContent,/Speaking #1/);
+  h.click(h.q('.la-history-pages button'));await tick();
+  assert.match(h.q('.la-history-list').textContent,/Speaking #2/);
+  assert.equal(h.q('audio').getAttribute('src'),'/api/resources/archive/sample2.webm');
+  assert.equal(h.q('[data-period=week]').getAttribute('aria-pressed'),'true');
+  assert.equal(h.calls.filter(x=>x.path.includes('history-summary')).length,1);
+  assert.equal(h.q('.la-history-dial strong').textContent,'7.0');
+  h.q('audio').pause=()=>{};
  }finally{h.dispose();}
 });

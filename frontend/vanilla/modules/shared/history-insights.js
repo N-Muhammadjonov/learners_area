@@ -1,5 +1,6 @@
 import {el} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
+import {weekDelay} from '../progress/weekly.js';
 
 export const translate=ctx=>(uz,en,ru)=>ctx.uiLocale==='ru'||ctx.locale==='ru'?ru:ctx.locale==='uz'?uz:en;
 const skills=['listening','reading','writing','speaking','grammar','vocabulary'];
@@ -11,12 +12,6 @@ export function percentage(value,total){
  return Math.round(value*100/total);
 }
 
-function metric(t,key){
- if(band(key))return t('O‘rtacha band · 9 dan','Average band · out of 9','Средний балл · из 9');
- if(key==='grammar')return t('Yakunlangan yoki to‘g‘ri mashqlar','Completed or correct exercises','Выполнено или решено верно');
- if(key==='vocabulary')return t('To‘g‘ri baholangan javoblar','Correct graded answers','Верные оценённые ответы');
- return t('To‘g‘ri javoblar · aniqlik','Correct answers · accuracy','Верные ответы · точность');
-}
 function sampleLabel(t,key){
  if(key==='vocabulary')return t('Baholangan javoblar','Graded answers','Оценённые ответы');
  if(key==='grammar')return t('Natijali mashqlar','Exercises with results','Упражнения с результатом');
@@ -38,89 +33,161 @@ function validScore(s){
 }
 function validate(data,key,period){
  if(!data||data.skill!==key||!validScore(data.summary)||data.unit!==(period==='all'?'month':'day')||
-    !Array.isArray(data.series)||data.series.length>12)throw Error('invalid_history');
+    !Array.isArray(data.series)||data.series.length>({week:7,month:31,all:12})[period])throw Error('invalid_history');
+ const week=data.weekly;
+ if(!week||week.unit!==(['grammar','vocabulary'].includes(key)?'practice9':'band')||
+    !Number.isSafeInteger(week.count)||week.count<0||!/^\d{4}-\d{2}-\d{2}$/.test(week.weekStart)||
+    new Date(week.weekStart).getUTCDay()!==1||
+    (week.count===0?week.value!==null:percentage(week.value,9)===null))throw Error('invalid_history_week');
  let previous='',count=0;
  for(const item of data.series){
   if(!validScore(item)||!item.samples||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||
-     !Number.isFinite(Date.parse(item.date))||item.date<=previous)throw Error('invalid_history_series');
+     !Number.isFinite(Date.parse(item.date))||new Date(item.date).toISOString().slice(0,10)!==item.date||
+     (data.unit==='month'&&!item.date.endsWith('-01'))||item.date<=previous)throw Error('invalid_history_series');
   previous=item.date;count+=item.samples;
  }
- if(count>data.summary.samples||Boolean(count)!==Boolean(data.summary.samples))throw Error('invalid_history_count');
+ if(count>data.summary.samples||((period!=='all'||data.series.length<12)&&count!==data.summary.samples))throw Error('invalid_history_count');
  return data;
 }
-function dateLabel(ctx,date,unit){
+function dateLabel(ctx,date,unit,compact=false){
  const language=ctx.uiLocale==='ru'||ctx.locale==='ru'?'ru':ctx.locale==='uz'?'uz':'en';
  if(language==='uz'){
   const [year,month,day]=date.split('-').map(Number),names=['Yan','Fev','Mar','Apr','May','Iyn','Iyl','Avg','Sen','Okt','Noy','Dek'];
-  return unit==='month'?names[month-1]+' '+year:day+' '+names[month-1];
+  return unit==='month'?names[month-1]+(compact?'':' '+year):day+' '+names[month-1];
  }
- const options=unit==='month'?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'};
+ const options=unit==='month'?{month:'short',year:compact?undefined:'numeric'}:{day:'numeric',month:'short'};
  return new Intl.DateTimeFormat(language,{...options,timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
 }
 const stat=(title,value,detail)=>el('div',{class:'la-history-kpi'},el('span',{},title),el('strong',{},value),detail?el('small',{},detail):null);
 
-/** All percentages use the signed-in learner's module-specific numerator and
- * denominator. The chart does not contain other modules or invent zero results. */
-export function historyChart(ctx,key,data){
- const t=translate(ctx),score=data.summary,rate=percentage(score.earned,score.possible),name=label(ctx,key);
- const focus=el('div',{class:'la-history-focus','data-skill':key},
-  el('div',{class:'la-history-section-label'},t('NATIJA','RESULT','РЕЗУЛЬТАТ')),
-  el('h2',{},name),
-  el('div',{class:'la-history-dial',style:{background:'conic-gradient(var(--skill) '+(rate??0)+'%,var(--history-track) 0)'}},
-    el('div',{},el('strong',{},percentText(rate)),el('small',{},valueText(key,score)))),
-  el('span',{},metric(t,key)),
-  el('small',{},rate===null?t('Baholangan natija hali yo‘q','No scored results yet','Пока нет оценённых результатов'):
-    band(key)?t('Foiz: o‘rtacha band / 9','Percent: average band / 9','Процент: средний балл / 9'):
-    t('Foiz haqiqiy baholangan natijalardan','Percent from actual graded results','Процент по оценённым результатам')));
- const last=data.series.at(-1),previous=data.series.at(-2),latest=last?percentage(last.earned,last.possible):null;
- const prior=previous?percentage(previous.earned,previous.possible):null;
- const delta=latest!==null&&prior!==null?latest-prior:null;
- const summary=el('div',{class:'la-history-kpis'},
-  stat(sampleLabel(t,key),String(score.samples),t('Tanlangan davr','Selected period','Выбранный период')),
-  stat(resultLabel(t,key),valueText(key,score),metric(t,key)),
-  stat(t('So‘nggi baholangan davr','Latest scored period','Последний оценённый период'),percentText(latest),last&&dateLabel(ctx,last.date,data.unit)),
-  stat(t('O‘zgarish','Change','Изменение'),delta===null?'—':(delta>0?'+':'')+delta+t(' f.p.',' pp',' п.п.'),
-    t('Oldingi baholangan davrga nisbatan','Versus previous scored period','К предыдущему оценённому периоду')));
+function weeklyFocus(ctx,key,week){
+ const t=translate(ctx),practice=week.unit==='practice9',objective=['reading','listening'].includes(key);
+ const start=week.weekStart,end=new Date(Date.parse(start)+6*86400000).toISOString().slice(0,10);
+ const dates=dateLabel(ctx,start,'day')+' – '+dateLabel(ctx,end,'day');
+ const value=week.value;
+ const display=value==null?'—':value.toFixed(Number.isInteger(value*10)?1:2);
+ const unit=practice?t('Mashq bahosi','Practice score','Балл за практику'):'IELTS Band';
+ const count=objective?t('40 savollik testlar','40-question tests','Тесты из 40 вопросов'):sampleLabel(t,key);
+ const detail=value==null?(objective?
+  t('Bu hafta 40 savollik test natijasi yo‘q','No eligible 40-question test this week','За неделю нет тестов на 40 вопросов'):
+  t('Bu hafta baholangan natija yo‘q','No graded work this week','За неделю нет оценок')):count+' · '+week.count;
+ return el('div',{class:'la-history-focus','data-skill':key,'data-week-start':start,'data-week-unit':week.unit},
+  el('div',{class:'la-history-section-label'},t('Haftalik o‘rtacha','Weekly average','За неделю')),
+  el('h2',{},label(ctx,key)),
+  el('div',{class:'la-history-dial',style:{background:'conic-gradient(var(--skill) '+((value??0)*40)+'deg,var(--history-track) 0deg)'}},
+   el('div',{},el('strong',{},display),el('small',{},unit))),
+  el('span',{class:'la-history-week-range'},dates),
+  el('small',{},detail));
+}
+
+
+function changes(data){
+ const last=data.series.at(-1),previous=data.series.at(-2);
+ if(!previous)return null;
+ // Round the difference once. Two already rounded percentages can be a full point off.
+ const delta=Math.round(1000*(last.earned/last.possible-previous.earned/previous.possible))/10;
+ const best=data.series.reduce((a,b)=>a.earned/a.possible>b.earned/b.possible?a:b);
+ return {last,previous,best,delta};
+}
+
+function browseChart(bars,buttons,signal){
+ if(!window.ResizeObserver)return;
+ const [older,newer]=buttons.children;
+ const update=()=>{
+  const end=bars.scrollWidth-bars.clientWidth;
+  buttons.hidden=end<=1;
+  older.disabled=bars.scrollLeft<=1;
+  newer.disabled=bars.scrollLeft>=end-1;
+ };
+ // Start at the newest visible result. Preserve a learner's position while browsing.
+ let pinned=true,step=0;
+ bars.addEventListener('scroll',()=>{update();pinned=newer.disabled;});
+ older.addEventListener('click',()=>{bars.scrollLeft-=step;});
+ newer.addEventListener('click',()=>{bars.scrollLeft+=step;});
+ const observer=new window.ResizeObserver(()=>{
+  // Fit whole columns at rest, including on narrow phones.
+  const width=bars.clientWidth;
+  if(!width)return;
+  const gap=parseFloat(getComputedStyle(bars).columnGap)||0;
+  const min=width<480?58:41;
+  const columns=Math.min(bars.childElementCount,Math.max(1,Math.floor((width+gap)/(min+gap))));
+  const stride=(width+gap)/columns;
+  step=stride*Math.max(1,columns-1);
+  bars.style.gridAutoColumns=(stride-gap)+'px';
+  if(pinned)bars.scrollLeft=bars.scrollWidth;
+  update();
+ });
+ observer.observe(bars);
+ signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+}
+
+/** Totals and trends belong to one module, even when a learner has mixed activity. */
+export function historyChart(ctx,key,data,signal=ctx.signal){
+ const t=translate(ctx),score=data.summary;
+ const month=data.unit==='month',comparison=changes(data),last=data.series.at(-1);
+ const dateOf=point=>dateLabel(ctx,point.date,data.unit);
+ const rateOf=point=>percentText(percentage(point.earned,point.possible));
+ const focus=weeklyFocus(ctx,key,data.weekly);
  const title=t('Natijalar dinamikasi','Performance trend','Динамика результатов');
- const sub=data.unit==='month'?t('So‘nggi 12 ta baholangan oy','Latest 12 scored months','Последние 12 месяцев с оценками'):
-  t('So‘nggi 12 ta baholangan kun','Latest 12 scored days','Последние 12 дней с оценками');
+ const sub=last?(comparison?dateOf(data.series[0])+' – ':'')+dateOf(last):'';
+ const buttons=el('div',{class:'la-history-browse',hidden:true},
+  el('button',{type:'button','aria-label':t('Oldingi sanalar','Earlier dates','Предыдущие даты')},'‹'),
+  el('button',{type:'button','aria-label':t('Keyingi sanalar','Later dates','Следующие даты')},'›'));
  const trend=el('div',{class:'la-history-trend','data-skill':key},
-  el('header',{class:'la-history-trend-header'},el('div',{},el('div',{class:'la-history-section-label'},t('TARIX','HISTORY','ИСТОРИЯ')),el('h2',{},title),el('p',{},sub)),
-   el('span',{class:'la-history-skill-chip'},name)),summary);
- if(data.series.length){
+  el('header',{class:'la-history-trend-header'},
+   el('div',{},el('h2',{},title),sub?el('p',{},sub):null),buttons));
+ if(last){
+  const summary=el('div',{class:'la-history-kpis'},
+    stat(sampleLabel(t,key),String(score.samples),comparison?valueText(key,score):null));
+  if(comparison){
+   const {best,previous,delta}=comparison;
+   const suffix=t(' foiz bandi',' pp',' п.п.');
+   const change=stat(t('O‘zgarish','Change','Изменение'),(delta>0?'+':'')+delta+suffix,
+    t('Taqqoslash','Compared with','Сравнение')+' · '+dateOf(previous));
+   change.dataset.direction=delta>0?'up':delta<0?'down':'same';
+   summary.append(
+    stat(month?t('Eng yaxshi oy','Best month','Лучший месяц'):t('Eng yaxshi kun','Best day','Лучший день'),rateOf(best),dateOf(best)),
+    stat(month?t('So‘nggi oy','Latest month','Последний месяц'):t('So‘nggi kun','Latest day','Последний день'),rateOf(last),dateOf(last)),change);
+  }else summary.append(stat(resultLabel(t,key),valueText(key,score),null));
+  trend.append(summary);
   const grid=el('div',{class:'la-history-chart-wrap'},el('div',{class:'la-history-axis','aria-hidden':'true'},...['100%','50%','0%'].map(value=>el('span',{},value))));
   const bars=el('div',{class:'la-history-chart',role:'list',tabindex:'0','aria-label':title});
   for(const item of data.series){
-   const result=percentage(item.earned,item.possible),date=dateLabel(ctx,item.date,data.unit);
-   const description=date+' · '+percentText(result)+' · '+valueText(key,item)+' · '+item.samples+' '+sampleLabel(t,key);
-   bars.append(el('div',{class:'la-history-chart-item',role:'listitem',title:description},
-    el('div',{class:'la-history-chart-track'},el('span',{class:'la-history-chart-value'},percentText(result)),
-     el('div',{class:'la-history-chart-fill',style:{height:result+'%'}})),
-    el('time',{datetime:item.date},date),el('small',{},valueText(key,item)),el('span',{class:'sr-only'},description)));
+   const date=dateOf(item),text=rateOf(item);
+   const description=date+' · '+text+' · '+valueText(key,item)+' · '+sampleLabel(t,key)+' · '+item.samples;
+   const fill=el('div',{class:'la-history-chart-fill'});
+   fill.style.setProperty('--score',text);
+   bars.append(el('div',{class:'la-history-chart-item',role:'listitem',title:description,'aria-label':description},
+    el('div',{class:'la-history-chart-track'},el('span',{class:'la-history-chart-value'},text),
+     fill),
+    el('time',{datetime:item.date,title:date},dateLabel(ctx,item.date,data.unit,true)),el('small',{},valueText(key,item))));
   }
   grid.append(bars);trend.append(grid);
- }else trend.append(el('div',{class:'la-history-empty-chart'},el('span',{'aria-hidden':'true'},'—'),
+  if(comparison)browseChart(bars,buttons,signal);
+  else grid.classList.add('la-history-single');
+ }else trend.append(el('div',{class:'la-history-empty-chart'},
   el('strong',{},t('Bu davrda baholangan natija yo‘q','No scored results in this period','Нет оценённых результатов за этот период')),
-  el('p',{},t('Birinchi baholangan mashqdan keyin dinamika ko‘rinadi.','The trend appears after a scored activity.','График появится после оценённого задания.'))));
+  el('p',{},t('Birinchi baholangan mashqdan keyin diagramma chiqadi.','The trend appears after a scored activity.','График появится после оценённого задания.'))));
  return el('div',{class:'la-history-grid','data-history-skill':key},focus,trend);
 }
 
 /** A failed summary must never hide a recording, a revision link or past results. */
 export function insights(ctx,key){
  const host=el('div',{class:'la-insights'}),t=translate(ctx);
- let current;
- const stop=()=>current?.abort();
+ let current,rollover;
+ const stop=()=>{current?.abort();window.clearTimeout(rollover);};
  ctx.signal.addEventListener('abort',stop,{once:true});
  async function load(period){
   if(ctx.signal.aborted||!skills.includes(key))return;
   stop();
   const flight=current=new window.AbortController();
+  rollover=window.setTimeout(()=>load(period),weekDelay());
   host.setAttribute('aria-busy','true');
   host.replaceChildren(el('div',{class:'la-history-pending',role:'status'},ctx.dict.common.loading));
   try{
    const data=await api.request('/api/learning/history-summary?period='+period+'&skill='+key,{signal:flight.signal,fresh:true});
    if(flight.signal.aborted)return;
-   host.replaceChildren(historyChart(ctx,key,validate(data,key,period)));
+   host.replaceChildren(historyChart(ctx,key,validate(data,key,period),flight.signal));
   }catch{
    if(flight.signal.aborted)return;
    const retry=el('button',{type:'button',class:'btn-secondary'},ctx.dict.globalDictionary.retry);

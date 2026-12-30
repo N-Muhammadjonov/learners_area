@@ -51,9 +51,27 @@ async def read(req, user, path, q):
             return {'kind':'speaking_materials','rows':await materials(con,user),'blocksUnavailable':False}
         if path == '/app/speaking/history':
             from .speaking_workflow_port import ATTEMPT_COLUMNS
-            rows = [core.row_to_dict(r) for r in await con.fetch(f'''SELECT {ATTEMPT_COLUMNS},
+            from .workspace_preferences import PAGE_SIZE, history_start
+            projection = f'''SELECT {ATTEMPT_COLUMNS},
                 evaluation_claim_expires_at>now() AS evaluating,evaluation_error AS "evaluationError"
-                FROM speaking_attempts WHERE user_id=$1 ORDER BY started_at DESC LIMIT 100''',user['id'])]
+                FROM speaking_attempts WHERE user_id=$1'''
+            more = False
+            if 'page' in q or 'period' in q:
+                page = q.get('page', '1')
+                since = history_start(q.get('period', 'all'))
+                if not since or not page.isascii() or not page.isdigit() or len(page)>5 or not 1 <= int(page) <= 10000:
+                    raise HTTPException(400, 'invalid_input')
+                # Filter before paging. A late submission belongs to its
+                # submission day, just like the score in the chart.
+                attempts = await con.fetch(projection + '''
+                    AND coalesce(submitted_at,started_at)>=$2
+                    ORDER BY coalesce(submitted_at,started_at) DESC,id DESC LIMIT $3 OFFSET $4''',
+                    user['id'], since, PAGE_SIZE+1, (int(page)-1)*PAGE_SIZE)
+                more = len(attempts) > PAGE_SIZE
+                attempts = attempts[:PAGE_SIZE]
+            else:
+                attempts = await con.fetch(projection + ' ORDER BY started_at DESC,id DESC LIMIT 100', user['id'])
+            rows = [core.row_to_dict(r) for r in attempts]
             prompt_ids=list({core.uuid_value(row['promptId']) for row in rows if row['promptId']})
             prompts=await con.fetch('SELECT id,prompt_text,topic FROM speaking_prompts WHERE id=ANY($1::uuid[])',prompt_ids) if prompt_ids else []
             by_prompt={str(row['id']):camel(row) for row in prompts}
@@ -65,7 +83,7 @@ async def read(req, user, path, q):
                 row['evaluationState']=('evaluated' if row['id'] in evaluated else 'evaluating' if evaluating else
                                         'failed' if failed else 'saved')
                 row['prompt']=by_prompt.get(row['promptId']) if row['promptId'] else None
-            return {'kind':'speaking_history','attempts':rows,'evaluations':{str(row['source_id']):evaluation_result(row) for row in evaluations}}
+            return {'kind':'speaking_history','attempts':rows,'more':more,'evaluations':{str(row['source_id']):evaluation_result(row) for row in evaluations}}
         if path in ('/app/speaking','/app/speaking/practice'):
             return {}
     raise HTTPException(404,'not_found')
