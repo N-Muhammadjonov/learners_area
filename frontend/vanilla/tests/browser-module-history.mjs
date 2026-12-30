@@ -31,7 +31,13 @@ function summary(kind,period){
  const [start,end]={week:['2026-12-28','2027-01-03'],month:['2026-12-01','2026-12-31'],all:[null,null]}[period];
  const average={period,start,end,unit:['grammar','vocabulary'].includes(kind)?'practice9':'band',
   value:count?bands[kind]:null,count:bands[kind]==null?0:samples*count};
- return {skill:kind,unit,average,summary:{earned:series.reduce((sum,row)=>sum+row.earned,0),possible:possible*count,samples:samples*count},series};
+ const formats={
+  listening:[['mcq_single',9,10],['matching',7,8],['note_completion',6,10],['map_labeling',3,6],['short_answer',2,6]],
+  reading:[['matching_headings',2,2],['true_false_not_given',2,2],['summary_completion',1,1],
+    ['matching_sentence_endings',1,2],['multiple_choice',1,2],['matching_features',0,1]]
+ };
+ const questionTypes=formats[kind]&&(period==='week'?[]:formats[kind].map(([type,correct,total])=>({type,correct,total})));
+ return {skill:kind,unit,average,questionTypes,summary:{earned:series.reduce((sum,row)=>sum+row.earned,0),possible:possible*count,samples:samples*count},series};
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
 try{
@@ -77,6 +83,11 @@ try{
     assert.equal(await chart.locator('.la-history-focus').getAttribute('data-average-period'),'all');
     assert.equal(await chart.locator('.la-history-focus').getAttribute('data-average-unit'),['grammar','vocabulary'].includes(kind)?'practice9':'band');
     assert.deepEqual(await chart.locator('[data-skill]').evaluateAll(e=>e.map(n=>n.dataset.skill)),[kind,kind]);
+    const objective=kind==='listening'||kind==='reading';
+    if(objective){
+     assert.equal(await chart.locator('.la-types-list li:visible').count(),5);
+     await chart.locator('.la-types-toggle').click();
+    }else assert.equal(await chart.locator('.la-types-toggle').count(),0);
     assert.equal(await chart.locator('.la-history-chart-item').count(),12);
     assert.equal(await chart.locator('.la-history-kpi').count(),4);
     assert.equal(await chart.locator('.la-history-chart-fill').last().evaluate(n=>n.getBoundingClientRect().height>0),kind!=='grammar');
@@ -123,6 +134,20 @@ try{
     assert.deepEqual(calls.at(-1),{kind,period:'month'});
     assert.equal(await chart.locator('.la-history-section-label').textContent(),locale==='uz'?'Oylik o‘rtacha':'Monthly average');
     assert.equal(await chart.locator('.la-history-range').textContent(),locale==='uz'?'1 Dek – 31 Dek':'Dec 1 – Dec 31');
+    if(objective){
+     const toggle=chart.locator('.la-types-toggle'),size=calls.length;
+     assert.equal(await chart.locator('.la-types-list strong').first().textContent(),kind==='reading'?'100%':'90%');
+     if(kind==='reading'){
+      await chart.locator('.la-types-more').click();
+      assert.equal(await chart.locator('.la-types-list li:visible').count(),6);
+      assert.equal(await chart.locator('.la-types-list strong').last().textContent(),'0%');
+     }
+     assert.ok(await chart.evaluate(el=>[el,...el.querySelectorAll('.la-types-list li,.la-types-caption,.la-types-toggle')]
+      .every(x=>x.scrollWidth<=x.clientWidth+1)));
+     if(process.env.HISTORY_SHOTS)await chart.screenshot({path:path.join(process.env.HISTORY_SHOTS,'types-'+kind+'-'+width+'.png')});
+     await toggle.click();
+     assert.equal(calls.length,size);
+    }
     assert.equal(await chart.locator('.la-history-chart-item time').getAttribute('datetime'),'2026-12-11');
     assert.equal(await chart.locator('.la-history-single').count(),1);
     assert.equal(await chart.locator('.la-history-kpi').count(),2);

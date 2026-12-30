@@ -81,6 +81,8 @@ async def test_six_history_metrics_and_periods(journey):
         focused=await request(client,me,'GET',path+f'?period=month&skill={skill}')
         assert focused['skill']==skill and focused['unit']=='day'
         assert focused['summary']==report[skill]
+        if skill in ('reading', 'listening'):
+            assert focused.pop('questionTypes') == []  # Historical score only, no question verdicts.
         assert set(focused)=={'skill','summary','series','unit','average'}
         average = focused['average']
         assert average['period'] == 'month' and average['start'].endswith('-01')
@@ -281,3 +283,70 @@ async def test_history_month_includes_december_11_when_current_week_is_empty(jou
     assert month['average']['value'] == 4.83 and month['average']['count'] == 3
     assert month['summary']['samples'] == 3
     assert (await report('week'))['average']['value'] == 9
+
+@pytest.mark.asyncio
+async def test_type_accuracy_uses_graded_answers_across_attempts_and_passages(journey, monkeypatch):
+    from datetime import datetime
+    from app import workspace_preferences as history
+
+    db, client = journey
+    me = await create_actor(db, 'Type breakdown', 'student')
+    other = await create_actor(db, 'Other learner', 'student')
+    uid = me['id']
+    start = datetime(2026, 12, 1, tzinfo=history.TASHKENT)
+    monkeypatch.setattr(history, 'history_start', lambda period: start if period == 'month' else start.replace(day=28))
+
+    async def types(skill, period='month'):
+        report = await request(client, me, 'GET', f'/api/learning/history-summary?period={period}&skill={skill}')
+        return report['questionTypes']
+
+    test = await db.fetchval("""INSERT INTO listening_tests(created_by_user_id,title,audio_type,audio_url)
+        VALUES($1,'Types','audio','/fixture') RETURNING id""", uid)
+    await db.execute("""INSERT INTO listening_packages(test_id,source_id,payload,audio_object_key,source_hash)
+        VALUES($1,'types','{"questions":[{"number":4,"kind":"map"}]}','test','hash')""", test)
+    questions = [await db.fetchval("""INSERT INTO listening_questions
+        (test_id,"order",type,type_code,question_text,correct_answer,explanation)
+        VALUES($1,$2,'multiple_choice',$3,'private prompt','private key','private explanation') RETURNING id""",
+        test, index, code) for index, code in enumerate(['NOTE','note_completion','notes_completion',None,'MCQ'],1)]
+
+    async def score(owner, date, results, status='completed'):
+        aid = await db.fetchval("""INSERT INTO listening_attempts
+            (user_id,test_id,status,submitted_at,score,total_questions)
+            VALUES($1,$2,$3,$4::text::timestamptz,$5,$6) RETURNING id""",
+            owner, test, status, date, results.count(True), len(results))
+        await db.executemany("""INSERT INTO listening_answers(attempt_id,question_id,is_correct,user_answer)
+            VALUES($1,$2,$3,'private answer')""", [(aid, q, correct) for q, correct in zip(questions, results)])
+
+    await score(uid, '2026-11-30T19:00Z', [True, False, False, True, False])
+    await score(uid, '2026-12-29T09:00Z', [True, None])
+    await score(uid, '2026-11-30T18:59Z', [False])
+    await score(other['id'], '2026-12-12T09:00Z', [False])
+    await score(uid, '2026-12-20T09:00Z', [False], 'in_progress')
+    assert await types('listening') == [
+        dict(type='map_labeling', correct=1, total=1),
+        dict(type='note_completion', correct=2, total=4),
+        dict(type='mcq_single', correct=0, total=1)]
+    assert await types('listening', 'week') == [dict(type='note_completion', correct=1, total=1)]
+    assert await types('reading') == []
+
+    passages = [await db.fetchval("""INSERT INTO reading_passages(title,body_text)
+        VALUES('Fixture','Body') RETURNING id""") for _ in range(3)]
+    group = await db.fetchval("""INSERT INTO reading_question_groups(passage_id,position,type_code)
+        VALUES($1,1,'TFNG') RETURNING id""", passages[2])
+    ids = [await db.fetchval("""INSERT INTO reading_questions
+        (passage_id,"order",type,type_code,group_id,question_text,correct_answer,explanation)
+        VALUES ($1,1,'multiple_choice',$2,$3,'private prompt','private key','hidden') RETURNING id""",
+        passage, code, gid) for passage, code, gid in zip(passages,['MCQ','MH',None],[None,None,group])]
+    revision = await db.fetchval("""INSERT INTO content_versions
+        (module,content_type,source_ref,version_no,title,content_hash,semantic_hash,answer_key_hash,content_snapshot)
+        VALUES ('reading','attempt_snapshot','fixture',1,'Fixture','h','s','k',$1) RETURNING id""",
+        {'sections':[{'questions':[{'id':str(ids[0]),'type_code':'matching_headings'}]}]})
+    aid = await db.fetchval("""INSERT INTO reading_attempts
+        (user_id,passage_id,status,score,total_questions,submitted_at,content_version_id)
+        VALUES ($1,$2,'completed',2,3,'2026-12-11T10:00Z',$3) RETURNING id""",uid,passages[0],revision)
+    await db.executemany("""INSERT INTO reading_answers(attempt_id,question_id,is_correct)
+        VALUES($1,$2,$3)""", [(aid,q,correct) for q,correct in zip(ids,[True,False,True])])
+    assert await types('reading') == [
+        dict(type='true_false_not_given', correct=1, total=1),
+        dict(type='matching_headings', correct=1, total=2)]
+    assert await types('reading','week') == []

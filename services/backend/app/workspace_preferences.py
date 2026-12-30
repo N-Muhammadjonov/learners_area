@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 
 from . import main as core
+from .history_question_types import question_totals_sql, question_types
 
 router = APIRouter()
 SEASONS = ('off', 'winter', 'spring', 'summer', 'autumn')
@@ -160,7 +161,8 @@ HISTORY_SUMMARY = f"""
 # A time bucket contains the same observations as its period total, not an
 # average of already rounded percentages or a count of ungraded attempts.
 SCOPED_HISTORY = {
-    skill: f"""SELECT coalesce(submitted_at,started_at) AS scored_at,
+    skill: f"""SELECT id, content_version_id, {'test_id,' if skill == 'listening' else ''}
+                  coalesce(submitted_at,started_at) AS scored_at,
                   score::float8 AS earned,total_questions AS possible
              FROM {table} WHERE user_id=$1 AND status='completed'
               AND coalesce(submitted_at,started_at)>=$2
@@ -204,6 +206,7 @@ def scoped_history_sql(skill):
                coalesce((SELECT jsonb_agg(jsonb_build_object('date',bucket,'earned',earned,
                            'possible',possible,'samples',samples) ORDER BY bucket) FROM buckets),
                         '[]'::jsonb)::text AS series
+               {question_totals_sql(skill)}
           FROM scored
     """
 
@@ -253,9 +256,12 @@ async def history_summary(req: Request, period: str = 'all', skill: str | None =
             average = await history_average(con, user['id'], skill, since, end, row)
             average.update(period=period, start=since.date().isoformat() if period != 'all' else None,
                            end=(end.date() - timedelta(days=1)).isoformat() if period != 'all' else None)
-            return core.j({'skill': skill, 'average': average, 'summary': {
+            result = {'skill': skill, 'average': average, 'summary': {
                 'earned': row['earned'], 'possible': row['possible'], 'samples': row['samples']
-            }, 'series': json.loads(row['series']), 'unit': unit}, headers=core.PRIVATE)
+            }, 'series': json.loads(row['series']), 'unit': unit}
+            if skill in ('reading', 'listening'):
+                result['questionTypes'] = question_types(skill, row['question_totals'])
+            return core.j(result, headers=core.PRIVATE)
         rows = await con.fetch(HISTORY_SUMMARY, user['id'], since)
     return core.j({'skills': {row['skill']: {
         'earned': row['earned'], 'possible': row['possible'], 'samples': row['samples']

@@ -642,6 +642,58 @@ html[data-theme] #root [data-ui-system][data-dock-shell] [data-admissions-page] 
 .la-history-trend{display:grid;align-content:start;gap:18px;min-width:0}
 .la-history-trend-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .la-history-trend-header h2{margin:6px 0 3px}.la-history-trend-header p{margin:0;color:var(--tutor-muted);font-size:.79rem;line-height:1.45}
+.la-history-trend[data-view=types]{align-content:center;container-type:inline-size}
+.la-history-trend[data-view=types] .la-history-trend-header{padding-bottom:16px;border-bottom:1px solid var(--tutor-line)}
+.la-history-trend[data-view=types] h2{margin:0 0 5px}
+.la-types-actions,.la-types-toggle,.la-types-more{display:flex;align-items:center;justify-content:center;gap:7px}
+.la-types-toggle,.la-types-more{cursor:pointer;color:var(--tutor-ink);font-size:.78rem;font-weight:600;min-height:36px;
+ border-radius:999px;line-height:1.3;transition:background .15s ease}
+.la-types-toggle{padding:7px 14px;background:color-mix(in srgb,var(--skill) 9%,transparent);
+ border:1px solid color-mix(in srgb,var(--skill) 35%,var(--tutor-line))}
+.la-types-toggle svg{width:16px;height:16px}
+.la-types-more{margin:12px auto -6px;padding:5px 14px;border:0;background:transparent}
+.la-types-more[aria-expanded=true] svg{transform:rotate(180deg)}
+.la-history-trend :is(.la-types-more,.la-types-toggle):is(:hover,:focus-visible){background:color-mix(in srgb,var(--skill) 18%,var(--tutor-line))}
+.la-history-trend :is(.la-types-more,.la-types-toggle):focus-visible{outline:2px solid var(--skill);outline-offset:2px}
+.la-types-list{display:grid;gap:19px;list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+.la-types-list li{--tone:#38bdf8;display:grid;grid-template-columns:38px minmax(0,1fr) 48px;gap:14px;align-items:center}
+.la-types-compact li:nth-child(n+6){display:none}
+.la-types-list :is([data-symbol=match],[data-symbol=multi]){--tone:#aa91ff}
+.la-types-list :is([data-symbol=note],[data-symbol=check]){--tone:#27d3b4}
+.la-types-list :is([data-symbol=map],[data-symbol=grid]){--tone:#ffb552}
+.la-types-list [data-symbol=write]{--tone:#ff89ac}
+.la-types-icon{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:12px;
+ color:color-mix(in srgb,var(--tone) 70%,var(--tutor-ink));background:color-mix(in srgb,var(--tone) 12%,transparent);
+ border:1px solid color-mix(in srgb,var(--tone) 26%,transparent)}
+.la-types-caption{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.88rem;font-weight:580;line-height:1.35}
+.la-types-caption small,.la-types-note{color:var(--tutor-muted);font-size:.77rem;font-weight:490;line-height:1.4}
+.la-types-caption small{white-space:nowrap}
+.la-types-note{display:block;margin-top:12px}
+.la-types-list strong{text-align:right;letter-spacing:-.035em;font-size:1.03rem;font-weight:700}
+.la-types-track{margin-top:7px;height:9px;overflow:hidden;border-radius:99px;background:var(--history-track)}
+.la-types-track i{display:block;height:100%;border-radius:inherit;
+ background:linear-gradient(100deg,color-mix(in srgb,var(--tone) 76%,#3658be),var(--tone));
+ box-shadow:inset 0 1px 1px #ffffff3d}
+@media(prefers-reduced-motion:no-preference){
+ .la-types-track i{transform-origin:left;animation:la-types-grow .42s cubic-bezier(.2,.75,.35,1)}
+ @keyframes la-types-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@container (max-width:420px){
+ .la-history-trend[data-view=types] .la-history-trend-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-bottom:12px}
+ .la-history-trend[data-view=types] h2{font-size:1rem;text-wrap:balance}
+ .la-history-trend[data-view=types] p{font-size:.73rem;text-wrap:balance}
+ .la-types-toggle{padding:6px 10px;gap:5px;font-size:.72rem}
+ .la-types-list{gap:17px}
+ .la-types-list li{grid-template-columns:30px minmax(0,1fr) 40px;gap:9px}
+ .la-types-icon{border-radius:9px}.la-types-icon svg{width:16px;height:16px}
+ .la-types-caption{font-size:.79rem;gap:5px}.la-types-caption small{font-size:.69rem}
+ .la-types-track{margin-top:6px;height:7px}
+ .la-types-list strong{font-size:.92rem}
+}
+@container (max-width:350px){
+ .la-types-caption{flex-wrap:wrap;row-gap:1px}
+ .la-types-caption small{margin-left:auto}
+}
 .la-history-browse:not([hidden]){display:flex;gap:6px}
 .la-history-browse button{
  display:grid;place-content:center;min-width:36px;min-height:36px;border-radius:50%;font:500 24px/1 var(--font-ui);

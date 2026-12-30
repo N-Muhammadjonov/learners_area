@@ -408,3 +408,46 @@ test('speaking keeps the selected period across pages and reloads recordings for
   h.q('audio').pause=()=>{};
  }finally{h.dispose();}
 });
+
+test('type bars use individual verdict counts, keep zeros and share the existing trend',async()=>{
+ const h=setup({role:'student',path:'/app/listening/history'});
+ try{
+  const data=historyResponse('listening',27,40,1);
+  data.average.value=6.5;
+  data.questionTypes=[{type:'mcq_single',correct:18,total:20},{type:'matching',correct:9,total:12},{type:'map_labeling',correct:0,total:8}];
+  h.stub({[historyPath('listening')]:data,[historyPath('listening','week')]:historyResponse('listening',0,0,0,'week')});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'listening'}));await tick();
+  assert.equal(h.q('.la-history-dial strong').textContent,'6.5');
+  assert.deepEqual(h.qa('.la-types-list strong').map(el=>el.textContent),['90%','75%','0%']);
+  assert.deepEqual(h.qa('.la-types-track i').map(el=>el.style.width),['90%','75%','0%']);
+  assert.equal(h.q('[data-format=matching] small').textContent,'9 / 12');
+  assert.equal(h.q('.la-history-trend-header p').textContent,'Correct answers · 27 / 40 · 68%');
+  h.click(h.q('.la-types-toggle'));
+  assert.equal(h.q('.la-history-chart-value').textContent,'68%');
+  h.click(h.q('.la-types-toggle'));
+  assert.equal(h.qa('.la-types-list li').length,3);
+  assert.equal(h.calls.length,1);
+  h.click(h.q('[data-period=week]'));await tick();
+  assert.ok(h.q('.la-history-empty-chart'));
+  assert.equal(h.q('.la-types-list'),null);
+ }finally{h.dispose();}
+});
+
+test('Reading localizes partial evidence and never invents a type for ungraded history',async()=>{
+ const h=setup({role:'student',path:'/app/reading/history'});
+ try{
+  h.ctx.uiLocale='ru';
+  const full=historyResponse('reading',8,10,1);
+  full.questionTypes=[{type:'matching_headings',correct:4,total:5}];
+  const week=historyResponse('reading',3,4,1,'week');
+  week.questionTypes=[];
+  h.stub({[historyPath('reading')]:full,[historyPath('reading','week')]:week});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'reading'}));await tick();
+  assert.match(h.q('.la-types-list').textContent,/Подбор заголовков/);
+  assert.match(h.q('.la-types-note').textContent,/5 \/ 10/);
+  h.click(h.q('[data-period=week]'));await tick();
+  assert.equal(h.q('.la-types-list'),null);
+  assert.match(h.q('.la-types-note').textContent,/недоступны/);
+  assert.equal(h.q('.la-history-chart-value').textContent,'75%');
+ }finally{h.dispose();}
+});
