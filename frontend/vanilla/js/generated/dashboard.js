@@ -145,7 +145,6 @@ export function render(scope) {
     }
     return (h("div", { className: "mx-auto flex w-full max-w-7xl flex-col gap-6", "data-route-usable": "dashboard" },
         h("header", {className:"la-dashboard-hero"}, h("div",{},
-            h("p",{className:"la-eyebrow"},"Learners Area"),
             h("h1", { className: "font-display text-2xl text-ink-900" },
                 dict.dashboard.greeting,
                 ", ",

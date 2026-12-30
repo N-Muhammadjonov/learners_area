@@ -205,23 +205,69 @@ test('two daily time sources remain distinct and only the ring is capped',async(
  }finally{h.dispose();}
 });
 
-test('all six skills keep the chosen period, ungraded work is distinct from a zero',async()=>{
+const historyPath=(skill,period='all')=>'/api/learning/history-summary?period='+period+'&skill='+skill;
+const historyResponse=(skill,earned,possible,samples,period='all')=>({skill,summary:{earned,possible,samples},
+ unit:period==='all'?'month':'day',series:samples?[{date:'2026-12-01',earned,possible,samples}]:[]});
+
+test('history scopes the request and ignores an older period response',async()=>{
  const h=setup({role:'student',path:'/app/reading/history'});
  try{
-  const keys=['listening','reading','writing','speaking','grammar','vocabulary'];
-  const skills=Object.fromEntries(keys.map(k=>[k,{earned:0,possible:0,samples:0}]));
-  skills.reading={earned:6,possible:8,samples:1};
-  skills.listening={earned:0,possible:5,samples:1};
   let settle;
-  h.stub({'/api/learning/history-summary?period=all':()=>new Promise(resolve=>settle=resolve),
-   '/api/learning/history-summary?period=week':{skills}});
+  h.stub({[historyPath('reading')]:()=>new Promise(resolve=>settle=resolve),
+   [historyPath('reading','week')]:historyResponse('reading',6,8,1,'week')});
   h.ctx.root.append(learningHistory(h.ctx,[],{skill:'reading'}));
   h.click(h.q('[data-period=week]'));await tick();
-  settle({skills:{...skills,reading:{earned:1,possible:8,samples:1}}});await tick();
+  settle(historyResponse('reading',1,8,1));await tick();
   assert.equal(h.q('.la-history-dial strong').textContent,'75%');
-  assert.equal(h.qa('.la-history-skills a').length,6);
-  assert.equal(h.q('a[data-skill=listening] strong').textContent,'0%');
-  assert.equal(h.q('a[data-skill=speaking] strong').textContent,'—');
-  assert.equal(h.q('a[data-skill=vocabulary]').getAttribute('href'),'/app/vocabulary?tab=history&period=week');
+  assert.equal(h.q('.la-history-grid').dataset.historySkill,'reading');
+  assert.equal(h.qa('.la-history-chart-item').length,1);
+  assert.equal(h.q('.la-history-chart-value').textContent,'75%');
+  assert.equal(h.q('[data-period=week]').getAttribute('aria-pressed'),'true');
+  assert.equal(h.q('.la-history-skills'),null);
+  assert.equal(h.q('.la-insights [data-skill=listening]'),null);
+ }finally{h.dispose();}
+});
+
+for(const [skill,earned,possible,samples,expected,metric] of [
+ ['listening',17,40,1,'43%','17 / 40'],['reading',13,20,2,'65%','13 / 20'],
+ ['writing',13,18,2,'72%','6.5 / 9'],['speaking',7.5,9,1,'83%','7.5 / 9'],
+ ['grammar',0,4,4,'0%','0 / 4'],['vocabulary',0,0,0,'—','—']
+])test('isolated history data and meaningful denominator for '+skill,async()=>{
+ const h=setup({role:'student',path:'/app/'+skill});
+ try{
+  h.stub({[historyPath(skill)]:historyResponse(skill,earned,possible,samples)});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill}));await tick();
+  assert.equal(h.q('.la-history-dial strong').textContent,expected);
+  assert.equal(h.q('.la-history-dial small').textContent,metric);
+  assert.equal(h.q('.la-history-grid').dataset.historySkill,skill);
+  assert.deepEqual([...h.qa('.la-insights [data-skill]')].map(n=>n.dataset.skill),[skill,skill]);
+  assert.equal(h.qa('.la-history-kpi').length,4);
+  assert.equal(h.qa('.la-history-chart-item').length,samples?1:0);
+  assert.equal(Boolean(h.q('.la-history-empty-chart')),!samples);
+  assert.equal(h.q('.la-history-skills'),null);
+  assert.equal(h.qa('.la-insights a').length,0);
+ }finally{h.dispose();}
+});
+
+test('history rejects a response for the wrong module without hiding attempt rows',async()=>{
+ const h=setup({role:'student',path:'/app/reading/history'});
+ try{
+  h.stub({[historyPath('reading')]:historyResponse('listening',4,5,1)});
+  h.ctx.root.append(learningHistory(h.ctx,[{title:'My passage',date:'2026-12-01',result:'4 / 5',status:'Completed',rate:80}],{skill:'reading'}));await tick();
+  assert.ok(h.q('.la-history-unavailable'));
+  assert.match(h.q('.la-history-list').textContent,/My passage/);
+  assert.equal(h.q('.la-history-grid'),null);
+ }finally{h.dispose();}
+});
+
+
+test('scoped history keeps Russian labels and avoids fabricated empty scores',async()=>{
+ const h=setup({role:'student',path:'/app/writing/history'});
+ try{
+  h.ctx.uiLocale='ru';h.stub({[historyPath('writing')]:historyResponse('writing',0,0,0)});
+  h.ctx.root.append(learningHistory(h.ctx,[],{skill:'writing'}));await tick();
+  assert.match(h.q('.la-history-trend').textContent,/Динамика результатов/);
+  assert.match(h.q('.la-history-empty-chart').textContent,/Нет оценённых результатов/);
+  assert.equal(h.q('.la-history-dial strong').textContent,'—');
  }finally{h.dispose();}
 });

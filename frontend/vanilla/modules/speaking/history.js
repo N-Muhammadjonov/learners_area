@@ -1,5 +1,6 @@
 import {actionLabel} from '../../js/components/action-label.js';
 import {learningHistory} from '../shared/learning-history.js';
+import {percentage} from '../shared/history-insights.js';
 import {el,listen} from '../../js/dom.js';
 import {viewData} from '../../js/adapters/frontend.js';
 import {api} from '../../js/api-client.js';
@@ -74,8 +75,11 @@ export function mount(context){
     if(evaluation){card.append(evaluationView(dict,evaluation));}
     else if(attempt.status!=='recording'&&(attempt.transcript||attempt.recordingObjectKey))
      card.append(evaluationRecovery(context,attempt,load));
+    const rate=percentage(evaluation?.overallEstimate,9);
     rows.push({title:[t.part[attempt.part]??attempt.part,attempt.prompt?.topic].filter(Boolean).join(' · '),
-     date:attempt.submittedAt??attempt.startedAt??attempt.createdAt,result:attempt.recordingDurationMs?fmt(attempt.recordingDurationMs):'—',
+     group:attempt.recordingDurationMs?fmt(attempt.recordingDurationMs):null,
+     date:attempt.submittedAt??attempt.startedAt??attempt.createdAt,
+     result:rate===null?'—':evaluation.overallEstimate.toFixed(1)+' / 9',rate,
      status:t.attemptStatus[attempt.status]??attempt.status,detail:card});
    }
    list.append(learningHistory(context,rows,{skill:'speaking'}));

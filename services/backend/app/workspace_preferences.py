@@ -1,4 +1,5 @@
 """Workspace decoration and the signed-in learner's review history."""
+import json
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -141,6 +142,59 @@ HISTORY_SUMMARY = f"""
 """
 
 
+# A module's history only queries that module's scored evidence. Keep the same
+# numerator/denominator semantics as the aggregate summary used elsewhere.
+# A time bucket contains the same observations as its period total, not an
+# average of already rounded percentages or a count of ungraded attempts.
+SCOPED_HISTORY = {
+    skill: f"""SELECT coalesce(submitted_at,started_at) AS scored_at,
+                  score::float8 AS earned,total_questions AS possible
+             FROM {table} WHERE user_id=$1 AND status='completed'
+              AND coalesce(submitted_at,started_at)>=$2
+              AND total_questions>0 AND score BETWEEN 0 AND total_questions"""
+    for skill, table in (('reading', 'reading_attempts'), ('listening', 'listening_attempts'))
+}
+for skill, table, source, date in (
+    ('writing', 'writing_submissions', 'writing_submission', 'a.submitted_at'),
+    ('speaking', 'speaking_attempts', 'speaking_attempt', 'coalesce(a.submitted_at,a.started_at)'),
+):
+    SCOPED_HISTORY[skill] = f"""
+        SELECT {date} AS scored_at, e.overall_estimate::float8 AS earned,9 AS possible
+          FROM {table} a
+          JOIN LATERAL (SELECT overall_estimate FROM evaluations
+             WHERE user_id=$1 AND source_type='{source}' AND source_id=a.id
+               AND overall_estimate BETWEEN 0 AND 9
+             ORDER BY created_at DESC,id DESC LIMIT 1) e ON true
+         WHERE a.user_id=$1 AND {date}>=$2
+    """
+SCOPED_HISTORY['grammar'] = f"""
+    SELECT created_at AS scored_at,
+           CASE WHEN result IN ('completed','correct') THEN 1.0 ELSE 0.0 END AS earned,
+           1 AS possible FROM ({GRAMMAR}) g WHERE result IS NOT NULL
+"""
+SCOPED_HISTORY['vocabulary'] = f"""
+    SELECT created_at AS scored_at,CASE WHEN result='correct' THEN 1.0 ELSE 0.0 END AS earned,
+           1 AS possible FROM ({VOCAB_EVENTS}) v WHERE result IN ('correct','incorrect')
+"""
+
+
+def scoped_history_sql(skill):
+    # The interpolated SQL comes only from the static allowlist above.
+    return f"""
+        WITH scored AS ({SCOPED_HISTORY[skill]}), buckets AS (
+            SELECT date_trunc($3::text,scored_at AT TIME ZONE 'Asia/Tashkent')::date AS bucket,
+                   sum(earned)::float8 AS earned,sum(possible) AS possible,count(*) AS samples
+              FROM scored GROUP BY 1 ORDER BY 1 DESC LIMIT 12
+        )
+        SELECT coalesce(sum(earned),0)::float8 AS earned,coalesce(sum(possible),0) AS possible,
+               count(*) AS samples,
+               coalesce((SELECT jsonb_agg(jsonb_build_object('date',bucket,'earned',earned,
+                           'possible',possible,'samples',samples) ORDER BY bucket) FROM buckets),
+                        '[]'::jsonb)::text AS series
+          FROM scored
+    """
+
+
 def history_start(period):
     today = datetime.now(TASHKENT).replace(hour=0, minute=0, second=0, microsecond=0)
     return {'week': today - timedelta(days=today.weekday()),
@@ -148,15 +202,21 @@ def history_start(period):
 
 
 @router.get('/api/learning/history-summary')
-async def history_summary(req: Request, period: str = 'all'):
+async def history_summary(req: Request, period: str = 'all', skill: str | None = None):
     user = await core.current_user(req, active=True)
     if not user:
         return core.auth_error()
     since = history_start(period)
-    if since is None:
+    if since is None or (skill is not None and skill not in SCOPED_HISTORY):
         return core.j({'error': 'invalid_input'}, 400, core.PRIVATE)
     db = await core.pool()
     async with db.acquire() as con:
+        if skill is not None:
+            unit = 'month' if period == 'all' else 'day'
+            row = await con.fetchrow(scoped_history_sql(skill), user['id'], since, unit)
+            return core.j({'skill': skill, 'summary': {
+                'earned': row['earned'], 'possible': row['possible'], 'samples': row['samples']
+            }, 'series': json.loads(row['series']), 'unit': unit}, headers=core.PRIVATE)
         rows = await con.fetch(HISTORY_SUMMARY, user['id'], since)
     return core.j({'skills': {row['skill']: {
         'earned': row['earned'], 'possible': row['possible'], 'samples': row['samples']
