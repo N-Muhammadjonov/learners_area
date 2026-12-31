@@ -1020,7 +1020,7 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
     if not cycle:
         return await _available(con, uid, owner)
     active = cycle["status"] == "active"
-    retired = cycle["cefr_level"] in ("A0", "A1", "A2")
+    retired = cycle.get("cefr_level") in ("A0", "A1", "A2")
     upgrade = active and (retired or cycle.get("repair_revision") != _repair_revision(owner))
     if upgrade and not preview:
         if retired or cycle.get("repair_revision") == "placement-pending":
