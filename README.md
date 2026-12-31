@@ -749,15 +749,15 @@ Not attempted from this environment. In outline:
 ### Migrating the production database
 
 The release owner pins one commit and uses `services/backend/migrations` in
-filename order. Run `npm run db:check` offline. At the Stage 1 baseline there
-are 142 files, including 23 content repairs. The command checks the reviewed
+filename order. Run `npm run db:check` offline. The release inventory contains
+143 files, including 23 content repairs. The command checks the reviewed
 backend hashes and the ordered platform manifests. It prints the deferred names
 and the retired Drizzle discrepancy (84 files, 82 journal entries, missing 0086
 and 0087). Never edit applied history to make the counts agree. The old
 `db:migrate`, `db:push` and Drizzle wrapper write paths are disabled.
 
 1. Run `npm run test:migrations` on disposable fixtures. A fresh database gets
-   119 schema files, then the seven explicit platform files. Academy integration
+   120 schema files, then the seven explicit platform files. Academy integration
    adds the six entries in its own manifest, in listed order. Never glob all of
    Supabase. Record all 23 deferrals on fresh installs. The upgrade fixture
    deliberately fails the listening assertion without imported content.

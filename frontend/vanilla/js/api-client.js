@@ -24,7 +24,7 @@ function embeddedContext(){
  try{return typeof window!=='undefined'&&window.top!==window.self;}
  catch{return true;}
 }
-/** Same-origin transport; only the login POST retries an explicit 503 Retry-After. */
+/** Only login and account-bound diagnostic submissions have a bounded retry policy. */
 export function createApi(fetcher=globalThis.fetch.bind(globalThis),onUnauthorized=()=>{},onMutation=()=>{}){
  const pending=new Map();let epoch=0;
  async function execute(path,{method='GET',body,signal,maxBytes,keepalive=false}={}){
@@ -33,8 +33,16 @@ export function createApi(fetcher=globalThis.fetch.bind(globalThis),onUnauthoriz
   const options={method,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(embeddedContext()?{'X-Learners-Embedded':'1'}:{}),...(body===undefined||multipart?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:multipart?body:JSON.stringify(body),signal,...keepalive?{keepalive:true}:{}};
   let response;
   for(let attempt=0;;attempt++){
-   response=await fetcher(path,options);
-   const delay=method==='POST'&&path==='/api/auth/login'&&response.status===503&&attempt<2?retryDelay(response.headers.get('retry-after')):null;
+   const assessment=method==='POST'&&path==='/api/onboarding'&&body?.publicAssessment?.account_id;
+   try{response=await fetcher(path,options);}
+   catch(error){
+    if(!assessment||attempt>=2||signal?.aborted||error?.name!=='TypeError')throw error;
+    await retryWait(500*2**attempt,signal);
+    continue;
+   }
+   const busy=attempt<2&&response.status===503&&method==='POST';
+   const delay=busy&&(path==='/api/auth/login'||assessment)?
+    retryDelay(response.headers.get('retry-after')??(assessment?String(2**attempt):null)):null;
    if(delay===null)break;
    try{await response.body?.cancel();}catch{}
    await retryWait(delay,signal);

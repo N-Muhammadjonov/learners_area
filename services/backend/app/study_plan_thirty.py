@@ -152,8 +152,14 @@ def normalize_level(value: object) -> str | None:
     return LEVEL_ALIASES.get(key)
 
 
-def level_range(value: str) -> tuple[str, ...]:
+def plan_level(value: object) -> str | None:
+    """Keep the actual CEFR result on the profile, but assign published tracks from B1."""
     level = normalize_level(value)
+    return "B1" if level in ("A0", "A1", "A2") else level
+
+
+def level_range(value: str) -> tuple[str, ...]:
+    level = plan_level(value)
     if level is None:
         raise ValueError("level_required")
     index = LEVELS.index(level)

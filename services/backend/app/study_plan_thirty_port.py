@@ -21,7 +21,7 @@ from .study_plan_speaking import completed_speaking_topic, repair_saved_speaking
 from .study_plan_thirty import (PlanTask, DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
-    make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
+    make_thirty_day_schedule, normalize_level, plan_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
 from .study_plan_personalization import adapt_owner_workload, adapt_workload, load_personalization
 from .study_plan_materials import (assign_materials, load_material_pools,
     assign_intro_vocabulary, assign_owner_vocabulary, listening_plan_materials, owner_listening_sequence, load_owner_pack_pool)
@@ -70,7 +70,7 @@ async def _profile(con, user_id) -> tuple[str | None, ZoneInfo]:
         "SELECT current_level FROM onboarding_profiles WHERE user_id=$1", user_id)
     zone = await con.fetchval(
         "SELECT timezone FROM study_plan_preferences WHERE user_id=$1", user_id)
-    return normalize_level(level), _timezone(zone)
+    return plan_level(level), _timezone(zone)
 
 
 def _records(cycle_id, days: list[dict], after_day: int = 0) -> list[tuple]:
@@ -95,7 +95,7 @@ RECALL_LEVELS = ('A2', 'B1', 'B2', 'C1', 'C2')
 
 
 def _student_recall(day, level):
-    target = level if level in RECALL_LEVELS else 'A2'
+    target = plan_level(level) or 'B1'
     return PlanTask(day, 6, 'retention',
                     f'Retention {target} — read, recall and review (50+ points, at least 30 characters)',
                     f'/app/reading/retention?level={target}', f'retention:{target}',
@@ -725,6 +725,7 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
 async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
                       duration: int, revision: int = 1, after_day: int = 0, cycle_id=None):
     owner = user["role"] == "owner"
+    level = plan_level(level)
     schedule = make_thirty_day_schedule(level, start, days=duration,
                                        revision=revision, intensive=owner)
     profile = await load_personalization(con, user["id"], now, level)
@@ -995,16 +996,44 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
           AND t.completed_at IS NULL""", replacements)
 
 
+async def _retarget_plan(con, cycle, now, *, owner):
+    """Only replace unopened days. Retry unavailable materials on the next sync."""
+    uid = cycle["user_id"]
+    level, _ = await _profile(con, uid)
+    level = level or plan_level(cycle["cefr_level"])
+    day = cycle["current_day"]
+    revision = _repair_revision(owner)
+    if day < cycle["duration_days"]:
+        plan = await _build_plan(con, {"id": uid, "role": "owner" if owner else "student"},
+            level, cycle["started_on"], now, duration=cycle["duration_days"],
+            revision=cycle["revision"], after_day=day, cycle_id=cycle["id"])
+        # Archived materials may still be usable in an existing schedule even
+        # if a fresh plan cannot be generated. Always run the normal repairs
+        # and completion sync, and never discard the existing tasks in that case.
+        if plan is None:
+            revision = "placement-pending"
+        else:
+            await _replace_future(con, cycle["id"], day, plan)
+    await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,updated_at=$3,repair_revision=$4
+        WHERE id=$1""", cycle["id"], level, now, revision)
+    return {**cycle, "cefr_level": level, "repair_revision": revision}
+
+
 async def _current(con, uid, now: datetime, *, owner: bool = False, preview: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE_READ if preview else CYCLE, uid)
     if not cycle:
         return await _available(con, uid, owner)
     active = cycle["status"] == "active"
-    upgrade = active and cycle.get("repair_revision") != _repair_revision(owner)
+    retired = cycle.get("cefr_level") in ("A0", "A1", "A2")
+    retarget = retired or cycle.get("repair_revision") == "placement-pending"
+    upgrade = active and (retired or cycle.get("repair_revision") != _repair_revision(owner))
     if upgrade and not preview:
+        if retarget:
+            cycle = await _retarget_plan(con, cycle, now, owner=owner)
+        else:
+            await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
+                              cycle["id"], _repair_revision(owner))
         await _repair_cycle(con, cycle, owner)
-        await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
-                          cycle["id"], _repair_revision(owner))
     if preview:
         # No write locks or repairs on a GET. The browser posts only if
         # a change exists, and that operation recomputes all evidence.
@@ -1017,18 +1046,13 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
         state = dict(cycle)
     else:
         state = await _sync(con, dict(cycle), now, owner=owner)
-        if (not owner and state["status"] == "active"
+        if (not owner and not retarget and state["status"] == "active"
                 and state["current_day"] != cycle["current_day"]
                 and state["current_day"] in (4, 11, 18, 25)
                 and state["current_day"] < state.get("duration_days", DAYS)):
             # Recalibrate from completed work inside the existing cycle
             # lock. Only days after the newly opened one are replaced.
-            uid = state["user_id"]
-            level = state["cefr_level"]
-            plan = await _build_plan(con, {"id": uid, "role": "student"}, level,
-                state["started_on"], now, duration=state.get("duration_days", DAYS),
-                revision=state["revision"], after_day=state["current_day"], cycle_id=state["id"])
-            await _replace_future(con, state["id"], state["current_day"], plan)
+            state = await _retarget_plan(con, state, now, owner=False)
     payload = await _present(con, state, now, owner=owner)
     if preview and needs_sync:
         payload["needsSync"] = True

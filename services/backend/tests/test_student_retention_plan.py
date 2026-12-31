@@ -22,7 +22,7 @@ def test_student_addition_preserves_daily_load_and_six_other_activities(level):
         assert [(t.slot,t.kind,t.source_key) for t in new[:6]] == [(t.slot,t.kind,t.source_key) for t in old]
         assert sum(t.minutes for t in new)==120 and min(t.minutes for t in new)>=5
         assert new[6].kind=='retention' and new[6].minutes==10
-        target=level if level not in ('A0','A1') else 'A2'
+        target='B1' if level in ('A0','A1','A2') else level
         assert new[6].href=='/app/reading/retention?level='+target
         assert new[6].source_key=='retention:'+target
     assert plan.student_retention_days(after, level)==after
@@ -113,9 +113,11 @@ async def test_student_start_and_regenerate_use_actual_assignment_pipeline(journ
     first=await start()
     assert first['currentDay']==1 and first['totalDays']==30
     assert all(len(d['tasks'])==7 and d['minutes']==120 for d in first['days'])
-    assert first['days'][0]['tasks'][6]['href']=='/app/reading/retention?level=A2'
+    assert first['level']=='B1'
+    assert first['days'][0]['tasks'][6]['href']=='/app/reading/retention?level=B1'
     assert all(t['kind'] not in ('article','video') for d in first['days'] for t in d['tasks'])
     again=await request(client,student,'POST',ROUTE+'/regenerate',json={'days':30,'confirmed':True})
+    assert again['level']=='B1'
     assert first['days'][0]==again['days'][0]
     assert sum(t['kind']=='retention' for d in again['days'] for t in d['tasks'])==30
     assert await db.fetchval("""SELECT count(*) FROM study_plan_30_tasks t JOIN study_plan_30_cycles c ON c.id=t.cycle_id
@@ -137,7 +139,51 @@ async def test_upgrade_leaves_finished_days_and_small_remaining_estimates_intact
     query="SELECT * FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=1 AND slot<6 ORDER BY slot"
     original=await db.fetch(query,cid)
     result=await request(client,student,'POST',ROUTE+'/sync')
+    assert result['level']=='B1'
     assert result['days'][0]['minutes']==130
     assert result['days'][0]['tasks'][6]['status']=='ready'
     assert result['days'][1]['minutes']==120
     assert await db.fetch(query,cid)==original
+
+
+@pytest.mark.asyncio
+async def test_recalibration_waits_for_missing_materials_and_retries_on_sync(journey):
+    db, client = journey
+    student = await create_actor(db, 'Returning learner', 'student')
+    teacher = await create_actor(db, 'Audio teacher', 'teacher')
+    now = datetime.now(timezone.utc)
+    start = (now - timedelta(days=4)).date()
+    cid = await db.fetchval("""INSERT INTO study_plan_30_cycles
+        (user_id,started_on,timezone,cefr_level,duration_days,opened_at,current_day,repair_revision)
+        VALUES($1,$2,'Asia/Tashkent','B1',30,$3,3,$4) RETURNING id""",
+        student['id'], start, now - timedelta(days=2), plan._repair_revision(False))
+    days = plan.student_retention_days(make_thirty_day_schedule('B1', start), 'B1')
+    await db.executemany(plan.INSERT_TASK, plan._records(cid, days))
+    await db.execute("""UPDATE study_plan_30_tasks SET completed_at=$2, proof='{"done":true}'
+        WHERE cycle_id=$1 AND day_number<=3""", cid, now - timedelta(days=1))
+    history = """SELECT day_number,slot,source_key,completed_at,proof FROM study_plan_30_tasks
+        WHERE cycle_id=$1 AND day_number<=3 ORDER BY day_number,slot"""
+    original = await db.fetch(history, cid)
+    opened = await request(client, student, 'POST', ROUTE+'/sync')
+    assert opened['currentDay'] == 4 and len(opened['days'][29]['tasks']) == 7
+    assert (await request(client, student, 'GET', ROUTE))['needsSync']
+    await db.execute("INSERT INTO onboarding_profiles(user_id,current_level) VALUES($1,'B2')", student['id'])
+    waiting = await request(client, student, 'POST', ROUTE+'/sync')
+    assert waiting['currentDay'] == 4 and (await request(client, student, 'GET', ROUTE))['needsSync']
+    test = await db.fetchval("""INSERT INTO listening_tests
+        (created_by_user_id,title,audio_type,audio_url,publication_state)
+        VALUES($1,'Listening test','audio','/api/resources/listening/plan.mp3','published')
+        RETURNING id""", teacher['id'])
+    await db.execute("""INSERT INTO listening_packages(test_id,source_id,payload,source_hash,audio_object_key)
+        VALUES($1,'plan:1',$2,repeat('a',64),'listening/plan.mp3')""", test,
+        {'collection':'academic','sections':[],'questions':[],'audio':{'durationSec':120}})
+    result = await request(client, student, 'POST', ROUTE+'/sync')
+    assert result['level'] == 'B2' and result['currentDay'] == 4
+    current = result['days'][3]['tasks']
+    # The missing Listening link is repaired in place. Other active work stays put.
+    assert current[2]['href'] == f'/app/listening/tests/{test}/1'
+    assert [t for t in current if t['kind'] != 'listening'] == [
+        t for t in waiting['days'][3]['tasks'] if t['kind'] != 'listening']
+    assert result['days'][4]['tasks'][0]['title'] != opened['days'][4]['tasks'][0]['title']
+    assert await db.fetch(history, cid) == original
+    assert not (await request(client, student, 'GET', ROUTE)).get('needsSync')

@@ -19,7 +19,7 @@ QUESTION_COUNT = 17
 PASS_SCORE = 11
 BASE_QUESTIONS = QUESTIONS_PER_SKILL * len(SKILLS)
 BASE_THRESHOLDS = {'A1': 11, 'A2': 11, 'B1': 11, 'B2': 12, 'C1': 13, 'C2': 14}
-PUBLIC_HINT_TTL = timedelta(hours=24)
+PUBLIC_HINT_TTL = timedelta(hours=1)
 
 
 def score_public_hint(data: object, *, now: datetime | None = None,
@@ -65,6 +65,32 @@ def score_public_hint(data: object, *, now: datetime | None = None,
     index = sum(weighted / maximum >= threshold for threshold in (.22, .38, .54, .70, .86))
     secondary = max((level for level, value in enumerate(correct) if value >= 2), default=-1)
     return {'level': LEVELS[min(index, secondary + 1)], 'correct': total}
+
+
+def completed_public_result(data: object, *, now: datetime | None = None) -> dict | None:
+    """Only submitted answers can inform a plan. Preview rows intentionally use -1."""
+    bank = read_bank()
+    grade = score_public_hint(data, now=now, bank=bank)
+    if grade is None:
+        return None
+    skills = {name: {"correct": 0, "total": 0} for name in SKILLS}
+    for row in data["raw_answers"]:
+        if row["answer"] < 0:
+            return None
+        question = bank[row["id"]]
+        score = skills[question["skill"]]
+        score["total"] += 1
+        score["correct"] += int(question["answer"] == row["answer"])
+    return {**grade, "skills": skills}
+
+
+async def record_public_result(con, user_id, grade: dict):
+    from uuid import NAMESPACE_URL, uuid5
+    event_id = uuid5(NAMESPACE_URL, f"learners-area:public-level-hint:{user_id}")
+    return await con.fetchval(
+        """INSERT INTO activity_events(id,user_id,type,payload)
+           VALUES($1,$2,'PUBLIC_LEVEL_HINT',$3) ON CONFLICT(id) DO NOTHING RETURNING id""",
+        event_id, user_id, grade)
 
 
 def read_bank(path: Path = BANK_FILE) -> dict[str, dict]:

@@ -13,6 +13,7 @@ from .center_admin_port import administrator
 from . import main as main
 import json
 from .account_authority import lock_accounts
+from .study_plan_level import completed_public_result, record_public_result
 
 router=APIRouter()
 RANK={'student':0,'teacher':1,'admin':2,'branch_admin':2,'owner':3}
@@ -153,7 +154,7 @@ async def onboarding(req:Request):
     if not u or u['account_status']!='active':return core.auth_error()
     b=await core.payload(req)
     if not isinstance(b,dict):return core.j({'error':'Invalid input'},400)
-    if set(b)-{'preferredLanguage','currentLevel','currentBand','targetBand','examDate','dailyStudyMinutes','strongestSkill','weakestSkill'}:return core.j({'error':'Unrecognized key(s) in object'},400)
+    if set(b)-{'publicAssessment','preferredLanguage','currentLevel','currentBand','targetBand','examDate','dailyStudyMinutes','strongestSkill','weakestSkill'}:return core.j({'error':'Unrecognized key(s) in object'},400)
     language=b.get('preferredLanguage');level=b.get('currentLevel');exam=b.get('examDate')
     strongest=b.get('strongestSkill');weakest=b.get('weakestSkill')
     if language not in ('uz','en'):return core.j({'error':'Invalid enum value'},400)
@@ -169,16 +170,33 @@ async def onboarding(req:Request):
         except ValueError:return core.j({'error':'Invalid calendar date'},400)
     if strongest not in ('listening','reading','writing','speaking') or weakest not in ('listening','reading','writing','speaking'):
         return core.j({'error':'Invalid enum value'},400)
+    # Save the optional guest diagnostic in the same transaction as the profile.
+    # A failed request is retryable without ever creating a half-personalized plan.
+    grade = None
+    if 'publicAssessment' in b:
+        assessment = b['publicAssessment']
+        if (not isinstance(assessment, dict) or u['role'] not in ('student', 'owner')
+                or assessment.get('account_id') != str(u['id'])):
+            return core.j({'error':'invalid_public_assessment'},409)
+        grade = completed_public_result(assessment)
+        if grade is None:
+            return core.j({'error':'invalid_public_assessment'},400)
+        level = grade['level']
     db=await core.pool()
     async with db.acquire() as conn, conn.transaction():
         # Serialize course grants with staff group enrolment for this learner.
         await conn.fetchval('SELECT id FROM users WHERE id=$1 FOR UPDATE', u['id'])
+        if grade is not None:
+            claimed = await record_public_result(conn, u['id'], grade)
+            if not claimed:
+                # Replaying a successful request must not reset a later manual change.
+                level = await conn.fetchval('SELECT current_level FROM onboarding_profiles WHERE user_id=$1',u['id']) or level
         await conn.execute('''INSERT INTO onboarding_profiles(user_id,current_level,current_band,target_band,exam_date,
             daily_study_minutes,strongest_skill,weakest_skill) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
-            ON CONFLICT(user_id) DO UPDATE SET current_level=excluded.current_level,current_band=excluded.current_band,
+            ON CONFLICT(user_id) DO UPDATE SET current_level=excluded.current_level,current_band=COALESCE(excluded.current_band,onboarding_profiles.current_band),
             target_band=excluded.target_band,exam_date=excluded.exam_date,daily_study_minutes=excluded.daily_study_minutes,
             strongest_skill=excluded.strongest_skill,weakest_skill=excluded.weakest_skill''',
-            u['id'],level,band,target,datetime.strptime(exam,'%Y-%m-%d').date() if exam else None,int(daily),strongest,weakest)
+            u['id'],level,band,target,datetime.strptime(exam,'%Y-%m-%d').replace(tzinfo=timezone.utc) if exam else None,int(daily),strongest,weakest)
         await conn.execute('UPDATE users SET onboarding_completed_at=NOW(),locale=$2 WHERE id=$1',u['id'],language)
         course=await conn.fetchrow("SELECT id FROM courses WHERE slug='ielts' LIMIT 1")
         if course:

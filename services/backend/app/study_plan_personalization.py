@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
+from .study_plan_thirty import plan_level
+
 SKILLS = ("grammar", "reading", "listening", "vocabulary")
 PLACEMENT_EVENT = "STUDY_PLAN_PLACEMENT"
 MINIMUM_QUESTIONS = {"grammar": 12, "reading": 12, "listening": 12, "vocabulary": 8}
@@ -122,8 +124,10 @@ async def load_personalization(con, uid, now, level: str) -> Personalization:
         sample["total"] += 1
     rows.extend(row for row in by_day.values() if row["total"] > 0)
     summary = await con.fetchrow("""SELECT
-        (SELECT payload FROM activity_events WHERE user_id=$1 AND type=$4
-            AND created_at BETWEEN $2 AND $3 ORDER BY created_at DESC,id DESC LIMIT 1) placement,
+        (SELECT payload FROM activity_events WHERE user_id=$1
+            AND type IN ($4, 'PUBLIC_LEVEL_HINT') AND payload ? 'skills'
+            AND created_at BETWEEN $2 AND $3
+            ORDER BY created_at DESC,id DESC LIMIT 1) placement,
         (SELECT diagnosis FROM study_plan_months WHERE user_id=$1 AND assessed_at BETWEEN $2 AND $3) diagnostic,
         (SELECT focus_skills FROM study_plan_preferences WHERE user_id=$1) focus,
         (SELECT count(DISTINCT prompt_id)::int FROM writing_submissions
@@ -135,7 +139,7 @@ async def load_personalization(con, uid, now, level: str) -> Personalization:
     placement = summary["placement"] or {}
     # An earlier quiz for a different proficiency level cannot allocate practice
     # at the level the learner subsequently selected.
-    signals = placement.get("skills", {}) if placement.get("level") == level else {}
+    signals = placement.get("skills", {}) if plan_level(placement.get("level")) == plan_level(level) else {}
     return combine_evidence(rows, signals, summary["diagnostic"] or {},
                             summary["focus"], summary["writing"], summary["speaking"])
 

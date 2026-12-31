@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
@@ -10,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from . import main as core
 from .study_plan_level import (
     LEVELS, QUESTION_COUNT, interpretation, new_attempt, public_questions,
-    guest_placement, read_bank, score_attempt, score_public_hint,
+    guest_placement, read_bank, score_attempt, completed_public_result, record_public_result,
 )
 from .study_plan_port import body_object, failure, response, plan_participant
 from .study_plan_thirty import normalize_level
@@ -61,16 +60,12 @@ async def import_public_level(req: Request) -> JSONResponse:
     data = await body_object(req, allowed)
     if isinstance(data, dict) and 'account_id' in data and data.pop('account_id') != str(user['id']):
         return failure('invalid_public_assessment', 409)
-    grade = score_public_hint(data)
+    grade = completed_public_result(data)
     if grade is None:
         return failure('invalid_public_assessment', 400)
     db = await core.pool()
-    event_id = uuid5(NAMESPACE_URL, f'learners-area:public-level-hint:{user["id"]}')
     async with db.acquire() as con, con.transaction():
-        claimed = await con.fetchval(
-            '''INSERT INTO activity_events(id,user_id,type,payload)
-               VALUES($1,$2,'PUBLIC_LEVEL_HINT',$3) ON CONFLICT(id) DO NOTHING RETURNING id''',
-            event_id, user['id'], grade)
+        claimed = await record_public_result(con, user["id"], grade)
         if not claimed:
             return response({'state': 'ignored'})
         # Both conditions are checked in the write. Concurrent in-app/manual
@@ -205,6 +200,9 @@ async def submit_level_check(req: Request) -> JSONResponse:
             {"level": level, "skills": grade["skills"]}, now)
         if approved is not None:
             await _save_level(con, user["id"], approved)
+            # The next authenticated sync adapts future work under the cycle lock.
+            await con.execute("""UPDATE study_plan_30_cycles SET repair_revision='placement-pending'
+                WHERE user_id=$1 AND status='active'""", user["id"])
         details = interpretation(level, grade["correct"], grade["passed"])
         return response({
             "state": "result", "level": level, "correct": grade["correct"],
