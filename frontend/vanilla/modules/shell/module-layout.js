@@ -10,7 +10,7 @@ export function moduleLayout(context,children){const {url,dict,signal,navigate}=
  if(nav){refs.current=[...nav.querySelectorAll('a')];nav.addEventListener('click',e=>{if(signal.aborted||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a||a.target||a.hasAttribute('download'))return;e.preventDefault();void navigate(a.getAttribute('href'),{scroll:false});});}
  const rewardKind=url.pathname==='/app/reading/academic'?'academicReading':
   url.pathname==='/app/listening/tests'?'listeningTest':module;
- const showReward=!url.pathname.endsWith('/history')&&(module==='vocabulary'||url.searchParams.get('tab')!=='history')&&url.pathname!=='/app/reading/articles';
+ const showReward=!url.pathname.endsWith('/history')&&(module==='vocabulary'||url.searchParams.get('tab')!=='history')&&!['/app/reading/articles','/app/reading/question-types'].includes(url.pathname);
  const titles=module==='listening'?Object.fromEntries(['lessons','mcq'].map(k=>[k,dict.listening[k==='mcq'?'mcqProgram':k].title])):null;
  return h('div',{className:'mx-auto flex w-full min-w-0 max-w-none flex-col gap-5','data-module-layout':module},titles?sectionHeading({titles,pathname:url.pathname}):null,nav,showReward?rewardBadge(context,rewardKind):null,children);
 }

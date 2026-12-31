@@ -35,6 +35,11 @@ export async function mount(context){
   void navigate(readingLegacyDestination(url.searchParams)+url.hash,{replace:true});
   return;
  }
+ if(path==='/app/reading/question-types'){
+  const {mountPractice}=await import('./question-practice.js');
+  if(!ctx.signal.aborted)return mountPractice(ctx);
+  return;
+ }
  if(path==='/app/reading/articles')return (await import('./articles.js')).mountArticles(ctx);
  if(/^\/app\/reading\/articles\/[^/]+$/.test(path))return (await import('./articles.js')).mountArticle(ctx);
  if(path==='/app/reading/lessons')return (await import('./lessons.js')).mountLessons(ctx);

@@ -55,6 +55,8 @@ export function focusFrame(context,staging){
  const parent=examParent();
  if(parent)top.querySelector('[data-campus-back-link]')?.setAttribute('href',parent);
  if(readingWorkspace){const band=el('div',{'data-workspace-header':''},top);frame.append(band,body);}else frame.append(top,body);
+ // Keep the personal switch available without decorating focused tasks.
+ bindSeasons(context,frame)(context.url);
  if(!listeningAttempt)frame.append(shellUtilities(context).node);
  return frame;
 }

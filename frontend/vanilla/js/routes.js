@@ -48,6 +48,7 @@ const routes = [
  {pattern:"/app/grammar/lessons",load:()=>import('../modules/unavailable.js')},
  {pattern:"/app/owner/retention",load:()=>import('../modules/unavailable.js')},
  {pattern:"/app/reading/general",load:()=>import('../modules/unavailable.js')},
+ {pattern:"/app/reading/question-types",protected:true,load:()=>import('../modules/reading/index.js')},
  {pattern:"/app/reading/history",load:()=>import('../modules/unavailable.js')},
  {pattern:"/app/reading/lessons",load:()=>import('../modules/unavailable.js')},
  {pattern:"/app/teacher/support",load:()=>import('../modules/unavailable.js')},
