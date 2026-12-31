@@ -14,7 +14,7 @@ test('profile shows stored IELTS details, saves the exact PATCH contract and kee
  try{h.stub({'/api/frontend/view':{version:1,route:'/app/profile',data:{profile:{telegramIntentEnabled:false,botUsername:null,study}}},'/api/profile/study':{ok:true}});await mount(h.ctx);
   const form=h.q('[data-study-form]');assert(form);assert.equal(form.querySelector('#currentBand'),null);assert.equal(form.querySelector('#examDate').value,'2027-03-04');
   h.input(form.querySelector('#targetBand'),'8.5');h.submit(form);await tick();
-  const call=h.calls.find(c=>c.path==='/api/profile/study');assert.equal(call.method,'PATCH');assert.deepEqual(call.body,{preferredLanguage:'en',currentLevel:'B2',targetBand:'8.5',examDate:'2027-03-04',dailyStudyMinutes:'90',strongestSkill:'listening',weakestSkill:'writing'});assert.equal(refreshed,1);
+  const call=h.calls.find(c=>c.path==='/api/profile/study');assert.equal(call.method,'PATCH');assert.deepEqual(call.body,{preferredLanguage:'en',targetBand:'8.5',examDate:'2027-03-04',dailyStudyMinutes:'90',strongestSkill:'listening',weakestSkill:'writing'});assert.equal(refreshed,1);
   assert.equal(form.querySelector('[role=status]').textContent,h.ctx.dict.profile.studySaved);assert(h.ctx.state.profileStudy.saved);
  }finally{h.dispose();}
 });
@@ -54,4 +54,38 @@ test('mutation completion invalidates snapshots read during the write as well as
  calls[0].resolve(new Response('{"ok":true}',{headers:{'Content-Type':'application/json'}}));await write;assert.equal(invalidations.length,2);
  const after=client.request('/api/catalogue');assert.equal(calls.length,3);
  for(const c of calls.slice(1))c.resolve(new Response('{"ok":true}',{headers:{'Content-Type':'application/json'}}));await Promise.all([during,after]);
+});
+
+test('profile time changes cannot overwrite the separately saved CEFR level or current band',async()=>{
+ const h=setup({path:'/app/profile',role:'student'});
+ const level='/api/study-plan/monthly/sequence/level';
+ try{
+  h.stub({'/api/frontend/view':{version:1,route:'/app/profile',data:{profile:{telegramIntentEnabled:false,botUsername:null,study:{...study,currentLevel:'A1'}}}},
+   [level]:{currentLevel:'A1'},[level+'/manual']:{state:'saved',level:'B2'},'/api/profile/study':{ok:true}});
+  await mount(h.ctx);await tick();
+  const select=h.q('[data-profile-level-select]');
+  assert.equal(select.value,'A1');
+  h.change(select,'B2');h.submit(select.form);await tick();
+  const form=h.q('[data-study-form]');
+  h.input(form.querySelector('#dailyStudyMinutes'),'45');h.submit(form);await tick();
+  const patch=h.calls.find(c=>c.path==='/api/profile/study');
+  assert.equal(patch.body.dailyStudyMinutes,'45');
+  assert(!('currentLevel' in patch.body));assert(!('currentBand' in patch.body));
+  assert.deepEqual(h.calls.find(c=>c.path===level+'/manual').body,{level:'B2'});
+ }finally{h.dispose();}
+});
+
+test('replay only a bound assessment when onboarding is temporarily unavailable',async()=>{
+ let calls=[];
+ const service=createApi(async(path,options)=>{
+  calls.push(options.body);
+  if(calls.length===1)return Response.json({error:'busy'},{status:503,headers:{'retry-after':'0'}});
+  return Response.json({ok:true});
+ });
+ const body={publicAssessment:{account_id:'fixture',raw_answers:[]}};
+ await service.request('/api/onboarding',{method:'POST',body});
+ assert.deepEqual(calls,[JSON.stringify(body),JSON.stringify(body)]);
+ calls=[];
+ await assert.rejects(service.request('/api/onboarding',{method:'POST',body:{}}));
+ assert.equal(calls.length,1);
 });

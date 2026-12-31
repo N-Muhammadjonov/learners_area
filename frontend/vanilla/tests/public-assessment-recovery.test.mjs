@@ -104,3 +104,26 @@ test('goal transfer is tab scoped, time limited, account bound and requires subm
  assert.equal(calls.length,1);assert.equal(calls[0].account_id,a.id);
  assert(stagePublicLevelHint(data));clearPublicLevelHint();assert.equal(publicStudyDefaults(a),undefined);
 });
+
+test('the confirmed onboarding form carries A1 and its raw answers together, without client scores',async t=>{
+ const {setup,tick}=await import('./staff-final30/harness.mjs');
+ const {studyForm}=await import('../modules/auth/study-form.js');
+ const h=setup({path:'/onboarding',role:'student'});
+ const prior=globalThis.sessionStorage;
+ globalThis.sessionStorage=window.sessionStorage;
+ try{
+  const rows=Array.from({length:17},(_,i)=>({id:'item-'+i,answer:i%3}));
+  assert(stagePublicLevelHint({version:1,source:'public-level-check',created_at:new Date().toISOString(),
+   level:'A1',daily_minutes:30,raw_answers:rows,correct_answers:17}));
+  h.stub({'/api/onboarding':{ok:true}});
+  const form=studyForm(h.ctx);h.ctx.root.append(form);
+  assert.equal(form.querySelector('#currentLevel').value,'A1');
+  h.submit(form);await tick();
+  assert.equal(h.calls.length,1);
+  const {publicAssessment}=h.calls[0].body;
+  assert.deepEqual(publicAssessment.raw_answers,rows);
+  assert.equal(publicAssessment.account_id,h.ctx.session.user.id);
+  assert(!('correct_answers' in publicAssessment));
+  assert.equal(sessionStorage.getItem(PUBLIC_LEVEL_KEY),null);
+ }finally{h.dispose();if(prior)globalThis.sessionStorage=prior;else delete globalThis.sessionStorage;}
+});

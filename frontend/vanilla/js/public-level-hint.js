@@ -53,7 +53,7 @@ export function publicStudyDefaults(user){
   const values={};
   if([30,45,60,90,120].includes(data.daily_minutes))values.dailyStudyMinutes=data.daily_minutes;
   if([5.5,6,6.5,7,7.5,8,8.5,9].includes(data.goal_band))values.targetBand=data.goal_band;
-  if(['A2','B1','B2','C1','C2'].includes(data.level))values.currentLevel=data.level;
+  if(['A1','A2','B1','B2','C1','C2'].includes(data.level))values.currentLevel=data.level;
   const date=data.exam_date;
   if(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&
      new Date(date).toISOString().slice(0,10)===date&&date>=new Date().toISOString().slice(0,10))values.examDate=date;
@@ -61,7 +61,19 @@ export function publicStudyDefaults(user){
  }catch{return;}
 }
 
-// Only the successful onboarding form submission calls this in the app.
+// Only include a complete, unexpired test for the account that confirmed the form.
+// The server grades the raw choices. No derived scores or client estimates are sent.
+export function onboardingAssessment(userId){
+ try{
+  const hint=readHint(sessionStorage);
+  if(!hint||!userId||hint.data.account_id!==userId)return;
+  const {version,source,created_at,account_id,raw_answers}=hint.data;
+  if(raw_answers.some(row=>!Number.isInteger(row?.answer)||row.answer<0))return;
+  return {body:{version,source,created_at,account_id,raw_answers},remove:hint.remove};
+ }catch{return;}
+}
+
+// Compatibility with the separate import endpoint and in-flight legacy submissions.
 export async function consumePublicLevelHint(client=hintApi,storage,confirmedId){
  try{
   // Profile reads can wait for a confirmed import but must never initiate one.

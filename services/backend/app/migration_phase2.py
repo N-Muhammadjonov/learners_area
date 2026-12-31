@@ -48,12 +48,14 @@ def _number(v):
 
 
 def _onboarding_values(body):
-    required = {'preferredLanguage', 'currentLevel', 'targetBand', 'dailyStudyMinutes',
+    required = {'preferredLanguage', 'targetBand', 'dailyStudyMinutes',
                 'strongestSkill', 'weakestSkill'}
-    permitted = required | {'examDate', 'currentBand'}
+    permitted = required | {'examDate', 'currentBand', 'currentLevel'}
     if not isinstance(body, dict) or not required <= body.keys() or body.keys() - permitted:
         return None
-    if body.get('preferredLanguage') not in ('en', 'uz') or not isinstance(body.get('currentLevel'), str) or not 1 <= len(body['currentLevel']) <= 40:
+    if body.get('preferredLanguage') not in ('en', 'uz'):
+        return None
+    if 'currentLevel' in body and (not isinstance(body['currentLevel'], str) or not 1 <= len(body['currentLevel']) <= 40):
         return None
     if body.get('strongestSkill') not in ('listening', 'reading', 'writing', 'speaking') or body.get('weakestSkill') not in ('listening', 'reading', 'writing', 'speaking'):
         return None
@@ -74,7 +76,7 @@ def _onboarding_values(body):
         if exam_date.strftime('%Y-%m-%d') != exam: return None
     elif 'examDate' in body and exam is None:
         return None
-    return (body['currentLevel'], current, target, exam_date, int(study),
+    return (body.get('currentLevel'), current, target, exam_date, int(study),
             body['strongestSkill'], body['weakestSkill'], body['preferredLanguage'])
 
 
@@ -91,7 +93,8 @@ async def study_patch(req: Request):
             await conn.execute('''INSERT INTO onboarding_profiles
               (user_id,current_level,current_band,target_band,exam_date,daily_study_minutes,strongest_skill,weakest_skill)
               VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id) DO UPDATE SET
-              current_level=EXCLUDED.current_level,current_band=EXCLUDED.current_band,
+              current_level=COALESCE(EXCLUDED.current_level,onboarding_profiles.current_level),
+              current_band=COALESCE(EXCLUDED.current_band,onboarding_profiles.current_band),
               target_band=EXCLUDED.target_band,exam_date=EXCLUDED.exam_date,
               daily_study_minutes=EXCLUDED.daily_study_minutes,strongest_skill=EXCLUDED.strongest_skill,
               weakest_skill=EXCLUDED.weakest_skill''', user['id'], *values[:7])

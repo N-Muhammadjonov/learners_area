@@ -360,20 +360,15 @@ function calendar(ctx, data, state, saveWritingAnswer) {
   const buttons = [];
   const labels = weekdays(ctx);
   const headers = labels.map(name=>h('span',{class:'sequence-weekday'},name));
-  const startDay = new Date(data.days[0].date+'T00:00:00Z').getUTCDay();
-  const offset = (startDay + 6)%7;
-  const blanks = Array.from({length:offset},()=>h('span',{'aria-hidden':'true'}));
-  let previousProjectedDate=null;
+  // Project each civil date independently. Missed weeks, duplicate completion
+  // dates and owner Sundays must never shift the weekday of the next button.
   for (const day of data.days) {
-    if (previousProjectedDate) {
-      const gap=Math.min(7,Math.max(0,Math.round(
-        (Date.parse(day.date+'T00:00:00Z')-Date.parse(previousProjectedDate+'T00:00:00Z'))/86400000)-1));
-      for(let n=0;n<gap;n++)buttons.push(h('span',{'aria-hidden':'true','data-sequence-gap':''}));
-    }
-    previousProjectedDate=day.date;
+    const weekday=new Date(day.date+'T00:00:00Z').getUTCDay()||7;
     const locked = day.status === 'locked';
     const button = h('button', {
       type:'button',class:'sequence-day', 'data-sequence-day':day.day,
+      style:{gridColumnStart:String(weekday)},
+      'aria-current':day.date===data.today?'date':null,
       'data-sequence-state':day.status, 'data-sequence-today':day.date===data.today,
       'data-sequence-rescheduled':String(day.rescheduled===true),
       'aria-pressed':day.day===selected,
@@ -414,7 +409,7 @@ function calendar(ctx, data, state, saveWritingAnswer) {
   const selector = h('div',{class:'sequence-calendar-scroll'},
     h('div',{class:'sequence-calendar',role:'group',
       'aria-label':text(ctx,data.totalDays+' kunlik kalendar',data.totalDays+'-day calendar')},
-      headers,blanks,buttons));
+      headers,buttons));
   const visibleKinds = [...KINDS,...EXTRA_KINDS.filter(kind =>
     data.days.some(day => day.tasks.some(task => task.kind === kind)))];
   const legend = h('div',{
@@ -689,8 +684,7 @@ export function dailyMeter(ctx,day,seconds) {
 
 
 function dashboardWeek(ctx,data) {
-  const active=data.days[data.currentDay-1];
-  const monday=new Date(active.date+'T00:00:00Z');
+  const monday=new Date((data.today||data.days[data.currentDay-1].date)+'T00:00:00Z');
   if(!Number.isFinite(monday.getTime()))return null;
   monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
   return h('div',{class:'sequence-week'},weekdays(ctx).map((label,i)=>{

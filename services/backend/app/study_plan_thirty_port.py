@@ -21,7 +21,7 @@ from .study_plan_speaking import completed_speaking_topic, repair_saved_speaking
 from .study_plan_thirty import (PlanTask, DAYS, SUPPORTED_DURATIONS, TARGET_MINUTES,
     OWNER_TARGET_MINUTES, OWNER_LIGHT_MINUTES, VALID_DAILY_TOTALS,
     CONVERSATION_GRAMMAR, RETIRED_WRITING_GRAMMAR, grammar_plan_task,
-    make_thirty_day_schedule, normalize_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
+    make_thirty_day_schedule, normalize_level, plan_level, owner_study_date, read_grammar_catalog, writing_course_plan_task)
 from .study_plan_personalization import adapt_owner_workload, adapt_workload, load_personalization
 from .study_plan_materials import (assign_materials, load_material_pools,
     assign_intro_vocabulary, assign_owner_vocabulary, listening_plan_materials, owner_listening_sequence, load_owner_pack_pool)
@@ -70,7 +70,7 @@ async def _profile(con, user_id) -> tuple[str | None, ZoneInfo]:
         "SELECT current_level FROM onboarding_profiles WHERE user_id=$1", user_id)
     zone = await con.fetchval(
         "SELECT timezone FROM study_plan_preferences WHERE user_id=$1", user_id)
-    return normalize_level(level), _timezone(zone)
+    return plan_level(level), _timezone(zone)
 
 
 def _records(cycle_id, days: list[dict], after_day: int = 0) -> list[tuple]:
@@ -95,7 +95,7 @@ RECALL_LEVELS = ('A2', 'B1', 'B2', 'C1', 'C2')
 
 
 def _student_recall(day, level):
-    target = level if level in RECALL_LEVELS else 'A2'
+    target = plan_level(level) or 'B1'
     return PlanTask(day, 6, 'retention',
                     f'Retention {target} — read, recall and review (50+ points, at least 30 characters)',
                     f'/app/reading/retention?level={target}', f'retention:{target}',
@@ -725,6 +725,7 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
 async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
                       duration: int, revision: int = 1, after_day: int = 0, cycle_id=None):
     owner = user["role"] == "owner"
+    level = plan_level(level)
     schedule = make_thirty_day_schedule(level, start, days=duration,
                                        revision=revision, intensive=owner)
     profile = await load_personalization(con, user["id"], now, level)
@@ -995,13 +996,38 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
           AND t.completed_at IS NULL""", replacements)
 
 
+async def _retarget_plan(con, cycle, now, *, owner):
+    """A new verified level or a retired track only replaces unopened days."""
+    uid = cycle["user_id"]
+    level, _ = await _profile(con, uid)
+    level = level or plan_level(cycle["cefr_level"])
+    day = cycle["current_day"]
+    if day < cycle["duration_days"]:
+        plan = await _build_plan(con, {"id": uid, "role": "owner" if owner else "student"},
+            level, cycle["started_on"], now, duration=cycle["duration_days"],
+            revision=cycle["revision"], after_day=day, cycle_id=cycle["id"])
+        if plan is None:
+            # Leave the previous schedule usable if the listening catalogue is offline.
+            return None
+        await _replace_future(con, cycle["id"], day, plan)
+    await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,updated_at=$3
+        WHERE id=$1""", cycle["id"], level, now)
+    return {**cycle, "cefr_level": level}
+
+
 async def _current(con, uid, now: datetime, *, owner: bool = False, preview: bool = False) -> dict:
     cycle = await con.fetchrow(CYCLE_READ if preview else CYCLE, uid)
     if not cycle:
         return await _available(con, uid, owner)
     active = cycle["status"] == "active"
-    upgrade = active and cycle.get("repair_revision") != _repair_revision(owner)
+    retired = cycle["cefr_level"] in ("A0", "A1", "A2")
+    upgrade = active and (retired or cycle.get("repair_revision") != _repair_revision(owner))
     if upgrade and not preview:
+        if retired or cycle.get("repair_revision") == "placement-pending":
+            updated = await _retarget_plan(con, cycle, now, owner=owner)
+            if updated is None:
+                return await _present(con, cycle, now, owner=owner)
+            cycle = updated
         await _repair_cycle(con, cycle, owner)
         await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
                           cycle["id"], _repair_revision(owner))

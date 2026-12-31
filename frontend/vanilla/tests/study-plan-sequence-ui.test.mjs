@@ -511,3 +511,18 @@ test('Writing foundation opens a named, graded course lesson outside the plan',a
  assert.equal(row.querySelector('textarea,summary'),null);
  assert.equal(row.querySelector('a').getAttribute('href'),'/app/grammar/practice?book=wc-G01&track=writing&from=plan&kind=writing');
 });
+
+test('calendar keeps Dec 31 on Thursday after missed weeks, shared dates and the new year',async()=>{
+ const data=activePlan(4,3,7);
+ data.today='2026-12-31';
+ const dates=['2026-12-14','2026-12-14','2026-12-15',data.today,'2027-01-01','2027-01-02','2027-01-04'];
+ data.days.forEach((day,i)=>{day.date=dates[i];});
+ api.request=async()=>data;
+ mountSequenceAssignments(context(),host);
+ await flush();
+ const buttons=[...host.querySelectorAll('[data-sequence-day]')];
+ assert.deepEqual(buttons.map(b=>b.style.gridColumnStart),['1','1','2','4','5','6','1']);
+ assert.equal(host.querySelector('.sequence-day[aria-current=date]'),buttons[3]);
+ assert.equal(host.querySelectorAll('.sequence-weekday')[3].textContent,'Thu');
+ assert.equal(buttons[4].disabled,true);
+});

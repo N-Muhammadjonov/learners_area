@@ -1,4 +1,4 @@
-import {publicStudyDefaults,consumePublicLevelHint} from '../../js/public-level-hint.js';
+import {publicStudyDefaults,onboardingAssessment} from '../../js/public-level-hint.js';
 import {el,listen} from '../../js/dom.js';
 import {field,formSubmit,errorNode} from '../shared/forms.js';
 import {publishSessionEvent} from '../../js/session-events.js';
@@ -11,8 +11,10 @@ export function studyForm(context,{initial={},profile=false}={}){
  const suggestion=profile?undefined:publicStudyDefaults(user);
  const defaults={currentLevel:'B1',targetBand:7,examDate:'',dailyStudyMinutes:60,strongestSkill:'reading',weakestSkill:'writing',...suggestion,...initial};
  const state=context.state??{},draft=state[profile?'profileStudy':'onboarding']??={};
- const options={currentLevel:['A2','B1','B2','C1','C2'].map(v=>[v,v]),strongestSkill:['listening','reading','writing','speaking'].map(v=>[v,dict.nav[v]]),weakestSkill:['listening','reading','writing','speaking'].map(v=>[v,dict.nav[v]])};
+ const options={currentLevel:['A1','A2','B1','B2','C1','C2'].map(v=>[v,v]),strongestSkill:['listening','reading','writing','speaking'].map(v=>[v,dict.nav[v]]),weakestSkill:['listening','reading','writing','speaking'].map(v=>[v,dict.nav[v]])};
  for(const name of ['currentLevel','targetBand','examDate','dailyStudyMinutes','strongestSkill','weakestSkill']){
+  // Student and owner profiles already have a dedicated, independently saved CEFR selector.
+  if(profile&&name==='currentLevel'&&['owner','student'].includes(user?.role))continue;
   const value=String(draft[name]??defaults[name]??'');
   if(name==='examDate'){
    const hidden=el('input',{type:'hidden',name,id:name,value}),parts=value.split('-'),box=el('fieldset',{},el('legend',{class:'mb-1.5 text-sm font-medium'},dict.onboarding.examDate)),row=el('div',{class:'grid grid-cols-[1fr_1fr_1.4fr] gap-2'}),dates={};inputs[name]=hidden;box.append(row,hidden);
@@ -32,9 +34,23 @@ export function studyForm(context,{initial={},profile=false}={}){
   listen(inputs[name],inputs[name].tagName==='SELECT'?'change':'input',()=>{draft[name]=inputs[name].value;delete draft.saved;saved.remove();},signal);
  }
  const error=errorNode(),saved=el('p',{role:'status',class:'mt-2 text-sm text-band-good'},dict.profile.studySaved),button=el('button',{type:'submit',class:'btn-primary w-full'},profile?dict.profile.saveStudy:dict.onboarding.finish),actions=el('div',{class:'sm:col-span-2'},error,button);form.append(actions);if(draft.saved)actions.append(saved);
- formSubmit({form,button,error,dict,signal,method:profile?'PATCH':'POST',endpoint:profile?'/api/profile/study':'/api/onboarding',body:()=>({preferredLanguage:locale,...Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,key==='examDate'?input.value||undefined:input.value]))}),success:async()=>{draft.saved=true;publishSessionEvent('refresh');context.invalidateSession?.();if(profile){actions.append(saved);await context.refresh();}else{
-  if(suggestion)void consumePublicLevelHint(undefined,undefined,user.id);
-  await context.navigate(consumeLandingPlanIntent()??'/app');
- }}});
+ let assessment;
+ formSubmit({form,button,error,dict,signal,method:profile?'PATCH':'POST',
+  endpoint:profile?'/api/profile/study':'/api/onboarding',
+  body:()=>{
+   const values={preferredLanguage:locale};
+   for(const [key,input] of Object.entries(inputs))values[key]=key==='examDate'?input.value||undefined:input.value;
+   if(suggestion){
+    assessment=onboardingAssessment(user.id);
+    if(assessment&&values.currentLevel===suggestion.currentLevel)values.publicAssessment=assessment.body;
+   }
+   return values;
+  },
+  success:async()=>{
+   assessment?.remove();
+   draft.saved=true;publishSessionEvent('refresh');context.invalidateSession?.();
+   if(profile){actions.append(saved);await context.refresh();}
+   else await context.navigate(consumeLandingPlanIntent()??'/app');
+  }});
  return form;
 }
