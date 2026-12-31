@@ -1,3 +1,4 @@
+import {uzTitles,ruTitles} from './practice-names.js';
 import {titles,guide,demos,sets} from './practice-material.js';
 
 // The IELTS text, prompts, answers and evidence are shared across languages.
@@ -289,9 +290,9 @@ const ruReasons=[
  "“Alone” показывает, что речь об оценке по одному-единственному показателю.",
 ];
 const languages={
- uz:{titles:["To‘g‘ri / Noto‘g‘ri / Berilmagan", "Ha / Yo‘q / Berilmagan", "Bitta javobni tanlash", "2–3 ta javobni tanlash", "Sarlavhalarni moslashtirish", "Ma’lumotni topish", "Xususiyatlarni moslashtirish", "Gap oxirini moslashtirish", "Gapni to‘ldirish", "Qisqa mazmunni to‘ldirish", "Qaydlarni to‘ldirish", "Jadvalni to‘ldirish", "Jarayon sxemasini to‘ldirish", "Chizmadagi belgilarni nomlash", "Qisqa javob", "Guruhlarga ajratish"],phases:stageNames,guide},
+ uz:{titles:uzTitles,phases:stageNames,guide},
  en:{titles,phases:enStages,guide:enGuides,examples:enExamples,reasons:enReasons},
- ru:{titles:["Верно / Неверно / Нет данных", "Да / Нет / Нет данных", "Выбор одного ответа", "Выбор 2–3 ответов", "Подбор заголовков", "Поиск информации", "Сопоставление признаков", "Подбор окончаний предложений", "Заполнение пропусков в предложении", "Заполнение пропусков в пересказе", "Заполнение заметок", "Заполнение таблицы", "Заполнение блок-схемы", "Подписи к схеме", "Краткий ответ", "Распределение по группам"],phases:ruStages,guide:ruGuides,examples:ruExamples,reasons:ruReasons}
+ ru:{titles:ruTitles,phases:ruStages,guide:ruGuides,examples:ruExamples,reasons:ruReasons}
 };
 
 export function practiceLanguage(locale){

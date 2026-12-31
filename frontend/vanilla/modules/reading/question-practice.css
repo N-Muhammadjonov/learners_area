@@ -112,3 +112,30 @@ html[data-theme=night] .qp .qp-modal{background-color:#0e2042}
 }
 @media(max-width:380px){.qp .qp-step-name{display:none}.qp button.qp-step{min-height:34px}.qp .qp-tile strong{font-size:13px}.qp button.qp-tile{padding:11px}.qp-dialog-body .qp-actions{flex-wrap:wrap}.qp .qp-btn,.qp .qp-primary{padding-inline:9px}.qp-status{font-size:12px}}
 
+
+/* Day navigation replaces the free-practice extract pager in a plan. */
+.qp .qp-plan-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:650;border:1px solid var(--q-edge);border-radius:30px;color:var(--q-accent);padding:.6rem 1rem;text-decoration:none;background:var(--q-fill);min-height:42px}
+.qp .qp-plan-link:hover{border-color:currentColor}
+.qp-day-bar{display:grid;gap:.7rem;padding:14px 17px;border:1px solid var(--q-edge);border-radius:19px;background:var(--q-glass)}
+.qp-day-meta,.qp-day-groups{display:flex;gap:14px;align-items:center}
+.qp-day-meta{font-size:13px;color:var(--q-accent)}
+.qp-day-meta progress{flex:1;min-width:30px;border:none;height:7px;border-radius:8px;overflow:hidden;appearance:none;background:var(--q-edge);accent-color:var(--q-accent)}
+.qp-day-meta progress::-webkit-progress-bar{background:transparent}
+.qp-day-meta progress::-webkit-progress-value{background:linear-gradient(90deg,#318bfc,#36cebf);border-radius:8px}
+.qp-day-groups{gap:9px;align-items:stretch}
+.qp .qp-day-groups button,.qp .qp-day-summary button{flex:1 1 0;justify-content:space-between;text-align:left;overflow-wrap:anywhere;border-radius:13px;padding:.65rem .85rem}
+.qp-day-groups b,.qp-day-summary b,.qp-day-meta b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.qp-day-summary{display:grid;gap:.7rem}
+.qp-day-summary .qp-btn{width:100%}
+.qp-day-summary .qp-plan-link{justify-self:center}
+.qp-bonus summary{cursor:pointer;color:var(--q-accent);font-weight:600;padding:.5rem 0}
+.qp-bonus .qp-btn{margin-top:.4rem}
+.qp-step[data-status=right] .qp-step-num{background:#2dd6b7;color:#073831}
+.qp-step[data-status=miss] .qp-step-num{background:#ffc389;color:#562706}
+@media(max-width:760px){
+ .qp .qp-plan-link{font-size:12px;padding:.45rem .8rem}
+ .qp-day-bar{gap:8px;padding:10px}.qp-day-meta{gap:9px;font-size:12px}
+ .qp-day-groups{display:grid;gap:5px}.qp .qp-day-groups button{font-size:12px;padding:.45rem .65rem}
+}
+
+.qp-surface>.qp-pane:has(.qp-day-summary){max-width:680px;width:100%;margin:0 auto;min-height:0}

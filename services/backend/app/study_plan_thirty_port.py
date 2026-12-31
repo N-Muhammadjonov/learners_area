@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from . import main as core
+from . import study_plan_questions as questions
 from .browser_common import live
 from .study_plan_evidence import EVENTS
 from .study_plan_port import failure, response, plan_participant
@@ -567,9 +568,14 @@ def _practice_href(href: str) -> str:
 
 
 async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict:
-    rows = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,
-      minutes,stage_index,completed_at,proof FROM study_plan_30_tasks
-      WHERE cycle_id=$1 ORDER BY day_number,slot""", cycle["id"])
+    rows = await con.fetch("""SELECT t.day_number,t.slot,t.kind,t.title,t.href,t.source_key,
+      t.minutes,t.stage_index,t.completed_at,t.proof,e.payload->>'marks' AS question_marks
+      FROM study_plan_30_tasks t JOIN study_plan_30_cycles c ON c.id=t.cycle_id
+      LEFT JOIN activity_events e ON t.kind='reading'
+        AND e.id=md5('plan-questions:'||t.cycle_id::text||':'||t.day_number::text)::uuid
+        AND e.user_id=c.user_id AND e.type='PLAN_READING_QUESTIONS'
+      WHERE t.cycle_id=$1 ORDER BY t.day_number,t.slot""", cycle["id"])
+    question_marks = {t["day_number"]: t.get("question_marks") for t in rows if t["kind"] == "reading"}
     mcq_ids = [core.uuid_value(task["source_key"].split(":", 1)[1]) for task in rows
                if task["source_key"].startswith("listening-mcq:") and task["completed_at"] is None]
     if mcq_ids:
@@ -644,6 +650,8 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
             "status": status, "minutes": sum(task["minutes"] for task in tasks),
             "tasks": tasks,
         }
+        if status != "locked" and not (owner and today.weekday() == 6):
+            daily["questionTypes"] = questions.session(day, question_marks.get(day))
         if owner:
             # Vocabulary practice can include self-marked cards. The separate
             # SRS reminder covers content from earlier study days.
@@ -1183,6 +1191,43 @@ async def regenerate_plan(req: Request) -> JSONResponse:
            revision=revision+1,updated_at=$3,duration_days=$4,repair_revision=NULL WHERE id=$1""",
             row["id"], level, now, days)
         return response(await _current(con, user["id"], now, owner=is_owner))
+
+
+@router.post("/reading/answer")
+async def save_reading_answer(req: Request) -> JSONResponse:
+    """Score one question, without awarding test credit or changing the daily workload."""
+    user, error = await plan_participant(req)
+    if error is not None:
+        return error
+    body = await core.payload(req)
+    if (not isinstance(body, dict) or set(body) != {"cycleId", "day", "index", "answers"}
+            or type(body["day"]) is not int or not 1 <= body["day"] <= DAYS):
+        return failure("invalid_answer", 400)
+    day = body["day"]
+    pool = await core.pool()
+    async with pool.acquire() as con, con.transaction():
+        # Reuse the cycle lock so simultaneous answers and regeneration cannot
+        # overwrite another question's progress. Never accept a client score.
+        cycle = await con.fetchrow(CYCLE, user["id"])
+        if (not cycle or str(cycle["id"]) != body["cycleId"] or day > cycle["current_day"]
+                or day > cycle["duration_days"] or (user["role"] == "owner"
+                and datetime.now(_timezone(cycle["timezone"])).weekday() == 6)):
+            return failure("day_locked", 409)
+        token = f"plan-questions:{cycle['id']}:{day}"
+        previous = await con.fetchval("""SELECT payload->>'marks' FROM activity_events
+            WHERE id=md5($1::text)::uuid AND user_id=$2 AND type='PLAN_READING_QUESTIONS'""",
+            token, user["id"])
+        try:
+            result = questions.grade(questions.session(day, previous), body["index"], body["answers"])
+        except ValueError:
+            return failure("invalid_answer", 400)
+        if previous != result["marks"]:
+            await con.execute("""INSERT INTO activity_events(id,user_id,type,payload)
+                VALUES(md5($1::text)::uuid,$2,'PLAN_READING_QUESTIONS',$3::jsonb)
+                ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload,created_at=now()
+                WHERE activity_events.user_id=EXCLUDED.user_id AND activity_events.type=EXCLUDED.type""",
+                token, user["id"], {"cycleId": body["cycleId"], "day": day, "marks": result["marks"]})
+        return response(result)
 
 
 @router.post("/writing/answer")
