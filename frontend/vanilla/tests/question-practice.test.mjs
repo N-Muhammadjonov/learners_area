@@ -121,3 +121,60 @@ test('learner switch follows all four owner settings and persists only on this a
   assert.ok(h.calls.every(c=>c.method==='GET'));
  }finally{h.dispose();}
 });
+
+import {practiceLanguage} from '../modules/reading/practice-language.js';
+import {sectionIdentity} from '../modules/shell/section-header.js';
+import {dictionary} from '../js/preferences.js';
+
+test('all teaching copy follows the UI language without changing IELTS material or answer keys',async()=>{
+ const data=['uz','en','ru'].map(practiceLanguage);
+ const foreign=/[‘ʻ]|[а-яё]|tanlang|tafsilot|parcha|so‘z|savol|fikr|matnda|toping|yozing|javob|belgilang|ma’no|tushun/i;
+ for(const [i,locale] of ['uz','en','ru'].entries()){
+  const d=await dictionary(locale);
+  assert.equal(sectionIdentity(new URL('https://fixture.invalid'+path),d,locale).title,['Savol turlari','Question Types','Типы заданий'][i]);
+ }
+ for(let t=0;t<16;t++){
+  const localized=data.map(d=>[d.titles[t],...d.phases[t],d.guide[t],...d.example(t).slice(3)]);
+  for(const [i,value] of localized[1].entries()){
+   assert.ok(value);assert.doesNotMatch(value,foreign);
+   assert.match(localized[2][i],/[а-яё]/i);
+  }
+  for(let k=0;k<5;k++)for(let n=0;n<20;n++){
+   const rows=['uz','en','ru'].map(locale=>exercise(t,n,k,locale));
+   for(const key of ['instruction','why']){
+    const [uz,en,ru]=rows.map(q=>q[key]);
+    assert.equal(new Set([uz,en,ru]).size,3,[t,k,n,key].join('/'));
+    assert.doesNotMatch(en,foreign);
+    assert.match(ru,/[а-яё]/i);
+   }
+   const content=rows.map(({instruction,why,...q})=>q);
+   assert.deepEqual(content[0],content[1]);assert.deepEqual(content[0],content[2]);
+  }
+ }
+});
+
+test('locale changes preserve question, draft and score for the current learner',()=>{
+ const h=setup({role:'student',path,locale:'en'});
+ try{
+  const act=key=>h.click(h.q('[data-qp-action="'+key+'"]'));
+  const render=uiLocale=>{h.ctx.root.replaceChildren();mountPractice({...h.ctx,uiLocale});};
+  render('en');act('type:0');act('page:4');act('stage:1');
+  const question=h.q('.qp-prompt').textContent;
+  assert.equal(h.q('.qp-tip b').textContent,'How to solve it');
+  h.input(h.q('input'),'answer');
+  render('ru');
+  assert.equal(h.q('.qp-tip b').textContent,'Как решать');
+  assert.equal(h.q('.qp-prompt').textContent,question);
+  assert.equal(h.q('input').value,'answer');
+  act('grade');
+  assert.match(h.q('.qp-dialog-body').textContent,/Замените/);
+  act('close');render('uz');
+  assert.equal(h.q('.qp-tip b').textContent,'Yechish usuli');
+  assert.equal(h.q('input').readOnly,true);
+  const log=JSON.parse(window.localStorage.getItem('la:question-practice:1:'+h.ctx.session.user.id));
+  assert.equal(log['0-1-4'].tries,1);
+  act('review');assert.match(h.q('.qp-dialog-body').textContent,/yozing/);
+  h.ctx.session.user.id=ID(740);render('ru');
+  assert.equal(h.qa('.qp-tile').length,16);
+ }finally{h.dispose();}
+});

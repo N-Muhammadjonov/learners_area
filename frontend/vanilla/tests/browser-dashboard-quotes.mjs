@@ -96,15 +96,16 @@ async function compareState(theme,width,preference){
   for(const size of (width===390?[320,360,390,430,650,651,768]:[921,1024,1280,1440,1728])){
    await page.setViewportSize({width:size,height:900});
    const result=await page.evaluate(async()=>{
-    const {quotes,quoteCard}=await import('/modules/dashboard-quotes.js');
+    const {quotes,quoteCard,quoteFor}=await import('/modules/dashboard-quotes.js');
     const hero=document.querySelector('.la-dashboard-hero');
     const actions=hero.querySelector('.la-dashboard-hero-actions');
     const mascot=hero.querySelector('.la-dashboard-companion');
     const failures=[];
     const box=n=>n.getBoundingClientRect();
     const inside=(r,p)=>r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1;
-    for(const [i,pair] of quotes.entries()){
-     const {card,reveal,length}=quoteCard(pair);
+    for(const lang of ['en','uz','ru'])for(let i=0;i<quotes.length;i++){
+     const pair=quoteFor('layout',Date.UTC(2026,0,1+i),lang).entry;
+     const {card,reveal,length}=quoteCard(pair,lang);
      hero.querySelector('[data-daily-quote]').replaceWith(card);
      const rect=box(card);
      if(!inside(rect,box(hero))||rect.top<box(actions).bottom-1||
@@ -113,17 +114,17 @@ async function compareState(theme,width,preference){
         [...card.querySelectorAll('blockquote,figcaption')].some(el=>{
           const range=document.createRange();range.selectNodeContents(el);
           return !inside(range.getBoundingClientRect(),rect);
-        }))failures.push([i,'overflow']);
+        }))failures.push([lang,i,'overflow']);
      reveal(Math.floor(length*.5));
-     if(Math.abs(box(card).height-rect.height)>1)failures.push([i,'height changed']);
+     if(Math.abs(box(card).height-rect.height)>1)failures.push([lang,i,'height changed']);
      reveal(length);
     }
     hero.querySelector('[data-daily-quote]').replaceWith(quoteCard(quotes[31]).card);
-    return {failures,count:quotes.length,mascot:box(mascot).width};
+    return {failures,count:quotes.length*3,mascot:box(mascot).width};
    });
    console.log(theme,size,result.mascot,result.count,'quotes',result.failures.length,JSON.stringify(result.failures.slice(0,3)));
    if(process.env.QUOTE_SHOTS)await hero.screenshot({path:path.join(process.env.QUOTE_SHOTS,'quote'+size+'.png')});
-   assert.equal(result.count,60);
+   assert.equal(result.count,180);
    assert.deepEqual(result.failures,[]);
   }
   if(preference==='no-preference'){
