@@ -22,7 +22,7 @@ def test_student_addition_preserves_daily_load_and_six_other_activities(level):
         assert [(t.slot,t.kind,t.source_key) for t in new[:6]] == [(t.slot,t.kind,t.source_key) for t in old]
         assert sum(t.minutes for t in new)==120 and min(t.minutes for t in new)>=5
         assert new[6].kind=='retention' and new[6].minutes==10
-        target=level if level not in ('A0','A1') else 'A2'
+        target='B1' if level in ('A0','A1','A2') else level
         assert new[6].href=='/app/reading/retention?level='+target
         assert new[6].source_key=='retention:'+target
     assert plan.student_retention_days(after, level)==after
@@ -113,9 +113,11 @@ async def test_student_start_and_regenerate_use_actual_assignment_pipeline(journ
     first=await start()
     assert first['currentDay']==1 and first['totalDays']==30
     assert all(len(d['tasks'])==7 and d['minutes']==120 for d in first['days'])
-    assert first['days'][0]['tasks'][6]['href']=='/app/reading/retention?level=A2'
+    assert first['level']=='B1'
+    assert first['days'][0]['tasks'][6]['href']=='/app/reading/retention?level=B1'
     assert all(t['kind'] not in ('article','video') for d in first['days'] for t in d['tasks'])
     again=await request(client,student,'POST',ROUTE+'/regenerate',json={'days':30,'confirmed':True})
+    assert again['level']=='B1'
     assert first['days'][0]==again['days'][0]
     assert sum(t['kind']=='retention' for d in again['days'] for t in d['tasks'])==30
     assert await db.fetchval("""SELECT count(*) FROM study_plan_30_tasks t JOIN study_plan_30_cycles c ON c.id=t.cycle_id
@@ -137,6 +139,7 @@ async def test_upgrade_leaves_finished_days_and_small_remaining_estimates_intact
     query="SELECT * FROM study_plan_30_tasks WHERE cycle_id=$1 AND day_number=1 AND slot<6 ORDER BY slot"
     original=await db.fetch(query,cid)
     result=await request(client,student,'POST',ROUTE+'/sync')
+    assert result['level']=='B1'
     assert result['days'][0]['minutes']==130
     assert result['days'][0]['tasks'][6]['status']=='ready'
     assert result['days'][1]['minutes']==120

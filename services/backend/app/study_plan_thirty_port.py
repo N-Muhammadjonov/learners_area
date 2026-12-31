@@ -1006,10 +1006,11 @@ async def _retarget_plan(con, cycle, now, *, owner):
         plan = await _build_plan(con, {"id": uid, "role": "owner" if owner else "student"},
             level, cycle["started_on"], now, duration=cycle["duration_days"],
             revision=cycle["revision"], after_day=day, cycle_id=cycle["id"])
-        if plan is None:
-            # Leave the previous schedule usable if the listening catalogue is offline.
-            return None
-        await _replace_future(con, cycle["id"], day, plan)
+        # Archived materials may still be usable in an existing schedule even
+        # if a fresh plan cannot be generated. Always run the normal repairs
+        # and completion sync, and never discard the existing tasks in that case.
+        if plan is not None:
+            await _replace_future(con, cycle["id"], day, plan)
     await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,updated_at=$3
         WHERE id=$1""", cycle["id"], level, now)
     return {**cycle, "cefr_level": level}
@@ -1024,10 +1025,7 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
     upgrade = active and (retired or cycle.get("repair_revision") != _repair_revision(owner))
     if upgrade and not preview:
         if retired or cycle.get("repair_revision") == "placement-pending":
-            updated = await _retarget_plan(con, cycle, now, owner=owner)
-            if updated is None:
-                return await _present(con, cycle, now, owner=owner)
-            cycle = updated
+            cycle = await _retarget_plan(con, cycle, now, owner=owner)
         await _repair_cycle(con, cycle, owner)
         await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
                           cycle["id"], _repair_revision(owner))
