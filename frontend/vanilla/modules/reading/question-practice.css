@@ -139,3 +139,7 @@ html[data-theme=night] .qp .qp-modal{background-color:#0e2042}
 }
 
 .qp-surface>.qp-pane:has(.qp-day-summary){max-width:680px;width:100%;margin:0 auto;min-height:0}
+@media(max-width:420px){
+ .qp-day-summary .qp-results{grid-template-columns:1fr}
+ .qp-day-summary .qp-metric{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px}
+}
