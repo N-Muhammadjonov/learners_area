@@ -997,11 +997,12 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
 
 
 async def _retarget_plan(con, cycle, now, *, owner):
-    """A new verified level or a retired track only replaces unopened days."""
+    """Only replace unopened days. Retry unavailable materials on the next sync."""
     uid = cycle["user_id"]
     level, _ = await _profile(con, uid)
     level = level or plan_level(cycle["cefr_level"])
     day = cycle["current_day"]
+    revision = _repair_revision(owner)
     if day < cycle["duration_days"]:
         plan = await _build_plan(con, {"id": uid, "role": "owner" if owner else "student"},
             level, cycle["started_on"], now, duration=cycle["duration_days"],
@@ -1009,11 +1010,13 @@ async def _retarget_plan(con, cycle, now, *, owner):
         # Archived materials may still be usable in an existing schedule even
         # if a fresh plan cannot be generated. Always run the normal repairs
         # and completion sync, and never discard the existing tasks in that case.
-        if plan is not None:
+        if plan is None:
+            revision = "placement-pending"
+        else:
             await _replace_future(con, cycle["id"], day, plan)
-    await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,updated_at=$3
-        WHERE id=$1""", cycle["id"], level, now)
-    return {**cycle, "cefr_level": level}
+    await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,updated_at=$3,repair_revision=$4
+        WHERE id=$1""", cycle["id"], level, now, revision)
+    return {**cycle, "cefr_level": level, "repair_revision": revision}
 
 
 async def _current(con, uid, now: datetime, *, owner: bool = False, preview: bool = False) -> dict:
@@ -1022,13 +1025,15 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
         return await _available(con, uid, owner)
     active = cycle["status"] == "active"
     retired = cycle.get("cefr_level") in ("A0", "A1", "A2")
+    retarget = retired or cycle.get("repair_revision") == "placement-pending"
     upgrade = active and (retired or cycle.get("repair_revision") != _repair_revision(owner))
     if upgrade and not preview:
-        if retired or cycle.get("repair_revision") == "placement-pending":
+        if retarget:
             cycle = await _retarget_plan(con, cycle, now, owner=owner)
+        else:
+            await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
+                              cycle["id"], _repair_revision(owner))
         await _repair_cycle(con, cycle, owner)
-        await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
-                          cycle["id"], _repair_revision(owner))
     if preview:
         # No write locks or repairs on a GET. The browser posts only if
         # a change exists, and that operation recomputes all evidence.
@@ -1041,18 +1046,13 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
         state = dict(cycle)
     else:
         state = await _sync(con, dict(cycle), now, owner=owner)
-        if (not owner and state["status"] == "active"
+        if (not owner and not retarget and state["status"] == "active"
                 and state["current_day"] != cycle["current_day"]
                 and state["current_day"] in (4, 11, 18, 25)
                 and state["current_day"] < state.get("duration_days", DAYS)):
             # Recalibrate from completed work inside the existing cycle
             # lock. Only days after the newly opened one are replaced.
-            uid = state["user_id"]
-            level = state["cefr_level"]
-            plan = await _build_plan(con, {"id": uid, "role": "student"}, level,
-                state["started_on"], now, duration=state.get("duration_days", DAYS),
-                revision=state["revision"], after_day=state["current_day"], cycle_id=state["id"])
-            await _replace_future(con, state["id"], state["current_day"], plan)
+            state = await _retarget_plan(con, state, now, owner=False)
     payload = await _present(con, state, now, owner=owner)
     if preview and needs_sync:
         payload["needsSync"] = True
