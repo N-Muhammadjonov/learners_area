@@ -1,3 +1,4 @@
+import {readingGoal} from './reading-goal.js';
 import {actionLabel} from '../../js/components/action-label.js';
 /** UI projections for the server-owned 7- or 30-day sequential plan.
  * The calendar never unlocks activities or invents completion in the browser.
@@ -343,7 +344,8 @@ function taskList(ctx, day, saveWritingAnswer, drafts) {
         class:'btn-primary sequence-task-action',
         'data-sequence-task-open':task.kind}, actionLabel(statusLabel(ctx,task.status))) :
       h('span', {class:'sequence-task-status','data-sequence-task-label':task.status},
-        statusLabel(ctx,task.status)))));
+        statusLabel(ctx,task.status)),
+    task.kind==='reading'?readingGoal(ctx,day):null)));
 }
 
 function weekdays(ctx) {
@@ -729,7 +731,7 @@ export function mountSequenceDashboard(ctx, root, dailyHost=null) {
         return h('li',{'data-evidence':task.status},
           h(ready?'a':'span',ready?{href}:{},h('i',{'aria-label':statusLabel(ctx,task.status)},task.status==='completed'?'✓':task.status==='locked'?'–':''),
             h('span',{},task.title||text(ctx,...KIND_LABELS[task.kind])),h('small',{},task.minutes+' '+text(ctx,'daq','min'))));
-      })));
+      })),readingGoal(ctx,day,true));
   }
 
   function draw(data,error) {

@@ -2161,6 +2161,11 @@
   },
   {
     "method": "POST",
+    "path": "/api/study-plan/monthly/sequence/reading/answer",
+    "name": "save_reading_answer"
+  },
+  {
+    "method": "POST",
     "path": "/api/study-plan/monthly/sequence/regenerate",
     "name": "regenerate_plan"
   },

@@ -42,16 +42,22 @@ function board(q,tr){
  }
  return div(q.note?'note':'prompt',q.prompt);
 }
-function plan(q){
+function diagram(q){
  return div('diagram',label('north','↑ N'),q.diagram.map((ch,i)=>el('span',{'data-hot':String(q.hot===i)},ch)));
 }
 const elapsed=sec=>String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
 // Preferences rebuild the workspace. Carry the current exercise across a
 // language switch within the same tab and account, without another attempt.
 let practiceCursor;
-export function mountPractice(ctx){
+export function mountPractice(ctx,plan=null){
  const {signal,root}=ctx,locale=ctx.uiLocale??ctx.locale;
  if(!document.querySelector('[data-qp-style]'))document.head.append(el('link',{rel:'stylesheet',href:'/modules/reading/question-practice.css','data-qp-style':''}));
+ if(!plan&&ctx.url?.searchParams?.has('planDay')){
+  return import('./practice-day.js').then(({openPracticeDay})=>{
+   if(!signal.aborted)return openPracticeDay(ctx,mountPractice);
+  });
+ }
+ let saving=false;
  const copy=practiceLanguage(locale),{say:tr,titles,phases,guide}=copy;
  const main=el('section',{class:'qp','data-question-types':'',lang:locale,'aria-label':tr('Savol turlari','Question Types','Типы заданий')});
  const pop=el('dialog',{class:'qp-modal','aria-labelledby':'qp-heading'});
@@ -107,24 +113,33 @@ export function mountPractice(ctx){
    }))
   );
  }
+ function recap(){
+  const r=n-plan.first;
+  const title=r?tr('Qo‘shimcha mashq','Extra practice','Дополнительно')+' '+r:plan.dayTitle;
+  show(title+' · '+result,plan.summary(r));
+ }
  function go(type,step,page){
   t=type;k=step;n=page;q=exercise(t,n,k,locale);selected=[];graded=false;started=Date.now();
-  practiceCursor={key,locale,t,k,n,started,selected,graded:false};
+  practiceCursor={key,locale,t,k,n,started,selected,graded:false,planKey:plan?.key};
   main.setAttribute('data-question-practice','');
-  const back=button('btn','home',icon('M20 12H4m7 7-7-7 7-7'),all);
+  const back=plan?plan.link():button('btn','home',icon('M20 12H4m7 7-7-7 7-7'),all);
   const header=div('head',back,el('h2',{},name(t)),button('btn','results',result));
   const stages=div('stages',phases[t].map((text,i)=>{
    const step=button('step','stage:'+i,label('step-num',''+(i+1)),label('step-name',text));
    step.setAttribute('aria-label',(i+1)+' · '+text);
+   if(plan){
+    const mark=plan.stats(n-plan.first).marks[plan.index(t,i,n)%plan.size];
+    step.dataset.status=mark==='1'?'right':mark==='0'?'miss':'new';
+   }
    if(k===i)step.setAttribute('aria-current','step');return step;
   }));
-  const pager=div('pager',array(20,i=>{
+  const pager=plan?plan.bar(t,n):div('pager',array(20,i=>{
    const tab=button('num','page:'+i,num(i));tab.dataset.status=status(log[id(t,k,i)]);
    tab.setAttribute('aria-label',tr('Parcha ','Extract ','Отрывок ')+num(i));
    if(n===i)tab.setAttribute('aria-current','page');return tab;
   }));
   const passage=div('pane',div('line',small(tr('Parcha','Extract','Отрывок')+' '+num(n)+' / 20'),label('time','00:00')),
-   q.diagram?plan(q):null,div('clips',q.text.map((s,j)=>div('clip',q.text.length>1?label('tag',abc(j)):null,el('p',{lang:'en'},s)))),
+   q.diagram?diagram(q):null,div('clips',q.text.map((s,j)=>div('clip',q.text.length>1?label('tag',abc(j)):null,el('p',{lang:'en'},s)))),
    div('tip',el('b',{},tr('Yechish usuli','How to solve it','Как решать')),el('p',{},guide[t])));
   const options=div('options');options.lang='en';
   if(q.choices){
@@ -135,12 +150,18 @@ export function mountPractice(ctx){
   }else options.append(el('input',{type:'text','aria-label':tr('Javob','Answer','Ответ'),placeholder:tr('Bir so‘z yoki son','One word or number','Одно слово или число'),autocomplete:'off',autocapitalize:'off',spellcheck:'false',maxlength:60}));
   const right=div('pane',div('line',small((k+1)+' / 5  ·  '+phases[t][k]),button('example','demo',icon('M9 17v-1a7 7 0 1 1 6 0v1M10 21h4'),example)),el('p',{class:'qp-brief'},q.instruction),board(q,tr),options);
   right.children[2].lang='en';
-  const foot=div('foot',label('status',stored?'':tr('Xotira o‘chiq','Storage off','Нет хранилища')),div('actions',button('btn','prev',tr('Oldingi','Previous','Назад')),button('primary','grade',tr('Tekshirish','Check','Проверить'),icon(icons[0]))));
+  const foot=div('foot',label('status',plan||stored?'':tr('Xotira o‘chiq','Storage off','Нет хранилища')),div('actions',button('btn','prev',tr('Oldingi','Previous','Назад')),button('primary','grade',tr('Tekshirish','Check','Проверить'),icon(icons[0]))));
   foot.firstChild.setAttribute('role','status');
-  if(n===0&&k===0)foot.querySelector('button').disabled=true;
-  surface.replaceChildren(header,stages,pager,div('panels',passage,right),foot);
+  if(plan?plan.index(t,k,n)%plan.size===0:n===0&&k===0)foot.querySelector('button').disabled=true;
+  surface.replaceChildren(header,plan?pager:stages,plan?stages:pager,div('panels',passage,right),foot);
  }
  function next(){
+  if(plan){
+   const slot=plan.index(t,k,n);
+   const dest=plan.missing(n-plan.first,slot%plan.size+1);
+   if(dest)go(...dest);else recap();
+   return;
+  }
   const i=k*20+n+1;
   if(i===100){home();stats();return;}
   go(t,Math.floor(i/20),i%20);
@@ -151,23 +172,46 @@ export function mountPractice(ctx){
    !ok?div('mistake',small(tr('Sizning javobingiz','Your answer','Ваш ответ')),el('p',{},selected.join(' • '))):null,
    div('correct',small(tr('To‘g‘ri javob','Correct answer','Верный ответ')),el('strong',{},q.right.join(' • '))),
    el('p',{},q.why),div('proof',q.text.map((s,i)=>el('p',{lang:'en'},q.text.length>1?abc(i)+' · ':'',withMark(s,q.proofs||[q.proof])))),
-   div('actions',button('btn','retry',tr('Qayta ishlash','Retry','Повторить')),button('primary','next',n===19&&k===4?result:tr('Davom etish','Continue','Далее'),arrow())));
+   div('actions',button('btn','retry',tr('Qayta ishlash','Retry','Повторить')),button('primary','next',(plan?!plan.missing(n-plan.first):n===19&&k===4)?result:tr('Davom etish','Continue','Далее'),arrow())));
  }
- function check(restoring=false){
-  if(graded)return;
+ async function check(restoring=false){
+  if(graded||saving)return;
   const input=surface.querySelector('input');
   if(input)selected=[input.value.trim()];
   const msg=surface.querySelector('.qp-status');
   if(selected.length!==q.right.length||selected.includes('')){
    msg.textContent=input?tr('Javobni yozing','Enter an answer','Введите ответ'):tr(q.right.length+' ta javob tanlang','Choose '+q.right.length,'Выберите '+q.right.length);return;
   }
+  const at=Date.now(),old=log[id()];
+  let ok=isCorrect(q,selected);
+  if(plan&&!restoring){
+   saving=true;
+   const submit=surface.querySelector('[data-qp-action="grade"]');
+   submit.disabled=true;
+   if(input)input.readOnly=true;
+   msg.textContent=tr('Saqlanmoqda…','Saving…','Сохранение…');
+   try{
+    ok=await plan.submit(t,k,n,selected);
+    if(signal.aborted)return;
+   }catch(error){
+    if(!signal.aborted)msg.textContent=error.status===409?
+     tr('Rejani qayta oching.','Reopen your plan.','Откройте план заново.'):
+     tr('Saqlanmadi. Qayta tekshiring.','Not saved. Check again.','Не сохранено. Повторите проверку.');
+    return;
+   }finally{
+    saving=false;submit.disabled=false;
+    if(input)input.readOnly=false;
+   }
+  }
   graded=true;
-  const ok=isCorrect(q,selected),at=Date.now(),old=log[id()];
   if(!restoring){
    log[id()]={at,time:Math.floor((at-started)/1000),tries:(old?.tries||0)+1,first:old?.first??ok,ok};save();
   }
   Object.assign(practiceCursor,{selected,graded:true});
-  surface.querySelector('.qp-num[aria-current]').dataset.status=status(log[id()]);
+  if(plan){
+   surface.querySelector('.qp-day-bar').replaceWith(plan.bar(t,n));
+   surface.querySelector('.qp-step[aria-current]').dataset.status=status(log[id()]);
+  }else surface.querySelector('.qp-num[aria-current]').dataset.status=status(log[id()]);
   surface.querySelectorAll('.qp-option').forEach((b,i)=>{
    b.disabled=true;b.dataset.answer=q.right.includes(q.choices[i])?'yes':selected.includes(q.choices[i])?'no':'';
   });
@@ -191,9 +235,11 @@ export function mountPractice(ctx){
   };file.click();
  }
  function act(e){
-  const trigger=e.target.closest('button[data-qp-action]');if(!trigger||signal.aborted)return;
+  const trigger=e.target.closest('button[data-qp-action]');if(!trigger||signal.aborted||saving)return;
   const [action,arg]=trigger.dataset.qpAction.split(':'),i=Number(arg);
   if(pop.open){pop.close();pop.replaceChildren();}
+  if(plan&&action==='group')go(...plan.target(n-plan.first,i));
+  if(plan&&action==='planned')go(...plan.locate(i));
   if(action==='home'){
    home();
    const view=scroller();
@@ -215,7 +261,8 @@ export function mountPractice(ctx){
   if(action==='stage'&&i!==k)go(t,i,n);
   if(action==='page'&&i!==n)go(t,k,i);
   if(action==='go')go(...arg.split('-').map(Number));
-  if(action==='prev')n?go(t,k,n-1):k&&go(t,k-1,19);
+  if(action==='prev'&&plan)go(...plan.locate(plan.index(t,k,n)-1));
+  if(action==='prev'&&!plan)n?go(t,k,n-1):k&&go(t,k-1,19);
   if(action==='pick'&&!graded){
    const value=q.choices[i],limit=q.right.length,flag=surface.querySelector('.qp-status');
    if(limit===1)selected=[value];
@@ -234,7 +281,7 @@ export function mountPractice(ctx){
    const [s,p,a,w,error]=copy.example(t);
    show(example,div('proof',s),el('b',{lang:'en'},p),div('correct',el('strong',{lang:'en'},a),el('p',{},w)),el('p',{},error));
   }
-  if(action==='results')stats();
+  if(action==='results')plan?recap():stats();
   if(action==='import')restore();
   if(action==='export'){
    const url=URL.createObjectURL(new Blob([JSON.stringify({version:3,log})],{type:'application/json'}));
@@ -252,7 +299,7 @@ export function mountPractice(ctx){
  },1000);
  signal.addEventListener('abort',()=>{window.clearInterval(clock);if(pop.open)pop.close();},{once:true});
  const saved=practiceCursor;
- if(key&&saved?.key===key&&saved.locale!==locale){
+ if(key&&saved?.key===key&&saved.planKey===plan?.key&&saved.locale!==locale){
   go(saved.t,saved.k,saved.n);
   started=practiceCursor.started=saved.started;
   selected=practiceCursor.selected=saved.selected;
@@ -261,6 +308,17 @@ export function mountPractice(ctx){
   surface.querySelectorAll('.qp-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(selected.includes(q.choices[j]))));
   if(q.right.length>1&&selected.length)surface.querySelector('.qp-status').textContent=selected.length+' / '+q.right.length;
   if(saved.graded&&log[id()])check(true);
+ }else if(plan){
+  const next=plan.missing();
+  if(next)go(...next);
+  else{
+   // The router mounts into a detached host. Show completed results inline
+   // so a direct link or a refresh never opens a modal before commit.
+   practiceCursor=null;
+   n=plan.first;
+   main.setAttribute('data-question-practice','');
+   surface.replaceChildren(div('pane',el('h2',{},plan.dayTitle+' · '+result),plan.summary(0)));
+  }
  }else home();
 }
 

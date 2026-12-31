@@ -1,5 +1,5 @@
 // Original short exercises. All text is local to this practice module.
-export const titles=['True / False / Not Given','Yes / No / Not Given','Multiple Choice','Multiple Choice · Choose 2–3','Matching Headings','Matching Information','Matching Features','Matching Sentence Endings','Sentence Completion','Summary Completion','Note Completion','Table Completion','Flow-chart Completion','Diagram Label Completion','Short Answer','Classification'];
+export {titles} from './practice-names.js';
 export const guide=[
 'TRUE uchun dalil kerak. FALSE uchun matnda unga zid ma’lumot bo‘lishi shart. Ikkalasi ham topilmasa, NOT GIVEN ni tanlang.',
 'Faqat ajratilgan sharhga tayaning. YES — muallif shu fikrda. NO — fikri teskari. NOT GIVEN — bu masalada uning fikri berilmagan.',

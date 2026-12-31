@@ -231,3 +231,26 @@ html[data-theme] #root [data-ui-system] .sequence-dashboard-heading .sequence-op
  .sequence-week>*{font-size:10px}
  .sequence-week i{width:18px;height:18px}
 }
+
+/* Optional practice shares Reading's time allocation and has its own progress. */
+.rq-card,.rq-shortcut{
+  min-width:0;overflow-wrap:anywhere;border:1px solid rgb(var(--workspace-accent-strong) / .24);
+  background:linear-gradient(115deg,rgb(66 153 247 / .11),rgb(85 84 220 / .045));
+  padding:.8rem .95rem;border-radius:16px;display:grid;gap:.65rem;
+}
+.sequence-task>.rq-card{grid-column:2/-1}
+.rq-line{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.84rem}
+.rq-line>span{font-weight:650;font-variant-numeric:tabular-nums;color:rgb(var(--workspace-accent-strong))}
+.rq-card progress{display:block;margin:0;border:0;border-radius:1rem;overflow:hidden;width:100%;height:6px;appearance:none;background:rgb(109 148 199 / .22);accent-color:#258ae8}
+.rq-card progress::-webkit-progress-bar{background:transparent}
+.rq-card progress::-webkit-progress-value{background:linear-gradient(95deg,#4092ff,#17cbba);border-radius:1rem}
+.rq-groups{display:grid;gap:.45rem;font-size:.8rem;line-height:1.36}
+.rq-groups span{display:flex;align-items:center;gap:.45rem}
+.rq-groups b{width:1.4rem;height:1.4rem;flex:none;display:grid;place-items:center;border-radius:50%;background:#497ff426;font-size:.72rem}
+.rq-groups [data-finished=true] b{background:#27caab;color:#072e32}
+.rq-card .btn-secondary{font-size:.8rem;padding:.45rem .9rem;white-space:normal}
+.rq-line small,.riwi-daily .rq-shortcut small{color:rgb(var(--workspace-muted));font-size:.75rem}
+.riwi-daily .rq-shortcut{margin-top:.65rem;color:inherit;gap:.2rem;text-decoration:none}
+.riwi-daily .rq-shortcut:hover{border-color:rgb(var(--workspace-accent-strong))}
+@media(max-width:520px){.sequence-task>.rq-card{grid-column:1/-1;padding:.7rem}.rq-line small{flex:1 1 100px}}
+
