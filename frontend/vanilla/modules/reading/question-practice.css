@@ -12,7 +12,7 @@ html[data-theme=night] .qp{--q-accent:#7de6fb;--q-soft:#4da8ed22;--q-fill:#12254
 .qp h2{font-size:clamp(19px,2vw,28px)}
 .qp small{font-size:12px;color:var(--q-dim);font-weight:550}
 .qp :is(button,input){font-family:inherit;letter-spacing:inherit;color:inherit;font-size:14px;line-height:1.35;min-width:0}
-.qp button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:580;background:var(--q-fill);border:1px solid var(--q-edge);padding:9px 14px;border-radius:14px;text-align:center;transition:background .16s,border-color .16s}
+.qp button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:580;background:var(--q-fill);border:1px solid var(--q-edge);padding:9px 14px;border-radius:14px;text-align:center}
 .qp button:disabled{cursor:default}
 .qp button:focus-visible,.qp input:focus-visible{outline:3px solid var(--q-accent);outline-offset:2px}
 .qp button:not(:disabled):hover{border-color:var(--q-accent);background-color:var(--q-soft)}
@@ -110,5 +110,4 @@ html[data-theme=night] .qp .qp-modal{background-color:#0e2042}
  .qp .qp-clip p{font-size:17px}.qp .qp-clip+.qp-clip{padding-top:7px;margin-top:7px}
 }
 @media(max-width:380px){.qp .qp-step-name{display:none}.qp button.qp-step{height:34px}.qp .qp-tile strong{font-size:13px}.qp button.qp-tile{padding:11px}.qp-dialog-body .qp-actions{flex-wrap:wrap}.qp .qp-btn,.qp .qp-primary{padding-inline:9px}.qp-status{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.qp button{transition:none}}
 

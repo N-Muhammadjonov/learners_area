@@ -6,8 +6,9 @@ import {readCatalogue} from '../js/catalogue-cache.js';
 import {privateScope} from '../js/private-scope.js';
 
 test('Active browser routes stay protected after redundant catalogues retire',()=>{
- assert.equal(routes.length,140);
- assert.equal(routes.filter(route=>route.protected).length,132);
+ assert.equal(routes.length,141);
+ assert.equal(routes.filter(route=>route.protected).length,133);
+ assert.equal(routes.find(route=>route.pattern==='/app/reading/question-types')?.protected,true);
  assert.equal(new Set(routes.map(route=>route.pattern)).size,routes.length);
 });
 

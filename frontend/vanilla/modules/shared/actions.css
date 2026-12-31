@@ -355,13 +355,13 @@ html[data-theme=night] :is([data-ui-system],.riwi-drawer,.fn-dialog,.daily-rewar
   border:1px solid transparent!important;border-radius:999px!important;text-shadow:none!important;
   box-shadow:inset 0 1px #ffffff25,0 5px 15px -6px var(--control-halo),0 2px 6px #050a1817!important
  }
- [data-shell-topbar] *:is([data-notification-bell],[data-campus-header-profile]>a[href="/app/notifications"]),
  [data-shell-topbar] [data-season-switch]{
   --control-rim:#51cfffcc;--control-halo:#36c1ff42;display:inline-grid!important;place-items:center;
-  padding:0!important;aspect-ratio:1;transform:none!important
+  padding:0!important;aspect-ratio:1
  }
  html[data-theme=night] [data-shell-topbar] [data-season-switch]{--control-ink:#91eaff}
  [data-shell-topbar] [data-season-switch]:disabled{opacity:.67;cursor:default}
+ [data-shell-topbar] *:is([data-notification-bell],[data-campus-header-profile]>a[href="/app/notifications"]),
  [data-theme-switch],#bar .nav .skySwitch{--control-rim:#ffcf7cc7;--control-halo:#eca2435c}
  html[data-theme=night] [data-shell-topbar] *:is([data-notification-bell],[data-campus-header-profile]>a[href="/app/notifications"]),
  html[data-theme=night] [data-theme-switch],#bar:not(.daybar) .nav .skySwitch{--control-ink:#ffdf9f}
