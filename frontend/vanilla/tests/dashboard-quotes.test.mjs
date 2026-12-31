@@ -99,12 +99,12 @@ test('first visible entry waits for RIWI, resumes after navigation, and resets a
   assert.equal(pending.size,0);
   resume();
   assert.equal(h.q('figure').dataset.reveal,'done');
-  assert.equal(written(),quoteFor(ID(1),midnight).entry[0]);
+  assert.equal(written(),quoteFor(ID(1),midnight,h.ctx.locale).entry[0]);
   Date.now.mock.mockImplementation(()=>midnight+dayMs);
   tick();
   assert.equal(h.qa('figure').length,1);
   assert.equal(written(),'');
-  assert.equal(h.q('blockquote').textContent,quoteFor(ID(1),midnight+dayMs).entry[0]);
+  assert.equal(h.q('blockquote').textContent,quoteFor(ID(1),midnight+dayMs,h.ctx.locale).entry[0]);
   tick();
   assert.ok(written().length>0);
   h.controller.abort();
@@ -138,4 +138,42 @@ test('all 60 quotes and real RIWI movement fit the dashboard at desktop and mobi
  {skip:!executablePath,timeout:300000},async()=>{
  await promisify(execFile)(process.execPath,[fileURLToPath(new URL('./browser-dashboard-quotes.mjs',import.meta.url))],
   {env:{...process.env,CHROMIUM_EXECUTABLE:executablePath},timeout:290000});
+});
+
+test('all 60 thoughts have three localized texts and a stable daily identity',()=>{
+ const langs=['uz','en','ru'],now=midnight;
+ const all=langs.map(lang=>Array.from({length:60},(_,i)=>quoteFor(ID(1),now+i*dayMs,lang).entry));
+ for(const list of all){
+  assert.equal(new Set(list.map(e=>e[0])).size,60);
+  assert.equal(new Set(list.map(e=>e[1])).size,60);
+ }
+ for(let i=0;i<60;i++){
+  const [uz,en,ru]=all.map(list=>list[i]);
+  assert.doesNotMatch(en.join(' '),/[‘ʻа-яё]/i);
+  assert.match(ru[0],/[а-яё]/i);assert.match(ru[1],/[а-яё]/i);
+  assert.notEqual(uz[0],en[0]);
+  for(const pair of [uz,en,ru])assert.doesNotMatch(pair.join(' '),/https?:|www\.|<|>/i);
+ }
+ const day=all[1].findIndex(r=>r[1]==='Steve Jobs');
+ assert.ok(day>=0);assert.equal(all[0][day][1],'Stiv Jobs');assert.equal(all[2][day][1],'Стив Джобс');
+});
+
+test('dashboard reads uiLocale for Russian and keeps the once-per-day typing marker across languages',t=>{
+ const h=setup({role:'student',path:'/app',locale:'en'});
+ const {tick}=controls(h);
+ t.mock.method(Date,'now',()=>midnight);
+ try{
+  h.ctx.session.user.id=ID(127);
+  for(const uiLocale of ['en','ru','uz']){
+   const host=document.createElement('div');h.ctx.root.append(host);
+   mountQuote({...h.ctx,uiLocale},host);
+   if(uiLocale==='en')tick();
+   else assert.equal(host.querySelector('figure').dataset.reveal,'done');
+   const [line,author]=quoteFor(ID(127),midnight,uiLocale).entry;
+   assert.equal(host.querySelector('figure').lang,uiLocale);
+   assert.equal(host.querySelector('blockquote').textContent,line);
+   assert.equal(host.querySelector('figcaption').textContent,author);
+   assert.equal(host.querySelector('a'),null);
+  }
+ }finally{h.dispose();}
 });

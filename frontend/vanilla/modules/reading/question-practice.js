@@ -1,6 +1,6 @@
 import {el} from '../../js/dom.js';
-import {titles,demos,guide} from './practice-material.js';
-import {exercise,isCorrect,phases} from './practice-engine.js';
+import {practiceLanguage} from './practice-language.js';
+import {exercise,isCorrect} from './practice-engine.js';
 
 const array=(n,create)=>Array.from({length:n},(_,i)=>create(i));
 const num=i=>String(i+1).padStart(2,'0');
@@ -33,8 +33,8 @@ function withMark(text,keys){
  }
  return parts;
 }
-function board(q){
- if(q.table)return el('table',{lang:'en','aria-label':'Room information'},el('thead',{},el('tr',{},['Room','Capacity','Facility'].map(h=>el('th',{},h)))),el('tbody',{},[q.reference,q.table].filter(Boolean).map(row=>el('tr',{},row.map(x=>el('td',{},x))))));
+function board(q,tr){
+ if(q.table)return el('table',{lang:'en','aria-label':tr('Xonalar haqida','Room information','Информация о помещениях')},el('thead',{},el('tr',{},['Room','Capacity','Facility'].map(h=>el('th',{},h)))),el('tbody',{},[q.reference,q.table].filter(Boolean).map(row=>el('tr',{},row.map(x=>el('td',{},x))))));
  if(q.flow)return div('flow',q.flow.map(s=>label('flow-step',s)));
  if(q.repair){
   const at=q.prompt.indexOf(q.repair);
@@ -46,11 +46,14 @@ function plan(q){
  return div('diagram',label('north','↑ N'),q.diagram.map((ch,i)=>el('span',{'data-hot':String(q.hot===i)},ch)));
 }
 const elapsed=sec=>String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+// Preferences rebuild the workspace. Carry the current exercise across a
+// language switch within the same tab and account, without another attempt.
+let practiceCursor;
 export function mountPractice(ctx){
  const {signal,root}=ctx,locale=ctx.uiLocale??ctx.locale;
  if(!document.querySelector('[data-qp-style]'))document.head.append(el('link',{rel:'stylesheet',href:'/modules/reading/question-practice.css','data-qp-style':''}));
- const tr=(uz,en,ru)=>locale==='ru'?ru:locale==='en'?en:uz;
- const main=el('section',{class:'qp','data-question-types':'','aria-label':'Question Types'});
+ const copy=practiceLanguage(locale),{say:tr,titles,phases,guide}=copy;
+ const main=el('section',{class:'qp','data-question-types':'',lang:locale,'aria-label':tr('Savol turlari','Question Types','Типы заданий')});
  const pop=el('dialog',{class:'qp-modal','aria-labelledby':'qp-heading'});
  root.append(main);main.append(pop);
  const key=ctx.session?.user?.id?'la:question-practice:1:'+ctx.session.user.id:null;
@@ -84,31 +87,32 @@ export function mountPractice(ctx){
    const [type,step,page]=i.split('-').map(Number);
    return button('review','go:'+i,label('review-name',name(type),small('  ·  '+(step+1)+'/5  ·  '+num(page)+'/20')),label('review-stat',(r.ok?'✓':'×')+'   '+elapsed(r.time)));
   };
-  show(result,div('results',[[tr('Bajarildi','Completed','Выполнено'),total+' / 1600'],[tr('Dastlabki','First try','Сначала'),ratio('first')],[tr('Oxirgi','Latest','Сейчас'),ratio('ok')]].map(([a,b])=>div('metric',small(a),el('strong',{},b)))),
+  show(result,div('results',[[tr('Bajarildi','Completed','Выполнено'),total+' / 1600'],[tr('Ilk urinish','First try','Первая попытка'),ratio('first')],[tr('So‘nggi urinish','Latest try','Последняя попытка'),ratio('ok')]].map(([a,b])=>div('metric',small(a),el('strong',{},b)))),
    el('p',{},stored?tr('Natijalar shu brauzerda saqlanadi.','Results are saved in this browser.','Результаты сохраняются в этом браузере.'):tr('Xotira yopiq. Zaxira nusxa oling.','Storage is unavailable. Save a backup.','Хранилище недоступно. Сохраните копию.')),
    div('line',button('btn','export',tr('Zaxira nusxa','Export','Сохранить')),button('btn','import',tr('Tiklash','Restore','Восстановить'))),
    el('h3',{},tr('Xatolarni qayta ishlash','Review mistakes','Работа над ошибками')+' · '+wrong.length),wrong.map(line),
    total?el('h3',{},tr('Oxirgi mashqlar','Recent practice','Недавние задания')):null,list.slice(0,10).map(line));
  }
  function home(){
-  t=-1;q=null;main.removeAttribute('data-question-practice');
+  practiceCursor=null;t=-1;q=null;main.removeAttribute('data-question-practice');
   const total=count();
   surface.replaceChildren(
-   div('hero',div('intro',small('IELTS  /  READING'),el('h2',{},tr('Savol turini tanlang','Choose a question type','Выберите тип задания')),el('p',{},tr('Har bir turda 20 ta alohida matn va 5 ta bosqich bor.','Each type has 20 original texts and 5 stages.','Для каждого типа — 20 отдельных текстов и 5 этапов.'))),
+   div('hero',div('intro',small(tr('IELTS  /  O‘QISH','IELTS  /  READING','IELTS  /  ЧТЕНИЕ')),el('h2',{},tr('Savol turini tanlang','Choose a question type','Выберите тип задания')),el('p',{},tr('Har bir turda 20 ta alohida matn va 5 ta bosqich bor.','Each type has 20 original texts and 5 stages.','Для каждого типа — 20 отдельных текстов и 5 этапов.'))),
     div('overview',label('summary',total+' / 1 600'),button('btn','results',icon('M4 3v17h17M9 16v-5m5 5V5m5 11V8'),result))),
    div('grid',titles.map((title,i)=>{
     const visited=count(i),meter=el('progress',{max:100,value:visited,'aria-label':title});
     const tile=button('tile','type:'+i,div('line',label('glyph',icon(icons[i])),label('number',num(i))),
-     el('strong',{lang:'en'},title),div('line',small(visited+' / 100'),arrow()),meter);
+     el('strong',{},title),div('line',small(visited+' / 100'),arrow()),meter);
     tile.style.setProperty('--tone',[192,254,29,157][(i+Math.floor(i/4))%4]);return tile;
    }))
   );
  }
  function go(type,step,page){
-  t=type;k=step;n=page;q=exercise(t,n,k);selected=[];graded=false;started=Date.now();
+  t=type;k=step;n=page;q=exercise(t,n,k,locale);selected=[];graded=false;started=Date.now();
+  practiceCursor={key,locale,t,k,n,started,selected,graded:false};
   main.setAttribute('data-question-practice','');
   const back=button('btn','home',icon('M20 12H4m7 7-7-7 7-7'),all);
-  const header=div('head',back,el('h2',{lang:'en'},name(t)),button('btn','results',result));
+  const header=div('head',back,el('h2',{},name(t)),button('btn','results',result));
   const stages=div('stages',phases[t].map((text,i)=>{
    const step=button('step','stage:'+i,label('step-num',''+(i+1)),label('step-name',text));
    step.setAttribute('aria-label',(i+1)+' · '+text);
@@ -121,15 +125,16 @@ export function mountPractice(ctx){
   }));
   const passage=div('pane',div('line',small(tr('Parcha','Extract','Отрывок')+' '+num(n)+' / 20'),label('time','00:00')),
    q.diagram?plan(q):null,div('clips',q.text.map((s,j)=>div('clip',q.text.length>1?label('tag',abc(j)):null,el('p',{lang:'en'},s)))),
-   div('tip',el('b',{},'Yechish usuli'),el('p',{},guide[t])));
-  const options=div('options');
+   div('tip',el('b',{},tr('Yechish usuli','How to solve it','Как решать')),el('p',{},guide[t])));
+  const options=div('options');options.lang='en';
   if(q.choices){
    if(q.choices.every(s=>s.length<12))options.classList.add('qp-compact');
    for(const [i,v] of q.choices.entries()){
     const opt=button('option','pick:'+i,label('tag',abc(i)),label('answer',v));opt.setAttribute('aria-pressed','false');options.append(opt);
    }
   }else options.append(el('input',{type:'text','aria-label':tr('Javob','Answer','Ответ'),placeholder:tr('Bir so‘z yoki son','One word or number','Одно слово или число'),autocomplete:'off',autocapitalize:'off',spellcheck:'false',maxlength:60}));
-  const right=div('pane',div('line',small((k+1)+' / 5  ·  '+phases[t][k]),button('example','demo',icon('M9 17v-1a7 7 0 1 1 6 0v1M10 21h4'),example)),el('p',{class:'qp-brief'},q.instruction),board(q),options);
+  const right=div('pane',div('line',small((k+1)+' / 5  ·  '+phases[t][k]),button('example','demo',icon('M9 17v-1a7 7 0 1 1 6 0v1M10 21h4'),example)),el('p',{class:'qp-brief'},q.instruction),board(q,tr),options);
+  right.children[2].lang='en';
   const foot=div('foot',label('status',stored?'':tr('Xotira o‘chiq','Storage off','Нет хранилища')),div('actions',button('btn','prev',tr('Oldingi','Previous','Назад')),button('primary','grade',tr('Tekshirish','Check','Проверить'),icon(icons[0]))));
   foot.firstChild.setAttribute('role','status');
   if(n===0&&k===0)foot.querySelector('button').disabled=true;
@@ -148,7 +153,7 @@ export function mountPractice(ctx){
    el('p',{},q.why),div('proof',q.text.map((s,i)=>el('p',{lang:'en'},q.text.length>1?abc(i)+' · ':'',withMark(s,q.proofs||[q.proof])))),
    div('actions',button('btn','retry',tr('Qayta ishlash','Retry','Повторить')),button('primary','next',n===19&&k===4?result:tr('Davom etish','Continue','Далее'),arrow())));
  }
- function check(){
+ function check(restoring=false){
   if(graded)return;
   const input=surface.querySelector('input');
   if(input)selected=[input.value.trim()];
@@ -158,7 +163,10 @@ export function mountPractice(ctx){
   }
   graded=true;
   const ok=isCorrect(q,selected),at=Date.now(),old=log[id()];
-  log[id()]={at,time:Math.floor((at-started)/1000),tries:(old?.tries||0)+1,first:old?.first??ok,ok};save();
+  if(!restoring){
+   log[id()]={at,time:Math.floor((at-started)/1000),tries:(old?.tries||0)+1,first:old?.first??ok,ok};save();
+  }
+  Object.assign(practiceCursor,{selected,graded:true});
   surface.querySelector('.qp-num[aria-current]').dataset.status=status(log[id()]);
   surface.querySelectorAll('.qp-option').forEach((b,i)=>{
    b.disabled=true;b.dataset.answer=q.right.includes(q.choices[i])?'yes':selected.includes(q.choices[i])?'no':'';
@@ -166,7 +174,7 @@ export function mountPractice(ctx){
   if(input)input.readOnly=true;
   msg.textContent=ok?tr('To‘g‘ri','Correct','Верно'):tr('Xato','Incorrect','Ошибка');
   surface.querySelector('.qp-actions').replaceChildren(button('btn','review',tr('Izoh','Review','Разбор')),button('btn','retry',tr('Qayta','Retry','Ещё')),button('primary','next',tr('Davom','Next','Далее'),arrow()));
-  showReview();
+  if(!restoring)showReview();
  }
  const abc=i=>String.fromCharCode(65+i);
  function restore(){
@@ -214,6 +222,7 @@ export function mountPractice(ctx){
    else if(selected.includes(value))selected.splice(selected.indexOf(value),1);
    else if(selected.length<limit)selected.push(value);
    else{flag.textContent=tr('Avval birini bekor qiling','Deselect one first','Сначала снимите выбор');return;}
+   practiceCursor.selected=selected;
    flag.textContent=limit>1?selected.length+' / '+limit:'';
    surface.querySelectorAll('.qp-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(selected.includes(q.choices[j]))));
   }
@@ -222,8 +231,8 @@ export function mountPractice(ctx){
   if(action==='retry')go(t,k,n);
   if(action==='next')next();
   if(action==='demo'){
-   const [s,p,a,w,error]=demos[t];
-   show(example,div('proof',s),el('b',{},p),div('correct',el('strong',{},a),el('p',{},w)),el('p',{},error));
+   const [s,p,a,w,error]=copy.example(t);
+   show(example,div('proof',s),el('b',{lang:'en'},p),div('correct',el('strong',{lang:'en'},a),el('p',{},w)),el('p',{},error));
   }
   if(action==='results')stats();
   if(action==='import')restore();
@@ -233,12 +242,25 @@ export function mountPractice(ctx){
   }
  }
  main.addEventListener('click',act,{signal});
+ main.addEventListener('input',e=>{
+  if(e.target.tagName==='INPUT'&&q&&!graded)practiceCursor.selected=[e.target.value];
+ },{signal});
  main.addEventListener('keydown',e=>{if(!e.repeat&&!e.isComposing&&e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();check();}},{signal});
  const clock=window.setInterval(()=>{
   const timer=surface.querySelector('.qp-time');
   if(timer&&!graded)timer.textContent=elapsed(Math.floor((Date.now()-started)/1000));
  },1000);
  signal.addEventListener('abort',()=>{window.clearInterval(clock);if(pop.open)pop.close();},{once:true});
- home();
+ const saved=practiceCursor;
+ if(key&&saved?.key===key&&saved.locale!==locale){
+  go(saved.t,saved.k,saved.n);
+  started=practiceCursor.started=saved.started;
+  selected=practiceCursor.selected=saved.selected;
+  const input=surface.querySelector('input');
+  if(input)input.value=selected[0]??'';
+  surface.querySelectorAll('.qp-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(selected.includes(q.choices[j]))));
+  if(q.right.length>1&&selected.length)surface.querySelector('.qp-status').textContent=selected.length+' / '+q.right.length;
+  if(saved.graded&&log[id()])check(true);
+ }else home();
 }
 
