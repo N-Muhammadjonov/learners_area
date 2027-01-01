@@ -1,5 +1,6 @@
 """Synthetic sessions. Check the real request gates before any domain writes."""
 from contextlib import asynccontextmanager
+from datetime import date
 import json
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -83,7 +84,8 @@ def test_first_party_session_cookie_is_private_and_secure():
 async def test_get_is_read_only_and_repeated_sync_repairs_only_once(monkeypatch):
     uid, cycle_id = uuid4(), uuid4()
     cycle = {'id': cycle_id, 'status': 'active', 'current_day': 1, 'user_id': uid,
-             'repair_revision': 'old'}
+             'repair_revision': 'old', 'cefr_level': 'B2', 'duration_days': 7,
+             'started_on': date(2026, 12, 31), 'revision': 0}
     transactions, queries, writes = [], [], []
 
     class Cycle:
@@ -101,15 +103,31 @@ async def test_get_is_read_only_and_repeated_sync_repairs_only_once(monkeypatch)
             queries.append(sql)
             return cycle.copy()
 
-        async def execute(self, sql, cid, revision):
+        async def fetchval(self, sql, *args):
             assert not transactions[-1].get('readonly')
-            assert cid == cycle_id and 'SET repair_revision' in sql
+            if 'day_budget IS NULL' in sql:
+                assert args == (cycle_id, 1)
+                return True
+            if 'study_plan_preferences' in sql:
+                assert args == (uid,)
+                return 'Asia/Tashkent'
+            assert 'approved_level' in sql and args == (uid, 'B2')
+            return args[1]
+
+        async def execute(self, sql, cid, level, updated_at, revision):
+            assert not transactions[-1].get('readonly')
+            assert cid == cycle_id and level == 'B2' and 'repair_revision=$4' in sql
             writes.append(revision)
             cycle['repair_revision'] = revision
 
     monkeypatch.setattr(core, 'current_user', AsyncMock(return_value={'id': uid, 'role': 'student'}))
     monkeypatch.setattr(core, 'pool', AsyncMock(return_value=Cycle()))
     repair = AsyncMock()
+    budget, replace = AsyncMock(), AsyncMock()
+    plan = [{'day': 2}]
+    monkeypatch.setattr(sequence, '_build_plan', AsyncMock(return_value=plan))
+    monkeypatch.setattr(sequence, '_replace_future', replace)
+    monkeypatch.setattr(sequence, '_repair_budget', budget)
     monkeypatch.setattr(sequence, '_repair_cycle', repair)
     monkeypatch.setattr(sequence, '_sync', AsyncMock(side_effect=lambda con, state, *a, **kw: state))
     monkeypatch.setattr(sequence, '_present', AsyncMock(side_effect=lambda *a, **kw: {'currentDay': 1}))
@@ -126,6 +144,9 @@ async def test_get_is_read_only_and_repeated_sync_repairs_only_once(monkeypatch)
     assert transactions == [read, {}, {}, read]
     assert queries == [sequence.CYCLE_READ, sequence.CYCLE, sequence.CYCLE, sequence.CYCLE_READ]
     assert writes == [sequence._repair_revision(False)] and repair.await_count == 1
+    budget.assert_awaited_once()
+    replace.assert_awaited_once()
+    assert replace.await_args.args[1:] == (cycle_id, 1, plan)
 
 
 @pytest.mark.asyncio

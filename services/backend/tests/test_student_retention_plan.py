@@ -178,12 +178,14 @@ async def test_recalibration_waits_for_missing_materials_and_retries_on_sync(jou
         VALUES($1,'plan:1',$2,repeat('a',64),'listening/plan.mp3')""", test,
         {'collection':'academic','sections':[],'questions':[],'audio':{'durationSec':120}})
     result = await request(client, student, 'POST', ROUTE+'/sync')
-    assert result['level'] == 'B2' and result['currentDay'] == 4
+    # A late profile edit is not a passed placement check.
+    assert result['level'] == 'B1' and result['currentDay'] == 4
     current = result['days'][3]['tasks']
     # The missing Listening link is repaired in place. Other active work stays put.
     assert current[2]['href'] == f'/app/listening/tests/{test}/1'
     assert [t for t in current if t['kind'] != 'listening'] == [
         t for t in waiting['days'][3]['tasks'] if t['kind'] != 'listening']
-    assert result['days'][4]['tasks'][0]['title'] != opened['days'][4]['tasks'][0]['title']
+    assert result['days'][4]['tasks'][0]['title'] == opened['days'][4]['tasks'][0]['title']
+    assert result['days'][4]['tasks'][2]['title'].startswith('Listening')
     assert await db.fetch(history, cid) == original
     assert not (await request(client, student, 'GET', ROUTE)).get('needsSync')

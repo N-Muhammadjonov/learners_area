@@ -20,6 +20,7 @@ const TOTAL_DAYS = 30;
 const DURATIONS = [7, TOTAL_DAYS];
 const DAILY_MINUTES = 120;
 const OWNER_MINUTES = 300;
+const validBudget = n => Number.isInteger(n) && n >= 5 && n <= 600;
 const ALLOWED_DAILY_MINUTES = [DAILY_MINUTES,180,OWNER_MINUTES,390,420];
 const KINDS = ['grammar','reading','listening','writing','speaking','vocabulary'];
 const EXTRA_KINDS = ['retention','article','video'];
@@ -76,7 +77,7 @@ export function validateSequence(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('invalid_plan');
   if (value.state === 'level_required') return value;
   if (value.state === 'available') {
-    if (value.totalDays !== TOTAL_DAYS || !ALLOWED_DAILY_MINUTES.includes(value.dailyMinutes) ||
+    if (value.totalDays !== TOTAL_DAYS || !validBudget(value.dailyMinutes) ||
         typeof value.level !== 'string') throw Error('invalid_plan');
     return value;
   }
@@ -96,19 +97,26 @@ export function validateSequence(value) {
       throw Error('invalid_sunday_programme');
   }
   for (const [index, day] of value.days.entries()) {
+    const fitted=day?.budget!==undefined;
+    if (fitted && (!validBudget(day.budget) || day.minutes!==day.budget))
+      throw Error('invalid_workload');
+    const flexible=fitted && !value.sundayProgramme && !day.retention;
     if (!day || day.day !== index + 1 || !DAY_STATES.includes(day.status) ||
         typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
         !Array.isArray(day.tasks) ||
-        !(ALLOWED_DAILY_MINUTES.includes(day.minutes) ||
+        !(fitted || ALLOWED_DAILY_MINUTES.includes(day.minutes) ||
           (day.minutes===130 && day.tasks.length===7 && day.tasks[6]?.kind==='retention' &&
             day.tasks[6].minutes===10 && day.tasks.slice(0,6).some(task=>task?.status==='completed'))) ||
-        !(day.tasks.length === KINDS.length ||
-          extendedDayKinds(day.tasks))) throw Error('invalid_day');
+        !(flexible ? day.tasks.length>0 && day.tasks.length<=7 :
+          day.tasks.length === KINDS.length || extendedDayKinds(day.tasks))) throw Error('invalid_day');
     let total = 0;
     for (const [slot, task] of day.tasks.entries()) {
-      if (!task || task.slot !== slot ||
-          (slot < KINDS.length ? task.kind !== KINDS[slot] :
-            !EXTRA_KINDS.includes(task.kind)) ||
+      if (!task || (flexible ?
+          !Number.isInteger(task.slot) || task.slot<0 || task.slot>6 ||
+            (slot>0 && task.slot<=day.tasks[slot-1].slot) ||
+            task.kind!==(KINDS[task.slot]??'retention') || task.minutes<5 :
+          task.slot !== slot || (slot < KINDS.length ? task.kind !== KINDS[slot] :
+            !EXTRA_KINDS.includes(task.kind))) ||
           typeof task.title !== 'string' || !task.title.trim() ||
           !STATES.includes(task.status) || !Number.isInteger(task.minutes) ||
           task.minutes <= 0 || task.minutes > 90) throw Error('invalid_task');
@@ -132,7 +140,7 @@ export function validateSequence(value) {
             !validRoute(task.href)) throw Error('invalid_unlocked_task');
         if (task.kind==='retention' &&
             !/^\/app\/reading\/retention\?level=(A2|B1|B2|C1)$/.test(task.href) &&
-            !(day.minutes<=130 && task.minutes===10 && day.tasks.length===7 &&
+            !((flexible || (day.minutes<=130 && task.minutes===10 && day.tasks.length===7)) &&
               task.href==='/app/reading/retention?level=C2'))
           throw Error('invalid_retention_route');
         if (task.kind==='article' &&
@@ -403,7 +411,9 @@ function calendar(ctx, data, state, saveWritingAnswer) {
               'Complete every task to unlock the next day.'))),
         h('strong',{},selectedDay.tasks.filter(task=>task.status==='completed').length+
           ' / '+selectedDay.tasks.length)),
-      taskList(ctx,selectedDay,saveWritingAnswer,state.writingDrafts));
+      taskList(ctx,selectedDay,saveWritingAnswer,state.writingDrafts),
+      ...(!selectedDay.tasks.some(t=>t.kind==='reading') && selectedDay.questionTypes ?
+         [readingGoal(ctx,selectedDay)].filter(Boolean) : []));
   }
   drawSelected();
   const selector = h('div',{class:'sequence-calendar-scroll'},
@@ -445,14 +455,15 @@ export function mountSequenceAssignments(ctx, root) {
     const title=h('h2',{},text(ctx,
       'Sizning '+selectedDays+' kunlik rejangiz','Your '+selectedDays+'-day plan'));
     const isOwner=ctx.session?.user?.role==='owner';
+    const minutes=data?.days?.[data.currentDay-1]?.minutes??data?.dailyMinutes;
     const lead=h('p',{class:'sequence-subtitle'},
       text(ctx,
         isOwner
           ?'IELTS 8.0: asosiy reja 3 soatlik yengil va 7 soatlik og‘ir kunlardan iborat. Yakshanba alohida. Tugallanmagan kun saqlanadi, keyingi bosqich ochilmaydi.'
-          :'Kuniga kamida 120 daqiqa ajrating. Barcha vazifalar tugagach keyingi kun ochiladi.',
+          :minutes?'Kuniga kamida '+minutes+' daqiqa ajrating. Barcha vazifalar tugagach keyingi kun ochiladi.':'',
         isOwner
           ?'IELTS 8.0: alternate 3-hour light and 7-hour heavy study steps. Sundays are separate; missed work never disappears.'
-          :'Allocate at least 120 minutes each day. The next day unlocks after all tasks are completed.'));
+          :minutes?'Allocate at least '+minutes+' minutes each day. The next day unlocks after all tasks are completed.':''));
     const ownerBands=isOwner&&data?.baselineBands
       ?h('p',{class:'sequence-subtitle','data-owner-ielts-target':''},
         'L '+data.baselineBands.listening+' → 8.5 · R '+data.baselineBands.reading+
@@ -551,8 +562,15 @@ export function mountSequenceAssignments(ctx, root) {
             text(ctx,'Tasdiqlash','Confirm')))):null;
     panel.replaceChildren(...[
       toolbar,summary,readiness,confirm,sundayPanel,
-      data.state==='completed'?h('p',{role:'status',class:'sequence-notice'},
-        text(ctx,data.totalDays+' kunlik reja yakunlandi.',data.totalDays+'-day plan completed.')):null,
+      data.state==='completed'?h('section',{class:'sequence-confirm','data-plan-restart':''},
+        h('strong',{role:'status'},ctx.uiLocale==='ru'?'План завершён':
+          text(ctx,data.totalDays+' kunlik reja yakunlandi.',data.totalDays+'-day plan completed.')),
+        h('p',{},ctx.uiLocale==='ru'?'Результаты сохранятся в архиве.':
+          text(ctx,'Natijalaringiz arxivda saqlanadi.','Your results will stay in the archive.')),
+        durationPicker(ctx,state.selectedDuration,days=>{state.selectedDuration=days;paint();},1,state.pending),
+        h('button',{type:'button',class:'btn-primary',disabled:state.pending,
+          'data-plan-start-next':'',onClick:()=>void change('start')},
+          ctx.uiLocale==='ru'?'Начать новый план':text(ctx,'Yangi reja boshlash','Start a new plan'))):null,
       calendar(ctx,data,state,saveWritingAnswer),
       state.error?h('p',{role:'alert',class:'sequence-error'},state.error):null,
     ].filter(Boolean));
@@ -600,6 +618,7 @@ export function mountSequenceAssignments(ctx, root) {
         {confirmed:true,days:state.selectedDuration}:{days:state.selectedDuration};
       const next=validateSequence(await api.request(SEQUENCE_API+'/'+type,options));
       if (ctx.signal.aborted) return;
+      if(type==='start')state.writingDrafts.clear();
       state.data=next;state.selectedDay=next.currentDay??null;
       if (next.state==='active' || next.state==='completed') state.selectedDuration=next.totalDays;
       state.confirming=false;

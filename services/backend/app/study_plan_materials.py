@@ -13,6 +13,7 @@ from datetime import date
 from urllib.parse import urlencode
 
 from .browser_common import live
+from .study_plan_budget import audio_minutes
 from .browser_listening import catalogue as listening_catalogue
 from .browser_reading import academic_catalogue
 from .study_plan_owner_curriculum import (owner_listening_mcq_ordinal,
@@ -82,6 +83,7 @@ def listening_plan_materials(cards: list[dict]) -> list[dict]:
         result.append({
             "source_key": "listening:" + test_id,
             "title": "Listening — " + str(card.get("title") or "Academic Test"),
+            "audio_minutes": audio_minutes(card.get("durationSec"), (card.get("minutes") or 39) + 1),
             "href": "/app/listening/tests/" + test_id + "/1",
         })
     return result
@@ -455,7 +457,7 @@ async def load_material_pools(con, user: dict, level: str = "B1", *, adaptive: b
                 {"source_key": "listening:" + str(card["testId"]),
                  "title": "Listening section — " + str(card["title"]),
                  "href": "/app/listening/tests/" + str(card["testId"]),
-                 "section_no": card.get("sectionNo")}
+                 "section_no": card.get("sectionNo"), "audio_minutes": audio_minutes(card.get("durationSec"))}
                 for card in listening.get("cards", []) if card.get("testId") and card.get("title")
                 and (card.get("questionCount") or 0) > 0 and 0 < (card.get("durationSec") or 0) <= 600
             ]

@@ -123,7 +123,7 @@ test('release inventory matches the full fresh and upgrade contracts and rejects
   const deferred=migrationContract(root).contentMigrations;
   assert.equal(deferred.length,23);
   assert.deepEqual(plan.backend.filter(row=>row.content).map(row=>row.name),deferred);
-  assert.equal(plan.backend.length,146);
+  assert.equal(plan.backend.length,147);
   assert.equal(plan.platform.length,7);
   assert.equal(plan.academy.length,6);
   assert.deepEqual(plan.legacy.unjournaled,['0086_study_plan_30_sequence.sql','0087_study_plan_duration.sql']);
