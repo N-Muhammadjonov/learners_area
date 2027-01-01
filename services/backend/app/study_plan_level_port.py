@@ -159,6 +159,8 @@ async def start_level_check(req: Request) -> JSONResponse:
                ON CONFLICT(user_id) DO UPDATE SET
                  attempt_id=gen_random_uuid(),selected_level=EXCLUDED.selected_level,
                  question_order=EXCLUDED.question_order,started_at=now(),
+                 last_passed_level=COALESCE(study_plan_30_level_checks.approved_level,
+                      study_plan_30_level_checks.last_passed_level),
                  submitted_at=NULL,correct=NULL,approved_level=NULL
                RETURNING *""",
             user["id"], selected, rows)
@@ -190,14 +192,15 @@ async def submit_level_check(req: Request) -> JSONResponse:
         approved = level if grade["passed"] else None
         await con.execute(
             """UPDATE study_plan_30_level_checks
-               SET submitted_at=$2,correct=$3,approved_level=$4
+               SET submitted_at=$2,correct=$3,approved_level=$4,
+                   last_passed_level=COALESCE($4,last_passed_level)
                WHERE user_id=$1""",
             user["id"], now, grade["correct"], approved)
         await con.execute(
             """INSERT INTO activity_events(id,user_id,type,payload,created_at)
                VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING""",
             row["attempt_id"], user["id"], PLACEMENT_EVENT,
-            {"level": level, "skills": grade["skills"]}, now)
+            {"level": level, "skills": grade["skills"], "passed": approved is not None}, now)
         if approved is not None:
             await _save_level(con, user["id"], approved)
             # The next authenticated sync adapts future work under the cycle lock.

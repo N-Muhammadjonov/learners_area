@@ -15,6 +15,7 @@ from . import main as core
 from . import study_plan_questions as questions
 from .browser_common import live
 from .study_plan_evidence import EVENTS
+from .study_plan_budget import KINDS, daily_minutes, fit_student, fit_owner, cover_paper
 from .study_plan_port import failure, response, plan_participant
 from .study_plan_rules import saved_practice_href
 from .study_plan_speaking import completed_speaking_topic, repair_saved_speaking_topics
@@ -40,7 +41,7 @@ CYCLE = CYCLE_READ + " FOR UPDATE"
 
 
 def _repair_revision(owner: bool) -> str:
-    return "sequence-20261224-owner" if owner else "sequence-20261213-student"
+    return "sequence-20270101-owner" if owner else "sequence-20270101-student"
 
 
 class _SyncNeeded(Exception):
@@ -49,11 +50,11 @@ class _SyncNeeded(Exception):
 
 
 CURRENT = """SELECT day_number,slot,kind,title,href,source_key,minutes,
-             stage_index,block_weights,completed_at,proof FROM study_plan_30_tasks
+             stage_index,block_weights,completed_at,proof,day_budget FROM study_plan_30_tasks
              WHERE cycle_id=$1 AND day_number=$2 ORDER BY slot"""
 INSERT_TASK = """INSERT INTO study_plan_30_tasks
-    (cycle_id,day_number,slot,kind,title,href,source_key,minutes,stage_index,block_weights)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)"""
+    (cycle_id,day_number,slot,kind,title,href,source_key,minutes,stage_index,block_weights,day_budget)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)"""
 SKILL_ANSWER_FILE = Path(__file__).with_name("data") / "study_plan_30_skill_answers.json"
 _SKILL_ANSWERS: dict[tuple[str, str, str], list[list[str]]] | None = None
 
@@ -65,9 +66,15 @@ def _timezone(name: str | None) -> ZoneInfo:
         return ZoneInfo("Asia/Tashkent")
 
 
-async def _profile(con, user_id) -> tuple[str | None, ZoneInfo]:
-    level = await con.fetchval(
-        "SELECT current_level FROM onboarding_profiles WHERE user_id=$1", user_id)
+async def _profile(con, user_id, *, active_level=None) -> tuple[str | None, ZoneInfo]:
+    # The last successful check survives a retake. A self-reported change
+    # cannot silently change the level of a running plan at a weekly refresh.
+    level = await con.fetchval("""SELECT COALESCE(
+        (SELECT COALESCE(approved_level,last_passed_level) FROM study_plan_30_level_checks WHERE user_id=$1),
+        (SELECT payload->>'level' FROM activity_events WHERE user_id=$1 AND type='PUBLIC_LEVEL_HINT'
+           AND payload ? 'skills' ORDER BY created_at DESC LIMIT 1),
+        $2::text, (SELECT current_level FROM onboarding_profiles WHERE user_id=$1))""",
+        user_id, active_level)
     zone = await con.fetchval(
         "SELECT timezone FROM study_plan_preferences WHERE user_id=$1", user_id)
     return plan_level(level), _timezone(zone)
@@ -77,7 +84,7 @@ def _records(cycle_id, days: list[dict], after_day: int = 0) -> list[tuple]:
     return [
         (cycle_id, day["day"], task.slot, task.kind, task.title, task.href,
          task.source_key, task.minutes, task.stage if task.kind == "grammar" else None,
-         list(task.blocks) if task.kind == "grammar" and task.stage is not None else None)
+         list(task.blocks) if task.kind == "grammar" and task.stage is not None else None, day.get("budget"))
         for day in days if day["day"] > after_day for task in day["tasks"]
     ]
 
@@ -103,6 +110,14 @@ def _student_recall(day, level):
 
 
 def _valid_day(tasks, owner):
+    if tasks and tasks[0].get("day_budget") is not None:
+        budget = tasks[0]["day_budget"]
+        slots = [t["slot"] for t in tasks]
+        return (5 <= budget <= 600 and sum(t["minutes"] for t in tasks) == budget
+                and slots == sorted(set(slots))
+                and all(t.get("day_budget") == budget and 5 <= t["minutes"] <= 90 for t in tasks)
+                and (_owner_slots_valid(tasks) if owner else all(
+                    0 <= t["slot"] < len(KINDS) and t["kind"] == KINDS[t["slot"]] for t in tasks)))
     if not _owner_slots_valid(tasks):
         return False
     minutes = sum(t['minutes'] for t in tasks)
@@ -141,7 +156,7 @@ async def _upgrade_student_recall(con, cycle):
         FROM study_plan_30_tasks
         WHERE cycle_id=$1 AND day_number >= $2
         GROUP BY day_number
-        HAVING count(*)=6 AND max(slot)=5 AND bool_or(completed_at IS NULL)
+        HAVING count(*)=6 AND max(slot)=5 AND count(day_budget)=0 AND bool_or(completed_at IS NULL)
                AND NOT bool_or(kind='retention')
     ), adjusted AS (
         UPDATE study_plan_30_tasks t SET minutes=t.minutes-$6::int
@@ -569,13 +584,12 @@ def _practice_href(href: str) -> str:
 
 async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> dict:
     rows = await con.fetch("""SELECT t.day_number,t.slot,t.kind,t.title,t.href,t.source_key,
-      t.minutes,t.stage_index,t.completed_at,t.proof,e.payload->>'marks' AS question_marks
+      t.minutes,t.stage_index,t.completed_at,t.proof,t.day_budget,e.payload->>'marks' AS question_marks
       FROM study_plan_30_tasks t JOIN study_plan_30_cycles c ON c.id=t.cycle_id
-      LEFT JOIN activity_events e ON t.kind='reading'
-        AND e.id=md5('plan-questions:'||t.cycle_id::text||':'||t.day_number::text)::uuid
+      LEFT JOIN activity_events e ON e.id=md5('plan-questions:'||t.cycle_id::text||':'||t.day_number::text)::uuid
         AND e.user_id=c.user_id AND e.type='PLAN_READING_QUESTIONS'
       WHERE t.cycle_id=$1 ORDER BY t.day_number,t.slot""", cycle["id"])
-    question_marks = {t["day_number"]: t.get("question_marks") for t in rows if t["kind"] == "reading"}
+    question_marks = {t["day_number"]: t.get("question_marks") for t in rows if t.get("question_marks")}
     mcq_ids = [core.uuid_value(task["source_key"].split(":", 1)[1]) for task in rows
                if task["source_key"].startswith("listening-mcq:") and task["completed_at"] is None]
     if mcq_ids:
@@ -604,7 +618,7 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
         exercises = _owner_writing_exercises(task, can_open) if owner and task["kind"] == "writing" else []
         lesson = next((item for item in exercises if item.get("book")), None)
         groups[number].append({
-            "slot": task["slot"], "kind": task["kind"],
+            "slot": task["slot"], "kind": task["kind"], "day_budget": task.get("day_budget"),
             "title": "Grammar for Writing · " + lesson["instruction"] if lesson else task["title"],
             "minutes": task["minutes"], "stage": task["stage_index"],
             "href": (lesson["href"] if lesson and lesson["href"] else _practice_href(task["href"]))
@@ -631,6 +645,9 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
     result = []
     for day in range(1, duration + 1):
         tasks = groups[day]
+        budget = tasks[0].get("day_budget")
+        for task in tasks:
+            task.pop("day_budget", None)
         complete = all(task["status"] == "completed" for task in tasks)
         status = ("completed" if complete else "active"
                   if cycle["status"] == "active" and day == current_index
@@ -649,6 +666,7 @@ async def _present(con, cycle: dict, now: datetime, *, owner: bool = False) -> d
             "rescheduled": display_date != original_date,
             "status": status, "minutes": sum(task["minutes"] for task in tasks),
             "tasks": tasks,
+            **({"budget": budget} if budget is not None else {}),
         }
         if status != "locked" and not (owner and today.weekday() == 6):
             daily["questionTypes"] = questions.session(day, question_marks.get(day))
@@ -734,14 +752,29 @@ async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
     if (owner or daily_full_tests) and not pools["listening"]:
         return None
     if not owner:
+        budget = await daily_minutes(con, user["id"])
+        full_offset = 0
         if after_day:
-            reserved = await con.fetch("""SELECT DISTINCT source_key FROM study_plan_30_tasks
+            reserved = await con.fetch("""SELECT source_key,kind,href FROM study_plan_30_tasks
                 WHERE cycle_id=$1 AND day_number<=$2""", cycle_id, after_day)
             profile = replace(profile, practiced=profile.practiced | {row["source_key"] for row in reserved})
+            full_offset = sum(r["source_key"].startswith("listening:") and r["href"].endswith("/1")
+                              for r in reserved)
+            _, zone = await _profile(con, user["id"], active_level=level)
+            start = max(start, now.astimezone(zone).date() - timedelta(days=after_day - 1))
         short_days = duration if pools.get("listening_section") else sum(
             item["source_key"] not in profile.practiced for item in pools.get("listening_mcq", []))
         schedule = adapt_workload(schedule[after_day:], profile, level,
                                   short_listening_days=0 if daily_full_tests else short_days)
+        # Full-test Listening previously erased the Sunday Reading marker.
+        # Select the actual paper before fitting the remaining exercises.
+        for day in schedule:
+            number = day["day"]
+            date = start + timedelta(days=number - 1)
+            day["date"] = date.isoformat()
+            if (date.weekday() == 6 and budget >= 60 and pools.get("reading")
+                    and profile.ready_for_full_reading(level, number)):
+                day["tasks"][1] = replace(day["tasks"][1], minutes=60)
     plan = assign_materials(schedule, pools, revision=revision, intensive=owner,
                             personalization=profile if not owner else None, level=level,
                             daily_full_tests=daily_full_tests)
@@ -752,9 +785,11 @@ async def _build_plan(con, user: dict, level: str, start, now: datetime, *,
         plan = enrich_owner_plan(plan, await load_owner_video_pool(con),
                                  level=level, after_day=after_day)
         plan = adapt_owner_workload(plan, profile, after_day=after_day)
-    elif daily_full_tests:
+        return [{**day, "budget": sum(t.minutes for t in day["tasks"])}
+                for day in fit_owner(plan, pools)]
+    if daily_full_tests or budget > 540:
         plan = student_retention_days(plan, level)
-    return plan
+    return fit_student(plan, budget, pools, profile.priorities, full_offset, daily_full_tests)
 
 
 async def _replace_future(con, cycle_id, after_day: int, plan: list[dict]) -> None:
@@ -916,7 +951,7 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
             FROM listening_tests t
             JOIN unnest($3::int[], $4::int[]) AS mapping(ordinal, day)
               ON mapping.ordinal=t.program_ordinal
-            WHERE task.cycle_id=$1 AND task.day_number >= $2 AND task.kind='listening'
+            WHERE task.cycle_id=$1 AND task.day_number >= $2 AND task.kind='listening' AND task.day_budget IS NULL
               AND task.source_key='listening-mcq:'||mapping.ordinal::text
               AND task.completed_at IS NULL AND t.program_ref='listening-mcq-program'
               AND {live('t')} AND NOT EXISTS (
@@ -926,7 +961,7 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
         return
     pending = await con.fetch("""SELECT day_number,slot,kind,title,href,source_key,minutes
         FROM study_plan_30_tasks
-        WHERE cycle_id=$1 AND day_number >= $2 AND completed_at IS NULL
+        WHERE cycle_id=$1 AND day_number >= $2 AND completed_at IS NULL AND day_budget IS NULL
           AND ((kind='writing' AND (NOT $3::boolean OR source_key LIKE 'skill-grammar:writing:%'))
             OR (kind='listening'
             AND ($3::boolean OR href NOT LIKE '/app/listening/tests/%/1') AND proof IS NULL))
@@ -999,8 +1034,7 @@ async def _repair_saved_plan_practice(con, cycle, *, owner: bool) -> None:
 async def _retarget_plan(con, cycle, now, *, owner):
     """Only replace unopened days. Retry unavailable materials on the next sync."""
     uid = cycle["user_id"]
-    level, _ = await _profile(con, uid)
-    level = level or plan_level(cycle["cefr_level"])
+    level, _ = await _profile(con, uid, active_level=plan_level(cycle["cefr_level"]))
     day = cycle["current_day"]
     revision = _repair_revision(owner)
     if day < cycle["duration_days"]:
@@ -1028,12 +1062,18 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
     retarget = retired or cycle.get("repair_revision") == "placement-pending"
     upgrade = active and (retired or cycle.get("repair_revision") != _repair_revision(owner))
     if upgrade and not preview:
-        if retarget:
+        if retarget or not owner:
             cycle = await _retarget_plan(con, cycle, now, owner=owner)
         else:
             await con.execute("UPDATE study_plan_30_cycles SET repair_revision=$2 WHERE id=$1",
                               cycle["id"], _repair_revision(owner))
-        await _repair_cycle(con, cycle, owner)
+        # Only legacy rows need route/recall migration. A placement check or a
+        # duration switch must not rewrite an already opened modern assignment.
+        if await con.fetchval("""SELECT EXISTS (SELECT 1 FROM study_plan_30_tasks
+                WHERE cycle_id=$1 AND day_number >= $2 AND day_budget IS NULL)""",
+                cycle["id"], cycle["current_day"]):
+            await _repair_cycle(con, cycle, owner)
+            await _repair_budget(con, cycle)
     if preview:
         # No write locks or repairs on a GET. The browser posts only if
         # a change exists, and that operation recomputes all evidence.
@@ -1058,6 +1098,36 @@ async def _current(con, uid, now: datetime, *, owner: bool = False, preview: boo
         payload["needsSync"] = True
     return {**payload, "baselineBands": OWNER_BASELINE_BANDS,
             "targetBand": OWNER_TARGET_BAND} if owner else payload
+
+
+async def _repair_budget(con, cycle):
+    """Cover the actual audio length in existing schedules without moving work."""
+    rows = await con.fetch("""SELECT t.day_number,t.slot,t.kind,t.minutes,t.completed_at,
+        t.source_key,p.payload#>>'{audio,durationSec}' seconds
+        FROM study_plan_30_tasks t LEFT JOIN listening_packages p
+          ON t.kind='listening' AND t.source_key='listening:'||p.test_id::text
+        WHERE t.cycle_id=$1 AND t.day_number >= $2 AND t.day_budget IS NULL
+        ORDER BY t.day_number,t.slot""", cycle["id"], cycle["current_day"])
+    days = {}
+    for row in rows:
+        days.setdefault(row["day_number"], []).append(row)
+    changes = []
+    for number, tasks in days.items():
+        audio = next((t for t in tasks if t["kind"]=="listening"), None)
+        if not audio or audio["completed_at"] or not audio["seconds"]:
+            continue
+        before = {t["kind"]:t["minutes"] for t in tasks}
+        amounts = cover_paper(tasks, before.copy(), audio["seconds"])
+        if before != amounts:
+            total = sum(amounts.values())
+            # Keep the original history intact unless a changed total requires
+            # an explicit daily budget on the existing rows.
+            budget = total if total != sum(before.values()) else None
+            changes.extend((cycle["id"], number, t["slot"], amounts[t["kind"]], budget)
+                           for t in tasks if budget or before[t["kind"]] != amounts[t["kind"]])
+    if changes:
+        await con.executemany("""UPDATE study_plan_30_tasks SET minutes=$4,day_budget=$5
+            WHERE cycle_id=$1 AND day_number=$2 AND slot=$3""", changes)
 
 
 async def _repair_cycle(con, cycle, owner):
@@ -1115,7 +1185,7 @@ async def _available(con, uid, owner):
                 "durationOptions": list(SUPPORTED_DURATIONS)}
     payload = {"state": "available", "level": level, "totalDays": DAYS,
                "durationOptions": list(SUPPORTED_DURATIONS),
-               "dailyMinutes": OWNER_LIGHT_MINUTES if owner else TARGET_MINUTES}
+               "dailyMinutes": OWNER_LIGHT_MINUTES if owner else await daily_minutes(con, uid)}
     return {**payload, "baselineBands": OWNER_BASELINE_BANDS,
             "targetBand": OWNER_TARGET_BAND} if owner else payload
 
@@ -1158,7 +1228,10 @@ async def start_plan(req: Request) -> JSONResponse:
     pool = await core.pool()
     async with pool.acquire() as con, con.transaction():
         is_owner = user["role"] == "owner"
-        if await con.fetchrow(CYCLE, user["id"]):
+        # Serialize double clicks and concurrent tabs even for a first plan.
+        await con.fetchval("SELECT id FROM users WHERE id=$1 FOR UPDATE", user["id"])
+        previous = await con.fetchrow(CYCLE, user["id"])
+        if previous and previous["status"] != "completed":
             return response(await _current(con, user["id"], now, owner=is_owner))
         level, zone = await _profile(con, user["id"])
         if level is None:
@@ -1169,11 +1242,22 @@ async def start_plan(req: Request) -> JSONResponse:
         plan = await _build_plan(con, user, level, today, now, duration=days)
         if plan is None:
             return failure("published_listening_tests_required", 409)
+        if previous:
+            # Archive and replace in one transaction. A failed insert rolls
+            # back the whole transition including the prior cycle and proofs.
+            await con.execute("""INSERT INTO study_plan_30_archive(cycle_id,user_id,cycle,tasks)
+                SELECT c.id,c.user_id,to_jsonb(c),
+                  (SELECT jsonb_agg(to_jsonb(t) ORDER BY day_number,slot)
+                   FROM study_plan_30_tasks t WHERE t.cycle_id=c.id)
+                FROM study_plan_30_cycles c WHERE c.id=$1 AND status='completed'""", previous["id"])
+            await con.execute("""DELETE FROM study_plan_30_cycles c WHERE id=$1
+                AND status='completed' AND EXISTS (SELECT FROM study_plan_30_archive a
+                    WHERE a.cycle_id=c.id AND a.user_id=c.user_id)""", previous["id"])
         cid = await con.fetchval("""INSERT INTO study_plan_30_cycles
-           (user_id,started_on,timezone,cefr_level,opened_at,duration_days)
-           VALUES($1,$2,$3,$4,$5,$6)
+           (user_id,started_on,timezone,cefr_level,opened_at,duration_days,repair_revision)
+           VALUES($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT(user_id) DO NOTHING RETURNING id""",
-           user["id"], today, zone.key, level, now, days)
+           user["id"], today, zone.key, level, now, days, _repair_revision(is_owner))
         if cid is not None:
             await con.executemany(INSERT_TASK, _records(cid, plan))
         return response(await _current(con, user["id"], now, owner=is_owner), 201 if cid is not None else 200)
@@ -1201,7 +1285,7 @@ async def regenerate_plan(req: Request) -> JSONResponse:
             return failure("invalid_duration", 400)
         if days < row["current_day"]:
             return failure("duration_change_would_lose_progress", 409)
-        level, _ = await _profile(con, user["id"])
+        level, _ = await _profile(con, user["id"], active_level=plan_level(row["cefr_level"]))
         if level is None:
             return failure("level_required", 409)
         is_owner = user["role"] == "owner"
@@ -1212,8 +1296,8 @@ async def regenerate_plan(req: Request) -> JSONResponse:
             return failure("published_listening_tests_required", 409)
         await _replace_future(con, row["id"], row["current_day"], plan)
         await con.execute("""UPDATE study_plan_30_cycles SET cefr_level=$2,
-           revision=revision+1,updated_at=$3,duration_days=$4,repair_revision=NULL WHERE id=$1""",
-            row["id"], level, now, days)
+           revision=revision+1,updated_at=$3,duration_days=$4,repair_revision=$5 WHERE id=$1""",
+            row["id"], level, now, days, _repair_revision(is_owner))
         return response(await _current(con, user["id"], now, owner=is_owner))
 
 

@@ -78,5 +78,6 @@
  "20261231113500_study_plan_17_question_scores.sql": "f645b70f4154e45d14504d0756e87bb5f2576f0033c926de374e8897afd9658d",
  "20270101080000_live_group_chats.sql": "10e883666de118f039436856627715bf1d578a1712f7e2f612ffca4e6a11422c",
  "20270101095500_group_directory_and_appearance.sql": "9f33845ec8388eba1988e5e97a47232a2299ff5b0dabcbf222dc8baf6af79aca",
- "20270101110540_group_topic_read_positions.sql": "7c6c54aef613edb46f1df879531a3c6e0c7ad22f4f6fc6e215de059e0a747b22"
+ "20270101110540_group_topic_read_positions.sql": "7c6c54aef613edb46f1df879531a3c6e0c7ad22f4f6fc6e215de059e0a747b22",
+ "20270101165555_sequence_budget_and_archive.sql": "3fffb5cd05bf8568104dde7dec766dfecb8b83459c33237c22b34ac510ca243c"
 }

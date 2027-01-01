@@ -120,7 +120,7 @@ async def plan_listening_access(con, uid, cache):
         rows = await con.fetch("""SELECT t.id FROM study_plan_30_cycles c
           JOIN study_plan_30_tasks d ON d.cycle_id=c.id AND d.kind='listening'
           JOIN listening_tests t ON d.source_key='listening:'||t.id::text
-          WHERE c.user_id=$1 AND c.duration_days=30
+          WHERE c.user_id=$1 AND (c.duration_days=30 OR d.day_budget IS NOT NULL)
             AND (d.completed_at IS NOT NULL OR (c.status='active' AND d.day_number=c.current_day))
             AND d.href='/app/listening/tests/'||t.id::text||'/1'""", uid)
         cache['study_plan_listening'] = {row['id'] for row in rows}
@@ -166,7 +166,7 @@ async def sequence(con,user,test,cache=None):
         access[row['id']]=previous_complete
         previous_complete=previous_complete and complete
     cache['course']=access
-    return access.get(test['id'],True)
+    return access.get(test['id'],True) or test['id'] in await plan_listening_access(con,user['id'],cache)
 async def access(con,user,q):
     test=await con.fetchrow('SELECT * FROM listening_tests WHERE id=$1',q['test_id'])
     if not test or (not staff(user) and not live(test)):return 'not_found', None

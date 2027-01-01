@@ -526,3 +526,47 @@ test('calendar keeps Dec 31 on Thursday after missed weeks, shared dates and the
  assert.equal(host.querySelectorAll('.sequence-weekday')[3].textContent,'Thu');
  assert.equal(buttons[4].disabled,true);
 });
+
+test('completed week keeps its calendar until an explicit new cycle starts',async()=>{
+  const old=activePlan(7,7,7);
+  old.state='completed';
+  const last=old.days.at(-1);
+  last.status='completed';
+  last.tasks.forEach(t=>{t.status='completed';t.href=null;});
+  const calls=[];
+  api.request=async(path,options={})=>{
+    if(path===SEQUENCE_API)return old;
+    calls.push([path,options.body]);
+    return activePlan();
+  };
+  mountSequenceAssignments(context(),host);
+  await flush();
+  assert.equal(host.querySelectorAll('[data-sequence-day]').length,7);
+  host.querySelector('[data-plan-restart] [data-plan-duration="30"]').click();
+  assert.deepEqual(calls,[]);
+  host.querySelector('[data-plan-start-next]').click();
+  await flush();
+  assert.deepEqual(calls,[[SEQUENCE_API+'/start',{days:30}]]);
+  assert.equal(host.querySelectorAll('[data-sequence-day]').length,30);
+  assert.equal(host.querySelector('[data-plan-restart]'),null);
+});
+
+test('short days keep question practice, task identities and exact personal totals',async()=>{
+  const data=activePlan();
+  const day=data.days[0];
+  day.budget=day.minutes=60;
+  day.tasks=day.tasks.filter(t=>[0,2,4].includes(t.slot));
+  day.tasks.forEach((t,i)=>{t.minutes=[10,40,10][i];});
+  day.questionTypes={types:[0,1],first:0,marks:'-'.repeat(40)};
+  api.request=async()=>data;
+  mountSequenceAssignments(context(),host);
+  await flush();
+  assert.match(host.textContent,/60 minutes each day/);
+  assert.ok(host.querySelector('[data-question-day="1"]'));
+  assert.equal(host.querySelectorAll('[data-sequence-task-open]').length,3);
+  day.tasks[1].minutes--;
+  assert.throws(()=>validateSequence(data),/invalid_workload/);
+  day.tasks[1].minutes++;
+  day.tasks[1].slot=0;
+  assert.throws(()=>validateSequence(data),/invalid_task/);
+});

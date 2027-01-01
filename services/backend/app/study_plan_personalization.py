@@ -126,6 +126,7 @@ async def load_personalization(con, uid, now, level: str) -> Personalization:
     summary = await con.fetchrow("""SELECT
         (SELECT payload FROM activity_events WHERE user_id=$1
             AND type IN ($4, 'PUBLIC_LEVEL_HINT') AND payload ? 'skills'
+            AND (payload->>'passed') IS DISTINCT FROM 'false'
             AND created_at BETWEEN $2 AND $3
             ORDER BY created_at DESC,id DESC LIMIT 1) placement,
         (SELECT diagnosis FROM study_plan_months WHERE user_id=$1 AND assessed_at BETWEEN $2 AND $3) diagnostic,
