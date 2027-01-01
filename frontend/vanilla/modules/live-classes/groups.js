@@ -60,18 +60,23 @@ export function mountGroups(ctx,root){
  listen(window,'resize',fit,signal);
  if(window.visualViewport)listen(window.visualViewport,'resize',fit,signal);
  if(typeof ResizeObserver!=='undefined'){
-  let lastHeight=history.clientHeight;
-  const observer=new ResizeObserver(()=>{
+  let lastHeight=history.clientHeight,frame;
+  function measure(){
    fit();
    const height=history.clientHeight;
    if(height&&height<lastHeight&&history.scrollHeight-history.scrollTop-lastHeight<80)
     history.scrollTop=history.scrollHeight;
    lastHeight=height;
+  }
+  const observer=new ResizeObserver(()=>{
+   cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(measure);
   });
-  observer.observe(main||root);observer.observe(history);
+  if(main)observer.observe(main);
+  observer.observe(history);
   const tabs=root.parentElement.querySelector('.lg-tabs');
   if(tabs)observer.observe(tabs);
-  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  signal.addEventListener('abort',()=>{observer.disconnect();cancelAnimationFrame(frame);},{once:true});
  }
  function notify(message){
   if(signal.aborted)return;
