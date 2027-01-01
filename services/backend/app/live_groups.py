@@ -98,7 +98,9 @@ async def group_index(req: Request):
         rows = await con.fetch("""SELECT g.id,g.title,g.class_id,m.role,m.muted,g.discoverable,
               CASE WHEN g.picture IS NOT NULL THEN g.picture_version END photo,
               (SELECT count(*) FROM (SELECT 1 FROM live_group_messages x
-                 WHERE x.gid=g.id AND x.id>m.seen AND x.uid<>$1 LIMIT 100) unseen) AS unread,
+                 WHERE x.gid=g.id AND x.id>m.seen AND x.uid<>$1
+                   AND x.id>coalesce((m.topic_seen->>x.topic)::bigint,0)
+                 LIMIT 100) unseen) AS unread,
               last.body,last.sent,last.filename
             FROM live_group_members m JOIN live_groups g ON g.id=m.gid
             LEFT JOIN LATERAL (SELECT body,sent,filename FROM live_group_messages
@@ -123,26 +125,25 @@ async def group_index(req: Request):
         return result(dict(groups=groups, classes=classes, me=str(uid), canCreate=user["role"] in SITE_CREATORS))
 
 
-async def messages(con, gid, uid, params):
+async def messages(con, gid, uid, params, scope):
     term = clean(params.get("q",""),100,True)
     mode = params.get("filter","")
-    topic = params.get("topic","")
     sender = core.uuid_value(params.get("sender"))
     before = number(params.get("before",0))
     items = await con.fetch("""SELECT x.id,x.uid,u.name,x.body,x.topic,x.sent,x.edited,x.pinned,
         x.options,x.closed,x.answer,x.filename,x.size,x.mime, p.id reply, left(p.body,125) excerpt,
         p.filename parent_file, a.name parent_name
         FROM live_group_messages x LEFT JOIN users u ON u.id=x.uid
-        LEFT JOIN live_group_messages p ON p.id=x.reply AND p.gid=x.gid
+        LEFT JOIN live_group_messages p ON p.id=x.reply AND p.gid=x.gid AND ($4::text IS NULL OR p.topic=x.topic)
         LEFT JOIN users a ON a.id=p.uid
         WHERE x.gid=$1 AND ($2::bigint=0 OR x.id<$2)
           AND ($3='' OR strpos(lower(x.body||' '||coalesce(x.filename,'')),lower($3))>0)
-          AND ($4='' OR x.topic=$4) AND ($5::uuid IS NULL OR x.uid=$5)
+          AND ($4::text IS NULL OR x.topic=$4) AND ($5::uuid IS NULL OR x.uid=$5)
           AND CASE $6::text WHEN 'pinned' THEN x.pinned WHEN 'media' THEN x.size>0
               WHEN 'polls' THEN x.options IS NOT NULL
               WHEN 'saved' THEN EXISTS(SELECT 1 FROM live_group_actions WHERE mid=x.id AND uid=$7 AND saved)
               ELSE true END
-        ORDER BY x.id DESC LIMIT 41""", gid,before,term,topic,sender,mode,uid)
+        ORDER BY x.id DESC LIMIT 41""", gid,before,term,scope,sender,mode,uid)
     flags = {}
     if items:
         for a in await con.fetch("""SELECT mid, reaction, vote, count(*) AS total,
@@ -186,14 +187,20 @@ async def group_thread(req: Request, gid: str):
         g = await member(con,user,gid)
         if not g:
             return result({"error":"no_access"},404)
+        # Explicit topic='' selects General. Old clients omitting the topic
+        # still get the full archive, as do standard groups.
+        scope = params.get('topic') if g['topic_mode'] else None
+        if scope and scope not in g['topics']:
+            return result({"error":"invalid"},400)
         typing = [r['name'] for r in await con.fetch("""SELECT u.name FROM live_group_members m
             JOIN users u ON u.id=m.uid WHERE gid=$1 AND uid<>$2 AND typing_until>now()
-            AND m.role IN ('owner','admin','member') LIMIT 3""",gid,uid)]
+            AND m.role IN ('owner','admin','member') AND ($3::text IS NULL OR typing_topic=$3)
+            LIMIT 3""",gid,uid,scope)]
         voice = group_voice.snapshot(gid)
         if str(g['revision']) == params.get("rev"):
             return result(dict(unchanged=True,typing=typing,voice=voice))
         try:
-            page = await messages(con,gid,uid,params)
+            page = await messages(con,gid,uid,params,scope)
         except Invalid:
             return result({"error":"invalid"},400)
         if params.get('before'):
@@ -206,10 +213,20 @@ async def group_thread(req: Request, gid: str):
                 JOIN users u ON u.id=m.uid WHERE gid=$1 AND ($2 OR m.role IN ('owner','admin','member'))
                 ORDER BY CASE m.role WHEN 'owner' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END,u.name""",gid,admin)]
         pins = await con.fetch("""SELECT id,left(body,140) AS body,filename FROM live_group_messages
-            WHERE gid=$1 AND pinned ORDER BY id""",gid)
+            WHERE gid=$1 AND pinned AND ($2::text IS NULL OR topic=$2) ORDER BY id""",gid,scope)
         pin = pins[-1] if pins else None
+        unread = []
+        if g['topic_mode']:
+            unread = [dict(topic=r['topic'],count=r['n']) for r in await con.fetch("""
+                SELECT t.topic, n FROM live_group_members m
+                CROSS JOIN unnest($3::text[]) t(topic)
+                CROSS JOIN LATERAL (SELECT count(*) AS n FROM (
+                    SELECT 1 FROM live_group_messages x WHERE x.gid=m.gid AND x.topic=t.topic
+                    AND x.id>greatest(m.seen,(m.topic_seen->>t.topic)::bigint)
+                    AND x.uid<>m.uid LIMIT 100) pending) tally
+                WHERE m.gid=$1 AND m.uid=$2 AND n>0""",gid,uid,['',*g['topics']])]
         return result(dict(**page, id=str(gid), title=g['title'],about=g['about'],role=g['role'],
-            rev=str(g['revision']),members=members,topics=g['topics'] if g['topic_mode'] else [],typing=typing,
+            rev=str(g['revision']),members=members,topicUnread=unread,topics=g['topics'] if g['topic_mode'] else [],typing=typing,
             public=g['discoverable'],topicMode=g['topic_mode'],photo=g['photo'],voice=voice,
             pins=[dict(id=str(r['id']),text=r['body'] or r['filename']) for r in pins],
             code=str(g['code']) if admin else None,expires=g['expires'].isoformat() if admin and g['expires'] else None,
@@ -395,7 +412,12 @@ async def send(con,g,uid,b,file):
         check(options and type(answer)==int and 0<=answer<len(options))
     reply = number(b['reply']) if b.get('reply') else None
     if reply:
-        check(await con.fetchval("SELECT id FROM live_group_messages WHERE gid=$1 AND id=$2",gid,reply))
+        parent = await con.fetchval("SELECT topic FROM live_group_messages WHERE gid=$1 AND id=$2",gid,reply)
+        check(parent is not None)
+        if g['topic_mode']:
+            if 'topic' not in b:
+                topic = parent
+            check(topic==parent)
     name,mime,data = file or (None,None,None)
     if file:
         check(g['media'] or g['role'] in GROUP_STAFF,'no_access',403)
@@ -406,8 +428,10 @@ async def send(con,g,uid,b,file):
         (gid,uid,client_id,body,topic,reply,options,answer,filename,mime,size,content)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id""",
         gid,uid,client,text,topic,reply,options,answer,name,mime,len(data or b''),data)
-    await con.execute("""UPDATE live_group_members SET sent_at=clock_timestamp(),typing_until=NULL,seen=$3
-        WHERE gid=$1 AND uid=$2""",gid,uid,mid)
+    await con.execute("""UPDATE live_group_members SET sent_at=clock_timestamp(),typing_until=NULL,
+        seen=CASE WHEN $4 THEN seen ELSE $3 END,
+        topic_seen=CASE WHEN $4 THEN jsonb_set(topic_seen,ARRAY[$5::text],to_jsonb($3::bigint))
+                        ELSE topic_seen END WHERE gid=$1 AND uid=$2""",gid,uid,mid,g['topic_mode'],topic)
 
 
 async def interact(con,g,uid,b):
@@ -458,6 +482,23 @@ async def set_photo(con,gid,file):
         picture_version=picture_version+1 WHERE id=$1""",gid,data,mime)
 
 
+async def mark_read(con,g,uid,mid,topic):
+    """The caller has locked the membership. Never move a cursor backwards."""
+    if mid<=g['seen']:
+        return
+    gid = g['id']
+    if g['topic_mode'] and topic is not None:
+        check(isinstance(topic,str) and (topic=='' or topic in g['topics']))
+        await con.execute("""UPDATE live_group_members SET
+            topic_seen=jsonb_set(topic_seen,ARRAY[$4::text],to_jsonb($3::bigint))
+            WHERE gid=$1 AND uid=$2 AND coalesce((topic_seen->>$4)::bigint,0)<$3
+            AND EXISTS(SELECT 1 FROM live_group_messages WHERE gid=$1 AND id=$3 AND topic=$4)""",
+            gid,uid,mid,topic)
+    else:
+        await con.execute("""UPDATE live_group_members SET seen=$3 WHERE gid=$1 AND uid=$2 AND seen<$3
+            AND EXISTS(SELECT 1 FROM live_group_messages WHERE gid=$1 AND id=$3)""",gid,uid,mid)
+
+
 async def command(con,user,body,file):
     action,uid = body.get('action'),user['id']
     check(isinstance(action,str) and (not file or action in ('send','photo','create')))
@@ -480,13 +521,13 @@ async def command(con,user,body,file):
     if action in ('send','edit','typing'):
         check(not g['restricted'] and (not g['broadcast'] or g['role'] in GROUP_STAFF),'read_only',403)
     if action=='typing':
-        await con.execute("""UPDATE live_group_members SET typing_until=now()+interval '6 seconds'
-            WHERE gid=$1 AND uid=$2""",gid,uid)
+        topic = clean(body.get('topic',''),44,True)
+        check(not topic or (g['topic_mode'] and topic in g['topics']))
+        await con.execute("""UPDATE live_group_members SET typing_until=now()+interval '6 seconds',
+            typing_topic=$3 WHERE gid=$1 AND uid=$2""",gid,uid,topic)
         return {}
     if action=='read':
-        await con.execute("""UPDATE live_group_members SET seen=$3 WHERE gid=$1 AND uid=$2 AND seen<$3
-            AND EXISTS(SELECT 1 FROM live_group_messages WHERE gid=$1 AND id=$3)""",
-            gid,uid,number(body.get("message")))
+        await mark_read(con,g,uid,number(body.get("message")),body.get("topic"))
         return {}
     if action=='photo':
         check(g['role'] in GROUP_STAFF,'no_access',403)
