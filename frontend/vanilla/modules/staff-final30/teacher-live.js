@@ -1,3 +1,4 @@
+import {groupLanguage} from '../live-classes/group-language.js';
 import {el,listen,mountStaff,BackLink,errorText,centreDateTime,put} from './kit.js';
 import {liveClasses,liveClassDetail,createLiveClass,patchLiveClass,checkLiveClassRecording} from '../../js/adapters/staff-final30/teacher.js';
 
@@ -187,6 +188,7 @@ export const listMount=mountStaff({
   return el('div',{class:'mx-auto flex max-w-3xl flex-col gap-4'},
    el('div',{class:'flex flex-wrap items-center justify-between gap-2'},
     el('h1',{class:'font-display text-2xl text-ink-900'},t.manageTitle),
+    el('a',{class:'btn-secondary',href:'/app/live-classes?groups=1'},groupLanguage(ctx).groups),
     newClassForm(ctx,view,data.availableStudents||[])),
    youtubeSetupGuide(dict),
    el('div',{class:'flex flex-col gap-3'},data.classes.map(c=>{

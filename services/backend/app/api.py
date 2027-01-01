@@ -398,6 +398,8 @@ _install_coin_daily_gifts(app)
 
 from .live_classes_port import install as _install_live_classes
 _install_live_classes(app)
+from .live_groups import router as _live_group_router
+app.include_router(_live_group_router)
 
 from .mock_system_port import install as _install_mock_system
 _install_mock_system(app)

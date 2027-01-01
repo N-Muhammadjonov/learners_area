@@ -2753,5 +2753,25 @@
     "method": "GET",
     "path": "/api/learning/history/{skill}",
     "name": "learning_history"
+  },
+  {
+    "method": "GET",
+    "path": "/api/live-groups",
+    "name": "group_index"
+  },
+  {
+    "method": "GET",
+    "path": "/api/live-groups/{gid}",
+    "name": "group_thread"
+  },
+  {
+    "method": "GET",
+    "path": "/api/live-groups/{gid}/files/{mid}",
+    "name": "group_file"
+  },
+  {
+    "method": "POST",
+    "path": "/api/live-groups",
+    "name": "group_action"
   }
 ]
