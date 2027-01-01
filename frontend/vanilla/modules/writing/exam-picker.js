@@ -128,7 +128,7 @@ export function attachExamImageZoom(ctx,host){
    const tools=el('div',{class:'exam-image-toolbar'},button('−',()=>{scale=Math.max(50,scale-25);update();},{signal:ctx.signal,cls:'btn-secondary',attrs:{'aria-label':'Zoom out'}}),button('+',()=>{scale=Math.min(300,scale+25);update();},{signal:ctx.signal,cls:'btn-secondary',attrs:{'aria-label':'Zoom in'}}),close);
    dialog.append(tools,el('div',{class:'exam-image-stage'},full));document.body.append(dialog);
    dialog.addEventListener('close',()=>{dialog.remove();previous?.focus();},{once:true});
-   ctx.signal.addEventListener('abort',()=>dialog.remove(),{once:true});dialog.showModal();close.focus();
+   ctx.signal.addEventListener('abort',()=>dialog.remove(),{once:true});dialog.showModal();
   },{signal:ctx.signal,cls:'btn-secondary',attrs:{'data-exam-image-zoom':''}});
   frame.after(zoom);
  }

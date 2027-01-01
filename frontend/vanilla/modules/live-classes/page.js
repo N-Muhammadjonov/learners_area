@@ -74,6 +74,7 @@ export async function mount(ctx){
   groupRoot.replaceChildren();
   lessons.setAttribute('aria-pressed',String(!open));
   groups.setAttribute('aria-pressed',String(open));
+  host.toggleAttribute('data-chat-active',open);
   groupRoot.hidden=!open;
   body.hidden=open;
   if(!open){

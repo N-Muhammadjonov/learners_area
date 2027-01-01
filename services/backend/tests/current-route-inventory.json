@@ -2773,5 +2773,10 @@
     "method": "POST",
     "path": "/api/live-groups",
     "name": "group_action"
+  },
+  {
+    "method": "GET",
+    "path": "/api/live-groups/{gid}/photo",
+    "name": "group_photo"
   }
 ]

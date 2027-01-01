@@ -34,8 +34,9 @@ export function openTranscriptDialog({context,id,text,dict,attribution,onClose})
  dialog.addEventListener('click',event=>{if(event.target===dialog)finish();});
  context.signal.addEventListener('abort',finish,{once:true});
  document.body.append(dialog);
+ dialog.querySelector('h2').setAttribute('autofocus','');
+ dialog.querySelector('h2').tabIndex=-1;
  dialog.showModal();
- close.focus();
  return {close:finish};
 }
 

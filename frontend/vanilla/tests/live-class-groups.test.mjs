@@ -40,10 +40,36 @@ test('groups keep untrusted text inert, reply once and clean up on navigation',a
  assert.equal(root.querySelector('.lg-bubble a').rel,'noopener noreferrer nofollow');
  assert.ok(root.querySelector('.lg-bubble p').textContent.includes('<script>'));
  assert.equal(root.querySelector('.lg-share'),null);
- root.querySelector('.lg-reply').click();
+ assert.equal(root.querySelector('.lg-side .lg-line button').hidden,true);
+ assert.equal(root.querySelector('.lg-call-toggle').hidden,true);
+ assert.equal(root.querySelector('.lg-topics').childElementCount,0);
+ root.querySelector('.lg-bubble .lg-more').click();
+ assert.equal(root.querySelectorAll('.lg-emoji button').length,10);
+ root.querySelector('dialog [aria-label="Reply"]').click();
  root.querySelector('.lg-compose textarea').value='Thank you';
  root.querySelector('.lg-send').click();
  await next();
  assert.deepEqual(calls.filter(b=>b.action==='send').map(x=>[x.id,x.reply,x.body]),[['a','2','Thank you']]);
  ac.abort();assert.equal(root.childElementCount,0);
+});
+
+test('native dialogs dismiss on a backdrop press, respect cancel and preserve keyboard access', async()=>{
+ const {installDialogs}=await import('../js/dialog-behavior.js');
+ const dom=new JSDOM('<dialog open><button aria-label="Close">×</button><h2>Group</h2></dialog>');
+ const {document,MouseEvent}=dom.window;
+ installDialogs(document);
+ const d=document.querySelector('dialog'),button=d.querySelector('button');
+ d.getBoundingClientRect=()=>({top:20,left:20,bottom:250,right:250});
+ d.close=()=>d.removeAttribute('open');
+ d.requestClose=undefined;
+ button.focus();await Promise.resolve();
+ assert.equal(document.activeElement,d.querySelector('h2'));
+ button.focus();
+ assert.equal(document.activeElement,button);
+ const press=(x,y)=>{for(const type of ['pointerdown','click'])d.dispatchEvent(new MouseEvent(type,{bubbles:true,clientX:x,clientY:y}));};
+ press(50,50);assert(d.open);
+ d.addEventListener('cancel',e=>e.preventDefault(),{once:true});
+ press(0,0);assert(d.open);
+ press(0,0);assert(!d.open);
+ dom.window.close();
 });
