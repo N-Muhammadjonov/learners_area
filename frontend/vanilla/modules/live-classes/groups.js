@@ -246,8 +246,8 @@ export function mountGroups(ctx,root){
   const elem=history.querySelector('[data-mid="'+id+'"]');
   if(!elem){void openParent(id);return;}
   history.scrollTop+=elem.getBoundingClientRect().top-history.getBoundingClientRect().top-(pin.hidden?12:76);
-  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-   elem.animate?.([{boxShadow:'0 0 0 3px var(--lg-focus)'},{boxShadow:'none'}],{duration:1200});
+  elem.classList.add('lg-highlight');
+  setTimeout(()=>elem.classList.remove('lg-highlight'),1200);
  }
  function renderPins(){
   const pins=g.pins??(g.pin?[g.pin]:[]),last=pins.at(-1);
@@ -258,7 +258,8 @@ export function mountGroups(ctx,root){
   const current=pins[i];
   const view=btn(t.pinText+' · '+current.text,()=>jump(current.id),'','lg-pin-link');
   view.replaceChildren(box('rail',pins.slice(Math.max(0,i-3),i+4).map(x=>h('i',{class:x===current?'is-current':''}))),
-   box('doc',icon('doc')),box('room-name',h('strong',{},t.pinText,pins.length>1?' · '+(i+1)+' / '+pins.length:''),
+   box('doc',icon('doc')),box('room-name',h('strong',{},h('span',{},t.pinText),
+    pins.length>1?h('b',{},' · '+(i+1)+' / '+pins.length):null),
     h('span',{},current.text)));
   pin.append(view);
   if(pins.length>1){

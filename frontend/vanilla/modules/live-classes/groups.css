@@ -136,7 +136,10 @@
 [data-live-groups] .lg-pinned{margin:0 16px -62px;z-index:2;position:relative;height:62px;padding:3px 10px;gap:1px}
 [data-live-groups] .lg-pin-link{flex:1;min-width:0;text-align:left;justify-content:flex-start;padding:0 4px;gap:10px;font-weight:400}
 [data-live-groups] .lg-pin-link:hover{background:transparent;border-color:transparent}
-.lg-pin-link strong{font-size:14px}
+.lg-pin-link strong{display:flex;gap:4px;font-size:14px}
+.lg-pin-link strong span{overflow:hidden;text-overflow:ellipsis}
+.lg-pin-link strong b{flex:none;font-variant-numeric:tabular-nums}
+.lg-bubble.lg-highlight{outline:2px solid var(--lg-focus);outline-offset:2px}
 .lg-pinned .lg-icon:disabled{opacity:.32}
 .lg-doc{display:grid;place-items:center;width:39px;height:39px;background:#a2bbd92b;border-radius:10px;flex:none}
 .lg-rail{width:3px;display:flex;flex-direction:column;gap:2px;height:36px}
