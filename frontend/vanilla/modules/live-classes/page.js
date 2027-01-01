@@ -10,6 +10,7 @@ import {
 } from './contract.js';
 import {joinControl} from './join.js';
 import {resourceBlocks} from './resources.js';
+import {groupLanguage} from './group-language.js';
 import {mountRoom} from './room.js';
 
 const RECORDING_GRID='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
@@ -59,7 +60,38 @@ export async function mount(ctx){
  const host=el('section',{'data-route-usable':'live-classes',class:'mx-auto flex w-full max-w-5xl flex-col gap-6'},
   el('h1',{class:'font-display text-2xl text-ink-900'},t.title));
  const body=el('div',{'data-live-classes-host':''});
- host.append(body);
+ const words=groupLanguage(ctx);
+ const lessons=el('button',{type:'button','data-group-tab':'lessons'},words.classes);
+ const groups=el('button',{type:'button','data-group-tab':'groups'},words.groups);
+ const groupRoot=el('div',{'data-live-groups':'',hidden:true});
+ if(!document.querySelector('link[data-live-groups-style]')){
+  document.head.append(el('link',{rel:'stylesheet',href:'/modules/live-classes/groups.css','data-live-groups-style':''}));
+ }
+ host.append(el('div',{class:'lg-tabs'},lessons,groups),body,groupRoot);
+ let controller,loaded=false;
+ async function switchTab(open){
+  controller?.abort();
+  groupRoot.replaceChildren();
+  lessons.setAttribute('aria-pressed',String(!open));
+  groups.setAttribute('aria-pressed',String(open));
+  groupRoot.hidden=!open;
+  body.hidden=open;
+  if(!open){
+   if(!loaded){loaded=true;void reload();}
+   return;
+  }
+  controller=new AbortController();
+  const local=controller.signal;
+  groupRoot.append(el('div',{role:'status',class:'lg-loading'},words.loading));
+  try{
+   const {mountGroups}=await import('./groups.js');
+   if(!local.aborted)mountGroups({...ctx,signal:local},groupRoot);
+  }catch{
+   if(!local.aborted)groupRoot.replaceChildren(el('p',{role:'alert'},words.failed));
+  }
+ }
+ lessons.addEventListener('click',()=>{if(body.hidden)void switchTab(false);});
+ groups.addEventListener('click',()=>{if(groupRoot.hidden)void switchTab(true);});
  root.append(host);
  let generation=0;
 
@@ -229,6 +261,6 @@ export async function mount(ctx){
     RegionFailureNotice({region:'live-classes',message:dict.auth.errorServer,retryLabel:dict.errorPage.retry,refresh:reload})));
   }
  }
- signal.addEventListener('abort',()=>{generation++;body.replaceChildren();},{once:true});
- void reload();
+ signal.addEventListener('abort',()=>{controller?.abort();generation++;body.replaceChildren();groupRoot.replaceChildren();},{once:true});
+ void switchTab(ctx.url?.searchParams?.get('groups')==='1'||ctx.url?.hash?.startsWith('#invite='));
 }

@@ -1,3 +1,4 @@
+import {groupLanguage} from './group-language.js';
 import {el,listen} from '../../js/dom.js';
 import {api} from '../../js/api-client.js';
 import {viewData} from '../../js/adapters/frontend.js';
@@ -588,7 +589,9 @@ export async function mountRoom(ctx,classId){
    const statusKey=lesson.lifecycleStatus&&t.status[lesson.lifecycleStatus]?lesson.lifecycleStatus:lesson.status;
 
    const header=el('header',{class:'flex flex-col gap-2'},
-    BackLink({fallbackHref:'/app/live-classes',label:t.backToClasses||t.title,'data-live-back':''}),
+    el('div',{class:'flex flex-wrap items-center justify-between gap-2'},
+     BackLink({fallbackHref:'/app/live-classes',label:t.backToClasses||t.title,'data-live-back':''}),
+     el('a',{class:'btn-secondary',href:'/app/live-classes?groups=1&lesson='+classId},groupLanguage(ctx).groups)),
     el('div',{class:'flex flex-wrap items-center justify-between gap-3'},
      el('h1',{class:'font-display text-2xl text-ink-900','data-live-room-title':''},lesson.title),
      el('span',{class:statusBadgeClass(statusKey),'data-live-room-status':statusKey},t.status[statusKey]||t.status[lesson.status])),
