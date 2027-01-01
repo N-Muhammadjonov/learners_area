@@ -126,8 +126,8 @@
 .lg-top .lg-group-name .lg-avatar{width:42px;height:42px}
 .lg-actions{padding:7px 12px;gap:4px}
 .lg-actions .lg-icon svg,.lg-compose .lg-icon svg{width:23px;height:23px}
-.lg-actions .lg-live,.lg-call .lg-people{color:#0aab8d}
-[data-theme=night] :is(.lg-actions .lg-live,.lg-call .lg-people){color:#73eacd}
+.lg-call .lg-people{color:#0aab8d}
+[data-theme=night] :is(.lg-call .lg-people){color:#73eacd}
 .lg-call,.lg-filters{margin:0 16px 8px}
 .lg-call{padding:4px 6px;gap:2px}
 [data-live-groups] .lg-people{font-size:13px;padding:2px 6px;justify-content:flex-start;flex:1;min-width:0}
@@ -260,3 +260,38 @@
  .lg-side{padding-block:4px;gap:3px}
  .lg-side-actions{display:flex;padding:0}
 }
+
+/* A topic remains selectable even when its name is longer than the viewport. */
+[data-live-groups] .lg-topics .lg-btn{
+ flex:none;white-space:nowrap;max-width:none;min-height:34px;padding:5px 13px;border-radius:18px;
+ font-size:13px;scroll-margin:10px
+}
+[data-live-groups] .lg-topics .lg-icon{
+ position:sticky;right:0;width:34px;height:34px;padding:0;background:var(--lg-surface);
+ border:1px solid var(--lg-outline)
+}
+.lg-count{padding:1px 6px;border-radius:14px;background:#1966cc;color:#fff;font-size:11px;line-height:16px}
+.lg-layout[data-short] .lg-topics{padding-block:2px}
+.lg-layout[data-short] .lg-top,.lg-layout[data-short] .lg-composer{padding-block:3px}
+.lg-layout[data-short] .lg-call{margin-bottom:3px}
+.lg-layout[data-short] .lg-write textarea{max-height:60px}
+.lg-layout[data-short] .lg-filters:not([hidden])~.lg-composer,
+.lg-layout[data-short] .lg-filters:not([hidden])~.lg-pinned,
+.lg-layout[data-tight] .lg-pinned{display:none}
+.lg-layout[data-short] .lg-filters:not([hidden])~.lg-history,
+.lg-layout[data-tight] .lg-pinned+.lg-history{padding-top:6px;scroll-padding-top:6px}
+.lg-layout[data-tight] .lg-write textarea{max-height:38px}
+.lg-layout[data-tight] .lg-panel:has(.lg-filters:not([hidden])) .lg-topics,
+.lg-layout[data-tight] .lg-panel:has(.lg-compose textarea:focus) .lg-topics{display:none}
+.lg-layout[data-tight] .lg-panel:has(.lg-call:not([hidden])) .lg-topics{display:none}
+.lg-layout[data-tight] .lg-panel:has(.lg-call:not([hidden])) .lg-filters{flex-wrap:nowrap}
+.lg-layout[data-tight] .lg-filters input[type=search]{flex:2}
+.lg-layout[data-tight] .lg-actions{padding-block:1px}
+.lg-layout[data-tight] .lg-top .lg-group-name .lg-avatar{width:29px;height:29px}
+.lg-layout[data-tight] .lg-call{padding-block:1px}
+.lg-layout[data-tight] .lg-side .lg-side-actions{flex-wrap:wrap;display:flex}
+.lg-layout[data-tight] .lg-history{min-height:28px}
+.lg-layout[data-tight] .lg-history .lg-empty{padding:6px 11px}
+.lg-layout[data-tight] .lg-history .lg-empty svg{display:none}
+.lg-layout[data-tight] .lg-side .lg-welcome{padding:4px}
+.lg-layout[data-tight] .lg-side .lg-emblem,.lg-layout[data-tight] .lg-side .lg-welcome p{display:none}

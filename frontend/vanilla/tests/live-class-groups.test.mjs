@@ -73,3 +73,48 @@ test('native dialogs dismiss on a backdrop press, respect cancel and preserve ke
  press(0,0);assert(!d.open);
  dom.window.close();
 });
+
+test('General and named topics retain separate drafts, replies and search scope',async t=>{
+ const dom=new JSDOM('<div><main></main></div>',{url:'https://learnersarea.uz/app/live-classes?groups=1'});
+ const ac=new AbortController(),prior=api.request,old={};
+ for(const prop of ['window','document','location','Node']){
+  old[prop]=globalThis[prop];globalThis[prop]=dom.window[prop];
+ }
+ t.after(()=>{
+  ac.abort();dom.window.close();api.request=prior;
+  for(const prop of Object.keys(old))if(old[prop]===undefined)delete globalThis[prop];else globalThis[prop]=old[prop];
+ });
+ const root=document.querySelector('main'),calls=[],queries=[];
+ const group={id:'club',title:'Class',role:'member',topicMode:true,topics:['Grammar'],members:[],media:true,rev:'1'};
+ api.request=async(path,{body})=>{
+  if(body){calls.push(body);return {ok:true};}
+  if(path==='/api/live-groups')return {me:'student',groups:[group],classes:[]};
+  const params=new URL(path,location.href).searchParams;
+  const topic=params.get('topic');queries.push(topic);
+  return {...group,topicUnread:[{topic:'Grammar',count:1}],messages:[
+   {name:'Coach',id:topic?'3':'2',topic,user:'teacher',body:topic||'Notice',sent:'2027-01-01T00:01:02Z',reactions:{}}]};
+ };
+ const next=()=>new Promise(r=>setTimeout(r,0));
+ const change=async i=>{root.querySelectorAll('.lg-topics button')[i].click();await next();};
+ mountGroups({url:new URL(location.href),signal:ac.signal,locale:'en'},root);
+ await next();root.querySelector('.lg-room').click();await next();
+ const entry=root.querySelector('.lg-compose textarea');
+ assert.equal(root.querySelector('.lg-count').textContent,'1');
+ entry.value='General draft';
+ await change(1);
+ assert.equal(entry.value,'');
+ root.querySelector('.lg-bubble .lg-more').click();
+ root.querySelector('dialog [aria-label="Reply"]').click();
+ entry.value='Grammar draft';
+ await change(0);
+ assert.equal(entry.value,'General draft');
+ assert(root.querySelector('.lg-sub').hidden);
+ await change(1);
+ assert.equal(entry.value,'Grammar draft');
+ assert(!root.querySelector('.lg-sub').hidden);
+ root.querySelector('.lg-actions button[aria-label]').nextElementSibling.click();
+ root.querySelector('.lg-filters button').click();await next();
+ assert.equal(queries.at(-1),'Grammar');
+ root.querySelector('.lg-send').click();await next();
+ assert.deepEqual(calls.filter(b=>b.action==='send').map(b=>[b.topic,b.reply,b.body]),[['Grammar','3','Grammar draft']]);
+});

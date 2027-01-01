@@ -1,7 +1,7 @@
 import {el as h} from '../../js/dom.js';
 import {btn,box,icon} from './group-controls.js';
 
-export function voiceRoom({signal,t,active,notify,methods}){
+export function voiceRoom({signal,t,active,me,notify,methods,onChange}){
  const bar=box('call'),button=btn(t.call,connect,'wave','lg-call-toggle');
  let session=null;
  function stopMic(s){
@@ -13,7 +13,13 @@ export function voiceRoom({signal,t,active,notify,methods}){
  function leave(){
   const s=session;
   if(!s)return;
+  const g=active();
+  if(g&&s.people){
+   const left=s.people.filter(p=>p.id!==me());
+   g.voice=left.some(p=>g.members.some(m=>m.id===p.id&&admin(m)))?left:[];
+  }
   session=null;stopMic(s);s.ws?.close();
+  if(!signal.aborted)onChange();
   void s.audio.close().catch(()=>{});
   if(active())render();
  }
@@ -68,7 +74,7 @@ export function voiceRoom({signal,t,active,notify,methods}){
   try{
    const audio=new AudioContext();
    s=session={audio,next:new Map(),limiter:audio.createDynamicsCompressor()};
-   s.limiter.connect(audio.destination);render();
+   s.limiter.connect(audio.destination);onChange();render();
    await audio.resume();
    if(session!==s)return;
    const url=new URL('/api/live-groups/'+g.id+'/voice',location.origin);
@@ -82,6 +88,7 @@ export function voiceRoom({signal,t,active,notify,methods}){
    };
    ws.onclose=e=>{
     if(s!==session)return;
+    s.people=null;
     if(active())active().voice=[];
     leave();notify(e.code===4409?t.occupied:s.ready?t.disconnected:t.failed);
    };
@@ -95,16 +102,15 @@ export function voiceRoom({signal,t,active,notify,methods}){
   const key=JSON.stringify([g.id,g.role,g.restricted,people,!!session,!!session?.stream,session?.busy]);
   if(key===previous)return;
   previous=key;
-  button.hidden=!!session||!!g.restricted||(!admin(g)&&!live);
-  button.title=live?t.joinCall:t.startCall;button.setAttribute('aria-label',button.title);
-  button.classList.toggle('lg-live',live);
+  button.hidden=!!session||!!g.restricted||!admin(g)||live;
+  button.title=t.startCall;button.setAttribute('aria-label',button.title);
   bar.hidden=(!live&&!session)||!!g.restricted;
   bar.replaceChildren();
   if(bar.hidden)return;
   const list=btn(t.call,()=>methods.sheet(t.call,people.map(p=>box('line',h('span',{},p.name),icon(p.muted?'muted':'mic')))),'','lg-people');
   list.replaceChildren(icon('wave'),h('span',{},session&&!session.ready?t.loading:t.call+' · '+people.length));
   bar.append(list);
-  if(!session){bar.append(btn(t.joinCall,connect,'','lg-primary'));return;}
+  if(!session){bar.append(btn(t.joinCall,connect,'','lg-primary lg-join-call'));return;}
   const mic=btn(session.stream?t.silence:t.speak,microphone,session.stream?'mic':'muted','lg-talk');
   mic.disabled=!session.ready||session.busy;
   bar.append(mic,btn(t.leaveCall,leave,'close','lg-danger'));
@@ -112,5 +118,5 @@ export function voiceRoom({signal,t,active,notify,methods}){
    const s=session;methods.confirm(t.endCall,()=>{if(s&&s===session&&s.ws?.readyState===1)s.ws.send('end');});
   },'stop','lg-danger'));
  }
- return {bar,button,leave,render};
+ return {bar,button,leave,render,get joined(){return !!session;}};
 }

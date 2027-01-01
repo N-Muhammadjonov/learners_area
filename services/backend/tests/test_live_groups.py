@@ -239,3 +239,50 @@ async def test_voice_permissions_and_relay(monkeypatch):
         voice.revoke(gid,None)
         await asyncio.gather(*tasks,return_exceptions=True)
 
+
+@pytest.mark.asyncio
+async def test_topics_keep_reads_replies_typing_search_and_pins_separate(journey):
+    db,c=journey
+    a=await create_actor(db,'Tutor','teacher')
+    b=await create_actor(db,'Reader','student')
+    gid=(await post(c,a,'create',title='Club',topicMode=True,approval=False,public=True))['id']
+    await post(c,b,'join',publicId=gid)
+    for topic in ['Grammar','Reading']:
+        await post(c,a,'topic',gid,topic=topic)
+    ids=[]
+    for n,topic in enumerate(['Reading','','Grammar','Reading','']):
+        await post(c,a,'send',gid,topic=topic,body=f'Task {n}',clientId=str(uuid4()))
+        mid=(await thread(c,a,gid,'?topic='+topic))['messages'][-1]['id']
+        ids.append(mid)
+        await post(c,a,'pin',gid,message=mid)
+    await post(c,a,'typing',gid,topic='Grammar')
+    general=await thread(c,b,gid,'?topic=&q=Task')
+    assert [m['body'] for m in general['messages']]==['Task 1','Task 4']
+    assert [m['id'] for m in general['pins']]==[ids[1],ids[4]]
+    assert general['typing']==[]
+    grammar=await thread(c,b,gid,'?topic=Grammar&filter=pinned')
+    assert [m['id'] for m in grammar['messages']]==[ids[2]]
+    assert grammar['typing']==['Tutor']
+    await post(c,b,'send',gid,400,topic='Reading',reply=ids[2],body='Cross',clientId=str(uuid4()))
+    await post(c,b,'read',gid,message=ids[4],topic='Grammar')
+    await post(c,b,'read',gid,message=ids[4],topic='')
+    await post(c,b,'read',gid,message=ids[1],topic='')
+    await post(c,b,'react',gid,message=ids[2],emoji='👍')
+    await post(c,b,'save',gid,message=ids[2])
+    assert (await request(c,b,'GET',API))['groups'][0]['unread']==3
+    await post(c,b,'send',gid,topic='Reading',body='My answer',reply=ids[3],clientId=str(uuid4()))
+    data=await thread(c,b,gid,'?topic=Reading')
+    assert data['topicUnread']==[{'topic':'Grammar','count':1}]
+    assert data['messages'][-1]['reply']['text']=='Task 3'
+    assert [m['id'] for m in (await thread(c,b,gid,'?topic=Reading&before='+ids[3]))['messages']]==[ids[0]]
+    assert (await request(c,b,'GET',API))['groups'][0]['unread']==1
+    await post(c,b,'read',gid,topic='Grammar',message=ids[2])
+    assert (await request(c,b,'GET',API))['groups'][0]['unread']==0
+    saved=await thread(c,b,gid,'?topic=Grammar&filter=saved')
+    assert saved['messages'][0]['mine']=='👍' and saved['topicUnread']==[]
+    await post(c,a,'settings',gid,title='Club',media=True,broadcast=False,slow=0,approval=False,topicMode=False)
+    ordinary=await thread(c,b,gid,'?topic=')
+    assert len(ordinary['messages'])==6 and len(ordinary['pins'])==5
+    await post(c,a,'settings',gid,title='Club',media=True,broadcast=False,slow=0,approval=False,topicMode=True)
+    assert len((await thread(c,b,gid,'?topic=Reading'))['messages'])==3
+
