@@ -4,7 +4,8 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Request, Response, WebSocket
+from . import group_voice
 from . import main as core
 from .live_classes_port import can_user_access_class, can_user_manage_class
 from .rate_limit import RULES, async_counter
@@ -12,11 +13,13 @@ from .rate_limit import RULES, async_counter
 router = APIRouter(prefix="/api/live-groups")
 RULES.setdefault("group_write", (45, 60))
 RULES.setdefault("group_join", (12, 60))
-STAFF = ("owner", "admin")
-ACTIVE = (*STAFF, "member")
+SITE_CREATORS = ("teacher", "admin", "owner")
+GROUP_STAFF = ("owner", "admin")
+ACTIVE = (*GROUP_STAFF, "member")
 MAX_FILE = 1536 * 1024
 REACTIONS = ("👍", "❤️", "🔥", "👏", "😂", "🤔", "🎉", "👎", "✅", "🙏")
 GROUP_FIELDS = """g.id,g.title,g.about,g.class_id,g.revision,g.topics,g.slow,g.broadcast,
+    g.discoverable,g.topic_mode,CASE WHEN g.picture IS NOT NULL THEN g.picture_version END photo,
     g.media,g.approval,g.code,g.expires,m.role,m.muted,m.restricted,m.seen,m.sent_at"""
 
 
@@ -79,7 +82,21 @@ async def group_index(req: Request):
     uid = user["id"]
     db = await core.pool()
     async with db.acquire() as con:
-        rows = await con.fetch("""SELECT g.id,g.title,g.class_id,m.role,m.muted,
+        if "explore" in req.query_params:
+            term = req.query_params["explore"].strip()[:70]
+            public = await con.fetch("""SELECT g.id,g.title,g.class_id,g.about,
+                    CASE WHEN g.picture IS NOT NULL THEN g.picture_version END photo,g.approval
+                FROM live_groups g WHERE g.discoverable
+                  AND NOT EXISTS (SELECT FROM live_group_members m WHERE m.gid=g.id AND m.uid=$1)
+                  AND strpos(lower(g.title),lower($2))>0 ORDER BY g.updated DESC LIMIT 100""",uid,term)
+            visible = []
+            for row in public:
+                if await allowed(con,user,row['class_id']):
+                    visible.append(dict(id=str(row['id']),title=row['title'],about=row['about'],
+                                        photo=row['photo'],approval=row['approval']))
+            return result(dict(groups=visible))
+        rows = await con.fetch("""SELECT g.id,g.title,g.class_id,m.role,m.muted,g.discoverable,
+              CASE WHEN g.picture IS NOT NULL THEN g.picture_version END photo,
               (SELECT count(*) FROM (SELECT 1 FROM live_group_messages x
                  WHERE x.gid=g.id AND x.id>m.seen AND x.uid<>$1 LIMIT 100) unseen) AS unread,
               last.body,last.sent,last.filename
@@ -95,6 +112,7 @@ async def group_index(req: Request):
             if not rights[cid]:
                 continue
             groups.append(dict(id=str(r['id']), title=r['title'], role=r['role'], muted=r['muted'],
+                public=r['discoverable'],photo=r['photo'],
                 unread=0 if r['role']=='pending' else r['unread'], preview=(r['body'] or r['filename'] or '')[:95],
                 sent=r['sent'].isoformat() if r['sent'] else None, classId=str(cid) if cid else None))
         classes = []
@@ -102,7 +120,7 @@ async def group_index(req: Request):
             classes = [dict(id=str(r['id']), title=r['title']) for r in await con.fetch(
                 """SELECT id,title FROM live_classes WHERE teacher_user_id=$1 OR $2
                     ORDER BY scheduled_at DESC LIMIT 100""", uid, user['role']=='owner')]
-        return result(dict(groups=groups, classes=classes, me=str(uid)))
+        return result(dict(groups=groups, classes=classes, me=str(uid), canCreate=user["role"] in SITE_CREATORS))
 
 
 async def messages(con, gid, uid, params):
@@ -171,27 +189,55 @@ async def group_thread(req: Request, gid: str):
         typing = [r['name'] for r in await con.fetch("""SELECT u.name FROM live_group_members m
             JOIN users u ON u.id=m.uid WHERE gid=$1 AND uid<>$2 AND typing_until>now()
             AND m.role IN ('owner','admin','member') LIMIT 3""",gid,uid)]
+        voice = group_voice.snapshot(gid)
         if str(g['revision']) == params.get("rev"):
-            return result(dict(unchanged=True,typing=typing))
+            return result(dict(unchanged=True,typing=typing,voice=voice))
         try:
             page = await messages(con,gid,uid,params)
         except Invalid:
             return result({"error":"invalid"},400)
         if params.get('before'):
             return result(page)
-        admin = g['role'] in STAFF
-        members = [dict(id=str(r['uid']),name=r['name'],role=r['role'],restricted=r['restricted'])
-            for r in await con.fetch("""SELECT uid,u.name,m.role,m.restricted FROM live_group_members m
+        admin = g['role'] in GROUP_STAFF
+        members = [dict(id=str(r['uid']),name=r['name'],role=r['role'],restricted=r['restricted'],
+                        photo=r['photo'].isoformat() if r['photo'] else None)
+            for r in await con.fetch("""SELECT uid,u.name,m.role,m.restricted,
+                (SELECT updated_at FROM user_profile_photos WHERE user_id=m.uid) photo FROM live_group_members m
                 JOIN users u ON u.id=m.uid WHERE gid=$1 AND ($2 OR m.role IN ('owner','admin','member'))
                 ORDER BY CASE m.role WHEN 'owner' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END,u.name""",gid,admin)]
-        pin = await con.fetchrow("""SELECT id,left(body,140) AS body,filename FROM live_group_messages
-            WHERE gid=$1 AND pinned ORDER BY id DESC LIMIT 1""",gid)
+        pins = await con.fetch("""SELECT id,left(body,140) AS body,filename FROM live_group_messages
+            WHERE gid=$1 AND pinned ORDER BY id""",gid)
+        pin = pins[-1] if pins else None
         return result(dict(**page, id=str(gid), title=g['title'],about=g['about'],role=g['role'],
-            rev=str(g['revision']),members=members,topics=g['topics'],typing=typing,
+            rev=str(g['revision']),members=members,topics=g['topics'] if g['topic_mode'] else [],typing=typing,
+            public=g['discoverable'],topicMode=g['topic_mode'],photo=g['photo'],voice=voice,
+            pins=[dict(id=str(r['id']),text=r['body'] or r['filename']) for r in pins],
             code=str(g['code']) if admin else None,expires=g['expires'].isoformat() if admin and g['expires'] else None,
             slow=g['slow'],media=g['media'],broadcast=g['broadcast'],approval=g['approval'],
             muted=g['muted'],restricted=g['restricted'],classId=str(g['class_id']) if g['class_id'] else None,
             pin=dict(id=str(pin['id']),text=pin['body'] or pin['filename']) if pin else None))
+
+
+@router.get("/{gid}/photo")
+async def group_photo(req: Request, gid: str):
+    user = await actor(req)
+    if not user:
+        return core.auth_error()
+    db = await core.pool()
+    async with db.acquire() as con:
+        row = await con.fetchrow("""SELECT g.class_id,g.picture,g.picture_mime FROM live_groups g
+            LEFT JOIN live_group_members m ON m.gid=g.id AND m.uid=$2
+            WHERE g.id=$1 AND g.picture IS NOT NULL AND
+            (m.role IN ('owner','admin','member','pending') OR (m.role IS NULL AND g.discoverable))""",
+            core.uuid_value(gid),user['id'])
+        if row and await allowed(con,user,row["class_id"]):
+            return Response(row['picture'],media_type=row['picture_mime'],headers=core.PRIVATE)
+    return result({"error":"no_access"},404)
+
+
+@router.websocket("/{gid}/voice")
+async def group_call(ws: WebSocket, gid: str):
+    await group_voice.serve(ws,core.uuid_value(gid),member)
 
 
 @router.get("/{gid}/files/{mid}")
@@ -216,22 +262,29 @@ async def group_file(req: Request, gid: str, mid: str):
 
 async def create_or_join(con, user, body):
     uid = user["id"]
-    await con.fetchval("SELECT id FROM users WHERE id=$1 FOR UPDATE",uid)
+    site_role = await con.fetchval("SELECT role FROM users WHERE id=$1 FOR UPDATE",uid)
     count = await con.fetchval("SELECT count(*) FROM live_group_members WHERE uid=$1 AND role<>'banned'",uid)
     if body["action"] == "create":
-        maximum = 5 if user['role']=='student' else 50
+        check(site_role in SITE_CREATORS,'no_access',403)
+        maximum = 50
         owned = await con.fetchval("SELECT count(*) FROM live_groups WHERE creator=$1",uid)
         check(owned < maximum and count<100, 'limit',409)
         cid = core.uuid_value(body.get("classId"))
         if body.get("classId"):
             check(cid and await allowed(con,user,cid,manage=True),'no_access',403)
         title,about = clean(body.get("title"),70),clean(body.get("about",""),400,True)
-        gid = await con.fetchval("""INSERT INTO live_groups(creator,title,about,class_id)
-            VALUES ($1,$2,$3,$4) RETURNING id""",uid,title,about,cid)
+        public,topics,approval = body.get('public',False),body.get('topicMode',False),body.get('approval',True)
+        check(all(type(flag) is bool for flag in (public,topics,approval)))
+        gid = await con.fetchval("""INSERT INTO live_groups(creator,title,about,class_id,discoverable,topic_mode,approval)
+            VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id""",uid,title,about,cid,public,topics,approval)
         role = 'owner'
     else:
-        row = await con.fetchrow("""SELECT id,approval,class_id FROM live_groups
-            WHERE code=$1 AND (expires IS NULL OR expires>now()) FOR UPDATE""",core.uuid_value(body.get("code")))
+        if body.get("publicId"):
+            row = await con.fetchrow("""SELECT id,approval,class_id FROM live_groups
+                WHERE id=$1 AND discoverable FOR UPDATE""",core.uuid_value(body["publicId"]))
+        else:
+            row = await con.fetchrow("""SELECT id,approval,class_id FROM live_groups
+                WHERE code=$1 AND (expires IS NULL OR expires>now()) FOR UPDATE""",core.uuid_value(body.get("code")))
         check(row and await allowed(con,user,row['class_id']),"bad_invite",404)
         gid = row['id']
         prior = await con.fetchval("SELECT role FROM live_group_members WHERE gid=$1 AND uid=$2",gid,uid)
@@ -256,7 +309,7 @@ async def moderation(con,g,uid,b):
         check(not owner,"owner",403)
         await con.execute("DELETE FROM live_group_members WHERE gid=$1 AND uid=$2",gid,uid)
         return
-    check(g['role'] in STAFF, 'no_access',403)
+    check(g['role'] in GROUP_STAFF, 'no_access',403)
     if action=='destroy':
         check(owner and b.get('confirm')==g['title'],'no_access',403)
         await con.execute("DELETE FROM live_groups WHERE id=$1",gid)
@@ -266,15 +319,18 @@ async def moderation(con,g,uid,b):
         await con.execute("""UPDATE live_groups SET code=gen_random_uuid(),
             expires=CASE WHEN $2::integer=0 THEN NULL ELSE now()+$2*interval '1 day' END WHERE id=$1""",gid,days)
     elif action=='topic':
+        check(g['topic_mode'],'no_access',403)
         topic = clean(b.get('topic'),44)
         check(len(g['topics'])<24 and topic.casefold() not in {t.casefold() for t in g['topics']})
         await con.execute("UPDATE live_groups SET topics=array_append(topics,$2) WHERE id=$1",gid,topic)
     elif action=='settings':
         check(all(type(b.get(k))==bool for k in ('approval','broadcast','media')))
         check(type(b.get('slow'))==int and b['slow'] in (0,10,30,60,300))
+        public,topics = b.get('public',g['discoverable']),b.get('topicMode',g['topic_mode'])
+        check(type(public) is bool and type(topics) is bool)
         await con.execute("""UPDATE live_groups SET title=$2,about=$3,approval=$4,broadcast=$5,
-            media=$6,slow=$7 WHERE id=$1""",gid,clean(b.get("title"),70),clean(b.get("about",""),400,True),
-            b["approval"],b["broadcast"],b["media"],b["slow"])
+            media=$6,slow=$7,discoverable=$8,topic_mode=$9 WHERE id=$1""",gid,clean(b.get("title"),70),clean(b.get("about",""),400,True),
+            b["approval"],b["broadcast"],b["media"],b["slow"],public,topics)
     else:
         target = core.uuid_value(b.get("target"))
         check(target and str(target)!=str(uid))
@@ -324,12 +380,12 @@ async def send(con,g,uid,b,file):
     check(client)
     if await con.fetchval("SELECT id FROM live_group_messages WHERE gid=$1 AND uid=$2 AND client_id=$3",gid,uid,client):
         return
-    if g['role'] not in STAFF and g['sent_at']:
+    if g['role'] not in GROUP_STAFF and g['sent_at']:
         wait = (datetime.now(timezone.utc)-g['sent_at']).total_seconds()
         check(wait>=g['slow'],'slow',429)
     text = clean(b.get('body',''),3000,bool(file))
     topic = clean(b.get('topic',''),44,True)
-    check(not topic or topic in g['topics'])
+    check(not topic or (g['topic_mode'] and topic in g['topics']))
     options,answer = b.get('options'),b.get('answer')
     if options is not None:
         check(not file and isinstance(options,list) and 2<=len(options)<=10)
@@ -342,7 +398,7 @@ async def send(con,g,uid,b,file):
         check(await con.fetchval("SELECT id FROM live_group_messages WHERE gid=$1 AND id=$2",gid,reply))
     name,mime,data = file or (None,None,None)
     if file:
-        check(g['media'] or g['role'] in STAFF,'no_access',403)
+        check(g['media'] or g['role'] in GROUP_STAFF,'no_access',403)
         await con.execute("SELECT pg_advisory_xact_lock(hashtext('group-files'),hashtext($1))",str(uid))
         used = await con.fetchval("SELECT coalesce(sum(size),0) FROM live_group_messages WHERE uid=$1 AND size>0",uid)
         check(used+len(data)<=32*1024*1024,'limit',409)
@@ -360,7 +416,7 @@ async def interact(con,g,uid,b):
         FROM live_group_messages WHERE gid=$1 AND id=$2""",gid,mid)
     check(m,'missing',404)
     author = str(m['uid'])==str(uid)
-    manager = g['role'] in STAFF
+    manager = g['role'] in GROUP_STAFF
     if action=='delete':
         check(author or manager,'no_access',403)
         await con.execute("DELETE FROM live_group_messages WHERE id=$1",mid)
@@ -393,11 +449,23 @@ async def interact(con,g,uid,b):
         raise Invalid()
 
 
+async def set_photo(con,gid,file):
+    _,mime,data = file or (None,None,None)
+    if file:
+        check(mime in ('image/jpeg','image/png'),'file_type')
+        check(len(data)<=307200,'file_size',413)
+    await con.execute("""UPDATE live_groups SET picture=$2,picture_mime=$3,
+        picture_version=picture_version+1 WHERE id=$1""",gid,data,mime)
+
+
 async def command(con,user,body,file):
     action,uid = body.get('action'),user['id']
-    check(isinstance(action,str) and (not file or action=='send'))
+    check(isinstance(action,str) and (not file or action in ('send','photo','create')))
     if action in ('create','join'):
-        return await create_or_join(con,user,body)
+        created = await create_or_join(con,user,body)
+        if file:
+            await set_photo(con,core.uuid_value(created['id']),file)
+        return created
     gid = core.uuid_value(body.get('id'))
     if action=='cancel':
         # Only a pending request may be withdrawn. Never remove an approved membership.
@@ -410,7 +478,7 @@ async def command(con,user,body,file):
     g = await member(con,user,gid,lock=True)
     check(g,'no_access',404)
     if action in ('send','edit','typing'):
-        check(not g['restricted'] and (not g['broadcast'] or g['role'] in STAFF),'read_only',403)
+        check(not g['restricted'] and (not g['broadcast'] or g['role'] in GROUP_STAFF),'read_only',403)
     if action=='typing':
         await con.execute("""UPDATE live_group_members SET typing_until=now()+interval '6 seconds'
             WHERE gid=$1 AND uid=$2""",gid,uid)
@@ -420,7 +488,11 @@ async def command(con,user,body,file):
             AND EXISTS(SELECT 1 FROM live_group_messages WHERE gid=$1 AND id=$3)""",
             gid,uid,number(body.get("message")))
         return {}
-    if action=='mute':
+    if action=='photo':
+        check(g['role'] in GROUP_STAFF,'no_access',403)
+        check(file or body.get('remove') is True)
+        await set_photo(con,gid,file)
+    elif action=='mute':
         await con.execute("UPDATE live_group_members SET muted=NOT muted WHERE gid=$1 AND uid=$2",gid,uid)
     elif action=='send':
         await send(con,g,uid,body,file)
@@ -458,6 +530,9 @@ async def group_action(req: Request):
         db = await core.pool()
         async with db.acquire() as con, con.transaction():
             data = await command(con,user,body,file)
+        if body['action'] in ('remove','ban','restrict','demote','leave','destroy','transfer'):
+            target = body.get('target') if body['action'] in ('remove','ban','restrict','demote') else user['id']
+            group_voice.revoke(core.uuid_value(body.get("id")),None if body['action']=='destroy' else core.uuid_value(target))
         return result(dict(ok=True,**data))
     except Invalid as e:
         return result({"error":e.reason},e.status)

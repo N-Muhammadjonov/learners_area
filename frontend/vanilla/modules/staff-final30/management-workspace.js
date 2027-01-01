@@ -148,7 +148,7 @@ export function createManagementFrame(ctx,content){
  const sidebar=el('aside',{class:'mw-rail'},nav);
  const drawer=el('dialog',{class:'mw-drawer','aria-label':title});
  const trigger=el('button',{class:'mw-trigger',type:'button','aria-haspopup':'dialog'},IconMenu({}),title);
- listen(trigger,'click',()=>{drawer.append(nav);drawer.showModal();close.focus();},signal);
+ listen(trigger,'click',()=>{drawer.append(nav);drawer.showModal();},signal);
  listen(close,'click',()=>drawer.close(),signal);
  listen(drawer,'click',e=>{if(e.target===drawer||e.target.closest('a'))drawer.close();},signal);
  listen(drawer,'close',()=>sidebar.append(nav),signal);

@@ -20,11 +20,11 @@ async def thread(client, user, gid, suffix='', status=200):
 @pytest.mark.asyncio
 async def test_groups_are_private_and_recheck_membership(journey):
     db,c = journey
-    a = await create_actor(db,'Group lead','student')
+    a = await create_actor(db,'Group lead','teacher')
     b = await create_actor(db,'Classmate','student')
     uid = str(b['id'])
     assert (await c.get(API)).status_code==401
-    gid = (await post(c,a,'create',title='Reading'))['id']
+    gid = (await post(c,a,'create',title='Reading',topicMode=True))['id']
     assert (await request(c,a,'GET',API))['groups'][0]['title']=='Reading'
     invite = (await thread(c,a,gid))['code']
     await thread(c,b,gid,status=404)
@@ -64,7 +64,7 @@ async def test_chat_history_reply_search_votes_and_protected_download(journey):
     db,c = journey
     a = await create_actor(db,'Coach','teacher')
     b = await create_actor(db,'Learner','student')
-    group = (await post(c,a,'create',title='Lab'))['id']
+    group = (await post(c,a,'create',title='Lab',topicMode=True))['id']
     empty = await thread(c,a,group)
     assert (await thread(c,a,group,'?rev='+empty['rev']))['unchanged']
     await post(c,b,'join',code=empty['code'])
@@ -129,3 +129,113 @@ async def test_group_invite_does_not_extend_class_access(journey):
     await db.execute('DELETE FROM live_class_enrollments WHERE live_class_id=$1',cid)
     await thread(c,b,gid,status=404)
     assert not (await request(c,b,'GET',API))['groups']
+
+@pytest.mark.asyncio
+async def test_site_permissions_group_roles_and_public_directory(journey):
+    db,c=journey
+    teacher=await create_actor(db,'Teacher','teacher')
+    student=await create_actor(db,'Learner','student')
+    admin=await create_actor(db,'Administrator','admin')
+    owner=await create_actor(db,'Site owner','owner')
+    for account in (teacher,admin,owner):
+        assert (await request(c,account,'GET',API))['canCreate']
+        await post(c,account,'create',title='Private')
+    assert not (await request(c,student,'GET',API))['canCreate']
+    await post(c,student,'create',status=403,title='Not allowed',role='owner')
+    assert not (await request(c,student,'GET',API+'?explore='))['groups']
+    gid=(await post(c,teacher,'create',title='Debate',public=True,approval=False))['id']
+    row=(await request(c,student,'GET',API+'?explore=deba'))['groups'][0]
+    assert row['id']==gid and 'code' not in row
+    await thread(c,admin,gid,status=404)
+    await post(c,student,'join',publicId=gid)
+    await post(c,admin,'join',publicId=gid)
+    assert (await thread(c,admin,gid))['role']=='member'
+    await post(c,admin,'promote',gid,403,target=str(student['id']))
+    await post(c,teacher,'promote',gid,target=str(student['id']))
+    assert (await thread(c,student,gid))['role']=='admin'
+    assert await db.fetchval("SELECT role FROM users WHERE id=$1",student['id'])=='student'
+    await post(c,student,'create',status=403,title='Still forbidden')
+    await post(c,student,'topic',gid,403,topic='Debate')
+    await post(c,teacher,'settings',gid,title='Debate',media=True,broadcast=False,slow=0,
+               approval=False,public=False,topicMode=True)
+    await post(c,owner,'join',status=404,publicId=gid)
+    await post(c,student,'topic',gid,topic='Speaking')
+    await post(c,student,'send',gid,clientId=str(uuid4()),body='Task',topic='Speaking')
+    await post(c,teacher,'settings',gid,title='Debate',media=True,broadcast=False,slow=0,
+               approval=False,public=False,topicMode=False)
+    state=await thread(c,student,gid)
+    assert not state['topics'] and state['messages'][0]['body']=='Task'
+    await post(c,student,'send',gid,400,clientId=str(uuid4()),body='No',topic='Speaking')
+    import base64
+    image=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+    data=dict(data=json.dumps(dict(action='photo',id=gid)))
+    await request(c,admin,'POST',API,403,data=data,files={'file':('x.png',image)})
+    await request(c,teacher,'POST',API,data=data,files={'file':('x.png',image)})
+    assert (await thread(c,admin,gid,'/photo')).content==image
+    await thread(c,owner,gid,'/photo',404)
+    await post(c,teacher,'photo',gid,remove=True)
+    await thread(c,admin,gid,'/photo',404)
+
+
+@pytest.mark.asyncio
+async def test_voice_permissions_and_relay(monkeypatch):
+    from app import group_voice as voice
+
+    class Socket:
+        headers = {'origin':'https://school.test', 'host':'school.test'}
+
+        def __init__(self,role,start=False):
+            self.role=role
+            self.uid=uuid4()
+            self.query_params={'start':'1'} if start else {}
+            self.incoming=asyncio.Queue()
+            self.outgoing=asyncio.Queue()
+            self.closed=None
+
+        async def accept(self):
+            pass
+
+        async def close(self,code=1000):
+            self.closed=code
+
+        async def send_text(self,text):
+            await self.outgoing.put(json.loads(text)['people'])
+
+        async def send_bytes(self,data):
+            await self.outgoing.put(data)
+
+        async def receive(self):
+            return {'type':'websocket.receive',**await self.incoming.get()}
+
+        async def read(self):
+            return await asyncio.wait_for(self.outgoing.get(),2)
+
+    async def identity(ws,gid,member):
+        return ws.uid, 'User', ws.role
+
+    monkeypatch.setattr(voice,'authorize',identity)
+    gid=uuid4()
+    for start in (False,True):
+        blocked=Socket('member',start)
+        await voice.serve(blocked,gid,None)
+        assert blocked.closed==4403 and gid not in voice.ROOMS
+    manager=Socket('admin',True)
+    learner=Socket('member')
+    tasks=[asyncio.create_task(voice.serve(manager,gid,None))]
+    try:
+        assert (await manager.read())[0]['muted']
+        tasks.append(asyncio.create_task(voice.serve(learner,gid,None)))
+        assert len(await learner.read())==len(await manager.read())==2
+        await learner.incoming.put({'text':'end'})
+        await learner.incoming.put({'bytes':bytes(1280)})
+        await learner.incoming.put({'text':'speak'})
+        assert not (await manager.read())[1]['muted']
+        await learner.incoming.put({'bytes':bytes(1280)})
+        assert await manager.read()==bytes([1,0])+bytes(1280)
+        voice.revoke(gid,manager.uid)
+        await asyncio.wait_for(asyncio.gather(*tasks),2)
+        assert gid not in voice.ROOMS and learner.closed==1000
+    finally:
+        voice.revoke(gid,None)
+        await asyncio.gather(*tasks,return_exceptions=True)
+

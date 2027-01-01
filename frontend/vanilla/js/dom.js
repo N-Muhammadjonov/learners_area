@@ -1,6 +1,8 @@
+import {installDialogs} from './dialog-behavior.js';
 import {rememberControlAction} from './control-help.js';
 /** No untrusted HTML interpolation. Event handlers belong to a view AbortSignal. */
 export function el(tag, attrs={}, ...children) {
+ if(tag==='dialog')installDialogs(document);
  const node=document.createElement(tag);
  for(const [key,value] of Object.entries(attrs)){
   if(value==null||value===false)continue;
